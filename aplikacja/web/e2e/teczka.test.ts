@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { stropHali, zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
+import { naRysunku, obrazStoi } from './rysownik.ts';
 import { odczytaj } from './lista.ts';
 import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
@@ -19,12 +20,7 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Teczka> => {
 };
 
 /** Gdzie na ekranie jest punkt stropu, z tej samej kamery, którą widać. */
-async function naEkranie(page: Page, p: Punkt): Promise<[number, number]> {
-  const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as const);
-  const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
-  const [dx, dy, dz] = [p.x - k.srodek.x, p.y - k.srodek.y, p.z - k.srodek.z];
-  return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
-}
+const naEkranie = (page: Page, p: Punkt) => naRysunku(rysunek(page), p);
 
 const obrazStropu = async (page: Page): Promise<string> => (await rysunek(page).screenshot()).toString('base64');
 
@@ -39,7 +35,7 @@ async function drogaSily(page: Page): Promise<void> {
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   // Kamera przechyla się z rzutu do 3D, a strop się rozsuwa.
-  await page.waitForTimeout(400);
+  await obrazStoi(rysunek(page));
 }
 /** Rusza wskaźnikiem w pętli i mierzy, ile trwa jeden ruch razem z narysowaniem zmiany. */
 const ruchy = (page: Page, od: readonly [number, number], krok: readonly [number, number]) => rysunek(page).evaluate((el, [[x, y], [dx, dy]]) => {
@@ -158,7 +154,7 @@ test('siła, linia i grubość idą za ręką w jednej klatce', async ({ page, i
   await page.mouse.up();
   await page.keyboard.press('ControlOrMeta+z');
   await widok(page, 'Rzut').click();
-  await page.waitForTimeout(400);
+  await obrazStoi(rysunek(page));
   wyniki['linia'] = await ruchy(page, await zlap(page.getByRole('slider', { name: 'Podciąg A, m' }).locator('circle')), [9, 0]);
   await page.mouse.up();
   console.log(Object.entries(wyniki).map(([co, w]) => `${co}: ${w.czas.toFixed(1)} ms`).join(', '));
@@ -341,14 +337,14 @@ test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async 
   await page.getByRole('button', { name: 'Dodaj: Element' }).click();
   await page.getByRole('menuitem', { name: 'Słup' }).click();
   await expect(page.getByRole('region', { name: 'Słup B' })).toBeVisible();
-  await page.waitForTimeout(500);
+  await obrazStoi(rysunek(page));
   const nowy = await rysunek(page).evaluate((el) => { const r = [...el.querySelectorAll('[data-chwyt="reakcja"] circle')].at(-1)!.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2 - 70] as const; });
   // Podciąg wystaje spod płyty, więc da się w niego trafić na jego końcu.
   const koniec = await naEkranie(page, { x: 0.2, y: 5.45, z: 6.625 });
   await page.mouse.click(...koniec);
   const podciag = page.getByRole('region', { name: /^Podciąg \d$/ });
   await expect(podciag).toBeVisible();
-  await page.waitForTimeout(300);
+  await obrazStoi(rysunek(page));
   const strzalka = page.getByRole('img', { name: /^Reakcja A:.*bez podparcia/ }).locator('circle').last();
   const r = (await strzalka.boundingBox())!;
   await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
@@ -388,7 +384,7 @@ test('palec: dotknięcie podłogi stawia siłę, palec ją przesuwa, a dwa palce
   await widok(page, '3D').tap();
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(500);
+  await obrazStoi(rysunek(page));
   const cdp = await page.context().newCDPSession(page);
   const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', ...punkty: readonly (readonly [number, number])[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: punkty.map(([x, y], id) => ({ x, y, id })) });
   await dotyk('touchStart', await naEkranie(page, { x: 5, y: 4.325, z: 9 }));
@@ -396,7 +392,7 @@ test('palec: dotknięcie podłogi stawia siłę, palec ją przesuwa, a dwa palce
   const sila = page.getByRole('button', { name: /^Siła 1 kN na podłodze/ });
   await expect(sila).toBeVisible();
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
-  await page.waitForTimeout(350);
+  await obrazStoi(rysunek(page));
   const przed = await sila.getAttribute('aria-label');
   await przeciagnij(page, sila.locator('circle').last(), 40, 8);
   expect(await sila.getAttribute('aria-label')).not.toBe(przed);

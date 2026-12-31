@@ -1,5 +1,6 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie stropu, i droga bez myszy. */
 import type { Page } from '@playwright/test';
+import { jestObok } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { expect, odpowiedz, otworzWidok, test } from './zaplecze.ts';
 
@@ -14,9 +15,10 @@ const otworz = async (page: Page) => {
 /** Bez myszy: strzałki na rysunku wybierają sztukę, tu od dołu stropu. */
 const zaznacz = async (page: Page, nazwa: string) => {
   const rysunek = page.getByRole('group', { name: /^Strop w przestrzeni/ });
+  const sztuka = page.getByRole('region', { name: nazwa, exact: true });
 
-  for (let i = 0; i < 4 && !(await page.getByRole('region', { name: nazwa, exact: true }).isVisible()); i++) await rysunek.press('ArrowUp');
-  await expect(page.getByRole('region', { name: nazwa, exact: true })).toBeVisible();
+  for (let i = 0; i < 4 && !(await jestObok(rysunek, sztuka)); i++) await rysunek.press('ArrowUp');
+  await expect(sztuka).toBeVisible();
 };
 
 test('rzut, droga siły, zaznaczony słup, przekazywanie sił i zestawienie', async ({ page }) => {

@@ -1,5 +1,5 @@
 /** Każdy ekran przechodzi axe-core bez poważnych naruszeń, na komputerze i na telefonie. */
-import { kazdy, odczytaj } from './lista.ts';
+import { jestObok, kazdy, odczytaj } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, pokazWPrzekroju, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
 
@@ -260,7 +260,7 @@ for (const uklad of ['Belka na trzech podporach', 'Rama ze słupem i ryglem']) {
       // Ruch bez końca zatrzymujemy, bo inaczej każda chwila ma inny obraz.
       const stop = page.getByRole('button', { name: 'Zatrzymaj' });
 
-      if (await stop.isVisible()) await stop.click();
+      if (await jestObok(page.getByRole('region', { name: 'Odpowiedź' }), stop)) await stop.click();
       await wszystkieKroki();
       await bezUwag(page, `${metoda}, wszystkie kroki`);
     }

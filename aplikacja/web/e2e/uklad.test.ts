@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
 import { odczytaj } from './lista.ts';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przerwaWGescie, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 const p = (x: number, y: number, z = 0) => ({ x, y, z });
@@ -96,7 +96,6 @@ test.describe('mysz', () => {
     await rama(page);
     await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
     await page.getByRole('group', { name: 'Rysunek na konstrukcji' }).getByText('Moment zginający').click();
-    await page.waitForTimeout(400);
     const [x, y] = await naEkranie(page, p(6, 4));
     await page.mouse.move(x, y);
     await page.mouse.down();
@@ -202,11 +201,9 @@ test.describe('trzy osie', () => {
     await expect(rysunek(page)).toBeVisible();
     await page.keyboard.press('0');
     await expect(page.getByText('Zacznij od rzutu na podłodze albo od słupa w górę.')).toBeVisible();
-    await page.waitForTimeout(400);
     const r = new Reka(page);
     for (const q of [p(0, 0), p(0, 3), p(4, 3), p(4, 3, -3), p(4, 0, -3)]) {
       await r.kliknij(await naEkranie(page, q));
-      await page.waitForTimeout(300);
     }
     await r.klawisz('Escape');
     expect((await zapisany(page, serwer)).wezly.map((w) => [w.x, w.y, w.z])).toEqual([[0, 0, 0], [0, 3, 0], [4, 3, 0], [4, 3, -3], [4, 0, -3]]);
@@ -284,7 +281,7 @@ test('palec: pociągnięcie rysuje pręt, drugi palec go przerywa, a cele mają 
   for (const przerwa of [150, 0]) {
     await dotyk('touchStart', dwaRazy);
     await dotyk('touchEnd');
-    await page.waitForTimeout(przerwa);
+    await przerwaWGescie(page, przerwa);
   }
   await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 2/);
   await narzedzie(page, 'Podpora').tap();

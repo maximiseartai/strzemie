@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { bezUwag } from './axe.ts';
-import { dane, expect, menuBelki, odpowiedz, test, zapisana, zMenu } from './zaplecze.ts';
+import { dane, expect, menuBelki, odpowiedz, otworzPrzyklad, test, zapisana, zMenu } from './zaplecze.ts';
 
 /** Belka startowa: 6 m, ciężar własny 0,3·0,5·25, warstwy 8, użytkowe 10 kN/m i stałe 30 kN w x = 2 m. */
 const [L, g, q, P, a] = [6, 0.3 * 0.5 * 25 + 8, 10, 30, 2];
@@ -119,12 +119,7 @@ test('uszkodzony plik mówi, której linii nie rozumie, a plik upuszczony na bry
 
 test('żebro hali z liczbami wykładowcy: trzy powody naraz, każdy z własnym przełącznikiem', async ({ page }) => {
   await page.goto('/');
-  await zMenu(page, 'Przykładowe belki');
-  const karta = page.getByRole('button', { name: 'Strop hali, żebro' });
-  await karta.click();
-  // Na dotyku pierwsze stuknięcie pokazuje opis, a belkę otwiera przycisk w nim.
-  const otworz = page.getByRole('button', { name: 'Otwórz belkę' });
-  if (await otworz.isVisible()) await otworz.click();
+  await otworzPrzyklad(page, 'Strop hali, żebro');
   await expect(menuBelki(page)).toContainText('Strop hali, żebro');
   await zMenu(page, 'Porównaj z innym wynikiem');
   // Liczby z projektu na Politechnice Wrocławskiej (research/22c, rozdział 4). Moment w osi podpory, a niżej w jej licu.

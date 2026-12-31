@@ -156,6 +156,13 @@ export async function zMenu(page: Page, nazwa: string): Promise<void> {
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 
+export async function otworzPrzyklad(page: Page, nazwa: string): Promise<void> {
+  await zMenu(page, 'Przykładowe belki');
+  await page.getByRole('button', { name: nazwa }).click();
+
+  if (test.info().project.use.hasTouch) await page.getByRole('button', { name: 'Otwórz belkę' }).click();
+}
+
 /** Nazwę zmienia się w miejscu, po wybraniu tego z menu. */
 export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
   await zMenu(page, 'Zmień nazwę');
@@ -174,7 +181,7 @@ export async function ileUniesie(page: Page): Promise<void> {
   const krok = page.getByRole('button', { name: 'Ile jeszcze uniesie' });
 
   // Na telefonie otwarta grupa zajmuje jego miejsce.
-  if (!(await krok.isVisible())) await zamknijGrupe(page);
+  if (!(await jestObok(odpowiedz(page), krok))) await zamknijGrupe(page);
   await krok.click();
 }
 
@@ -182,7 +189,7 @@ export async function ileUniesie(page: Page): Promise<void> {
 export async function otworzSzczegoly(page: Page, nazwa: 'Widok' | 'Przekrój' | 'Norma'): Promise<void> {
   const pasek = page.getByRole('complementary', { name: 'Szczegóły' });
 
-  if (!(await pasek.isVisible())) await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
+  if (!(await jestObok(page.getByRole('banner'), pasek))) await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
   await pasek.getByRole('tab', { name: nazwa }).click();
 }
 
@@ -230,16 +237,20 @@ export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
 /** Czas jednej klatki, ms. Maszyna w CI nie ma karty graficznej i dzieli procesor z innymi, więc tam pilnujemy tylko, żeby ruch nie urósł kilka razy. */
 export const KLATKA = process.env.CI ? 100 : 16;
 
+export const poKlatkach = (page: Page, ile: number): Promise<void> => page.evaluate((razem) => new Promise<void>((gotowe) => {
+  let klatek = 0;
+  const nastepna = () => { if (++klatek === razem) gotowe(); else requestAnimationFrame(nastepna); };
+
+  requestAnimationFrame(nastepna);
+}), ile);
+
+export const przerwaWGescie = (page: Page, ms: number): Promise<void> => page.waitForTimeout(ms);
+
 /** Czeka, aż odczyt przestanie się zmieniać. Na klatki, a nie na czas, bo na wolnej maszynie jedna klatka trwa prawie sekundę. */
 export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a: T, b: T) => boolean = (a, b) => a === b): Promise<T> {
   let poprzedni = await odczyt();
   await expect.poll(async () => {
-    await page.evaluate(() => new Promise<void>((gotowe) => {
-      let klatek = 0;
-      const nastepna = () => { if (++klatek === 5) gotowe(); else requestAnimationFrame(nastepna); };
-
-      requestAnimationFrame(nastepna);
-    }));
+    await poKlatkach(page, 5);
 
     const bryla = await brylaMaKadrSwojegoMiejsca(page);
     const teraz = await odczyt();

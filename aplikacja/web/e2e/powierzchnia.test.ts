@@ -1,12 +1,11 @@
 /** Ściana i płyta na dwóch prawdziwych zadaniach: belka-ściana z ECP 6.8 i płyta krzyżowo zbrojona z research/22c, zadanie 15. */
 import type { Page } from '@playwright/test';
 import type { Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
+import { naRysunku } from './rysownik.ts';
 import { odczytaj, teksty } from './lista.ts';
-import { expect, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
-type Px = [number, number];
-interface Kamera { az: number; el: number; s: number; srodek: { x: number; y: number; z: number }; cx: number; cy: number }
 
 const rysunek = (page: Page) => page.getByRole('group', { name: /^Rysunek (ściany|płyty)/ });
 const przycisk = (page: Page, nazwa: string | RegExp) => page.getByRole('button', { name: nazwa, exact: true });
@@ -15,12 +14,8 @@ const zapisana = async <P extends Powierzchnia>(page: Page, serwer: Serwer): Pro
   return (await serwer.projekt()) as unknown as P;
 };
 /** Gdzie na ekranie jest punkt ściany albo płyty, z tej samej kamery, którą widać. */
-async function naEkranie(page: Page, x: number, y: number, plyta = false): Promise<Px> {
-  const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as [Kamera, { x: number; y: number }]);
-  const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
-  const [dx, dy, dz] = plyta ? [x - k.srodek.x, -k.srodek.y, -y - k.srodek.z] : [x - k.srodek.x, y - k.srodek.y, -k.srodek.z];
-  return [r.x + k.cx + k.s * (ca * dx - sa * dz), r.y + k.cy - k.s * (-sa * se * dx + ce * dy - ca * se * dz)];
-}
+const naEkranie = (page: Page, x: number, y: number, plyta = false) => naRysunku(rysunek(page), plyta ? { x, y: 0, z: -y } : { x, y, z: 0 });
+
 async function otworz(page: Page, karta: 'Ściana' | 'Płyta'): Promise<void> {
   await page.goto('/');
   await przycisk(page, karta).click();
@@ -85,7 +80,7 @@ test.describe('ściana', () => {
     await page.mouse.up();
     expect(zmiany).toBe(20);
     // Wspólna maszyna nie nadaje się do mierzenia milisekund, więc tam pilnujemy tylko rzędu wielkości.
-    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(process.env.CI ? 100 : 16);
+    expect(czas, 'jeden ruch mieści się w klatce').toBeLessThan(KLATKA);
   });
 
   test('kratownica z ECP 6.8: wieszaki po 405 kN, ciągnięty węzeł zmienia kilogramy, a podpowiedź da się przywrócić', async ({ page, serwer }) => {
@@ -138,7 +133,6 @@ test.describe('ściana', () => {
     await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
     await przycisk(page, 'Obciąż górną krawędź').click();
     await expect(odpowiedz(page)).toHaveText('Jedna nitka niesie 30\u202fkN');
-    await page.waitForTimeout(400);
     await page.keyboard.press('r');
     await page.mouse.move(...(await naEkranie(page, 2.5, -0.3)));
     await page.mouse.down();
@@ -157,7 +151,6 @@ test.describe('ściana', () => {
     await expect(odpowiedz(page)).toHaveText('Narysuj ścianę');
     for (const [x, y] of [[0, 0], [5, 0], [5, 2], [3, 2], [3, 3], [0, 3], [0, 0]] as const) await page.mouse.click(...(await naEkranie(page, x, y)));
     await expect(rysunek(page)).toHaveAttribute('aria-label', /naroży: 6/);
-    await page.waitForTimeout(400);
     await page.keyboard.press('r');
     for (const [x, y] of [[1, 1], [2, 2]] as const) await page.mouse.click(...(await naEkranie(page, x, y)));
     await expect(rysunek(page)).toHaveAttribute('aria-label', /otworów: 1/);
