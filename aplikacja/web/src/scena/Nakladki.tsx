@@ -66,7 +66,7 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
 
   const naWcisniecie = (e: ZdarzenieWskaznika<HTMLDivElement>) => {
     const obraz = ref.current?.offsetParent;
-    if (e.button !== 0 || !(obraz instanceof HTMLElement)) return;
+    if (e.button !== 0 || !(obraz instanceof HTMLElement) || most.sterowanie?.jedzie()) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     ruch.current = sledzOs(most, obraz, 0, b, { x, clientX: e.clientX, clientY: e.clientY }, L);
     // Samo kliknięcie też otwiera przekrój w tym miejscu.

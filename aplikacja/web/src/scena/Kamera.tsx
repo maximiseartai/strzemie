@@ -81,6 +81,7 @@ export function Kamera({ most, model, x, przeciety, zaslonieta, podloga, dwaKier
     most.kamera = kamera;
     most.sterowanie = {
       wlaczone: most.sterowanie?.wlaczone ?? true,
+      jedzie: () => !ruch.prawieNaMiejscu,
       ustawWidok: (id) => ustaw(id, false),
       obroc: (obrot, wzniesienie) => { widok.current = null; oglosKierunek(null); ruch.krokObrotu(obrot, wzniesienie); invalidate(); },
       calosc: () => { ruch.wroc(); invalidate(); },
