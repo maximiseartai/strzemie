@@ -129,6 +129,12 @@
     ],
     "aplikacja/web/src/agent/ekran.ts": [
       "ustawEkran"
+    ],
+    "aplikacja/web/src/zadania/usePonawiane.ts": [
+      "usePonawiane"
+    ],
+    "aplikacja/web/src/zadania/Klucz.tsx": [
+      "Klucz"
     ]
   },
   "mutacje": [
@@ -161,26 +167,6 @@
       ],
       "lamie": "AgentOdmawiaPrzyZadaniu",
       "konfiguracja": "Zadania-szeroko.cfg"
-    },
-    {
-      "nazwa": "porażka liczenia wygląda jak liczenie",
-      "gdzie": "zadania/Rozwiazywanie.tsx klucz",
-      "zamien": [
-        "\"PorazkeLiczeniaWidac\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "PorazkeLiczeniaWidac",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
-    },
-    {
-      "nazwa": "rozmowa zaczyna się bez pytań",
-      "gdzie": "obrona/stan.ts usePytania, przyjmij",
-      "zamien": [
-        "\"ChwaliDopieroPoPytaniach\" \\in Poprawki",
-        "FALSE"
-      ],
-      "lamie": "ChwaliDopieroPoPytaniach",
-      "konfiguracja": "Zadania-po-poprawkach.cfg"
     },
     {
       "nazwa": "otwarte zadanie nie pokazuje liczb z pamięci",
@@ -351,19 +337,30 @@
       ],
       "lamie": "AgentNieZnaBelkiZZadania",
       "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "porażka liczenia wygląda jak liczenie",
+      "gdzie": "zadania/Rozwiazywanie.tsx nieudane",
+      "zamien": [
+        "THEN \"Nie udalo sie policzyc\"",
+        "THEN \"Szukam belki\""
+      ],
+      "lamie": "PorazkeLiczeniaWidac",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "rozmowa zaczyna się bez pytań",
+      "gdzie": "obrona/stan.ts usePytania, przyjmij",
+      "zamien": [
+        "  /\\ rama = \"stoi\"\n  /\\ rozmowa' = \"pyta\"\n",
+        "  /\\ rozmowa' = IF rama = \"stoi\" THEN \"pyta\" ELSE \"bez pytan\"\n"
+      ],
+      "lamie": "ChwaliDopieroPoPytaniach",
+      "konfiguracja": "Zadania-szeroko.cfg"
     }
   ],
-  "znane": {
-    "PorazkeLiczeniaWidac": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Po awarii wątku liczącego ekran studenta dalej pokazuje „Szukam belki”, aż ktoś zmieni numer."
-    },
-    "ChwaliDopieroPoPytaniach": {
-      "konfiguracja": "Zadania-szeroko.cfg",
-      "co": "Rozmowa zaczęta przy ramie, której nie da się policzyć, zostaje pusta. Po naprawie ramy ekran od razu chwali."
-    }
-  },
-  "potwierdzono": "7b48d8d929e6",
+  "znane": {},
+  "potwierdzono": "0c39919f6f44",
   "skroty": {
     "aplikacja/web/src/zadania/stan.ts#Rozwiazywane": "bd351763807c72a2",
     "aplikacja/web/src/zadania/stan.ts#zapisUkladanego": "3f82a15aecd0d837",
@@ -393,8 +390,8 @@
     "aplikacja/web/src/zadania/stan.ts#odpowiedz": "386efcf405c121ec",
     "aplikacja/web/src/zadania/stan.ts#wrocDoUkladania": "102797a3043ea979",
     "aplikacja/web/src/zadania/otworz.ts#otworzZadanie": "18da5936adfa696c",
-    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "0e8f1056b14d7c4e",
-    "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "57a6832f907fcafa",
+    "aplikacja/web/src/zadania/Rozwiazywanie.tsx#Rozwiazywanie": "db4d47d0e5216f9c",
+    "aplikacja/web/src/zadania/Ukladanie.tsx#Ukladanie": "e40c163a22137cdc",
     "aplikacja/web/src/zadania/Ukladanie.tsx#Rozdane": "a140e101f11bf50e",
     "aplikacja/web/src/zadania/useWarianty.ts#uruchom": "922737c775a86859",
     "aplikacja/web/src/zadania/useWarianty.ts#useWarianty": "d1aa99fe7bbe8a8d",
@@ -410,13 +407,13 @@
     "aplikacja/web/src/agent/okno.ts#chybaZeZadanie": "095aa8b62c6e204e",
     "aplikacja/web/src/agent/okno.ts#wykonaj": "32860d79e439a328",
     "aplikacja/web/src/obrona/stan.ts#wybierzElement": "191f5012b742c35f",
-    "aplikacja/web/src/obrona/stan.ts#usePytania": "d32717396a00c6d2",
+    "aplikacja/web/src/obrona/stan.ts#usePytania": "6b20f5c3ba39a890",
     "aplikacja/web/src/obrona/rozmowa.ts#kolejna": "3552fbaa10dad0aa",
     "aplikacja/web/src/obrona/rozmowa.ts#zadane": "7db4d9fba6d7f66e",
     "aplikacja/web/src/obrona/rozmowa.ts#dalej": "91a3eeb207578e24",
     "aplikacja/web/src/obrona/rozmowa.ts#doPowtorki": "555d0fbd626715ea",
     "aplikacja/web/src/obrona/index.tsx#Koniec": "327ff1bce707d2aa",
-    "aplikacja/web/src/obrona/index.tsx#Tresc": "95936cd2dce3daec",
+    "aplikacja/web/src/obrona/index.tsx#Tresc": "d10aadd341f00ea7",
     "aplikacja/web/src/zadania/pamiec.ts#zRozdane": "0b5ff01297d95984",
     "aplikacja/web/src/zadania/pamiec.ts#ukladaneWPamieci": "3be2ae5b5b8117f3",
     "aplikacja/web/src/zadania/pamiec.ts#studentWPamieci": "82e7550ac8028e35",
@@ -436,6 +433,8 @@
     "aplikacja/web/src/zadania/index.tsx#Start": "3c16b0358619e89d",
     "pakiety/zadania/src/format.ts#zadanieZDanych": "c77cc47a6e23f7a3",
     "pakiety/zadania/src/format.ts#zapiszZadanie": "6bf47fea5e368585",
-    "aplikacja/web/src/agent/ekran.ts#ustawEkran": "3152fe4eb90769a8"
+    "aplikacja/web/src/agent/ekran.ts#ustawEkran": "3152fe4eb90769a8",
+    "aplikacja/web/src/zadania/usePonawiane.ts#usePonawiane": "b047708aaeabb029",
+    "aplikacja/web/src/zadania/Klucz.tsx#Klucz": "c6f93747704944fd"
   }
 }

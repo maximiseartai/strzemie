@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { dalej, NIEZACZETA, odpowiedz, zadane, type Rozmowa } from '../src/obrona/rozmowa.ts';
 import { useObrona, usePytania, wybierzElement, zmienRozmowe } from '../src/obrona/stan.ts';
 import { licz, type Postep, type Zlecenie } from '../src/zadania/licz.ts';
-import { useWarianty, type Liczone } from '../src/zadania/useWarianty.ts';
+import { usePonawiane } from '../src/zadania/usePonawiane.ts';
 import { drogiModelu } from './symulacja/drogi-modelu.ts';
 import { uruchomHak } from './symulacja/hak.ts';
 import { WERSJE } from './symulacja/okno-zadania.ts';
@@ -39,12 +39,12 @@ class PracownikNaProbe {
   }
 }
 
-function belka(zlecenie: Zlecenie | null, liczone: Liczone | null): z.infer<typeof zLiczenie>['belka'] {
+function belka(zlecenie: Zlecenie | null, { aktualne, nieudane }: ReturnType<typeof usePonawiane>): z.infer<typeof zLiczenie>['belka'] {
   if (zlecenie === null) return 'nie szuka';
 
-  if (liczone?.zlecenie !== zlecenie) return 'szuka';
+  if (!aktualne) return 'szuka';
 
-  return liczone.postep === null ? 'nie udalo sie' : 'jest';
+  return nieudane ? 'nie udalo sie' : 'jest';
 }
 
 it.each(drogi('liczenie'))('zakres „liczenie”, droga %i: %s', async (_nr, _kroki, { poczatek, kroki }) => {
@@ -52,13 +52,14 @@ it.each(drogi('liczenie'))('zakres „liczenie”, droga %i: %s', async (_nr, _k
   let zlecenie: Zlecenie | null = null;
   let numer = 6;
   let stan = zLiczenie.parse(poczatek);
-  const hak = await uruchomHak<Zlecenie | null, Liczone | null>(useWarianty, zlecenie);
+  const hak = await uruchomHak<Zlecenie | null, ReturnType<typeof usePonawiane>>(usePonawiane, zlecenie);
 
   for (const { krok, zmiana } of kroki) {
     stan = zLiczenie.parse({ ...stan, ...zmiana });
     const { ostatni, dostal } = PracownikNaProbe;
 
-    if (krok === 'LiczydloSzuka') {
+    if (krok === 'LiczydloSzuka' && hak.wynik().nieudane) await hak.zrob(hak.wynik().ponow);
+    else if (krok === 'LiczydloSzuka') {
       zlecenie = { zadanie: WERSJE[1], od: ++numer, ile: 1, podglad: false };
       await hak.podaj(zlecenie);
     } else if (krok === 'LiczydloOddaje' && dostal) {

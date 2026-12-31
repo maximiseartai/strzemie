@@ -1,7 +1,7 @@
 ---- MODULE Zadania ----
 EXTENDS Naturals, Sequences
 
-CONSTANTS Zakresy, Poprawki
+CONSTANT Zakresy
 
 VARIABLES zakres, dane, rozdane, zapisany, lista, uLudzi, zapomnial, cofnal, tryb, ekran, czyta, naglowek, pamiec, niezapisane, klopot, wpisane, zginelo, oddane, dokument, agent, agentZna, zaslonil, belka, rama, rozmowa
 
@@ -31,8 +31,6 @@ NicNieCzeka == [numer |-> FALSE, liczby |-> {}]
 BezKlopotu == [zapis |-> FALSE, odczyt |-> FALSE]
 BezListy == [dane |-> 0, rozdane |-> NieRozdane]
 
-MowiOPorazceLiczenia == "PorazkeLiczeniaWidac" \in Poprawki
-NieZaczynaBezPytan == "ChwaliDopieroPoPytaniach" \in Poprawki
 
 Init ==
   /\ zakres \in Zakresy
@@ -324,8 +322,8 @@ LiczydloPada ==
 UkladaPytania ==
   /\ zakres = "obrona"
   /\ rozmowa = "nie zaczeta"
-  /\ rama = "stoi" \/ ~NieZaczynaBezPytan
-  /\ rozmowa' = IF rama = "stoi" THEN "pyta" ELSE "bez pytan"
+  /\ rama = "stoi"
+  /\ rozmowa' = "pyta"
   /\ UNCHANGED <<zakres, prowadzacy, student, zAgentem, belka, rama>>
 
 ZmieniaRame ==
@@ -381,8 +379,8 @@ Spec == Init /\ [][Next]_vars
 NapisPrzyLiczbie(l, k) == IF l[3] = k.wersja THEN "Ocena" ELSE "Ta liczba jest do poprzednich danych"
 
 NapisPrzyBelce ==
-  IF belka = "nie udalo sie" /\ MowiOPorazceLiczenia THEN "Nie udalo sie policzyc"
-  ELSE IF belka \in {"szuka", "nie udalo sie"} THEN "Szukam belki"
+  IF belka = "nie udalo sie" THEN "Nie udalo sie policzyc"
+  ELSE IF belka = "szuka" THEN "Szukam belki"
   ELSE "Belka"
 
 NapisNaObronie ==

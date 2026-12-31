@@ -1,16 +1,12 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { noweZadanie } from '@strzemie/edycja/zadanie';
 import { KOMUNIKATY } from '@strzemie/narzedzia/okno';
 import { nowyProjekt } from '@strzemie/silnik';
-import { odczytajJson } from '@strzemie/silnik/granica';
 import { odciskBelki, zapiszZadanie, type Wariant } from '@strzemie/zadania';
 import type { Uklad } from '@strzemie/uklady';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { z } from 'zod';
-import { doPowtorki, NIEZACZETA, zadane } from '../src/obrona/rozmowa.ts';
+import { NIEZACZETA, zadane } from '../src/obrona/rozmowa.ts';
 import { useObrona, usePytania } from '../src/obrona/stan.ts';
 import { Rozwiazywanie } from '../src/zadania/Rozwiazywanie.tsx';
 import { KLOPOT_STUDENTA } from '../src/zadania/KlopotZPamiecia.tsx';
@@ -23,21 +19,6 @@ import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweO
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 import { PamiecPrzegladarki } from './symulacja/pamiec-przegladarki.ts';
 
-const OPIS = '.agents/skills/verify-zadania/model/opis.json';
-
-const opis = odczytajJson(z.object({ znane: z.record(z.string(), z.object({ co: z.string() })) }), readFileSync(join(import.meta.dirname, '../../..', OPIS), 'utf8'));
-
-if (!opis.ok) throw new Error(opis.powod);
-
-const { znane } = opis.dane;
-
-interface Naruszenie {
-  readonly dzis: unknown;
-  readonly powinno: unknown;
-}
-
-const sprawdzone = new Set<string>();
-
 interface Dotrzymana {
   readonly jest: unknown;
   readonly powinno: unknown;
@@ -47,16 +28,6 @@ const obietnica = (nazwa: string, droga: string, przejdz: () => Promise<Dotrzyma
   const { jest, powinno } = await przejdz();
   expect(jest).toEqual(powinno);
 });
-
-function naruszenie(nazwa: string, droga: string, przejdz: () => Promise<Naruszenie & { readonly jest: unknown }>): void {
-  sprawdzone.add(nazwa);
-
-  it(`${nazwa}: ${droga}`, async () => {
-    const { jest, dzis, powinno } = await przejdz();
-    expect(jest, `Ta droga kończy się już inaczej niż w znanym naruszeniu. Jeżeli obietnica trzyma, usuń ${nazwa} z „znane” w ${OPIS}, dopisz jej mutację, a ten test przerób na zwykły.`).toEqual(dzis);
-    expect(dzis).not.toEqual(powinno);
-  });
-}
 
 let pamiec: PamiecPrzegladarki;
 
@@ -354,7 +325,7 @@ obietnica('ZadanieDaSieZamknac', 'student kończy zadanie, zamyka je i pyta agen
 });
 
 it('podgląd prowadzącego wraca do układania, a nie do listy', () => {
-  expect(przyciski(ekranStudenta(null, { podglad: true }))).toEqual(['Wróć do układania']);
+  expect(przyciski(ekranStudenta(policzone(belkaNumeru(1, 7)), { podglad: true }))).toEqual(['Drukuj kartkę', 'Pokaż w programie, z wynikami', 'Wróć do układania']);
 });
 
 obietnica('AgentNieZaslaniaZadania', 'agent otwiera belkę, a w tym czasie student klika link do zadania', async () => {
@@ -401,28 +372,34 @@ it('zadanie ułożone z belki od prowadzącego nie przenosi zakazu na belki inny
   expect(noweZadanie({ ...nowyProjekt(), zadanieOdProwadzacego: true }, 1).wzor).not.toHaveProperty('zadanieOdProwadzacego');
 });
 
-naruszenie('PorazkeLiczeniaWidac', 'wątek liczący pada, a student dalej widzi, że program szuka jego belki', async () => {
-  const napis = /role="status"><p>([^<]+)<\/p>/u.exec(ekranStudenta(null))?.[1];
+obietnica('PorazkeLiczeniaWidac', 'wątek liczący pada, a ekran to mówi i daje spróbować jeszcze raz', async () => {
+  const html = ekranStudenta(null);
 
-  return { jest: napis, dzis: 'Szukam belki.', powinno: 'Nie udało się policzyć tej belki.' };
+  return { jest: { zdanie: /role="status"><p>([^<]+)<\/p>/u.exec(html)?.[1], przyciski: przyciski(html) }, powinno: { zdanie: 'Nie udało się policzyć tej belki.', przyciski: ['Zamknij zadanie', 'Spróbuj jeszcze raz'] } };
 });
 
-naruszenie('ChwaliDopieroPoPytaniach', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
+obietnica('ChwaliDopieroPoPytaniach', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
   const ramy = noweRamyNaObrone();
   useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: NIEZACZETA });
   const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: ramy['nie stoi'] });
   const uloz = (): Promise<void> => hak.zrob(() => void vi.advanceTimersByTime(1000));
   await uloz();
+  const przedNaprawa = useObrona.getState().rozmowa.rozmowy.length;
   await hak.podaj({ rama: ramy.stoi });
   await uloz();
-  const pytania = hak.wynik().pytania ?? [];
-  const { rozmowa } = useObrona.getState();
+  const zadano = zadane(useObrona.getState().rozmowa, hak.wynik().pytania ?? []).length;
   await hak.zniknij();
-  const koniec = zadane(rozmowa, pytania)[rozmowa.nr] === undefined;
 
-  return { jest: { saPytania: pytania.length > 0, zadano: zadane(rozmowa, pytania).length, chwali: koniec && doPowtorki(rozmowa, pytania).length === 0 }, dzis: { saPytania: true, zadano: 0, chwali: true }, powinno: { saPytania: true, zadano: 9, chwali: false } };
+  return { jest: { przedNaprawa, zadano }, powinno: { przedNaprawa: 0, zadano: 9 } };
 });
 
-it('każde naruszenie zapisane przy modelu ma tu swoją drogę, a każda droga stoi przy modelu', () => {
-  expect([...sprawdzone].toSorted()).toEqual(Object.keys(znane).toSorted());
+obietnica('ChwaliDopieroPoPytaniach', 'z ramy znika wszystko, o co program pytał: zaczyna się nowa rozmowa, a nie pochwała', async () => {
+  const { stoi } = noweRamyNaObrone();
+  useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: { ...NIEZACZETA, rozmowy: [['pytanie o słup, którego już nie ma']], nr: 1 } });
+  const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: stoi });
+  await hak.zrob(() => void vi.advanceTimersByTime(1000));
+  const { rozmowa } = useObrona.getState();
+  await hak.zniknij();
+
+  return { jest: { nr: rozmowa.nr, zadano: zadane(rozmowa, hak.wynik().pytania ?? []).length }, powinno: { nr: 0, zadano: 9 } };
 });

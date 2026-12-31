@@ -7,7 +7,7 @@ description: "Sprawdza każdą kolejność zdarzeń od ułożenia zadania przez 
 
 Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prowadzącego, plik albo link, okno studenta i pamięć jego przeglądarki. Tu komputer przechodzi wszystkie kolejności zdarzeń w małym świecie, a testy powtarzają te same drogi na prawdziwym kodzie.
 
-## Obietnice, które dziś trzymają
+## Obietnice
 
 | Nazwa w modelu | Co obiecuje program | Co się stanie, gdy złamie |
 | --- | --- | --- |
@@ -29,15 +29,10 @@ Zadanie przechodzi przez kilka miejsc, które nic o sobie nie wiedzą: okno prow
 | `ZadanieDaSieZamknac` | Zadanie z linku ma wyjście, a po nim agent znowu pomaga. | Agent odmawia do zamknięcia programu. |
 | `AgentNieZaslaniaZadania` | Polecenie agenta, które czekało, nie zasłania i nie podmienia zadania. | Zadanie znika spod ręki, a agent odzyskuje głos. |
 | `AgentNieZnaBelkiZZadania` | Belki otwartej z zadania agent nie czyta także po odświeżeniu, z listy i z drugiego okna. | Agent rozwiązuje zadanie okrężną drogą. |
+| `PorazkeLiczeniaWidac` | Gdy belki nie udało się policzyć, ekran to mówi i daje spróbować jeszcze raz. | „Szukam belki” stoi bez końca. |
+| `ChwaliDopieroPoPytaniach` | „Na każde pytanie masz dobrą odpowiedź” stoi dopiero po zadaniu pytań. | Student słyszy, że umie wszystko, choć nikt go nie zapytał. |
 
-## Obietnice, których program jeszcze nie dotrzymuje
-
-`znane` w `model/opis.json` mówi przy każdej, co się dzieje. Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-obietnice.test.ts`, na prawdziwym kodzie.
-
-| Nazwa w modelu | Szkoda | Poprawka, przy której w modelu trzyma |
-| --- | --- | --- |
-| `PorazkeLiczeniaWidac` | „Szukam belki” stoi bez końca. | Ekran mówi, że się nie udało. |
-| `ChwaliDopieroPoPytaniach` | Student słyszy, że umie wszystko, choć nikt go nie zapytał. | Rozmowa nie zaczyna się bez pytań. |
+Każda ma test o tej samej nazwie w `aplikacja/web/testy/model-zadania-obietnice.test.ts`, na prawdziwym kodzie i słowami człowieka przy ekranie.
 
 ## Uruchomienie
 
@@ -51,7 +46,6 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | --- | --- |
 | `Zadania.cfg` | Droga prowadzącego i jednego studenta, do rysunku. |
 | `Zadania-szeroko.cfg` | Sześć zakresów, każdy osobno: układanie w dwóch oknach, dwa okna studenta, zawodna pamięć, agent, liczenie belki, rozmowa przed obroną. |
-| `Zadania-po-poprawkach.cfg` | Program ze wszystkimi poprawkami z tabeli wyżej. Trzymają wszystkie obietnice, więc poprawki wystarczają i nie kłócą się ze sobą. |
 
 ## Czy Twoja zmiana tego dotyczy
 
@@ -67,16 +61,15 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `zadania/pamiec.ts` `zapamietaj` | Nieudany zapis czeka i idzie jeszcze raz po następnym udanym. Dopóki coś czeka, ekran o tym mówi. |
 | `api/przegladarka.ts` `szuflada` | Zapisy i odczyty idą w kolejności zlecenia. Zapis zlecony przed zamknięciem okna dochodzi. Odczyt odróżnia brak zapisu od nieudanego odczytu. |
 | `agent/okno.ts` `zakazZadania`, `wykonaj`, `agent/ekran.ts` `ustawEkran` | Zakaz jest sprawdzany na początku i jeszcze raz po każdym czekaniu, tuż przed zmianą ekranu. Patrzy na stan okna i na pole `zadanieOdProwadzacego` w dokumencie. |
-| `zadania/useWarianty.ts`, `Rozwiazywanie.tsx` | Pusty wynik z wątku znaczy porażkę, a ekran pokazuje wtedy to samo co w trakcie liczenia. |
-| `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się raz na sesję, a pusta lista pytań wygląda jak rozmowa skończona. |
+| `zadania/usePonawiane.ts`, `Rozwiazywanie.tsx`, `Ukladanie.tsx` | Pusty wynik z wątku znaczy porażkę. „Spróbuj jeszcze raz” zleca to samo nowym obiektem. Sam wątek i jego kolejka mają własny model, `verify-obliczenia`. |
+| `obrona/stan.ts` `usePytania`, `obrona/index.tsx` | Rozmowa zaczyna się, gdy są pytania, i od nowa, gdy z ramy zniknęło wszystko, o co program pytał. Bez zadanych pytań ekran końcowy się nie pokaże. |
 
 `model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- zadania --potwierdz`.
 
 ## Gdy coś pada
 
 - Pada `model-zadania*.test.ts` na jednym kroku: program i model rozeszły się w tym kroku. Zmiana była zamierzona, to popraw model. Nie była, to błąd programu.
-- Pada obietnica w TLC, a testy przechodzą: narysuj drogę przez `/statechart` i odtwórz ją testem w `model-zadania-obietnice.test.ts`. Test też pokazuje szkodę: błąd programu. Test nie pokazuje: model robi krok, którego program nie robi.
-- Pada test znanego naruszenia: ktoś je naprawił. Zmień model tak, żeby opisywał nowy kod bez przełącznika z `Poprawki`, usuń obietnicę z `znane` i przerób test na zwykły.
+- Pada obietnica w TLC, a testy przechodzą: narysuj drogę przez `/statechart` i odtwórz ją testem w `model-zadania-obietnice.test.ts`. Test też pada: błąd programu. Test przechodzi: model robi krok, którego program nie robi.
 
 Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod. Po każdej zmianie modelu uruchom `node .agents/skills/verify-zadania/model/drogi.mjs`. Zapisuje drogi, które przechodzą testy, a bez tego pierwszy test pada.
 

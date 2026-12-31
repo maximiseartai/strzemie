@@ -16,7 +16,7 @@ async function graf() {
   const { java, jar } = await znajdzNarzedzia();
   const katalog = mkdtempSync(join(tmpdir(), 'strzemie-drogi-'));
   cpSync(join(TU, 'Zadania.tla'), join(katalog, 'Zadania.tla'));
-  writeFileSync(join(katalog, 'Zadania.cfg'), `SPECIFICATION Spec\nCHECK_DEADLOCK FALSE\nCONSTANTS\n  Zakresy = {${ZAKRESY.map((z) => `"${z}"`).join(', ')}}\n  Poprawki = {}\n`);
+  writeFileSync(join(katalog, 'Zadania.cfg'), `SPECIFICATION Spec\nCHECK_DEADLOCK FALSE\nCONSTANT\n  Zakresy = {${ZAKRESY.map((z) => `"${z}"`).join(', ')}}\n`);
   const { status, stdout } = spawnSync(java, ['-XX:+UseSerialGC', `-Djava.io.tmpdir=${katalog}`, '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-metadir', join(katalog, 'stany'), '-dump', 'dot,actionlabels', 'graf.dot', 'Zadania'], { cwd: katalog, encoding: 'utf8' });
 
   if (status !== 0) throw new Error(stdout);

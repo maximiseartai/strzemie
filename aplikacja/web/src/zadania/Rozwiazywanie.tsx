@@ -1,6 +1,6 @@
 /** Student: jego belka, dane do policzenia i miejsce na wyniki. Program odpowiada przy każdej liczbie, ale sam żadnej nie podaje. */
 import { useCallback, useMemo, useState } from 'react';
-import { ArrowLeft, Box, Check, CircleAlert, Printer, X } from 'lucide-react';
+import { ArrowLeft, Box, Check, CircleAlert, Printer, RotateCcw, X } from 'lucide-react';
 import { NAJWYZSZY_NUMER, odciskBelki, sprawdzarka, wielkosciZadania, type Ocena, type Pole, type Wariant, type Zadanie } from '@strzemie/zadania';
 import { otworzPrzyklad } from '../api/zapis.ts';
 import { Symbol, Tekst } from '../obliczenia/Tekst.tsx';
@@ -16,14 +16,14 @@ import { jakoLiczby, jestDoInnejBelki, wpisaneDla } from './odpowiedzi.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { odpowiedz, pokazStart, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
-import { useWarianty } from './useWarianty.ts';
+import { usePonawiane } from './usePonawiane.ts';
 import css from './zadania.module.css';
 
 export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
   const { zadanie, numer } = r;
   const zlecenie = useMemo(() => (numer === null ? null : { zadanie, od: numer, ile: 1, podglad: false }), [zadanie, numer]);
-  const liczone = useWarianty(zlecenie);
-  const klucz = liczone && liczone.zlecenie === zlecenie ? liczone.postep?.klucz : undefined;
+  const { liczone, aktualne, nieudane, ponow } = usePonawiane(zlecenie);
+  const klucz = aktualne ? liczone?.postep?.klucz : undefined;
   const wariant = klucz?.[0] ?? null;
   const nieMa = numer !== null && klucz !== undefined && klucz !== null && wariant === null;
   const ocen = useMemo(() => wariant && sprawdzarka(zadanie, wariant), [zadanie, wariant]);
@@ -54,7 +54,7 @@ export function Rozwiazywanie({ r }: { r: Rozwiazywane }) {
     )}
     >
       <div className={css.arkusz}>
-        {wariant ? <BelkaStudenta zadanie={zadanie} w={wariant} /> : <Pusto>{nieMa ? 'Tego numeru nie ma w zadaniu. Sprawdź go na liście.' : numer === null ? 'Tu pojawi się belka z danymi dla tego numeru.' : 'Szukam belki.'}</Pusto>}
+        {wariant ? <BelkaStudenta zadanie={zadanie} w={wariant} /> : nieudane ? <Pusto przyciski={<Przycisk znak={RotateCcw} onClick={ponow}>Spróbuj jeszcze raz</Przycisk>}>Nie udało się policzyć tej belki.</Pusto> : <Pusto>{nieMa ? 'Tego numeru nie ma w zadaniu. Sprawdź go na liście.' : numer === null ? 'Tu pojawi się belka z danymi dla tego numeru.' : 'Szukam belki.'}</Pusto>}
       </div>
       {druk && wariant ? <Kartki zadanie={zadanie} warianty={[wariant]} dlaStudenta onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>

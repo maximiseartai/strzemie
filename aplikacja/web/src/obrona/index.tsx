@@ -37,10 +37,10 @@ function Koniec({ lista, ile, onJeszczeRaz }: { lista: readonly DoPowtorki[]; il
 function Tresc({ u, pytania }: { u: Uklad; pytania: readonly Pytanie[] | null }) {
   const rozmowa = useObrona((s) => s.rozmowa);
 
-  if (pytania === null) return <Pusto>Układam pytania o Twoją ramę.</Pusto>;
+  if (pytania?.length === 0) return <Pusto>Najpierw popraw ramę tak, żeby program ją policzył. Pytam tylko o to, co jest w obliczeniach.</Pusto>;
+  const lista = pytania && zadane(rozmowa, pytania);
 
-  if (pytania.length === 0) return <Pusto>Najpierw popraw ramę tak, żeby program ją policzył. Pytam tylko o to, co jest w obliczeniach.</Pusto>;
-  const lista = zadane(rozmowa, pytania);
+  if (!pytania || !lista || lista.length === 0) return <Pusto>Układam pytania o Twoją ramę.</Pusto>;
   const p = lista[rozmowa.nr];
 
   if (!p) return <Koniec lista={doPowtorki(rozmowa, pytania)} ile={lista.length} onJeszczeRaz={() => zmienRozmowe((r) => kolejna(r, pytania))} />;

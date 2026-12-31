@@ -1,6 +1,6 @@
 /** Wykładowca: ile różnych belek z tego wyjdzie, trzy części zadania i to, co się rozdaje. */
 import { useMemo, useState, type ReactNode } from 'react';
-import { Check, ChevronRight, FileDown, Link, ListChecks, Plus, Printer, RefreshCw, Save, TriangleAlert, Undo2 } from 'lucide-react';
+import { Check, ChevronRight, FileDown, Link, ListChecks, Plus, Printer, RefreshCw, RotateCcw, Save, TriangleAlert, Undo2 } from 'lucide-react';
 import type { Zadanie } from '@strzemie/zadania';
 import { powiadom } from '../api/powiadomienia.tsx';
 import { skopiujLink } from '../api/link.ts';
@@ -17,7 +17,7 @@ import type { Postep } from './licz.ts';
 import { ileBelek, ileZmiennych, odpadajace } from './opis.ts';
 import { Pytania } from './Pytania.tsx';
 import { dlaStudenta, pokazStart, rozdaneInaczej, rozdano, useZadania, wrocDoRozdanego, wszyscyMajaTeDane, zapiszPlikDlaStudentow, zapiszPlikProwadzacego, zmienZadanie, type Krok, type RozdaneInaczej, type Ukladane } from './stan.ts';
-import { useWarianty } from './useWarianty.ts';
+import { usePonawiane } from './usePonawiane.ts';
 import css from './zadania.module.css';
 
 /** Od tytułu i zapisu wyniki nie zależą, więc ich zmiana niczego nie liczy od nowa. */
@@ -33,17 +33,17 @@ export function Ukladanie({ u }: { u: Ukladane }) {
   const [druk, ustawDruk] = useState(false);
   const doLiczenia = useDoLiczenia(zadanie);
   const zlecenie = useMemo(() => ({ zadanie: doLiczenia, od, ile, podglad: true }), [doLiczenia, od, ile]);
-  const liczone = useWarianty(zlecenie);
+  const { liczone, aktualne, nieudane, ponow } = usePonawiane(zlecenie);
   const postep = liczone?.postep ?? null;
   // Klucz i kartki nie mogą pokazać belek sprzed zmiany, a przykłady i liczba mogą poczekać na nowe.
-  const klucz = liczone?.zlecenie === zlecenie ? postep?.klucz ?? null : null;
+  const klucz = aktualne ? postep?.klucz ?? null : null;
   const wszystkie = Object.keys(zadanie.parametry).length;
   const rozdawanie = (
     <>
       <KlopotZPamiecia slowa={KLOPOT_PROWADZACEGO} />
       <Rozdane u={u} />
       <Przyciski>
-        <Przycisk znak={Printer} wariant="glowny" disabled={wszystkie === 0 || postep?.roznych.ile === 0} onClick={() => { rozdano(); ustawDruk(true); }}>Drukuj kartki i klucz</Przycisk>
+        <Przycisk znak={Printer} wariant="glowny" disabled={wszystkie === 0 || nieudane || postep?.roznych.ile === 0} onClick={() => { rozdano(); ustawDruk(true); }}>Drukuj kartki i klucz</Przycisk>
         <Dymek tresc="Jeden dla całej grupy. Każdy wpisuje w nim swój numer z listy.">
           <Przycisk znak={Link} disabled={wszystkie === 0} onClick={() => { void skopiujLink('zadanie', dlaStudenta(zadanie)); rozdano(); }}>Skopiuj link</Przycisk>
         </Dymek>
@@ -62,7 +62,7 @@ export function Ukladanie({ u }: { u: Ukladane }) {
   return (
     <ZPaskami strona srodek="dokument" kolumna={(
       <div className={css.kolumna}>
-        <Odpowiedz zmiennych={wszystkie} postep={postep} />
+        {nieudane && wszystkie > 0 ? <NieUdaloSie onPonow={ponow} /> : <Odpowiedz zmiennych={wszystkie} postep={postep} />}
         <Tytul tytul={zadanie.tytul} />
         <Czesci krok={krok} u={u} />
         {rozdawanie}
@@ -73,7 +73,7 @@ export function Ukladanie({ u }: { u: Ukladane }) {
       <div key={krok} className={css.arkusz}>
         {krok === 'dane' ? <Dane zadanie={zadanie} policzone={liczone && postep && { zadanie: liczone.zlecenie.zadanie, probka: postep.probka }} /> : null}
         {krok === 'pytania' ? <Pytania zadanie={zadanie} postep={postep} /> : null}
-        {krok === 'klucz' ? <Klucz u={u} klucz={klucz} postep={postep} /> : null}
+        {krok === 'klucz' ? <Klucz u={u} klucz={klucz} postep={postep} nieudane={nieudane} /> : null}
       </div>
       {druk && klucz?.length ? <Kartki zadanie={zadanie} warianty={klucz} onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>
@@ -115,6 +115,13 @@ function Tytul({ tytul }: { tytul: string }) {
     </span>
   );
 }
+
+const NieUdaloSie = ({ onPonow }: { readonly onPonow: () => void }) => (
+  <div className={css.odpowiedz} role="alert">
+    <h1 className={css.zdanie}>Nie udało się policzyć belek</h1>
+    <Przyciski><Przycisk znak={RotateCcw} onClick={onPonow}>Spróbuj jeszcze raz</Przycisk></Przyciski>
+  </div>
+);
 
 function Odpowiedz({ zmiennych, postep }: { zmiennych: number; postep: Postep | null }) {
   if (zmiennych === 0) return <div className={css.odpowiedz}><h1 className={css.zdanie}>Kliknij liczbę, która ma być inna u każdego</h1></div>;
