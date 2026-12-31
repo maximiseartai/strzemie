@@ -10,6 +10,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { TELEFON } from '../stan/widok.ts';
 import { POLE, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { usun, useKlocki, zakonczGest, zaznacz, zmien, zmienKlocki } from './stan.ts';
 import { rzut, sciezka } from './rzut.ts';
 import { doloz, GOTOWE, lustrzany, nazwaKlocka, nazwaProfilu, obrocony, wymiar, wymiaryDoZmiany, zmienKsztalt, zWymiarem } from './uklad.ts';
@@ -129,7 +130,7 @@ function Element({ k, nr, klocki, swiezy }: { k: Klocek; nr: number; klocki: rea
   useLayoutEffect(() => {
     if (!wybrany) return;
     // Na telefonie plansza i pola przewijają się razem, więc przewinięcie zabrałoby klocek spod palca.
-    if (!window.matchMedia(TELEFON).matches) ref.current!.scrollIntoView({ block: 'nearest' });
+    if (!window.matchMedia(TELEFON).matches) void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
     if (swiezy && window.matchMedia('(pointer: fine)').matches) ref.current!.querySelector<HTMLElement>('input, [role="combobox"]')?.focus();
   }, [wybrany, swiezy]);
   return (

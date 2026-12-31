@@ -122,7 +122,7 @@ interface PropsElementu {
 export function Element({ zaznaczenie, zaznaczony, miejsce, nazwa, opis, pola, usunNazwa, dopiski, children }: PropsElementu) {
   const ref = useRef<HTMLLIElement>(null);
   useEffect(() => {
-    if (zaznaczony) ref.current!.scrollIntoView({ block: 'nearest' });
+    if (zaznaczony) void przewinPoRozwinieciu(() => ref.current, { block: 'nearest' });
   }, [zaznaczony]);
   const usunElement = () => {
     zmienRaz((p) => usun(p, zaznaczenie));

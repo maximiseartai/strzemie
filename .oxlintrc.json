@@ -85,6 +85,7 @@
     "repo/jeden-pomiar": "error",
     "repo/zapis-po-ciszy": "error",
     "repo/sztywne-czekanie": "error",
+    "repo/jedno-przewijanie": "error",
     "repo/lista-gotowa": "error",
     "repo/jeden-zamek-przegladarek": "error",
     "import/default": "off",

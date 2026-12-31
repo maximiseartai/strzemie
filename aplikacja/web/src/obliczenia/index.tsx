@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks, PencilRuler, Scale } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { coZmienic } from '../powloka/dzialania.ts';
 import { przyjete, przyjeteZdecydowalo } from '../powloka/przyjete.ts';
@@ -174,7 +175,7 @@ function useOtwarte() {
   useEffect(() => {
     if (wskazane === null || wskazane === wlasne.current) return;
     ustaw((o) => (o.includes(wskazane) ? o : [...o, wskazane]));
-    lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`)?.scrollIntoView({ block: 'start' });
+    void przewinPoRozwinieciu(() => lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`), { block: 'start' });
   }, [wskazane]);
 
   const zmienOtwarte = (nowe: string[]) => {
