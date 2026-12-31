@@ -4,7 +4,7 @@ import { bezWymiarowania, miejscaWymiarowania, pretyGorneWPrzesle, wymiarujPlyte
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
-import { miejscaZbrojeniaRygla, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
+import { jestSilaPodluzna, miejscaZbrojeniaRygla, OPIS_SILY_PODLUZNEJ, pominieteZSilami, type MiejsceZSilami } from '@strzemie/edycja/wymiarowanie-rygla';
 import { jestPlyta } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -35,8 +35,6 @@ const zaMalo = ({ As1, AsMin, AsWBelce }: Wiersz['liczby']): boolean => AsWBelce
 const opisSkladu = (sklad: Sklad): string => sklad.map((s) => `${s.liczba}⌀${zapis(s.srednica, 0)}`).join(' + ') || 'brak';
 const opisRozstawu = (r: Pick<RozstawPretow, 'srednica' | 'rozstaw'>): string => `⌀${zapis(r.srednica, 0)} co ${zapis(r.rozstaw, 0)}`;
 const prety = (p: { liczba: number; srednica: number; As: number }): string => `${p.liczba}⌀${zapis(p.srednica, 0)} (${zJednostka(p.As / 100, 'pole')})`;
-
-const NIEWIDOCZNA_SILA_KN = 0.05;
 
 function useMiejscaZRamy(): readonly MiejsceZSilami[] | null {
   const idPreta = useUklad((s) => s.pret?.element.id);
@@ -74,7 +72,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
 
     return [...zwykle, ...gora.map((p): Wiersz => ({ m: { ...miejsca.find((m) => p.nazwa.startsWith(`${m.nazwa},`))!, nazwa: p.nazwa, strona: p.strona }, liczby: p, w: null, p, kroki: p.kroki }))];
   }, [wynik, model, analiza, powod, zRamy]);
-  const zSila = wiersze.some(({ w }) => Math.abs(w?.NEd ?? 0) > NIEWIDOCZNA_SILA_KN);
+  const zSila = jestSilaPodluzna(wiersze.map(({ w }) => w));
   /** Pręty, które płyta ma po tej stronie w tym miejscu. */
   const wPlycie = ({ m: { strona }, liczby: { x } }: Wiersz): string => plyta!.zbrojenie.prety.filter((g) => g.polozenie === strona && g.odX <= x && x <= g.doX).map(opisRozstawu).join(' + ') || 'brak';
   const zapisLiter = useZapis((s) => s.zapis);
@@ -95,7 +93,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
           <tr>
             <th scope="col">Miejsce</th>
             <th scope="col"><Pojecie tytul="Moment obliczeniowy" tresc="Największy ze wszystkich układów obciążeń, ze współczynnikami. Nad podporą w licu albo ze ściętym wierzchołkiem.">M<sub>Ed</sub></Pojecie> <span>kNm</span></th>
-            {zSila ? <th scope="col">N<sub>Ed</sub> <span>kN</span></th> : null}
+            {zSila ? <th scope="col"><Pojecie tytul="Siła podłużna" tresc={OPIS_SILY_PODLUZNEJ}>N<sub>Ed</sub></Pojecie> <span>kN</span></th> : null}
             <th scope="col"><Pojecie tytul="Względny moment" tresc="Moment podzielony przez to, co mógłby unieść beton. Na różnych uczelniach ta sama wielkość to μ, A albo A₀.">{zapisLiter === 'a0' ? <>A<sub>0</sub></> : <>μ<sub>eff</sub></>}</Pojecie></th>
             <th scope="col"><Pojecie tytul="Względna wysokość strefy ściskanej" tresc="Nie może być większa od granicznej.">ξ<sub>eff</sub></Pojecie></th>
             <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>{plyta ? 'cm²/m' : 'cm²'}</span></th>
