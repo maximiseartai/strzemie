@@ -12,7 +12,7 @@ export function pytaniaSniegu(u: Uklad): Pytanie[] {
   if (!ksztalt) return [];
 
   return [{
-    id: 'snieg-skad', element: 'snieg', coGdy: false, tresc: Zdanie.z('Skąd wzięło się ', ksztalt, ' w obciążeniu śniegiem?'),
+    id: 'snieg-skad', element: 'snieg', rozumienie: true, cwiczenie: null, zmiana: null, tresc: Zdanie.z('Skąd wzięło się ', ksztalt, ' w obciążeniu śniegiem?'),
     odpowiedz: { rodzaj: 'skad', wlasciwa: ksztalt, inne: INNE.flatMap((s) => Liczba.zRozdzialu(slad, 'snieg', s) ?? []) }, krok: ksztalt,
   }];
 }

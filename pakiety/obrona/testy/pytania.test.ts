@@ -23,7 +23,7 @@ function odpowiedz<R extends Odpowiedz['rodzaj']>(id: string, rodzaj: R): Extrac
 describe('pytania o ramę z projektu', () => {
   it('jest ich co najmniej dwadzieścia, a co najmniej osiem pyta, co się zmieni', () => {
     expect(PYTANIA.length).toBeGreaterThanOrEqual(20);
-    expect(PYTANIA.filter((p) => p.coGdy).length).toBeGreaterThanOrEqual(8);
+    expect(PYTANIA.filter((p) => p.zmiana !== null).length).toBeGreaterThanOrEqual(8);
     expect(new Set(PYTANIA.map((p) => p.id)).size).toBe(PYTANIA.length);
     expect(new Set(PYTANIA.map((p) => p.element))).toEqual(new Set(['rygiel', 'slup', 'stopa']));
   });
@@ -90,7 +90,7 @@ describe('ocena odpowiedzi', () => {
     const { wartosc } = odpowiedz('slup-l0', 'liczba').wlasciwa;
 
     expect([1, 1.02, 1.08, 1.3].map((razy) => ocen(p, { rodzaj: 'liczba', wartosc: razy * wartosc }).wynik)).toEqual(['dobrze', 'dobrze', 'blisko', 'zle']);
-    expect(ocen(p, { rodzaj: 'wybor', nr: 0 }).wynik).toBe('innyRodzaj');
+    expect(ocen(p, { rodzaj: 'nieWiem' })).toMatchObject({ wynik: 'nieWiem', odpowiedz: odpowiedzSlownie(p.odpowiedz) });
   });
 });
 

@@ -21,8 +21,16 @@ export interface Miejsce {
 interface Dzial {
   readonly id: string;
   readonly tytul: string;
-  readonly kroki: readonly Krok[];
+  readonly kroki: () => readonly Krok[];
   readonly warunek: Sprawdzenie | null;
+}
+
+const BEZ_KROKOW = (): readonly Krok[] => [];
+
+function dopieroGdyTrzeba(policz: () => readonly Krok[]): () => readonly Krok[] {
+  let gotowe: readonly Krok[] | null = null;
+
+  return () => (gotowe ??= policz());
 }
 
 export const CYFR = 3;
@@ -46,13 +54,13 @@ export class Liczba {
 
   static zeSladu(slad: Slad, dzial: string, symbol: string): Liczba | null {
     const d = slad.dzial(dzial);
-    const krok = d?.kroki.find((k) => k.symbol === symbol);
+    const krok = d?.kroki().find((k) => k.symbol === symbol);
 
     return d && krok ? new Liczba(krok, { element: slad.element, idElementu: slad.id, nazwaElementu: slad.nazwa, dzial, tytul: d.tytul, symbol }) : null;
   }
 
   static zRozdzialu(slad: Slad, rozdzial: string, symbol: string, ktory: 'pierwszy' | 'ostatni' = 'pierwszy'): Liczba | null {
-    const pasujace = slad.dzialyRozdzialu(rozdzial).filter((d) => d.kroki.some((k) => k.symbol === symbol));
+    const pasujace = slad.dzialyRozdzialu(rozdzial).filter((d) => d.kroki().some((k) => k.symbol === symbol));
     const d = ktory === 'pierwszy' ? pasujace[0] : pasujace.at(-1);
 
     return d ? Liczba.zeSladu(slad, d.id, symbol) : null;
@@ -135,7 +143,7 @@ export class Slad {
       if (!wynik.ok) return null;
 
       return new Slad('rygiel', id, r.nazwa, [
-        ...wynik.analiza.sprawdzenia.map((s): Dzial => ({ id: s.id, tytul: s.nazwa, kroki: sladObliczen(wynik, s.id), warunek: s })), ...potrzebneZbrojenie(u, id, wynik),
+        ...wynik.analiza.sprawdzenia.map((s): Dzial => ({ id: s.id, tytul: s.nazwa, kroki: dopieroGdyTrzeba(() => sladObliczen(wynik, s.id)), warunek: s })), ...potrzebneZbrojenie(u, id, wynik),
       ]);
     });
   }
@@ -148,8 +156,8 @@ export class Slad {
       if (!s.ok) return null;
 
       return new Slad('slup', id, nazwaPreta(u, pret(u, id)), [
-        ...krokiSlupaUkladu(s).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: c.kroki, warunek: null }))),
-        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: [], warunek: q })),
+        ...krokiSlupaUkladu(s).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
+        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
       ]);
     });
   }
@@ -163,8 +171,8 @@ export class Slad {
       if (!s?.ok) return null;
 
       return new Slad('stopa', wezel, `Stopa ${wezel}`, [
-        ...krokiStopy(s.dane, s.wynik).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: c.kroki, warunek: null }))),
-        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: [], warunek: q })),
+        ...krokiStopy(s.dane, s.wynik).flatMap((r) => r.czesci.map((c, i): Dzial => ({ id: `${r.id}/${i}`, tytul: `${r.tytul}, ${zMalej(c.nazwa)}`, kroki: () => c.kroki, warunek: null }))),
+        ...s.wynik.sprawdzenia.map((q): Dzial => ({ id: q.id, tytul: q.nazwa, kroki: BEZ_KROKOW, warunek: q })),
       ]);
     });
   }
@@ -175,7 +183,7 @@ export class Slad {
 
       if (!k?.ok || !k.snieg.ok) return null;
 
-      return new Slad('snieg', '', 'Śnieg', k.snieg.rozdzialy.map((r, i): Dzial => ({ id: `snieg/${i}`, tytul: r.tytul, kroki: r.kroki, warunek: null })));
+      return new Slad('snieg', '', 'Śnieg', k.snieg.rozdzialy.map((r, i): Dzial => ({ id: `snieg/${i}`, tytul: r.tytul, kroki: () => r.kroki, warunek: null })));
     });
   }
 }
@@ -197,7 +205,7 @@ function potrzebneZbrojenie(u: Uklad, id: string, { model, analiza }: Policzona)
   const nad = (dzial: string, wezel: string, k: KomorkaRygla, od: number, dokad: number): Dzial[] => {
     const wynik = wymiarujZginanie(model, analiza, 'gora', { od, do: dokad }, { MEd: -k.wartosc, NEd: k.razem.N });
 
-    return wynik ? [{ id: dzial, tytul: `Potrzebne pręty górne przy węźle ${wezel}`, kroki: wynik.kroki, warunek: null }] : [];
+    return wynik ? [{ id: dzial, tytul: `Potrzebne pręty górne przy węźle ${wezel}`, kroki: () => wynik.kroki, warunek: null }] : [];
   };
 
   return [...nad(NAD_KONCEM.od, poczatek, w.MLlico ?? w.ML, 0, L / 2), ...nad(NAD_KONCEM.do, koniec, w.MPlico ?? w.MP, L / 2, L)];

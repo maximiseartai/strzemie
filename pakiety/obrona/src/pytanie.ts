@@ -1,4 +1,5 @@
-import { miejscaDlaCyfr } from '@strzemie/silnik/zapis';
+import { miejscaDlaCyfr, zapisKrotko } from '@strzemie/silnik/zapis';
+import type { Uklad } from '@strzemie/uklady';
 import { CYFR, NAJWIECEJ_MIEJSC, type Liczba, type Miejsce, type RodzajElementu } from './slad.ts';
 import type { Zdanie } from './zdanie.ts';
 
@@ -12,20 +13,31 @@ export type Odpowiedz =
   | { readonly rodzaj: 'najwieksza'; readonly co: Zdanie; readonly przed: Liczba | null; readonly opcje: readonly { readonly nazwa: Zdanie; readonly ile: Liczba }[] }
   | { readonly rodzaj: 'skad'; readonly wlasciwa: Liczba; readonly inne: readonly Liczba[] };
 
+export type WidokZmiany = 'przekrojRygla' | 'rygielZBoku' | 'przekrojSlupa' | 'rama' | 'stopa';
+
+export interface Zmiana {
+  readonly widok: WidokZmiany;
+  readonly przed: Uklad;
+  readonly warianty: readonly { readonly nazwa: Zdanie; readonly u: Uklad }[];
+}
+
 export interface Pytanie {
   readonly id: string;
   readonly element: RodzajElementu;
-  readonly coGdy: boolean;
+  readonly rozumienie: boolean;
+  readonly cwiczenie: 'cienszePrety' | null;
+  readonly zmiana: Zmiana | null;
   readonly tresc: Zdanie;
   readonly odpowiedz: Odpowiedz;
   readonly krok: Liczba;
 }
 
-export type OdpowiedzStudenta = { readonly rodzaj: 'liczba'; readonly wartosc: number } | { readonly rodzaj: 'wybor'; readonly nr: number };
+export type OdpowiedzStudenta = { readonly rodzaj: 'nieWiem' } | { readonly rodzaj: 'liczba'; readonly wartosc: number } | { readonly rodzaj: 'wybor'; readonly nr: number };
 
 export interface Ocena {
-  readonly wynik: 'dobrze' | 'blisko' | 'zle' | 'innyRodzaj';
+  readonly wynik: 'dobrze' | 'blisko' | 'zle' | 'nieWiem';
   readonly odpowiedz: string;
+  readonly naStyku: string | null;
   readonly dlaczego: string;
   readonly miejsce: Miejsce;
   readonly zrodlo: string;
@@ -58,7 +70,7 @@ export function opcje(o: Odpowiedz): readonly string[] {
     case 'zmiana': return KIERUNKI.map((k) => KIERUNEK_SLOWNIE[k]);
     case 'znak': return [o.dodatnia.tekst, o.ujemna.tekst];
     case 'porownanie': return [o.wieksza.tekst, o.nieWieksza.tekst];
-    case 'najwieksza': return o.opcje.map((q) => q.nazwa.tekst);
+    case 'najwieksza': return o.opcje.map((q) => zWielkiej(q.nazwa.tekst));
     case 'skad': return [o.wlasciwa, ...o.inne].map((l) => l.nazwa).toSorted((a, b) => a.localeCompare(b, 'pl'));
     default: return o satisfies never;
   }
@@ -99,17 +111,43 @@ export function odpowiedzSlownie(o: Odpowiedz): string {
   }
 }
 
-export function ocen({ odpowiedz: o, krok }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
-  const wspolne = { odpowiedz: odpowiedzSlownie(o), dlaczego: krok.opis, miejsce: krok.miejsce, zrodlo: krok.zrodlo };
+const NA_STYKU = 0.03;
 
-  if (o.rodzaj === 'liczba') {
-    if (studenta.rodzaj !== 'liczba') return { ...wspolne, wynik: 'innyRodzaj' };
-    const roznica = Math.abs(Math.abs(studenta.wartosc) - Math.abs(o.wlasciwa.wartosc)) / Math.max(Math.abs(o.wlasciwa.wartosc), Number.EPSILON);
+const NA_PROCENTY = 100;
 
-    return { ...wspolne, wynik: roznica <= DOBRZE ? 'dobrze' : roznica <= BLISKO ? 'blisko' : 'zle' };
+const roznica = (a: Liczba, b: Liczba): number => Math.abs(Math.abs(a.wartosc) - Math.abs(b.wartosc)) / Math.max(Math.abs(a.wartosc), Math.abs(b.wartosc), Number.EPSILON);
+
+function naStyku(o: Odpowiedz): string | null {
+  if (o.rodzaj !== 'porownanie') return null;
+  const ile = roznica(o.lewa, o.prawa);
+
+  return ile < NA_STYKU ? `To jest na styku: różnica wynosi ${zapisKrotko(ile * NA_PROCENTY, 1)}%.` : null;
+}
+
+export function jestJednoznaczne({ odpowiedz: o }: Pytanie): boolean {
+  if (o.rodzaj === 'zmiana') {
+    const ile = roznica(o.przed, o.po);
+
+    return ile <= TAK_SAMO || ile >= NA_STYKU;
   }
 
-  if (studenta.rodzaj !== 'wybor') return { ...wspolne, wynik: 'innyRodzaj' };
+  if (o.rodzaj !== 'najwieksza') return true;
+  const najlepsza = o.opcje[wlasciwyNr(o)]!;
+
+  return o.opcje.every((q) => q === najlepsza || roznica(q.ile, najlepsza.ile) >= NA_STYKU);
+}
+
+export function ocen({ odpowiedz: o, krok }: Pytanie, studenta: OdpowiedzStudenta): Ocena {
+  const wspolne = { naStyku: naStyku(o), odpowiedz: odpowiedzSlownie(o), dlaczego: krok.opis, miejsce: krok.miejsce, zrodlo: krok.zrodlo };
+
+  if (o.rodzaj === 'liczba') {
+    if (studenta.rodzaj !== 'liczba') return { ...wspolne, wynik: 'nieWiem' };
+    const blad = Math.abs(Math.abs(studenta.wartosc) - Math.abs(o.wlasciwa.wartosc)) / Math.max(Math.abs(o.wlasciwa.wartosc), Number.EPSILON);
+
+    return { ...wspolne, wynik: blad <= DOBRZE ? 'dobrze' : blad <= BLISKO ? 'blisko' : 'zle' };
+  }
+
+  if (studenta.rodzaj !== 'wybor') return { ...wspolne, wynik: 'nieWiem' };
 
   return { ...wspolne, wynik: studenta.nr === wlasciwyNr(o) ? 'dobrze' : 'zle' };
 }

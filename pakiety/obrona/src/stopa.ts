@@ -11,7 +11,7 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
 
   if (!slad) return [];
   const nazwa = Nazwa.wezla(u, wezel);
-  const wspolne = { element: 'stopa', coGdy: false } as const;
+  const wspolne = { element: 'stopa', rozumienie: false, cwiczenie: null, zmiana: null } as const;
   const wynik: (Pytanie | null)[] = [];
 
   const [mimosrod, rdzen] = [Liczba.zWarunku(slad, 'rdzenStopy', 'wartosc'), Liczba.zWarunku(slad, 'rdzenStopy', 'granica')];
@@ -33,7 +33,7 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const [M, MPo] = [wspornik(slad), wieksza && wspornik(Slad.stopy(wieksza.u, wezel))];
 
   wynik.push(wieksza && M && MPo && {
-    ...wspolne, coGdy: true, id: 'stopa-wieksza', tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć bok ', wieksza.nowa, '. Co się stanie z momentem, który zgina jej wspornik?'),
+    ...wspolne, id: 'stopa-wieksza', zmiana: { widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wieksza.nowa), u: wieksza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć bok ', wieksza.nowa, '. Co się stanie z momentem, który zgina jej wspornik?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('moment wspornika'), przed: M, po: MPo }, krok: zeStopy(Slad.stopy(wieksza.u, wezel), 'zginanie', 's_{L}') ?? MPo,
   });
 
@@ -42,14 +42,14 @@ export function pytaniaStopy(u: Uklad, wezel: string): Pytanie[] {
   const [v, vPo] = [przebicie(slad), grubsza && przebicie(Slad.stopy(grubsza.u, wezel))];
 
   wynik.push(grubsza && v && vPo && {
-    ...wspolne, coGdy: true, id: 'stopa-grubsza', tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć ', grubsza.nowa, ' grubości. Co się stanie z naprężeniem, które przebija beton?'),
+    ...wspolne, id: 'stopa-grubsza', zmiana: { widok: 'stopa', przed: u, warianty: [{ nazwa: Zdanie.z('grubość ', grubsza.nowa), u: grubsza.u }] }, tresc: Zdanie.z('Stopa ', nazwa, ' ma mieć ', grubsza.nowa, ' grubości. Co się stanie z naprężeniem, które przebija beton?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('naprężenie przy przebiciu'), przed: v, po: vPo }, krok: vPo,
   });
 
   const [prostokatny, trapezowy] = [zeStopy(slad, 'zginanie', 'M_{0,15}'), zeStopy(slad, 'zginanie', 'M_{tr}')];
 
   wynik.push(prostokatny && trapezowy && {
-    ...wspolne, id: 'stopa-wsporniki', tresc: Zdanie.z('Która metoda da w stopie ', nazwa, ' więcej prętów?'),
+    ...wspolne, rozumienie: true, id: 'stopa-wsporniki', tresc: Zdanie.z('Która metoda da w stopie ', nazwa, ' więcej prętów?'),
     odpowiedz: { rodzaj: 'najwieksza', co: Zdanie.z('moment'), przed: null, opcje: [{ nazwa: Zdanie.z('wsporniki trapezowe'), ile: trapezowy }, { nazwa: Zdanie.z('wsporniki prostokątne'), ile: prostokatny }] }, krok: trapezowy,
   });
 

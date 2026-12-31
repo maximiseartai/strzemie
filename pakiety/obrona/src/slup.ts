@@ -22,13 +22,13 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
 
   if (!slad) return [];
   const nazwa = Nazwa.preta(u, id);
-  const wspolne = { element: 'slup', coGdy: false } as const;
+  const wspolne = { element: 'slup', rozumienie: false, cwiczenie: null, zmiana: null } as const;
   const wynik: (Pytanie | null)[] = [];
 
   const [lambda, granica] = [smuklosc(slad), Liczba.zRozdzialu(slad, 'slup-smuklosc', String.raw`\lambda_{lim,y}`)];
 
   wynik.push(lambda && granica && {
-    ...wspolne, id: 'slup-drugi-rzad', tresc: Zdanie.z('Czy w słupie ', nazwa, ' trzeba policzyć efekty drugiego rzędu w płaszczyźnie ramy?'),
+    ...wspolne, rozumienie: true, id: 'slup-drugi-rzad', tresc: Zdanie.z('Czy w słupie ', nazwa, ' trzeba policzyć efekty drugiego rzędu w płaszczyźnie ramy?'),
     odpowiedz: { rodzaj: 'porownanie', lewa: lambda, prawa: granica, coLewa: Zdanie.z('smukłość'), coPrawa: Zdanie.z('granica'), wieksza: Zdanie.z('Tak, słup jest za smukły, żeby je pominąć'), nieWieksza: Zdanie.z('Nie, słup jest dość krępy') }, krok: granica,
   });
 
@@ -44,7 +44,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const l0Po = doObliczen(naPrzegubie);
 
   wynik.push(podstawa && l0 && l0Po && {
-    ...wspolne, coGdy: true, id: 'slup-przegub', tresc: Zdanie.z('Stopy przestają trzymać obrót, więc słupy stoją na przegubach. Co się stanie z długością wyboczeniową słupa ', nazwa, '?'),
+    ...wspolne, id: 'slup-przegub', rozumienie: true, zmiana: { widok: 'rama', przed: u, warianty: [{ nazwa: Zdanie.z('na przegubach'), u: naPrzegubach(u) }] }, tresc: Zdanie.z('Stopy przestają trzymać obrót, więc słupy stoją na przegubach. Co się stanie z długością wyboczeniową słupa ', nazwa, '?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('długość wyboczeniowa'), przed: l0, po: l0Po }, krok: skadDlugosc(naPrzegubie!, l0Po),
   });
 
@@ -52,7 +52,7 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const lambdaPo = wyzszy && smuklosc(Slad.slupa(wyzszy.u, id));
 
   wynik.push(wyzszy && lambda && lambdaPo && {
-    ...wspolne, coGdy: true, id: 'slup-wysokosc', tresc: Zdanie.z('Bok słupa ', nazwa, ' w płaszczyźnie ramy rośnie do ', wyzszy.nowa, '. Co się stanie ze smukłością?'),
+    ...wspolne, id: 'slup-wysokosc', zmiana: { widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('bok ', wyzszy.nowa), u: wyzszy.u }] }, tresc: Zdanie.z('Bok słupa ', nazwa, ' w płaszczyźnie ramy rośnie do ', wyzszy.nowa, '. Co się stanie ze smukłością?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('smukłość'), przed: lambda, po: lambdaPo }, krok: lambdaPo,
   });
 
@@ -66,15 +66,15 @@ export function pytaniaSlupa(u: Uklad, id: string): Pytanie[] {
   const AsMin = Liczba.zRozdzialu(slad, 'slup-konstrukcja', 'A_{s,min}');
 
   wynik.push(AsMin && {
-    ...wspolne, id: 'slup-minimum', tresc: Zdanie.z('Ile co najmniej prętów podłużnych musi mieć słup ', nazwa, '? Podaj pole.'),
-    odpowiedz: { rodzaj: 'liczba', co: Zdanie.z('najmniejsze zbrojenie słupa'), wlasciwa: AsMin }, krok: AsMin,
+    ...wspolne, id: 'slup-minimum', tresc: Zdanie.z('Jakie najmniejsze pole prętów podłużnych musi mieć słup ', nazwa, '?'),
+    odpowiedz: { rodzaj: 'liczba', co: Zdanie.z('najmniejsze pole prętów'), wlasciwa: AsMin }, krok: AsMin,
   });
 
   const ciensze = cienszePretySlupa(u, id);
   const [sMax, sMaxPo] = [rozstaw(slad), ciensze && rozstaw(Slad.slupa(ciensze.u, id))];
 
   wynik.push(ciensze && sMax && sMaxPo && {
-    ...wspolne, coGdy: true, id: 'slup-strzemiona', tresc: Zdanie.z('Pręty podłużne słupa ', nazwa, ' mają teraz średnicę ', ciensze.nowa, '. Co się stanie z największym dozwolonym rozstawem strzemion?'),
+    ...wspolne, id: 'slup-strzemiona', cwiczenie: 'cienszePrety', zmiana: { widok: 'przekrojSlupa', przed: u, warianty: [{ nazwa: Zdanie.z('pręty ', ciensze.nowa), u: ciensze.u }] }, tresc: Zdanie.z('Pręty podłużne słupa ', nazwa, ' mają teraz średnicę ', ciensze.nowa, '. Co się stanie z największym dozwolonym rozstawem strzemion?'),
     odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('największy rozstaw strzemion'), przed: sMax, po: sMaxPo }, krok: sMaxPo,
   });
 
