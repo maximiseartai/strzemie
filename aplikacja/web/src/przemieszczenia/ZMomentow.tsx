@@ -1,12 +1,11 @@
-import type { ReactNode } from 'react';
 import { Plus, X } from 'lucide-react';
 import { momentZWykresu, obciazenieZMomentow, tex4, type ObciazenieZMomentow, type PunktMomentu } from '@strzemie/metody';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { ZPaskami } from '../powloka/Paski.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
+import { ArkuszWlasnychDanych, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { dana, W4 } from './liczby.ts';
 import { CoZnam } from './LiniaUgiecia.tsx';
@@ -36,42 +35,42 @@ const dopisz = (): void => zmien(({ punkty, wygieciaKNm }) => ({ punkty: [...pun
 
 const usunOstatni = (): void => zmien(({ punkty, wygieciaKNm }) => ({ punkty: punkty.slice(0, -1), wygieciaKNm: wygieciaKNm.slice(0, -1) }));
 
-export function ZMomentow({ gora }: { gora: ReactNode }) {
+export function ZMomentow({ gora }: PropsWlasnychDanych) {
   const { punkty, wygieciaKNm } = usePrzemieszczenia((s) => s.ugiecie.wykresM);
   const poprzeczna = usePrzemieszczenia((s) => s.oznaczenia.poprzeczna);
   const wynik = obciazenieZMomentow(punkty, wygieciaKNm);
 
-  const kolumna = (
+  const odpowiedz = (
     <>
-      <div className={css.gora}>
-        {gora}
-        <CoZnam />
-        <div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>{wynik ? zdanieObciazenia(wynik) : 'Każdy następny punkt ma leżeć dalej niż poprzedni'}</h1></div>
-      </div>
-      <section className={css.dane} aria-label="Dany wykres momentów">
-        <div className={css.podanaLinia}>
-          {punkty.map((p, i) => (
-            <fieldset key={i} className={css.punktWykresu}>
-              <legend>Punkt {i + 1}</legend>
-              <PoleLiczbowe etykieta="Miejsce x" nazwa={`Miejsce punktu ${i + 1}`} jednostka="m" krok={0.5} min={0} max={1000} miejsca={3} wartosc={p.xM} onZmiana={(xM) => zmienPunkt(i, { xM })} />
-              <PoleLiczbowe etykieta="Moment M" nazwa={`Moment w punkcie ${i + 1}`} jednostka="kNm" krok={1} min={-1e6} max={1e6} miejsca={3} wartosc={p.MkNm} onZmiana={(MkNm) => zmienPunkt(i, { MkNm })} />
-              {i < punkty.length - 1 ? <PoleLiczbowe etykieta="Wygięcie za punktem f" nazwa={`Wygięcie za punktem ${i + 1}`} jednostka="kNm" krok={1} min={-1e6} max={1e6} miejsca={3} wartosc={wygieciaKNm[i] ?? 0} onZmiana={(v) => zmien((w) => ({ ...w, wygieciaKNm: w.punkty.slice(1).map((_, k) => (k === i ? v : (w.wygieciaKNm[k] ?? 0))) }))} /> : null}
-            </fieldset>
-          ))}
-          <Przyciski>
-            {punkty.length < NAJWIECEJ_PUNKTOW ? <Przycisk znak={Plus} onClick={dopisz}>Punkt</Przycisk> : null}
-            {punkty.length > 2 ? <Przycisk znak={X} onClick={usunOstatni}>Usuń punkt {punkty.length}</Przycisk> : null}
-          </Przyciski>
-          <p>f to strzałka paraboli: o tyle wykres odchodzi w środku odcinka od prostej między punktami. Zero to odcinek prosty.</p>
-        </div>
-      </section>
+      <CoZnam />
+      <div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>{wynik ? zdanieObciazenia(wynik) : 'Każdy następny punkt ma leżeć dalej niż poprzedni'}</h1></div>
     </>
   );
 
+  const dane = (
+    <section className={css.dane} aria-label="Dany wykres momentów">
+      <div className={css.podanaLinia}>
+        {punkty.map((p, i) => (
+          <fieldset key={i} className={css.punktWykresu}>
+            <legend>Punkt {i + 1}</legend>
+            <PoleLiczbowe etykieta="Miejsce x" nazwa={`Miejsce punktu ${i + 1}`} jednostka="m" krok={0.5} min={0} max={1000} miejsca={3} wartosc={p.xM} onZmiana={(xM) => zmienPunkt(i, { xM })} />
+            <PoleLiczbowe etykieta="Moment M" nazwa={`Moment w punkcie ${i + 1}`} jednostka="kNm" krok={1} min={-1e6} max={1e6} miejsca={3} wartosc={p.MkNm} onZmiana={(MkNm) => zmienPunkt(i, { MkNm })} />
+            {i < punkty.length - 1 ? <PoleLiczbowe etykieta="Wygięcie za punktem f" nazwa={`Wygięcie za punktem ${i + 1}`} jednostka="kNm" krok={1} min={-1e6} max={1e6} miejsca={3} wartosc={wygieciaKNm[i] ?? 0} onZmiana={(v) => zmien((w) => ({ ...w, wygieciaKNm: w.punkty.slice(1).map((_, k) => (k === i ? v : (w.wygieciaKNm[k] ?? 0))) }))} /> : null}
+          </fieldset>
+        ))}
+        <Przyciski>
+          {punkty.length < NAJWIECEJ_PUNKTOW ? <Przycisk znak={Plus} onClick={dopisz}>Punkt</Przycisk> : null}
+          {punkty.length > 2 ? <Przycisk znak={X} onClick={usunOstatni}>Usuń punkt {punkty.length}</Przycisk> : null}
+        </Przyciski>
+        <p>f to strzałka paraboli: o tyle wykres odchodzi w środku odcinka od prostej między punktami. Zero to odcinek prosty.</p>
+      </div>
+    </section>
+  );
+
   return (
-    <ZPaskami strona srodek="dokument" kolumna={kolumna}>
-      <div className={css.arkusz}>{wynik ? <><Rysunek punkty={punkty} wynik={wynik} poprzeczna={poprzeczna} /><Kroki kroki={kroki(punkty, wynik, poprzeczna)} /></> : null}</div>
-    </ZPaskami>
+    <ArkuszWlasnychDanych gora={gora} odpowiedz={odpowiedz} dane={dane}>
+      {wynik ? <><Rysunek punkty={punkty} wynik={wynik} poprzeczna={poprzeczna} /><Kroki kroki={kroki(punkty, wynik, poprzeczna)} /></> : null}
+    </ArkuszWlasnychDanych>
   );
 }
 

@@ -9,7 +9,7 @@ import { ZPaskami } from '../powloka/Paski.tsx';
 import { Przycisk, Pusto, Wybor } from '../ui/index.tsx';
 import { jestUkladem } from '../stan/dokument.ts';
 import { useOkno } from '../ui/kursor.tsx';
-import { Arkusz, type PropsMetody } from './Arkusz.tsx';
+import { Arkusz, type PropsMetody, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Drgania } from './Drgania.tsx';
 import { LiniaUgiecia } from './LiniaUgiecia.tsx';
 import { LinieWplywu } from './LinieWplywu.tsx';
@@ -25,6 +25,7 @@ import { RysunekSil } from './RysunekSil.tsx';
 import { LukKolowy } from './LukKolowy.tsx';
 import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
+import type { Podstawa } from './obliczenia.ts';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
 import { ZLinii } from './ZLinii.tsx';
@@ -33,11 +34,13 @@ import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
 /** Każda metoda z zajęć to jedna pozycja: nazwa na liście, ekran i część wysokości okna na rysunek. */
-const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNode; rysunek: number }> = {
+type OpisMetody = { nazwa: string } & ({ Ekran: (p: PropsMetody) => ReactNode; rysunek: number } | { WlasneDane: (p: PropsWlasnychDanych) => ReactNode });
+
+const METODY: Record<Metoda, OpisMetody> = {
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
   ugiecie: { nazwa: 'Linia ugięcia', Ekran: LiniaUgiecia, rysunek: 0.46 },
-  luk: { nazwa: 'Łuk kołowy', Ekran: LukKolowy, rysunek: 0.46 },
+  luk: { nazwa: 'Łuk kołowy', WlasneDane: LukKolowy },
   // X potrzebuje pod konstrukcją miejsca na szczelinę i strzałkę.
   sily: { nazwa: 'Metoda sił', Ekran: Sily, rysunek: 0.57 },
   przemieszczenia: { nazwa: 'Metoda przemieszczeń', Ekran: Przemieszczen, rysunek: 0.54 },
@@ -51,29 +54,38 @@ const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNo
 const NAZWY_METOD = (Object.keys(METODY) as Metoda[]).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];
 
+const WLASNE_DANE_UGIECIA = { linia: ZLinii, momenty: ZMomentow } as const;
+
+const WyborMetody = ({ metoda }: { metoda: Metoda }) => <Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} />;
+
 export default function Przemieszczenia() {
-  const podstawa = usePodstawa();
-  const { metoda, zrodlo, ugiecie } = usePrzemieszczenia();
-  const konstrukcja = jestUkladem(useMoje());
-  const { Ekran, rysunek } = METODY[metoda];
-  const najwyzej = useWysokosc(rysunek);
+  const { metoda, ugiecie: { znam } } = usePrzemieszczenia();
+  const opis = METODY[metoda];
+  const WlasneDane = 'WlasneDane' in opis ? opis.WlasneDane : metoda === 'ugiecie' && znam !== 'obciazenie' ? WLASNE_DANE_UGIECIA[znam] : null;
+
   useCofanie();
+
+  if (WlasneDane) return <WlasneDane gora={{ nadWlasnymiDanymi: <section className={css.pytanie} aria-label="Zadanie"><WyborMetody metoda={metoda} /></section> }} />;
+
+  return 'Ekran' in opis ? <MetodaUkladu metoda={metoda} {...opis} /> : null;
+}
+
+function MetodaUkladu({ metoda, Ekran, rysunek }: { metoda: Metoda } & Extract<OpisMetody, { rysunek: number }>) {
+  const podstawa = usePodstawa();
+  const zrodlo = usePrzemieszczenia((s) => s.zrodlo);
+  const konstrukcja = jestUkladem(useMoje());
+  const najwyzej = useWysokosc(rysunek);
+
   const gora = (
     <section className={css.pytanie} aria-label="Zadanie">
-      <Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} />
+      <WyborMetody metoda={metoda} />
       <Wybor nazwa="Układ" wartosc={zrodlo} opcje={uklady(konstrukcja ? 'Moja konstrukcja' : 'Moja belka')} onZmiana={otworzZadanie} />
       <WyborPrzyczyny podstawa={podstawa} />
     </section>
   );
 
-  if (metoda === 'luk' || (metoda === 'ugiecie' && ugiecie.znam !== 'obciazenie')) {
-    const WlasneDane = metoda === 'luk' ? LukKolowy : ugiecie.znam === 'linia' ? ZLinii : ZMomentow;
+  const powod = powodOdmowy(podstawa);
 
-    return <WlasneDane gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
-  }
-
-  const powod = !podstawa.wynik.ok ? podstawa.wynik.uwagi[0]?.tresc ?? 'Tego układu nie da się policzyć.'
-    : !jestPlaski(podstawa.uklad) ? 'Ta konstrukcja jest przestrzenna, a zadania na tym ekranie są płaskie.' : zginaSieUkosnie(podstawa.uklad) ? 'Ta belka jest obrócona i zgina się w dwóch płaszczyznach naraz, a zadania na tym ekranie są płaskie.' : null;
   if (!podstawa.wynik.ok || powod !== null) {
     return (
       <ZPaskami strona srodek="dokument" kolumna={<div className={css.gora}>{gora}</div>}>
@@ -81,7 +93,16 @@ export default function Przemieszczenia() {
       </ZPaskami>
     );
   }
-  return <Ekran podstawa={podstawa} wynik={podstawa.wynik} gora={gora} najwyzej={najwyzej} />;
+
+  return <Ekran podstawa={podstawa} wynik={podstawa.wynik} gora={{ nadArkuszemUkladu: gora }} najwyzej={najwyzej} />;
+}
+
+function powodOdmowy({ wynik, uklad }: Podstawa): string | null {
+  if (!wynik.ok) return wynik.uwagi[0]?.tresc ?? 'Tego układu nie da się policzyć.';
+
+  if (!jestPlaski(uklad)) return 'Ta konstrukcja jest przestrzenna, a zadania na tym ekranie są płaskie.';
+
+  return zginaSieUkosnie(uklad) ? 'Ta belka jest obrócona i zgina się w dwóch płaszczyznach naraz, a zadania na tym ekranie są płaskie.' : null;
 }
 
 /** Rysunek zostawia miejsce, żeby było widać, że pod nim coś jest. */
