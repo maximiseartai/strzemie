@@ -274,3 +274,30 @@ test('przekrój, który przenosi tylko ściskanie: siła poza rdzeniem odrywa je
   await mimosrod.fill('900');
   await expect(page.getByText('Siła wychodzi poza przekrój, więc nic jej nie zrównoważy.')).toBeVisible();
 });
+
+test('wyboczenie z pytaniem odwrotnym: skala przekroju, długość i momenty z treści zadania', async ({ page }) => {
+  await otworz(page);
+  await page.getByRole('button', { name: 'Ściskanie i wyboczenie' }).click();
+  const karta = page.getByRole('region', { name: 'Ściskanie osiowe' });
+  const pytanie = karta.getByRole('region', { name: 'Pytanie odwrotne' });
+
+  await pytanie.getByRole('combobox', { name: 'Czego szukam' }).click();
+  await page.getByRole('option', { name: 'Wszystkie wymiary naraz' }).click();
+  await expect(pytanie.getByRole('status')).toContainText('Wszystkie wymiary naraz: 1,189 razy tyle');
+  await expect(page.getByRole('listbox')).toHaveCount(0);
+
+  await karta.getByRole('button', { name: 'Pole i momenty z treści zadania' }).click();
+
+  for (const [nazwa, wartosc] of [['Pole A, cm²', '8'], ['Moment I wokół osi y, cm⁴', '30'], ['Moment I wokół osi z, cm⁴', '12']] as const) {
+    await karta.getByRole('textbox', { name: nazwa }).fill(wartosc);
+    await page.keyboard.press('Enter');
+  }
+
+  const sila = (Math.PI ** 2 * 210 * 12) / 100 / 3 ** 2;
+  await expect(karta.getByRole('heading', { level: 2 })).toContainText(`${sila.toFixed(2).replace('.', ',')}`);
+
+  await expect(pytanie.getByRole('combobox', { name: 'Czego szukam' })).toHaveText('Długość L');
+  await expect(pytanie.getByRole('status')).toContainText(`Długość L: ${(3 / Math.SQRT2).toFixed(3).replace('.', ',')}`);
+  await pytanie.getByRole('button', { name: /^Ustaw 2,12/ }).click();
+  await expect(karta.getByRole('textbox', { name: 'Długość L, m' })).toHaveValue('2,12');
+});

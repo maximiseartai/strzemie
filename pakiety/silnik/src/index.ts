@@ -51,6 +51,11 @@ export { skrecanieKlockow, type SkrecanieKlockow } from './przekroj/scinanie-klo
 
 export { krokiWyboczenia, naprezenieKrytyczne, smukloscGraniczna, wyboczenieKlockow, type PretSciskany, type Wyboczenie } from './przekroj/wyboczenie-klockow.ts';
 
+export {
+  krokiPytania, mierzonaWielkosc, odwrocWyboczenie, plaszczyznaPytania,
+  type PlaszczyznaPytania, type PretPytania, type WarunekWyboczenia, type ZnalezioneWyboczenie,
+} from './przekroj/pytanie-wyboczenia.ts';
+
 export { naprezenieHubera, naprezenieTreski, odksztalcenia, type Odksztalcenia } from './przekroj/wytezenie.ts';
 
 export { strefaSciskana, strefaWStacji, type StrefaSciskana } from './przekroj/strefa-sciskana.ts';

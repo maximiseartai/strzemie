@@ -537,6 +537,8 @@ Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie
 
 Metoda „Linia ugięcia” prowadzi od EIw″ = −M przez nawiasy Clebscha i warunki do w(x). Reakcje, C, D i załamania w przegubach są niewiadomymi jednego układu, więc belka niewyznaczalna nie potrzebuje tu metody sił. Przełącznik „Znam linię ugięcia” odwraca zadanie: z podanego w(x) liczą się pochodne aż do q.
 
+„Pytanie odwrotne” w karcie „Ściskanie i wyboczenie” szuka długości, jednego wymiaru, rozstawu dwóch klocków albo skali całego przekroju, przy której siła, naprężenie albo smukłość mają zadaną wartość. Pole i momenty można też wpisać z treści zadania, bo tablice na egzaminie bywają inne niż w programie.
+
 `Nacisk na grunt` (katalog `nacisk/`): fundament składa się z płyty, brył na niej i sił. Mur i siłę przesuwa się ręką z boku, a na ukos w rzucie. Kroki idą jak na zajęciach: ciężary, N, M, mimośród, rdzeń, a poza rdzeniem trójkąt o długości 3c. Pytania odwrotne to najwęższa podstawa bez odrywania i siły z podanych nacisków. Ta sama funkcja liczy stopę fundamentową i „Tylko ściskanie” w rdzeniu dowolnego przekroju.
 
 `Dokładność programu` (katalog `sprawdzenie/`) odpowiada na dwa różne pytania i nigdy ich nie miesza. „Czy dobrze liczy”: te same belki w innych programach i w książkach, o tym jest pierwsze zdanie. „Kiedy pęknie prawdziwa belka”: badania laboratoryjne, osobno zginanie, ścinanie i skręcanie, więc na osiach stoi jedna wielkość z jedną jednostką, nazwana słowami. Zleceniodawca przeczytał kiedyś 20% z laboratoriów jako błąd liczenia. Dane z testów, nie wpisane ręcznie.
