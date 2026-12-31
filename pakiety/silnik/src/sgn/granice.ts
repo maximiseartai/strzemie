@@ -4,6 +4,7 @@
  * Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce i na żądanie zapisuje kroki.
  */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { poleKola } from '../przekroj/prety.ts';
@@ -518,13 +519,11 @@ export function sladGraniczny(k: Kontekst, id: keyof typeof WARUNKI): Krok[] {
 export const uwagiGraniczne = (k: Kontekst): Uwaga[] => [...uwagiMlodegoBetonu(k.model), ...uwagiZakladow(k)];
 
 /** Część pręta za końcem belki, w podporze, m. */
-function wPodporze({ projekt: { belka, zbrojenie } }: Model, koniec: number): number {
+function wPodporze(model: Model, koniec: number): number {
+  const { belka, zbrojenie } = model.projekt;
   const p = belka.podpory.find((q) => zaokraglijX(q.x) === zaokraglijX(koniec));
 
-  if (!p) return 0;
-
-  // Utwierdzona belka zaczyna się w licu, a oparta w osi podpory.
-  return Math.max(0, dlugoscZaLicem(p, zbrojenie.otulina) - (zamocowana(p) ? 0 : p.szerokosc / 2)) / 1000;
+  return p ? Math.max(0, dlugoscZaLicem(p, zbrojenie.otulina) / 1000 - oparcieWModelu(model, p).odOsiDoLica_m) : 0;
 }
 
 /** Dłuższy pręt trzeba złożyć z kawałków. Zakład kładziemy tam, gdzie pręty są najmniej potrzebne. */

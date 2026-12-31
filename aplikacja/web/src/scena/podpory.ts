@@ -4,7 +4,7 @@
  * Różowe jest to, za co można chwycić, szary cokół i ściana.
  */
 import { type Matrix4, Vector3 } from 'three';
-import { szczelina, trzyma, trzymaWBok, type Model, type Podpora, type PrzegubBelki } from '@strzemie/silnik';
+import { oparcieWModelu, szczelina, trzyma, trzymaWBok, type Model, type Podpora, type PrzegubBelki } from '@strzemie/silnik';
 import { useUklad } from '../stan/uklad.ts';
 import { doKrawedzi, miedzy, wzdluz, type Egzemplarz, type Element } from './bryly.ts';
 import { KOLUMNY } from './pola.ts';
@@ -109,8 +109,9 @@ export function dodajPodpore(w: CzesciPodpor, model: Model, p: Podpora, H: numbe
   const S = sprezysta ? Math.min(0.66 * H, 1.1 * h) : Math.min(0.44 * H, 0.8 * h);
   const gr = Math.min(0.11 * S, 0.05 * h);
   const szer = Math.max(p.szerokosc / 1000, 0.12 * h);
+  const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
   // Podpora na końcu belki ma oś na jej krawędzi. Płytę ucinamy tuż za betonem, bo dalej niczego nie podpiera.
-  const [plytaOd, plytaDo] = [Math.max(p.x - szer / 2, -0.12 * h), Math.min(p.x + szer / 2, L + 0.12 * h)];
+  const [plytaOd, plytaDo] = [Math.max(Math.min(lewa, p.x - 0.06 * h), -0.12 * h), Math.min(Math.max(prawa, p.x + 0.06 * h), L + 0.12 * h)];
   const plyta = () => dodaj('pudla', miedzy(plytaOd, plytaDo, -gr, -STYK, 0, b * 0.98), { idzie: true });
   /** Podstawa pod łożyskiem i cokół do podłogi. `z` mówi, czy stoją także wtedy, gdy podpora ustępuje. */
   const podstawa = (pol: number, z: typeof STOI | object = {}) => {

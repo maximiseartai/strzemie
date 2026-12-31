@@ -4,6 +4,7 @@
  */
 import { DOMYSLNE } from './domyslne.ts';
 import { betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, stalGatunku, type Beton, type Stal } from './materialy.ts';
+import type { OsPodpory } from './oparcie.ts';
 import { geometriaPrzekroju, type Geometria, type Strona } from './przekroj/geometria.ts';
 import { przestrzenBelki, trzymanaZBoku, type Przestrzen } from './przekroj/kierunek.ts';
 import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
@@ -85,6 +86,7 @@ export interface Model {
   calaPolka: boolean;
   /** Co belka przenosi oprócz zginania w pionie. null = nic, więc idzie zwykłą drogą. */
   przestrzen: Przestrzen | null;
+  osPodpor: OsPodpory;
   /** Podpory pośrednie, nad którymi moment się zmniejsza. Pusta w belce z `przestrzen`: tam zostaje moment z osi, po bezpiecznej stronie. */
   strefyPodpor: StrefaPodpory[];
   /** Z której sytuacji obliczeniowej brać kombinacje nośności. Brak = ze wszystkich naraz. Ustawia to `wSytuacji` razem ze współczynnikami materiałów. */
@@ -107,10 +109,11 @@ export interface Uproszczenia {
   betonPo28Dniach?: boolean;
   /** Półka pracuje na całej podanej szerokości, także gdy jest szersza, niż pozwala (5.7a). */
   calaPolka?: boolean;
+  osPodpor?: OsPodpory;
 }
 
 /** @param zRamy siły, które belce daje rama, choć na samej belce nic nie leży w tych kierunkach */
-export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false, calaPolka = false }: Uproszczenia = {}, zRamy: Partial<Pick<Przestrzen, 'N' | 'bok'>> = {}): Model {
+export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false, calaPolka = false, osPodpor = 'teoretyczna' }: Uproszczenia = {}, zRamy: Partial<Pick<Przestrzen, 'N' | 'bok'>> = {}): Model {
   const L = projekt.belka.dlugosc;
   const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement, rodzajKruszywa = DOMYSLNE.rodzajKruszywa } = projekt.materialy;
   const beton28 = betonZKruszywem(zBadan ? betonZBadan(zBadan) : betonKlasy(klasa), rodzajKruszywa);
@@ -124,7 +127,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
   const zwezone = calaPolka || przestrzen ? [] : rozpietosci.map((r) => ({ odX: r.odX, doX: r.doX, polki: zwezonePolki(projekt, r) }));
   const kawalki = projekt.zbrojenie.prety.map((g) => kawalkiPreta(projekt.belka, g));
   const sekcje = podzielNaSekcje(projekt, geometria, prety, kawalki, L, zwezone.some((z) => z.polki) ? zwezone : []);
-  const strefy = przestrzen ? [] : strefyPodpor(projekt);
+  const strefy = przestrzen ? [] : strefyPodpor({ projekt, geometria, osPodpor });
   const x = siatkaStacji(projekt, sekcje, L, stacjeStref(strefy));
   return {
     projekt,
@@ -142,6 +145,7 @@ export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo
     rozpietosci,
     calaPolka: calaPolka || przestrzen !== null,
     przestrzen,
+    osPodpor,
     strefyPodpor: strefy,
   };
 }

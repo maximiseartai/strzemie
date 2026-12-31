@@ -440,6 +440,9 @@ function przekrojeKrytyczne({ x, sekcjaStacji, projekt }: Model, wysokosci: read
     const prawa = granice[k] ?? Infinity;
     const a = k === 0 ? 0 : ostatniaStacja(x, lewa);
     const b = k === granice.length ? n - 1 : pierwszaStacja(x, prawa);
+    const zaKoncemBelki = k === granice.length && a === n - 1;
+
+    if (zaKoncemBelki) continue;
 
     for (let i = a; i <= b; i++) {
       const d = wysokosci[sekcjaStacji[i]!]! / 1000;

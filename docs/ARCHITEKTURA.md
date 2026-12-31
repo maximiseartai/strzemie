@@ -105,6 +105,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                     a wykres z osi zostaje w `sgn.nadPodporami`. Rysy i naprężenia biorą przez `sgu/uklady.ts` ten sam moment w licu ze swoją kombinacją, a stany
 //                     do oglądania mają wtedy własne `nadPodporami`. Ugięcie to całka z pełnego wykresu, więc zostaje przy osi. Pożar, belka zginana też w bok
 //                     i użytkowalność belki, która na podporze tylko leży, biorą moment z osi, po bezpiecznej stronie
+// oparcie.ts             oparcieWModelu(model, podpora): lico, oś teoretyczna, krawędzie podpory i to, czy belka się na niej kończy, 5.3.2.2(1). Jedyny właściciel,
+//                     pilnuje go `narzedzia/lint/wlasciciele.ts`. Podpora skrajna: min(h; t)/2. Pośrednia ma jedną oś dla dwóch przęseł, więc w środku: t/2.
+//                     W płycie oś to zawsze środek podpory, bo strop podaje ją z rzutu (`model.osPodpor`, `oparcieWPlycie`).
+//                     W utwierdzonym końcu przekrój krytyczny leży w osi, tak dla momentu, jak dla siły poprzecznej
 // statyka/rozpietosc.ts        rozpietosciPrzesel(projekt): światło każdego przęsła z rozstawu osi i szerokości podpór, 5.3.2.2(1), i krok l_eff
 // statyka/uklad-przesel.ts     ukladPrzesel(model, siła, stacja, znak): które przęsła są obciążone, gdy w tym miejscu jest najwięcej
 

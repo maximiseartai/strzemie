@@ -5,6 +5,7 @@
  * odcinka, na którym strzemiona wynikają z obliczeń, i warunki konstrukcyjne.
  */
 import { zaokraglijX, zbudujModel, type Model, type Sekcja, type StrzemionaSekcji } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { niosace } from '../podpory.ts';
 import { silyBelki, type Przypadek } from '../statyka/belka.ts';
 import { minOdstepPretow, poleKola } from '../przekroj/prety.ts';
@@ -108,16 +109,19 @@ const NAJWIECEJ_STREF = 12;
 /** Największy rozstaw z listy, który mieści się w granicy. Poniżej listy co 10 mm. */
 const doListy = (s: number): number => ROZSTAWY_STRZEMION.find((r) => r <= s + 1e-9) ?? Math.floor(s / 10 + 1e-9) * 10;
 
-function miejscaScinania({ projekt: { belka } }: Model): MiejsceScinania[] {
+function miejscaScinania(model: Model): MiejsceScinania[] {
+  const { belka } = model.projekt;
   const podpory = [...niosace(belka.podpory)].sort((a, b) => a.x - b.x);
 
   return podpory.flatMap((p, i) => {
+    const { odOsiDoLica_m, belkaBiegnieTylkoW } = oparcieWModelu(model, p);
+
     const strony = ([-1, 1] as const).flatMap((znak): MiejsceScinania[] => {
       const nastepna = podpory[i + znak];
       const zasieg = Math.abs((nastepna?.x ?? (znak > 0 ? belka.dlugosc : 0)) - p.x);
 
       // Kawałek belki, który leży na podporze, nie jest przęsłem.
-      return zasieg > p.szerokosc / 2000 + 1e-9 ? [{ nazwa: `Podpora ${p.id}`, x: zaokraglijX(p.x), znak, zasieg, wspornik: !nastepna, polowa: Math.min(p.szerokosc / 2000, zasieg / 2) }] : [];
+      return zasieg > odOsiDoLica_m + 1e-9 && (nastepna || belkaBiegnieTylkoW !== -znak) ? [{ nazwa: `Podpora ${p.id}`, x: zaokraglijX(p.x), znak, zasieg, wspornik: !nastepna, polowa: Math.min(odOsiDoLica_m, zasieg / 2) }] : [];
     });
 
     return strony.length < 2 ? strony : strony.map((m) => ({ ...m, nazwa: `${m.nazwa}, ${m.znak < 0 ? 'z\u00a0lewej' : 'z\u00a0prawej'}` }));
@@ -307,7 +311,7 @@ function zaprojektujMiejsce({ model, analiza, lbd, strzemiona, zasady, konstrukc
     dodaj('V_{Ed,d}', 'Siła do doboru strzemion', 'Obciążenie działa tu też do góry, więc największa siła nie leży przy podporze. Bierzemy największą w całym przęśle.', VEdD, 'kN',
       String.raw`V_{Ed,d} = \max V_{Ed}(x)`, tex(VEdD), '6.2.1(8)');
   } else {
-    dodaj('V_{Ed,d}', 'Siła w odległości d od lica podpory', `Obciążenie bliżej podpory schodzi do niej wprost przez beton, więc strzemiona dobiera się na siłę z odległości d od lica. a_n to połowa szerokości podpory.${qDoD === null
+    dodaj('V_{Ed,d}', 'Siła w odległości d od lica podpory', `Obciążenie bliżej podpory schodzi do niej wprost przez beton, więc strzemiona dobiera się na siłę z odległości d od lica. a_n to odległość osi podpory od jej lica.${qDoD === null
       ? ' ΔV to obciążenie rozłożone między osią podpory a tym miejscem. Siły skupionej się tu nie odejmuje.' : ''}${dMin < d ? ' Pręty po drugiej stronie belki mają tu mniejsze d, więc odległość liczymy z niego.' : ''}`, VEdD, 'kN',
     qDoD === null ? String.raw`V_{Ed,d} = V_{Ed} - \Delta V` : 'V_{Ed,d} = V_{Ed} - (g + q) \\cdot (a_n + d)',
     qDoD === null ? `${tex(VEd, 2)} - ${tex(VEd - VEdD, 2)}` : String.raw`${tex(VEd, 2)} - ${t(qDoD)} \cdot (${t(m.polowa, 3)} + ${t(dMin / 1000, 4)})`, '6.2.1(8)');
@@ -495,8 +499,9 @@ const polacz = <T extends { odX: number; doX: number; rozstaw: number }>(strefy:
  * Ta sama belka na tych samych stacjach, z innymi strefami strzemion, i numer strefy każdej stacji. Na granicy stref pierwsza z podwojonych
  * stacji należy do lewej, druga do prawej, a w pojedynczej liczą się rzadsze strzemiona.
  */
-function zeStrefami(model: Model, strefy: readonly StrefaStrzemion[], strzemiona: Kontekst['strzemiona']): { model: Model; strefaStacji: number[] } {
+function zeStrefami(model: Model, podane: readonly StrefaStrzemion[], strzemiona: Kontekst['strzemiona']): { model: Model; strefaStacji: number[] } {
   const { x: stacje, sekcje, sekcjaStacji } = model;
+  const strefy = podane.map((f) => ({ ...f, odX: zaokraglijX(f.odX), doX: zaokraglijX(f.doX) }));
 
   const czesci = sekcje.flatMap((s) => strefy.flatMap((f, strefa) => (f.odX < s.doX && f.doX > s.odX
     ? [{ stara: s.indeks, strefa, sekcja: { ...s, odX: Math.max(s.odX, f.odX), doX: Math.min(s.doX, f.doX), strzemiona: strzemiona(f.rozstaw) } }] : [])));

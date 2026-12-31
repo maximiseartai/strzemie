@@ -1,4 +1,5 @@
 import type { Model } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta } from '../podpory.ts';
 import { fcd, fyd, nieDotyczy, pl, polePretow, sprawdzenie, tex } from '../sgn/wspolne.ts';
 import { wyborSzkodliwych } from '../statyka/kombinacje.ts';
@@ -62,13 +63,14 @@ export function momentyWyrownane(model: Model): MomentyWyrownane | null {
   const ostatnie = podpory.length - 2;
   const wSwietle = podpory.slice(1).map((prawa, i) => {
     const lewa = podpory[i]!;
-    const [od, dokad] = [lewa.x + lewa.szerokosc / 2000, prawa.x - prawa.szerokosc / 2000];
+    const [od, dokad] = [oparcieWModelu(model, lewa).lico_m[1], oparcieWModelu(model, prawa).lico_m[-1]];
     return { nr: i + 1, od, do: dokad, l: dokad - od, skrajne: i === 0 || i === ostatnie };
   });
   const posrednie = podpory.slice(1, -1).map((s, i): PodporaPosrednia => {
     const l = Math.max(wSwietle[i]!.l, wSwietle[i + 1]!.l);
     const dzielnik = i === 0 || i === podpory.length - 3 ? SKRAJNE : POSREDNIE;
-    return { id: s.id, x: s.x, od: s.x - s.szerokosc / 2000, do: s.x + s.szerokosc / 2000, l, dzielnik, M: (p * l ** 2) / dzielnik };
+    const { lico_m } = oparcieWModelu(model, s);
+    return { id: s.id, x: s.x, od: lico_m[-1], do: lico_m[1], l, dzielnik, M: (p * l ** 2) / dzielnik };
   });
   const przesla = wSwietle.map(({ skrajne, ...s }, i): PrzesloWSwietle => {
     const dzielnik = skrajne ? SKRAJNE : POSREDNIE;
@@ -118,7 +120,8 @@ const takNie = (tak: boolean): Pick<WarunekMetody, 'wartosc' | 'granica'> => ({ 
 export function warunkiMetody(model: Model): WarunekMetody[] {
   const { projekt: { belka }, stal, beton } = model;
   const podpory = ulozone(model);
-  const zPrzeslami = podpory.length >= 3 && podpory[0]!.x <= podpory[0]!.szerokosc / 2000 + 1e-6 && belka.dlugosc - podpory.at(-1)!.x <= podpory.at(-1)!.szerokosc / 2000 + 1e-6 && !belka.przeguby?.length;
+  const bezWspornikow = [podpory[0], podpory.at(-1)].every((s) => s && oparcieWModelu(model, s).belkaBiegnieTylkoW !== null);
+  const zPrzeslami = podpory.length >= 3 && bezWspornikow && !belka.przeguby?.length;
   const w = momentyWyrownane(model);
   const wstepne: WarunekMetody[] = [
     { ...takNie(zPrzeslami), punkt: '', zle: 'Wzory są dla płyty ciągłej: co najmniej dwa przęsła, bez wsporników i przegubów.' },

@@ -90,13 +90,16 @@ def belka(r: random.Random, nr: str) -> dict | None:
         for znak in (-1, 1):
             sasiad = osie[i + znak] if 0 <= i + znak < len(osie) else (L if znak > 0 else 0.0)
             zasieg = abs(sasiad - x)
-            if zasieg <= t / 2000:
+            skrajna = min(t, h) / 2000
+            konczy_sie = min(x, L - x) <= t / 1000 - skrajna
+            do_lica = skrajna if konczy_sie else t / 2000
+            if zasieg <= do_lica:
                 continue
             E = lambda a: znak * V(x + znak * min(max(a, 1e-9), zasieg - 1e-9))
             VEd = E(0)
             if VEd <= 1e-3 * najwieksza:
                 continue
-            polowa = min(t / 2000, zasieg / 2)
+            polowa = min(do_lica, zasieg / 2)
             # Między dwiema podporami siła z odległości d nie może pochodzić zza połowy przęsła.
             xd = min(polowa + d / 1000, zasieg / 2 if 0 <= i + znak < len(osie) else zasieg)
             # Odejmuje się tylko obciążenie rozłożone, 6.2.1(8).

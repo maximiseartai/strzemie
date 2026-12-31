@@ -2,7 +2,7 @@
  * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
-import { analizuj, analizujPlyte, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, oparcieWProjekcie, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu, type StopaUkladu, type WynikSlupaUkladu } from '@strzemie/uklady';
 import { zapisPlyty, zPretamiPlyty } from './nad-zebrem.ts';
 import { materialyStropu, slupNad, ukladSlupa, ukladStopy } from './na-uklad.ts';
@@ -21,7 +21,11 @@ export const czyZeStyku = ({ id }: Pick<Obciazenie, 'id'>): boolean => id.starts
 export const zeStropu = (o: Pick<Obciazenie, 'id'>): boolean => czyZeStyku(o) || o.id === CIEZAR_BEZ_PLYTY;
 
 /** Żebro nad słupem oddaje siłę wprost jemu, a nie podciągowi. */
-const nadPodpora = ({ belka: { podpory } }: Projekt, x: number | undefined): boolean => x !== undefined && podpory.some((p) => Math.abs(p.x - x) <= p.szerokosc / 2000 + 1e-9);
+const nadPodpora = (projekt: Projekt, x: number | undefined): boolean => x !== undefined && projekt.belka.podpory.some((p) => {
+  const { krawedzie_m: [lewa, prawa] } = oparcieWProjekcie(projekt, p);
+
+  return x >= lewa - 1e-9 && x <= prawa + 1e-9;
+});
 
 /**
  * Projekt belki razem z siłami, które dostaje jedna jej sztuka. Tak belka otwiera się na ekranie i taka idzie do sprawdzeń.

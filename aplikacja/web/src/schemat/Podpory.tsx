@@ -1,6 +1,6 @@
 /** Podpory, reakcje, granice stref strzemion i wymiary podczas ruchu. Wszystko, co leży pod belką. */
 import type { KeyboardEvent, PointerEvent } from 'react';
-import { podporaWBok, rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, trzyma, zamocowana, type Projekt } from '@strzemie/silnik';
+import { oparcieWProjekcie, podporaWBok, rodzajPodpory, rodzajPrzegubu, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, trzyma, zamocowana, type Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { useAnaliza } from '../stan/analiza.ts';
@@ -29,6 +29,8 @@ interface Props {
 }
 
 export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZaznacz, onOtworz, onWskaz }: Props) {
+  const naMetr = (os.doPx(os.L) - os.doPx(0)) / os.L;
+
   return podporyOdLewej(projekt).map((p) => {
     const x = os.doPx(Math.min(p.x, os.L));
     const cel: Cel = { co: 'podpora', id: p.id };
@@ -36,7 +38,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
     const strona = stronaPodpory(p.x, os.L);
     const znak = znakPodpory(p, { x, yGora, yDol, strona });
     const zBoku = zamocowana(p) && strona !== 0;
-    const polSzer = ((p.szerokosc / 2000) * (os.doPx(os.L) - os.doPx(0))) / os.L;
+    const [lewa, prawa] = oparcieWProjekcie(projekt, p).krawedzie_m.map((v) => x + (v - p.x) * naMetr) as [number, number];
 
     return (
       <g
@@ -52,7 +54,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
         <path className={css.kreskowanie} d={znak.podloze} />
         <path className={css.sciana} d={znak.kreski + znak.naBelce} />
         <path className={css.symbol} d={znak.bryly} />
-        {polSzer > 1 && !zBoku ? <line className={css.podparcie} x1={x - polSzer} x2={x + polSzer} y1={yDol + 0.5} y2={yDol + 0.5} /> : null}
+        {prawa - lewa > 2 && !zBoku ? <line className={css.podparcie} x1={lewa} x2={prawa} y1={yDol + 0.5} y2={yDol + 0.5} /> : null}
       </g>
     );
   });

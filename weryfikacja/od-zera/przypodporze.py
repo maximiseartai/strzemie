@@ -17,8 +17,11 @@ def sciana(xs, L, podp):
     return lewa, prawa
 
 
-def lico(p, kier):
-    return p['x'] + kier * (0 if p['rodzaj'] == 'utwierdzenie' and False else p['szerokosc'] / 2000)
+def lico(p, kier, h, L):
+    t, skrajna = p['szerokosc'] / 1000, min(p['szerokosc'], h) / 2000
+    if min(p['x'], L - p['x']) > t - skrajna:
+        return p['x'] + kier * t / 2
+    return p['x'] + kier * (0 if p['rodzaj'] == 'utwierdzenie' else skrajna)
 
 
 def najmniejsze(p, w):
@@ -44,7 +47,7 @@ def najmniejsze(p, w):
                     kier = 1 if xx > pp['x'] or (xx == pp['x'] and w['x'][min(i + 1, len(x) - 1)] > xx and K.x[i][1] == 'P') else -1
                     if pp['x'] == xx and ((kier == 1 and xx >= L) or (kier == -1 and xx <= 0)):
                         continue
-                    lc = lico(pp, kier)
+                    lc = lico(pp, kier, p['przekroj']['h'], L)
                     if o and o['rodzaj'] == 'sila':
                         av = (o['x'] - lc) * kier
                         if (o['x'] - pp['x']) * kier > 0 and (o['x'] - xx) * kier >= 0 and av < 2 * dd and v['V'][i] * kier > 0:

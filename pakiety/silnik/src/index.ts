@@ -86,7 +86,9 @@ export { ukladPrzesel, type PrzesloWUkladzie } from './statyka/uklad-przesel.ts'
 
 export { type StrefaPodpory } from './statyka/moment-podporowy.ts';
 
-export { doOsi, rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
+export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from './oparcie.ts';
+
+export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
 
