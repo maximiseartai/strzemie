@@ -50,6 +50,10 @@ export {
   DO_UGIEC, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type StanUzytkowania, type Ugiecie, type UgiecieWKombinacji,
 } from './ugiecia.ts';
 
+export {
+  najwiekszeNaprezenie, najwiekszeNaprezenieTu, najwiekszeNaprezenieWKombinacjach, najwiekszeNaprezenieWKombinacjachTu, silyWMiejscu, type NaprezenieWKombinacji, type NaprezenieWPrecie, type SilyWMiejscu, type WplywSil,
+} from './naprezenia.ts';
+
 export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
 
 export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';

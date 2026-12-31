@@ -373,6 +373,9 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Wzdłuż, w bok i skręcanie | Dowolny przekrój, Naprężenia, pod dwiema siłami, od których się zaczyna | `plus` |
 | Ściskanie i wyboczenie | Dowolny przekrój, pod tabelami | własny `slup` |
 | Najmniejszy wymiar przy σ ≤ f | Dowolny przekrój, Naprężenia | `search` |
+| Największe naprężenie, siły z pręta | Dowolny przekrój otwarty z pręta ramy | `locate-fixed`, `rotate-ccw` |
+| Temperatura, Naprężenia, Materiał | zaznaczony pręt ramy | `thermometer`, własny `klocki`, `swatch-book` |
+| Osiadanie | zaznaczony węzeł z podporą | `arrow-down-to-line` |
 | Sam beton albo beton i pręty | prawy, `Przekrój`: Naprężenia i Rdzeń po rozwinięciu liczb, w punkcie od razu | bez znaku, to przełącznik |
 | Porównaj ze stanem sprzed zmian | menu pod nazwą, po zmianie | `git-compare` |
 | Porównaj z innym wynikiem | menu pod nazwą belki | własny `roznica` |
@@ -514,7 +517,7 @@ Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widok
 Obciążenie ma kierunek: w dół, w bok, wzdłuż belki albo pod kątem. Na bryle obraca się je uchwytem na łuku, moment z obu płaszczyzn leży na ścianach belki, a podpora, która trzyma ją w bok, ma dwie blachy. Zwykła belka wygląda jak dotąd.
 
 `Dowolny przekrój` (katalog `klocki/`): dla kogoś, kto ma sam przekrój, bez belki i bez normy. Klocki to figury i profile z tablic, dodane albo odjęte. Trzy spojrzenia w lewym pasku, każde ze swoim pytaniem: Klocki, Rdzeń, Naprężenia. Rysunek stoi na środku, liczby obok niego, a pod nim to, co oddaje się w projekcie.
-Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie danych ma stałe litery wymiarów i zmienia belkę. Dowolny przekrój niczego w belce nie zmienia i prowadzi do niego ósmy kafelek. Dymek kafelka mówi jednym zdaniem, dlaczego belka żelbetowa takiego przekroju nie przyjmie.
+Kształt belki i ten przekrój to nie są dwa podobne edytory. Kształt w grupie danych ma stałe litery wymiarów i zmienia belkę. Dowolny przekrój niczego w belce nie zmienia i prowadzi do niego ósmy kafelek. Pręt ramy z jednego materiału też się w nim otwiera, z siłami z miejsca największego naprężenia. Własny przekrój użytkownika czeka wtedy z boku i wraca razem z powrotem do ramy. Dymek kafelka mówi jednym zdaniem, dlaczego belka żelbetowa takiego przekroju nie przyjmie.
 
 - Nowy klocek staje na górze i na środku, a kursor czeka w pierwszym polu, więc teownik powstaje bez przesuwania. Na telefonie kursor nie wchodzi sam, bo klawiatura zasłoniłaby rysunek.
 - Klocek przykleja się krawędzią do krawędzi i środkiem do osi z 8 pikseli, niezależnie od skali. Alt wyłącza przyklejanie. Siatki nie ma, bo narzędzia z siatką każą trafiać liczbami w to, co widać gołym okiem.

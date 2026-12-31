@@ -14,7 +14,7 @@ import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
-  ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
+  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
@@ -25,6 +25,7 @@ import {
   dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
   przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
+import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
 import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
@@ -309,7 +310,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const [p] = prety as [Pret, ...Pret[]];
   const ids = new Set(prety.flatMap((q) => ciagPreta(u, q.id)));
   const jeden = prety.length === 1;
-  const { wynik } = useWidziany(u);
+  const { wynik, co } = useWidziany(u);
   const oceny = useOceny(u);
   const rygiel = ciagPreta(u, p.id);
   const ocena = oceny.find((o) => o.pret === rygiel[0]);
@@ -334,6 +335,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
         {jeden && sily && maWlasnyWidok(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}
+        {jeden && sily && jestObliczona(wynik) && maNaprezenia(u, p) ? <Przycisk znak={ZnakKlockow} onClick={() => otworzNaprezenia({ u, w: wynik, co }, p.id)}>Naprężenia</Przycisk> : null}
         {p.praca ? null : <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} onClick={() => polozObciazenie(prety.reduce((r, q) => dodajRozlozone(r.u, q.id, rysowanie().rozlozone.q, 'dol', schemat), { u, id: '' }))}>Obciążenie</Przycisk>}
         {jeden && !p.praca ? <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => polozObciazenie(dodajSile(u, { pret: p.id, t: 0.5 }, rysowanie().sila.P, 'dol', schemat))}>Siła</Przycisk> : null}
         <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} onClick={() => polozObciazenie(dodajTemperature(u, [p.id, ...prety.slice(1).map((q) => q.id)], ogladanySchemat(u)))}>Temperatura</Przycisk>

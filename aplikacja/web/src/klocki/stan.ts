@@ -2,7 +2,7 @@
  * Dowolny przekrój, który użytkownik układa. Nie należy do belki: ma własną historię cofania i zapisuje się sam w tej przeglądarce.
  */
 import { create } from 'zustand';
-import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj } from '@strzemie/silnik';
+import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
 import { GOTOWE } from './uklad.ts';
 
 export type Material = Przekroj['material'];
@@ -14,6 +14,18 @@ export const MATERIALY: Record<Exclude<Material['rodzaj'], 'wlasny'>, Material> 
 export type Spojrzenie = 'klocki' | 'rdzen' | 'naprezenia';
 export type Hipoteza = 'huber' | 'treska';
 
+export interface PretWPrzekroju {
+  nazwa: string;
+  od: string;
+  dlugoscM: number;
+  xM: number;
+  sily: SilyKlockow;
+  skad: string;
+  jestNajgorsze: boolean;
+  nieznanaWytrzymalosc: boolean;
+  wMiejscu: (xM: number | null) => void;
+}
+
 interface StanKlockow {
   przekroj: Przekroj;
   przeszlosc: Przekroj[];
@@ -23,6 +35,8 @@ interface StanKlockow {
   zaznaczony: string | null;
   spojrzenie: Spojrzenie;
   hipoteza: Hipoteza;
+  pret: PretWPrzekroju | null;
+  odlozone: Pick<StanKlockow, 'przekroj' | 'przeszlosc' | 'przyszlosc' | 'spojrzenie' | 'zaznaczony'> | null;
 }
 
 const LIMIT_HISTORII = 200;
@@ -44,12 +58,12 @@ function odczytaj(): Przekroj {
 }
 
 export const useKlocki = create<StanKlockow>(() => ({
-  przekroj: odczytaj(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber',
+  przekroj: odczytaj(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
 let czeka: ReturnType<typeof setTimeout> | undefined;
 useKlocki.subscribe((s, poprzedni) => {
-  if (s.przekroj === poprzedni.przekroj) return;
+  if (s.przekroj === poprzedni.przekroj || s.pret || poprzedni.pret) return;
   clearTimeout(czeka);
   czeka = setTimeout(() => {
     try {
@@ -92,4 +106,22 @@ export const zaznacz = (zaznaczony: string | null): void => useKlocki.setState({
 export function usun(id: string): void {
   zmienKlocki((k) => k.filter((q) => q.id !== id));
   zaznacz(null);
+}
+
+export const pokazPret = (pret: PretWPrzekroju, przekroj: Przekroj): void => useKlocki.setState((s) => ({
+  odlozone: s.odlozone ?? { przekroj: s.przekroj, przeszlosc: s.przeszlosc, przyszlosc: s.przyszlosc, spojrzenie: s.spojrzenie, zaznaczony: s.zaznaczony },
+  pret, przekroj, przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'naprezenia',
+}));
+
+export function przestawPret(pret: PretWPrzekroju): void {
+  zmien((p) => ({ ...p, sily: pret.sily, punkty: null }), 'miejsce');
+  useKlocki.setState((s) => ({ pret: { ...pret, nieznanaWytrzymalosc: s.pret?.nieznanaWytrzymalosc ?? pret.nieznanaWytrzymalosc } }));
+}
+
+export const schowajPret = (): void => useKlocki.setState((s) => (s.odlozone ? { ...s.odlozone, pret: null, odlozone: null, gest: null } : { pret: null }));
+
+export function zmienMaterial(zmiana: (m: Material) => Material, gest: string | null = null): void {
+  const { f } = useKlocki.getState().przekroj.material;
+  zmien((p) => ({ ...p, material: zmiana(p.material) }), gest);
+  useKlocki.setState((s) => (s.pret?.nieznanaWytrzymalosc && (s.przekroj.material.f !== f || s.przekroj.material.rodzaj !== 'wlasny') ? { pret: { ...s.pret, nieznanaWytrzymalosc: false } } : s));
 }
