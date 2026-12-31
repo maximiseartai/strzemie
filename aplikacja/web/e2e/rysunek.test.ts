@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
+import { teksty } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { doDruku, expect, odpowiedz, otworzWidok, test, wpisz } from './zaplecze.ts';
@@ -8,7 +9,7 @@ test.use({ pierwszyRaz: true });
 
 const okno = (page: Page): Locator => page.getByRole('dialog', { name: 'Rysunek zbrojenia' });
 
-const liczby = async (page: Page, wiersz: RegExp): Promise<number[]> => (await okno(page).getByRole('row', { name: wiersz }).getByRole('cell').allInnerTexts()).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
+const liczby = async (page: Page, wiersz: RegExp): Promise<number[]> => (await teksty(okno(page).getByRole('row', { name: wiersz }).getByRole('cell'))).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
 
 async function otworzElement(page: Page, karta: string): Promise<void> {
   await page.goto('/');

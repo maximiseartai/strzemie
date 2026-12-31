@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 
+import { odczytaj } from './lista.ts';
 import { expect, menuBelki, otworzGrupe, otworzWidok, test, ustoi, zMenu } from './zaplecze.ts';
 
 const TELEFON = { width: 390, height: 844 };
@@ -54,7 +55,7 @@ const BELKA = {
 async function ruchyPoKliknieciu(page: Page): Promise<string[]> {
   await expect(page.locator(NAGLOWEK).locator('visible=true').first()).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
-  await ustoi(page, () => page.locator(NAGLOWEK).evaluateAll((e) => e.map((q) => Math.round(q.getBoundingClientRect().y)).join()));
+  await ustoi(page, () => odczytaj(page.locator(NAGLOWEK), (e) => e.map((q) => Math.round(q.getBoundingClientRect().y)).join()));
 
   return page.evaluate(async (naglowek) => {
     const WYSTARCZY_NAGLOWKOW = 4;

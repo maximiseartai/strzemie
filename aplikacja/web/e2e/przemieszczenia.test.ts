@@ -4,6 +4,7 @@ import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania,
 import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '../src/api/kod.ts';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
+import { ile } from './lista.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const tekst = (v: number) => czteryCyfry(v);
@@ -63,9 +64,9 @@ test('rama: tabela z formularza, podział na figury bez zmiany sumy i wskazana f
   const suma = krok(page, 'mnozenie').locator('tfoot b');
   const przed = await suma.textContent();
   const wiersze = krok(page, 'mnozenie').locator('tbody tr');
-  const ile = await wiersze.count();
+  const ileWierszy = await ile(wiersze);
   await page.getByRole('button', { name: 'Podziel inaczej' }).click();
-  await expect(wiersze).not.toHaveCount(ile);
+  await expect(wiersze).not.toHaveCount(ileWierszy);
   const podzial = page.getByRole('slider', { name: 'Miejsce podziału na figury' });
   const pole = await wiersze.first().textContent();
   for (let i = 0; i < 3; i++) await podzial.press('ArrowRight');

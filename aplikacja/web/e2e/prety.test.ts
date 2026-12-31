@@ -1,5 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { rysunekDxf, wykazStali } from '@strzemie/silnik';
+import { ile, jestObok, teksty } from './lista.ts';
 import { kartki } from './papier.ts';
 import { pl, policz, STARTOWA } from './silnik.ts';
 import { dane, doDruku, expect, otworzGrupe, otworzSzczegoly, otworzWidok, test, zMenu } from './zaplecze.ts';
@@ -28,7 +29,7 @@ test('wydruk prętów ma tyle kartek, ile podgląd, w wybranym formacie', async 
   for (const [format, kartka] of [['A4', { szerokosc: 297, wysokosc: 210 }], ['A3', { szerokosc: 420, wysokosc: 297 }], ['A2', { szerokosc: 594, wysokosc: 420 }], ['A1', { szerokosc: 841, wysokosc: 594 }]] as const) {
     await okno.getByRole('button', { name: format }).click();
     await expect(okno.getByRole('article').first()).toContainText(/wymiary w mm/i);
-    expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => kartka));
+    expect(await kartki(page)).toEqual(Array.from({ length: await ile(okno.getByRole('article')) }, () => kartka));
   }
 });
 
@@ -45,7 +46,7 @@ test('arkusz rygla ma słupy zamiast podpór, wymiary podpór i światła, strze
   await expect(widok.getByText('6 750', { exact: true })).toBeAttached();
   await expect(widok.getByText('450', { exact: true })).toHaveCount(2);
   await expect(okno.getByRole('img', { name: 'Kształt pozycji 2' })).toContainText('haki 135°, 50');
-  const liczby = async (wiersz: string) => (await okno.getByRole('row', { name: new RegExp(`^${wiersz}`) }).getByRole('cell').allInnerTexts()).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
+  const liczby = async (wiersz: string) => (await teksty(okno.getByRole('row', { name: new RegExp(`^${wiersz}`) }).getByRole('cell'))).slice(2).map((t) => Number(t.replace(/\s/g, '').replace(',', '.')));
   const [masy, razem] = [await liczby('Masa, kg'), await liczby('Masa stali B500SP, kg')];
   expect(masy.length).toBeGreaterThan(1);
   expect(masy.reduce((s, m) => s + m, 0)).toBeCloseTo(razem[0]!, 6);
@@ -58,7 +59,7 @@ test('belka bez prętów mówi, czego brakuje, i prowadzi do zbrojenia, a normę
     await dane(page).getByRole('button', { name: nazwa }).first().click();
     await dane(page).getByRole('button', { name: /^Usuń/ }).click();
   }
-  while (await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).count()) {
+  while (await jestObok(dane(page), dane(page).getByRole('list').last().getByRole('button', { name: /–/ }))) {
     await dane(page).getByRole('list').last().getByRole('button', { name: /–/ }).first().click();
     await dane(page).getByRole('button', { name: /^Usuń/ }).click();
   }

@@ -78,6 +78,7 @@
     "repo/jeden-druk": "error",
     "repo/jedna-kamera": "error",
     "repo/jeden-pomiar": "error",
+    "repo/lista-gotowa": "error",
     "import/default": "off",
     "import/no-unassigned-import": [
       "error",

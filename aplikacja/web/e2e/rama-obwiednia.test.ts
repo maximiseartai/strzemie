@@ -1,6 +1,7 @@
 /** Rama z projektu od schematów przez obwiednię do rygla, słupa i stopy, bez przepisania jednej liczby. Oczekiwane wartości liczy silnik, nie ekran. */
 import type { Page } from '@playwright/test';
 import { miejscePreta, ramaWKombinacjach, skrajnaWMiejscu, wczytajDokument, zestawienieRygli, zestawienieSlupow, zestawienieStop, type ElementStopa, type Uklad } from '@strzemie/uklady';
+import { jestObok } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { naEkranie, Reka, rysunek } from './rysownik.ts';
 import { expect, KLATKA, odpowiedz, otworzSzczegoly, otworzWidok, test, wpisz, type Serwer } from './zaplecze.ts';
@@ -241,7 +242,7 @@ test('trzy obwiednie na Wykresach też mówią, z której są kombinacji', async
   await N.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   const r = (await N.boundingBox())!;
   // Słup środkowy ściska najmocniej, więc coś leży pod kursorem w środku rysunku na pewno dopiero po przejechaniu po nim.
-  for (let i = 0; i < 12 && (await dymek(page).count()) === 0; i++) {
+  for (let i = 0; i < 12 && !(await jestObok(N, dymek(page))); i++) {
     const gdzie = [r.x + r.width * (0.3 + 0.035 * i), r.y + r.height * 0.6] as const;
     if (isMobile) await page.touchscreen.tap(...gdzie);
     else await page.mouse.move(...gdzie);
