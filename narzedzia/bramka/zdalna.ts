@@ -2,6 +2,7 @@ import { setTimeout } from 'node:timers/promises';
 
 import { zmierzCzas } from '../ci/czas-ci.ts';
 import type { GitHub, Przebieg, Zadanie } from '../ci/github.ts';
+import { historiaZGitHuba } from '../ci/historia-e2e.ts';
 import type { WynikSprawdzenia } from './bramka.ts';
 import { zadaniaNaGitHubie, type Sprawdzenie } from './sprawdzenia.ts';
 
@@ -36,7 +37,9 @@ async function zakonczonyPrzebieg(github: GitHub, sha: string, { teraz, czekaj }
       return [];
     });
 
-    const [najnowszy] = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+    const pasujace = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+
+    const najnowszy = pasujace.find(({ head_branch: galaz }) => galaz !== 'main') ?? pasujace[0];
 
     if (najnowszy?.status === 'completed') {
       return najnowszy;
@@ -69,6 +72,7 @@ function wynikSprawdzenia(sprawdzenie: Sprawdzenie, zadania: readonly Zadanie[],
     polecenie: sprawdzenie.polecenie,
     wynik: potrzebne.length > 0 && zle.length === 0 ? 'PASS' : 'FAIL',
     dowod: zle.length === 0 ? `${potrzebne.length} zadań na GitHubie` : zle.join(', '),
+    ostrzezenia: [],
     czasS: Math.round(Math.max(0, ...czasy)),
     obciazenie: 0,
     dziennik,
@@ -86,9 +90,13 @@ export async function sprawdzNaGitHubie(github: GitHub, sha: string, sprawdzenia
 
   const { opis, ostrzezenia, blokuje } = await zmierzCzas(github, przebieg);
 
+  const wyniki = sprawdzenia.map((sprawdzenie) => wynikSprawdzenia(sprawdzenie, zadania, przebieg));
+
+  const padlyTestyZHistoria = sprawdzenia.some(({ id, maHistorie = false }) => maHistorie && wyniki.some((wynik) => wynik.id === id && wynik.wynik === 'FAIL'));
+
   return {
-    sprawdzenia: sprawdzenia.map((sprawdzenie) => wynikSprawdzenia(sprawdzenie, zadania, przebieg)),
-    powody: blokuje === undefined ? [] : [blokuje],
+    sprawdzenia: wyniki,
+    powody: [...(blokuje === undefined ? [] : [blokuje]), ...(padlyTestyZHistoria ? await historiaZGitHuba(github, przebieg) : [])],
     ostrzezenia: [opis, ...ostrzezenia],
   };
 }

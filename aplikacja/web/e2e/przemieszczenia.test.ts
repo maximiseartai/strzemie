@@ -112,6 +112,7 @@ test('własna konstrukcja z temperaturą: panel pokazuje to samo, co jest w wyni
   await otworzKrok(page, 'wynik');
   await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toBeVisible();
   await dane.getByRole('button', { name: 'Bez temperatury' }).click();
+  await dane.getByRole('button', { name: 'Temperatura', exact: true }).click();
   await expect(dane.getByRole('button', { name: 'Temperatura brak' })).toBeVisible();
   await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toHaveCount(0);
 });

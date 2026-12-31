@@ -3,6 +3,7 @@ import { Menu } from '@base-ui/react/menu';
 import { Check } from 'lucide-react';
 import { WIDOKI_KAMERY, type IdWidoku } from '../scena/kadr.ts';
 import type { Os, Punkt } from '../uklad/model.ts';
+import { gest } from '../ui/gest.ts';
 import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
@@ -90,7 +91,7 @@ function NaKomputerze({ k, widok, patrz, rysowana = null, wzdluzOsi = WZDLUZ_OSI
   };
 
   return (
-    <div className={css.znacznik} role="group" aria-label="Skąd patrzysz" onPointerDown={wcisnij} onPointerMove={rusz} onPointerUp={() => { nacisniety.current = null; }} onDoubleClick={(e) => e.stopPropagation()}>
+    <div ref={gest} className={css.znacznik} role="group" aria-label="Skąd patrzysz" onPointerDown={wcisnij} onPointerMove={rusz} onPointerUp={() => { nacisniety.current = null; }} onDoubleClick={(e) => e.stopPropagation()}>
       <Rysunek k={k} w={w} rysowana={rysowana} wskazana={(os) => wzdluzOsi[os]} onSciana={(os) => przelacz(wzdluzOsi[os])} />
       {OSIE_XYZ.toSorted((a, b) => iloczyn(a.kierunek, oko) - iloczyn(b.kierunek, oko)).map(({ litera, os, kierunek }) => {
         const { nazwa, klawisz } = opis(wzdluzOsi[os]);

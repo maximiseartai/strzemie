@@ -4,7 +4,7 @@
 }
 
 .odpowiedz {
-  padding: var(--o-4) var(--brzeg);
+  padding: var(--odstep-czesci) var(--brzeg);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -37,7 +37,7 @@
   }
 }
 .zdanie svg {
-  margin-left: var(--o-1);
+  margin-left: var(--odstep-rzeczy);
   color: var(--tekst-2);
   vertical-align: -0.05em;
   transition: transform var(--czas-lista) var(--ease-out);
@@ -48,11 +48,11 @@
 .powod {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
-  margin-top: var(--o-2);
+  gap: var(--odstep-kontrolki);
+  margin-top: var(--odstep-kontrolki);
 }
 .powod > button {
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
 }
 .masa {
   font-weight: 600;
@@ -72,28 +72,28 @@
 }
 .szczegoly {
   display: grid;
-  gap: var(--o-3);
-  padding-top: var(--o-4);
+  gap: var(--odstep-grupy);
+  padding-top: var(--odstep-czesci);
 }
 .lista {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .pola {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 
 .pytanie {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   padding: 0 var(--brzeg);
 }
 .pytanie > p {
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
 }
 .pytanie > button {
   justify-self: start;
@@ -102,7 +102,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .etykieta {
   color: var(--tekst-2);
@@ -114,13 +114,13 @@
   text-underline-offset: 0.25em;
 }
 .zastrzezenie {
-  padding: 0 var(--brzeg) var(--o-4);
+  padding: 0 var(--brzeg) var(--odstep-czesci);
   color: var(--tekst-2);
 }
 .plaska {
   display: grid;
   height: 100%;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
   place-items: center;
 }
 
@@ -138,14 +138,14 @@
   /* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc belka i pytanie pod spodem nie skaczą. */
   .odpowiedz {
     min-height: 12rem;
-    padding-block: 0 var(--o-2);
+    padding-block: 0 var(--odstep-kontrolki);
   }
   /* Bryła zostawia pod belką stałe miejsce na legendę, więc w niższym oknie belka byłaby malutka. */
   .scena {
     height: 19rem;
   }
   .pytanie {
-    padding-bottom: var(--o-3);
+    padding-bottom: var(--odstep-grupy);
   }
 }
 @media (max-width: 20em) {

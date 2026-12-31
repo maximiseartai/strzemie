@@ -1,5 +1,6 @@
 import type { Uklad } from '@strzemie/uklady';
-import { rzutKierunku, type Kamera } from '../kamera/rzut.ts';
+import { rzut, rzutKierunku, type Kamera } from '../kamera/rzut.ts';
+import type { PoleTekstu } from '../ui/etykiety.ts';
 import { linie, type Os, type Punkt } from './model.ts';
 import { bezZer } from './rozmieszczenie.ts';
 import { plaszczyznaPatrzenia } from './wspolrzedne.ts';
@@ -80,6 +81,20 @@ export const polozeniaOsi = (osie: OsieKonstrukcyjne | null | undefined, os: Os)
 export const naroznikiOsi = (osie: OsieKonstrukcyjne | null): Punkt[] => (osie ? osie.x.flatMap((x) => osie.z.map((z) => ({ x, y: 0, z }))) : []);
 
 const zakres = (v: readonly number[]): readonly [number, number] => [Math.min(...v), Math.max(...v)];
+
+export const promienKolka = (telefon: boolean): number => (telefon ? 10 : 11);
+
+export function polaKolek(u: Uklad, k: Kamera, osie: OsieKonstrukcyjne | null, telefon: boolean): PoleTekstu[] {
+  if (!osie) return [];
+
+  const [E, r] = [rzut(k), promienKolka(telefon) + 1];
+
+  return osieNaRysunku(u, k, osie).map(({ kolko }) => {
+    const [x, y] = E(kolko);
+
+    return { x0: x - r, x1: x + r, y0: y - r, y1: y + r };
+  });
+}
 
 export function osieNaRysunku(u: Uklad, k: Kamera, osie: OsieKonstrukcyjne): OsNaRysunku[] {
   const punkty = [...u.wezly, ...naroznikiOsi(osie)];

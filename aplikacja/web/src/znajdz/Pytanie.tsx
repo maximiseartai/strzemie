@@ -86,7 +86,7 @@ function Dodatkowe({ kategoria, otulina, betony }: { kategoria: IdOddzialywania;
     <div className={css.dodatkowe}>
       <Przyciski>
         <Przycisk znak={Coins} aria-expanded={otwarte === 'ceny'} onClick={przelacz('ceny')}>{ceny === CENY ? 'Ceny przykładowe' : 'Ceny własne'}</Przycisk>
-        <Przycisk znak={Ellipsis} aria-expanded={otwarte === 'wiecej'} onClick={przelacz('wiecej')}>Więcej</Przycisk>
+        <Przycisk znak={Ellipsis} aria-expanded={otwarte === 'wiecej'} onClick={przelacz('wiecej')}>Zmienne i otulina</Przycisk>
       </Przyciski>
       <Rozwiniete otwarte={otwarte === 'ceny'}>
         {cena('Stal', 'zł/kg', ceny.stal, 0.5, (stal) => zmien({ ceny: { ...ceny, stal } }))}

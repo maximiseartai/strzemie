@@ -1,6 +1,6 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, Combine, Layers2, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
 import { RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
@@ -32,6 +32,7 @@ import { PolaOsi } from './Osie.tsx';
 import { jestProfilem } from './profil.ts';
 import { WyborProfilu } from './WyborProfilu.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
+import { RuchyWezla, UgieciePreta } from './Ruchy.tsx';
 import { znakWokolZera } from './rozmieszczenie.ts';
 import { schematy } from './schematy.ts';
 import { Schematy } from './Schematy.tsx';
@@ -180,7 +181,7 @@ function OpcjePreta() {
         </>
       ) : null}
       <WyborZRysunku
-        nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={4} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
+        nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={2} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
         onZmiana={(v) => { ustaw({ kratownica: v === 'krata', kolory: v === 'krata' ? 'N' : 'M' }); if (u.prety.length > 0) zmienUklad((q) => ustawKratownice(q, v === 'krata')); }}
       />
       {telefon ? <Wiecej nazwa="Więcej o pręcie" pola={NIC} zmienione={osie !== null || profil !== null} obok={u.prety.length === 0 ? <ScianaAlboPlyta /> : null}>{rzadsze}</Wiecej> : rzadsze}
@@ -249,8 +250,11 @@ function Zaznaczone({ zwiezle = false }: { zwiezle?: boolean }) {
   if (!z) return null;
   switch (z.co) {
     case 'wezly': { const ids = z.ids.filter((id) => u.wezly.some((w) => w.id === id)); return ids.length > 0 ? <Wezly u={u} ids={ids} zwiezle={zwiezle} /> : null; }
+
     case 'prety': { const p = u.prety.filter((q) => z.ids.includes(q.id)); return p.length > 0 ? <Prety u={u} prety={p} /> : null; }
+
     case 'obciazenie': { const o = u.obciazenia.find((q) => q.id === z.ids[0]); return o ? <Obciazenie u={u} o={o} zwiezle={zwiezle} /> : null; }
+
     case 'skrzyzowanie': return (
       <Grupa nazwa={`Pręty ${z.gdzie.prety.join(' i ')} mijają się`}>
         <Przyciski>
@@ -290,6 +294,7 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
         onZmiana={(p) => zmienUklad((q) => ustawPodpore(q, wszystkie, p))}
         sztywnosc={k ? { ...k, onZmiana: (v) => zmienUklad((q) => ({ ...q, wezly: q.wezly.map((s) => (wszystkie.has(s.id) && s.podpora ? { ...s, podpora: zeSprezyna(s.podpora, v) } : s)) }), 'sprezyna') } : null}
       />
+      {ids.length > 1 || zwiezle ? null : <RuchyWezla u={u} id={pierwszy} />}
       {zwiezle ? null : <Przyciski>
         <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => { const r = dodajSile(u, { wezel: pierwszy }, rysowanie().sila.P, rysowanie().sila.kierunek, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Siła</Przycisk>
         <Przycisk znak={ZNAK_OBCIAZENIA.moment} onClick={() => { const r = dodajMoment(u, { wezel: pierwszy }, rysowanie().moment, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Moment</Przycisk>
@@ -339,6 +344,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
           <div><dt>{Math.abs(sily.N) < 0.05 ? 'Siła podłużna' : sily.N < 0 ? 'Ściskanie' : 'Rozciąganie'}</dt><dd>{zJednostka(Math.abs(sily.N), 'sila')}</dd></div>
         </dl>
       ) : null}
+      {sily && !p.praca ? <UgieciePreta u={u} id={p.id} /> : null}
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
         {jeden && sily && maWlasnyWidok(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}
@@ -400,13 +406,13 @@ function DaneKonstrukcji() {
         <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={typy.length === 1 ? nazwaKsztaltuPreta(typy[0]!) : `${typy.length} typy`} klawisz="K" otwarty={otwarte === 'ksztalt'} onZmiana={otworz('ksztalt')}><Typy u={u} typy={typy} /></Wiersz>
         <Wiersz znak={ZnakPreta} nazwa="Pręty" streszczenie={String(u.prety.length)} klawisz="P" otwarty={otwarte === 'prety'} onZmiana={otworz('prety')}>
           <ul className={css.lista}>
-            {u.prety.map((p) => <li key={p.id}><button type="button" onClick={() => zaznacz({ co: 'prety', ids: [p.id] })}><span>{nazwaPreta(u, p)}</span><span>{zJednostka(dlugosc(u, p), 'polozenie')}</span></button></li>)}
+            {u.prety.map((p) => <li key={p.id}><button type="button" onClick={() => zaznacz({ co: 'prety', ids: [p.id] })}><span>{nazwaPreta(u, p)}</span><span>{zJednostka(dlugosc(u, p), 'polozenie')}</span><ChevronRight size={16} aria-hidden /></button></li>)}
           </ul>
         </Wiersz>
         <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${obciazenia.length}${typeof co === 'string' && maCiezar(u) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>
           <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(u)} onZmiana={(tak) => zmienUklad((q) => zCiezarem(q, tak))} />
           <ul className={css.lista}>
-            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => ustaw({ zaznaczone: { co: 'obciazenie', ids: [o.id] }, ...(u.obwiednia && { pokaz: { schemat: o.przypadek } }) })}><span>{NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{opisWartosci(o)}</span></button></li>)}
+            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => ustaw({ zaznaczone: { co: 'obciazenie', ids: [o.id] }, ...(u.obwiednia && { pokaz: { schemat: o.przypadek } }) })}><span>{NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{opisWartosci(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
           </ul>
         </Wiersz>
       </div>

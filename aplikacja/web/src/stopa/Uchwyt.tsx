@@ -3,8 +3,8 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
 import { obrazJedzie } from '../kamera/ekran.ts';
-import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { odwolajGest, useUklad, useZeStropu, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { gest } from '../ui/gest.ts';
 import { stanStopy, ustaw, useStopa, type Uchwycone } from './stan.ts';
 import css from './rysunek.module.css';
 
@@ -100,7 +100,7 @@ export function Uchwyt({ co, nazwa, suwak, ruch, klawisz, onStart, onDwuklik, ch
   if (co === 'sila' && zeStropu) return <g className={css.podana} role="img" aria-label={nazwa}>{children}</g>;
   return (
     <g
-      ref={bezPrzewijania} className={css.uchwyt} data-uchwyt={co} data-chwycony={wRece || undefined} tabIndex={0} aria-label={nazwa}
+      ref={gest} className={css.uchwyt} data-uchwyt={co} data-chwycony={wRece || undefined} tabIndex={0} aria-label={nazwa}
       {...(suwak ? { role: 'slider', 'aria-valuenow': suwak.teraz, 'aria-valuemin': suwak.od, 'aria-valuemax': suwak.do, 'aria-valuetext': suwak.tekst } : { role: 'button' })}
       onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={(e) => { ciagnij(e); if (wReku?.co === co) koniec(false); }} onPointerCancel={() => { if (wReku?.co === co) koniec(true); }}
       onKeyDown={klawiszem} onBlur={() => { if (!wReku) zakonczGestUkladu(); }} onDoubleClick={(e) => { if (onDwuklik) { e.stopPropagation(); onDwuklik(); } }}

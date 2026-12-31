@@ -42,6 +42,10 @@ const RZADSZE: Partial<Record<TPrzekroj['ksztalt'], readonly (readonly [KluczWym
   skrzynkowy: [['wspornik', 'Wysięg płyty górnej']],
 };
 
+const CO_RZADSZE: Partial<Record<TPrzekroj['ksztalt'], string>> = {
+  dwuteowy: 'Skosy i pręty w półkach', skrzynkowy: 'Wysięg i pręty w półkach', katowy: 'Strona i pręty w półce',
+};
+
 const zPrzekroju = (zmiana: (s: TPrzekroj) => TPrzekroj) => (p: Projekt): Projekt => ({ ...p, przekroj: zmiana(p.przekroj) });
 
 /** Wpisane wymiary, które razem nie dają poprawnej belki. Belka czeka z ostatnimi dobrymi, a pole pokazuje, co jest nie tak. */
@@ -108,7 +112,7 @@ export default function Przekroj() {
         </>
       ) : null}
       {bezPolek ? <Przyciski>{porownaj}</Przyciski> : (
-        <Wiecej key={s.ksztalt} obok={porownaj} pola={['zbrojenie.polki', ...(RZADSZE[s.ksztalt] ?? []).map(([klucz]) => `przekroj.${klucz}`)]}>
+        <Wiecej key={s.ksztalt} nazwa={CO_RZADSZE[s.ksztalt] ?? 'Pręty w półkach'} obok={porownaj} pola={['zbrojenie.polki', ...(RZADSZE[s.ksztalt] ?? []).map(([klucz]) => `przekroj.${klucz}`)]}>
           {(RZADSZE[s.ksztalt] ?? []).map(([klucz, nazwa]) => pole(klucz, nazwa))}
           {s.ksztalt === 'katowy' ? <Przycisk znak={FlipHorizontal2} onClick={() => zmienRaz(zPrzekroju(() => ({ ...s, strona: s.strona === 'prawa' ? 'lewa' : 'prawa' })))}>Przełóż półkę na drugą stronę</Przycisk> : null}
           <PretyWPolkach />

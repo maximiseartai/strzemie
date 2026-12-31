@@ -1,4 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
+import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { expect, otworzWidok, test, wykres } from './zaplecze.ts';
 
 interface Pole { lewa: number; prawa: number; gora: number; dol: number }
@@ -46,5 +47,23 @@ test('na Wykresach podpisy obciążeń mają swoje miejsce, a przyciski nie doty
   for (const okno of OKNA) {
     await page.setViewportSize(okno);
     await sprawdz(page, `${okno.width} px`);
+  }
+});
+
+const WYSOKOSCI_OKNA = [640, 700, 760, 820, 860, 900, 960, 1040];
+
+test('liczby na wykresach nie wchodzą na siebie w żadnej wysokości okna', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Na telefonie wykresy przewijają się i mają stałą wysokość.');
+  await page.goto('/');
+  await otworzWidok(page, 'Wykresy');
+  await expect(wykres(page, 'Moment zginający')).toBeVisible();
+
+  for (const stan of [/^To obciążenie/, /^Obwiednia/]) {
+    await page.getByRole('button', { name: stan }).click();
+
+    for (const height of WYSOKOSCI_OKNA) {
+      await page.setViewportSize({ width: 1280, height });
+      await expect.poll(() => bledyOdstepow(page), `${stan.source}, okno ${height} px`).toEqual([]);
+    }
   }
 });

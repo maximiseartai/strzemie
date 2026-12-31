@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { KIERUNKI_KAMERY, PIERWSZA, rzut, type Kamera } from '../src/kamera/rzut.ts';
 import { pustyUklad, type Punkt } from '../src/uklad/model.ts';
-import { naRozstawy, nazwaOsi, osieNaRysunku, osieZeSlupow, rozstawy, zRozstawow, type OsieKonstrukcyjne } from '../src/uklad/osie.ts';
+import { naRozstawy, nazwaOsi, osieNaRysunku, osieZeSlupow, polaKolek, rozstawy, zRozstawow, type OsieKonstrukcyjne } from '../src/uklad/osie.ts';
+import { nazwyWezlow } from '../src/uklad/nazwy.ts';
+import { rozmiesc } from '../src/uklad/rozmieszczenie.ts';
+import { poleNachodzi } from '../src/ui/etykiety.ts';
 import { traf, type Warunki } from '../src/uklad/przyciaganie.ts';
 import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
 
@@ -39,6 +42,16 @@ describe('osie konstrukcyjne', () => {
   });
   it('pręt prowadzony wzdłuż osi X też zatrzymuje się na następnej osi', () => {
     expect(traf(pustyUklad(), zUkosa, rzut(zUkosa)({ x: 5.45, y: 0, z: 0 }), warunki({ x: 0, y: 0, z: 0 }, OSIE))).toMatchObject({ x: 5.4, y: 0, z: 0, os: 'x' });
+  });
+  it('litera węzła omija kółko osi', () => {
+    const u = zbudujZaczatek('rama3d');
+
+    for (const s of [20, 40, 70]) {
+      const k = { ...zUkosa, s };
+      const kolka = polaKolek(u, k, osieZeSlupow(u), true);
+
+      for (const { x, y } of nazwyWezlow(u, k, rozmiesc(u, k, true), new Set(), kolka)) expect(kolka.some((p) => poleNachodzi(p, { x0: x, x1: x + 9, y0: y - 10, y1: y })), `${s} px/m`).toBe(false);
+    }
   });
   it('z boku widać tylko osie 1, 2 i 3, z góry i z ukosa wszystkie', () => {
     expect([nazwy('bok'), nazwy('przod'), nazwy('gora'), nazwy('start')]).toEqual([['1', '2', '3'], ['A', 'B'], ['1', '2', '3', 'A', 'B'], ['1', '2', '3', 'A', 'B']]);

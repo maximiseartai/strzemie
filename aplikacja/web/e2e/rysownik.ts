@@ -5,6 +5,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { RODZAJE_PODPOR, type IdRodzajuPodpory, type RodzajPodpory } from '@strzemie/silnik';
 import { jestCienki, miejsce, pionowy, punkt, type Gdzie, type Schemat } from './schematy.ts';
+import { ustoi } from './zaplecze.ts';
 
 type Px = [number, number];
 interface Punkt { x: number; y: number; z: number }
@@ -15,6 +16,8 @@ export const narzedzie = (page: Page, nazwa: 'Pręt' | 'Podpora' | 'Przegub' | '
 
 /** Gdzie na ekranie jest punkt konstrukcji, z tej samej kamery, którą widać. */
 export async function naEkranie(page: Page, p: Punkt): Promise<Px> {
+  await ustoi(page, async () => await rysunek(page).getAttribute('data-kamera'));
+
   const [k, r] = await rysunek(page).evaluate((el) => [JSON.parse(el.getAttribute('data-kamera')!), el.getBoundingClientRect().toJSON()] as [Kamera, { x: number; y: number }]);
   const [sa, ca, se, ce] = [Math.sin(k.az), Math.cos(k.az), Math.sin(k.el), Math.cos(k.el)];
   const [dx, dy, dz] = [p.x - k.srodek.x, p.y - k.srodek.y, p.z - k.srodek.z];

@@ -6,6 +6,7 @@ import { zapis, zJednostka } from '../format.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Pusto } from '../ui/index.tsx';
+import { gest } from '../ui/gest.ts';
 import type { Px } from '../kamera/rzut.ts';
 import { naroza } from './otwory.ts';
 import { jestPoliczone, type Policzone } from './licz.ts';
@@ -103,7 +104,7 @@ function Kreska({ p, w, telefon }: { p: Powierzchnia; w: Policzone; telefon: boo
       <figcaption>{p.praca === 'tarcza' ? 'Naprężenie w poprzek kreski, MPa' : 'Moment w poprzek kreski, kNm na metr'}</figcaption>
       <div ref={ref} className={css.pole}>
         {szer > 0 && rysunek ? (
-          <svg className={css.rysunek} width={szer} height={wys} role="group" aria-label={`Przecięcie, najwięcej ${zapis(rysunek.naj, 1)} ${jednostka}`}>
+          <svg ref={gest} className={css.rysunek} width={szer} height={wys} role="group" aria-label={`Przecięcie, najwięcej ${zapis(rysunek.naj, 1)} ${jednostka}`}>
             <path className={css.ksztalt} d={sciezka} fillRule="evenodd" />
             <path className={rysunek.dodatnie ? (p.praca === 'tarcza' ? css.rozciaganie : css.moment) : ''} d={rysunek.dodatnie} />
             <path className={p.praca === 'tarcza' ? css.sciskanie : css.moment} d={rysunek.ujemne} />

@@ -8,7 +8,7 @@ import { useKolysanie } from '../stan/kolysanie.ts';
 import { PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPrzekroju } from '../ui/znaki.tsx';
 import { Arkusz, type PropsMetody } from './Arkusz.tsx';
-import { Grupa } from './Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { KrokiNosnosci } from './KrokiNosnosci.tsx';
 import { W4 } from './liczby.ts';
 import { useMoje } from './obliczenia.ts';
@@ -48,9 +48,9 @@ function Przekroje({ prety, mpl }: { prety: readonly string[]; mpl: Readonly<Rec
   const wartosci = [...new Set(prety.map((id) => mpl[id] ?? MPL))];
   return (
     <section className={css.dane} aria-label="Nośność przekroju">
-      <Grupa znak={ZnakPrzekroju} nazwa="Nośność przekroju" streszczenie={wartosci.length === 1 ? `${W4(wartosci[0]!)}\u202fkNm` : 'różna'}>
+      <WierszDanych znak={ZnakPrzekroju} nazwa="Nośność przekroju" streszczenie={wartosci.length === 1 ? `${W4(wartosci[0]!)}\u202fkNm` : 'różna'}>
         {prety.map((id) => <PoleLiczbowe key={id} etykieta={`Pręt ${id}`} jednostka="kNm" wartosc={mpl[id] ?? MPL} krok={5} min={0.1} miejsca={2} onZmiana={(v) => ustaw((s) => ({ mpl: { ...s.mpl, [id]: v } }))} />)}
-      </Grupa>
+      </WierszDanych>
     </section>
   );
 }

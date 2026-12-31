@@ -112,7 +112,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       }}
     >
       <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={wymiary} />
-      <OsieNaRysunku u={u} k={k} telefon={telefon} />
+      <OsieNaRysunku u={u} k={k} telefon={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <Wskazowka k={k} />

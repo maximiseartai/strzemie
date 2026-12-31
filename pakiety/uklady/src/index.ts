@@ -46,6 +46,12 @@ export {
   miejscePreta, obwiedniaRamy, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type MiejscePreta, type ObwiedniaPreta, type ObwiedniaRamy, type SilaPreta, type SilaSkrajna,
 } from './obwiednia.ts';
 
+export {
+  DO_UGIEC, skrajneUgiecie, ugieciePrzesla, zakresRuchuWezla, type StanUzytkowania, type Ugiecie, type UgiecieWKombinacji,
+} from './ugiecia.ts';
+
+export { zakresReakcji, type Zakres as ZakresWezla } from './zakres-wezla.ts';
+
 export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
 
 export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombinacji, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';

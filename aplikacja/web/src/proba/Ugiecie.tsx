@@ -3,6 +3,7 @@ import { type PointerEvent, useLayoutEffect, useRef } from 'react';
 import { zapis, zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
+import { gest } from '../ui/gest.ts';
 import { naOsi } from './Droga.tsx';
 import type { Prowadzenie } from './prowadzenie.ts';
 import { przyMnozniku, type Przystanek } from './zdarzenia.ts';
@@ -61,7 +62,7 @@ export function Ugiecie({ pokaz, przystanki, prowadzenie, szerokosc, wysokosc }:
   };
   return (
     <svg
-      className={css.ugiecie} width={szerokosc} height={wysokosc} role="img" aria-label="Ugięcie belki przy każdym obciążeniu"
+      ref={gest} className={css.ugiecie} width={szerokosc} height={wysokosc} role="img" aria-label="Ugięcie belki przy każdym obciążeniu"
       onPointerDown={(e) => { if (e.button === 0) { e.currentTarget.setPointerCapture(e.pointerId); prowadzenie.chwyc(); prowadz(e); } }}
       onPointerMove={(e) => { if (e.currentTarget.hasPointerCapture(e.pointerId)) prowadz(e); }}
       onPointerUp={prowadzenie.pusc} onPointerCancel={prowadzenie.pusc}

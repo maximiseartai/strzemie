@@ -11,6 +11,7 @@ export interface CzescDokumentu extends CzescOpisu {
 export interface DokumentOpisu {
   readonly nazwa: string;
   readonly norma?: string | undefined;
+  readonly liczy?: boolean;
   readonly zalozenia: ReactNode;
   readonly czesci: readonly CzescDokumentu[];
   readonly brakuje: (wybrane: ReadonlySet<string>) => readonly DoDopisania[];
@@ -23,7 +24,7 @@ export const BEZ_NORMY = 'Obliczenia statyczne, bez sprawdzenia nośności';
 export function OpisDokumentu({ dokument: d, tylko, onZamknij }: { dokument: DokumentOpisu; tylko?: string | undefined; onZamknij: () => void }) {
   const zloz = useCallback((wybor: Wybor) => zlozSekcje(d, wybor), [d]);
 
-  return <OknoOpisu projekt={d.nazwa} norma={d.norma} czesci={[ZALOZENIA, ...d.czesci]} naStart={tylko} zloz={zloz} onZamknij={onZamknij} />;
+  return <OknoOpisu projekt={d.nazwa} norma={d.norma} czesci={[ZALOZENIA, ...d.czesci]} naStart={tylko} liczy={d.liczy ?? false} zloz={zloz} onZamknij={onZamknij} />;
 }
 
 function zlozSekcje({ nazwa, zalozenia, czesci, brakuje }: DokumentOpisu, wybor: Wybor): Sekcja[] {

@@ -4,8 +4,7 @@ import type { Krok, Sytuacja } from '../wyniki.ts';
 import { KIERUNKI_STOPY, wymiarySlupa, wysokosc, type DaneStopy, type SilyStopy, type WKierunkach } from './dane.ts';
 import { odporGruntu, type Odpor } from './odpor.ts';
 import { plKrotko } from '../zapis.ts';
-
-export const CIEZAR_WODY = 9.81;
+import { CIEZAR_WODY, cisnienieWody, podlozeStopy } from './podloze.ts';
 
 /** Wartości charakterystyczne, kN i kNm. */
 export interface CiezarStopy {
@@ -41,10 +40,10 @@ export function ciezarStopy({ stopa: s, grunt, ciezar }: Pick<DaneStopy, 'stopa'
   const zasypka = (A * (s.glebokosc - podstawa.h) - wycieteZGruntu) * s.zasypka;
   const podSlupem = nadPodstawa * ciezar + slup - wycieteZGruntu * s.zasypka - pole * naziom;
   const zmienny = s.naziomZmienny ?? 0;
-  const zanurzone = grunt.rodzaj === 'parametry' && grunt.woda !== undefined ? Math.max(0, s.glebokosc - grunt.woda) : 0;
+  const podloze = podlozeStopy({ grunt, stopa: s });
   return {
     beton, slup, zasypka, naziom: (A - pole) * naziom, razem: beton + slup + zasypka + (A - pole) * naziom,
-    M: { L: podSlupem * s.przesuniecie.L, B: podSlupem * s.przesuniecie.B }, wypor: zanurzone * A * CIEZAR_WODY,
+    M: { L: podSlupem * s.przesuniecie.L, B: podSlupem * s.przesuniecie.B }, wypor: podloze === null ? 0 : A * cisnienieWody(podloze, s.glebokosc),
     naziomZmienny: { V: (A - pole) * zmienny, M: { L: 0 - pole * zmienny * s.przesuniecie.L, B: 0 - pole * zmienny * s.przesuniecie.B } },
   };
 }

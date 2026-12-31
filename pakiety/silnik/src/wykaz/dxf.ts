@@ -9,7 +9,7 @@ export type ElementRysunku =
   | { typ: 'linia'; warstwa: string; a: Punkt2; b: Punkt2 }
   | { typ: 'lamana'; warstwa: string; punkty: readonly Punkt2[]; zamknieta?: boolean }
   | { typ: 'okrag'; warstwa: string; srodek: Punkt2; r: number }
-  | { typ: 'tekst'; warstwa: string; p: Punkt2; wysokosc: number; tresc: string; wyrownanie?: 'lewo' | 'srodek' | 'prawo' };
+  | { typ: 'tekst'; warstwa: string; p: Punkt2; wysokosc: number; tresc: string; wyrownanie?: 'lewo' | 'srodek' | 'prawo'; kat?: number };
 
 export interface Warstwa {
   nazwa: string;
@@ -20,7 +20,7 @@ export interface Warstwa {
 
 const STYL = 'OPIS';
 
-const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c')
+const naAscii = (s: string): string => s.replace(/[øØ⌀]/g, '%%c').replace(/[\u00a0\u202f]/g, ' ')
   .replace(/[^\x20-\x7e]/g, (c) => `\\U+${c.charCodeAt(0).toString(16).toUpperCase().padStart(4, '0')}`);
 
 const liczba = (v: number): string => String(Math.round(v * 1e4) / 1e4 || 0);
@@ -128,6 +128,8 @@ export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly
           punkt(e.p);
           grupa(40, e.wysokosc);
           grupa(1, naAscii(e.tresc));
+
+          if (e.kat) grupa(50, e.kat);
           grupa(7, STYL);
           if (e.wyrownanie && e.wyrownanie !== 'lewo') {
             grupa(72, e.wyrownanie === 'srodek' ? 1 : 2);
@@ -143,7 +145,22 @@ export function zapiszDxf(elementy: readonly ElementRysunku[], warstwy: readonly
   return `${w.join('\r\n')}\r\n`;
 }
 
-function zasieg(elementy: readonly ElementRysunku[]): { min: Punkt2; max: Punkt2 } {
+export interface Zasieg {
+  readonly min: Punkt2;
+  readonly max: Punkt2;
+}
+
+const SZEROKOSC_ZNAKU = 0.62;
+
+function rogiNapisu({ p: [x, y], wysokosc, tresc, wyrownanie = 'lewo', kat = 0 }: Extract<ElementRysunku, { typ: 'tekst' }>): Punkt2[] {
+  const szerokosc = SZEROKOSC_ZNAKU * wysokosc * tresc.length;
+  const od = { lewo: 0, srodek: -szerokosc / 2, prawo: -szerokosc }[wyrownanie];
+  const [c, s] = [Math.cos((kat * Math.PI) / 180), Math.sin((kat * Math.PI) / 180)];
+
+  return [[od, -0.25 * wysokosc], [od + szerokosc, -0.25 * wysokosc], [od, wysokosc], [od + szerokosc, wysokosc]].map(([u, v]): Punkt2 => [x + u! * c - v! * s, y + u! * s + v! * c]);
+}
+
+export function zasieg(elementy: readonly ElementRysunku[]): Zasieg {
   let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
   const dodaj = ([x, y]: Punkt2, r = 0) => {
     [x0, y0, x1, y1] = [Math.min(x0, x - r), Math.min(y0, y - r), Math.max(x1, x + r), Math.max(y1, y + r)];
@@ -152,7 +169,7 @@ function zasieg(elementy: readonly ElementRysunku[]): { min: Punkt2; max: Punkt2
     if (e.typ === 'linia') [e.a, e.b].forEach((p) => dodaj(p));
     else if (e.typ === 'lamana') e.punkty.forEach((p) => dodaj(p));
     else if (e.typ === 'okrag') dodaj(e.srodek, e.r);
-    else dodaj(e.p);
+    else rogiNapisu(e).forEach((p) => dodaj(p));
   }
   return Number.isFinite(x0) ? { min: [x0, y0], max: [x1, y1] } : { min: [0, 0], max: [0, 0] };
 }

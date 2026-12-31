@@ -1,7 +1,9 @@
 /** Podpisy na rysunkach: rozmiar, szerokość tekstu i rozsuwanie. */
 
 /** Pismo rysunków, px. To `--t-1` z tokenów, a kod musi je znać, żeby policzyć miejsce. */
-export const PISMO = 13;
+export const PISMO = 14;
+
+export const PISMO_TRESCI = 16;
 
 /** Tło pod liczbą na rysunku. Promień to `--r`. */
 export const PLYTKA = { wysokosc: 18, promien: 6 } as const;

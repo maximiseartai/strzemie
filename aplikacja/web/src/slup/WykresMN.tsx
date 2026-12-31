@@ -6,8 +6,8 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { flushSync } from 'react-dom';
 import { PUNKTY_KRZYWEJ } from '@strzemie/silnik';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
-import { bezPrzewijania } from '../przekroj/dotyk.ts';
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { gest } from '../ui/gest.ts';
 import { ustawStan, useStanSlupa } from './stan.ts';
 import { krzywa, naWykresie, type Kierunek, type PoliczonySlup } from './wynik.ts';
 import css from './wykres.module.css';
@@ -158,7 +158,7 @@ export function WykresMN({ w, nr, kierunek, szer, wys, waski, onPrzesun, droga }
       {Number.isFinite(x1) && !droga?.teraz.poza ? <circle className={css.punkt} data-zle={zle || undefined} data-punkt="razem" cx={Math.min(Math.max(x1, 4), szer - 4)} cy={y} r={6} /> : null}
       {onPrzesun && !droga ? (
         <g
-          ref={bezPrzewijania} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
+          ref={gest} className={css.uchwyt} data-chwycony={chwyt ? '' : undefined} data-uchwyt="punkt" transform={`translate(${x0} ${y})`} tabIndex={0} role="button"
           aria-label={`Punkt z obciążeń: moment ${zJednostka(p.M0, 'moment')}, siła ${zJednostka(p.N, 'sila')}. Strzałki zmieniają.`}
           onPointerDown={chwyc} onPointerMove={ciagnij} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}
         >

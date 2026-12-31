@@ -2,12 +2,20 @@
  * Limity czasu w testach. Podajemy je dla spokojnego komputera, na którym powstał silnik, a tu mierzymy, ile razy wolniej liczy
  * ten komputer w tej chwili. Bez tego test padał nie wtedy, gdy zwolnił kod, tylko gdy obok działał inny program.
  */
-import { it } from 'vitest';
-
 const WZORZEC_MS = 1.6;
 
-/** Test szybkości. Działa tylko w `npm run szybkosc`, po kolei, bo obok setek innych testów mierzyłby głównie je. */
-export const mierz = it.skipIf(!process.env.SZYBKOSC);
+export interface PracaDoZmierzenia {
+  readonly przed?: (nr: number) => void;
+  readonly praca: (nr: number) => void;
+}
+
+export interface Pomiar {
+  readonly nazwa: string;
+  readonly granicaMs: number;
+  readonly przypadki?: number;
+  readonly grupy?: number;
+  readonly przygotuj: (grupa: number) => PracaDoZmierzenia;
+}
 
 function najkrocej(ile: number, f: () => unknown): number {
   let naj = Infinity;

@@ -23,6 +23,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--pole);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   color: var(--tekst-2);
 }

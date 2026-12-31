@@ -20,8 +20,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-3);
-  padding: var(--o-2) var(--o-3) var(--o-2) var(--o-4);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--odstep-grupy) var(--odstep-kontrolki) var(--odstep-czesci);
   background: var(--tlo);
 }
 .tytul {
@@ -30,23 +30,23 @@
 .stol {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
 }
 .stol:focus-visible {
   outline-offset: -2px;
 }
 .kartki {
   display: grid;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   justify-content: center;
 }
 
 /* ---- Więcej stron ---- */
 
 .wiecej {
-  width: min(20rem, calc(100vw - 2 * var(--o-2)));
+  width: min(20rem, calc(100vw - 2 * var(--odstep-kontrolki)));
   max-height: var(--available-height);
-  padding: var(--o-2) 0;
+  padding: var(--odstep-kontrolki) 0;
 }
 .zakres {
   margin: 0;
@@ -56,9 +56,9 @@
 .wiecej label {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-height: var(--cel);
-  padding: 0 var(--o-3);
+  padding: 0 var(--odstep-grupy);
   line-height: 1.25;
   cursor: pointer;
 }
@@ -69,7 +69,7 @@
   accent-color: var(--tekst);
 }
 .obliczenia > :first-child {
-  margin: var(--o-2) var(--o-3);
+  margin: var(--odstep-kontrolki) var(--odstep-grupy);
 }
 .obliczenia ul {
   margin: 0;
@@ -89,8 +89,8 @@
   display: grid;
   grid-template: 8mm var(--wys-tresci) 8mm / minmax(0, 1fr);
   align-content: space-between;
-  width: 210mm;
-  height: 297mm;
+  width: var(--szer);
+  height: var(--wys);
   padding: 11mm 18mm 9mm;
   overflow: hidden;
   background: var(--tlo);
@@ -99,7 +99,7 @@
 .stopkaStrony {
   display: flex;
   justify-content: space-between;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
   white-space: nowrap;
@@ -124,11 +124,11 @@
 }
 .kawalek {
   display: flow-root;
-  padding-bottom: var(--o-3);
+  padding-bottom: var(--odstep-grupy);
 }
 .tytulSekcji {
   height: 40px;
-  padding-top: var(--o-2);
+  padding-top: var(--odstep-kontrolki);
   font-size: var(--t-2);
 }
 .tytulSekcji span {
@@ -138,13 +138,13 @@
 }
 .strona h3,
 .miara h3 {
-  margin-bottom: var(--o-1);
+  margin-bottom: var(--odstep-rzeczy);
 }
 .dopisek {
   color: var(--tekst-2);
 }
 .unoszenie {
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
 }
 .unoszenie[data-zle] {
   color: var(--zle);
@@ -153,14 +153,14 @@
 .tabela + .dopisek,
 .rdzen + .dopisek,
 .unoszenie + .dopisek {
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
 }
 .nielamane {
   white-space: nowrap;
 }
 .akapity {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 
 /* ---- Pierwsza strona ---- */
@@ -170,7 +170,7 @@
   overflow-wrap: anywhere;
 }
 .wniosek {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
   font-size: var(--t-2);
 }
 .wniosek[data-zle] {
@@ -179,7 +179,7 @@
 }
 .przekrojIDane {
   display: flex;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .przekroj {
   flex-shrink: 0;
@@ -205,9 +205,9 @@
   display: grid;
   grid-column: 1 / -1;
   grid-template-columns: subgrid;
-  column-gap: var(--o-3);
-  padding: var(--o-1) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  column-gap: var(--odstep-grupy);
+  padding: var(--odstep-rzeczy) 0;
+  border-top: var(--linia);
 }
 .dane > div:first-child {
   border-top: 0;
@@ -225,7 +225,7 @@
 }
 .uwagi {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   font-size: var(--t-1);
 }
 
@@ -238,7 +238,7 @@
 }
 .tabela th,
 .tabela td {
-  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) 0 var(--odstep-rzeczy) var(--odstep-kontrolki);
   font-weight: 400;
   text-align: right;
   vertical-align: baseline;
@@ -257,7 +257,7 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
 }
 .tabela :is(th, td):first-child {
   padding-left: 0;
@@ -271,7 +271,7 @@
   font-style: normal;
 }
 .tabela tbody tr {
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  border-top: var(--linia);
 }
 .tabela td {
   white-space: nowrap;
@@ -302,7 +302,7 @@
   border-top: 0;
 }
 .tabela .podWierszem td {
-  padding: 0 0 var(--o-1);
+  padding: 0 0 var(--odstep-rzeczy);
   color: var(--tekst-2);
   white-space: normal;
 }
@@ -327,7 +327,7 @@
   display: inline-block;
   width: 44px;
   height: 2px;
-  margin-right: var(--o-2);
+  margin-right: var(--odstep-kontrolki);
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   vertical-align: 3px;
 }
@@ -343,7 +343,7 @@ tr[data-status='przekroczone'] .miernik span {
   font-weight: 600;
 }
 .tabela em {
-  margin-left: var(--o-2);
+  margin-left: var(--odstep-kontrolki);
   color: var(--tekst-2);
   font-style: normal;
   font-weight: 400;
@@ -352,13 +352,13 @@ tr[data-status='przekroczone'] .miernik span {
 /* ---- Wykresy ---- */
 
 .wykres + .wykres {
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
 }
 .wykres figcaption {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
@@ -435,7 +435,7 @@ tr[data-status='przekroczone'] .miernik span {
 .pozaZakresem {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 .pozaZakresem dt,
 .znaki strong {
@@ -448,7 +448,7 @@ tr[data-status='przekroczone'] .miernik span {
 .znaki {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -458,7 +458,7 @@ tr[data-status='przekroczone'] .miernik span {
   flex-direction: column;
 }
 .znaki svg {
-  margin-bottom: var(--o-1);
+  margin-bottom: var(--odstep-rzeczy);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
 }
@@ -496,17 +496,17 @@ tr[data-status='przekroczone'] .miernik span {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
   align-items: baseline;
-  gap: var(--o-1) var(--o-4);
-  padding-top: var(--o-2);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
+  padding-top: var(--odstep-kontrolki);
+  border-top: var(--linia);
   font-size: var(--t-1);
 }
 .poczatekSladu {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .kawalek:has(> .krok, > .poczatekSladu) {
-  padding-bottom: var(--o-2);
+  padding-bottom: var(--odstep-kontrolki);
 }
 /* Wzór i podstawienie stoją obok siebie, a gdy są za długie, jedno pod drugim. */
 .krokWzory {
@@ -514,7 +514,7 @@ tr[data-status='przekroczone'] .miernik span {
   flex-wrap: wrap;
   grid-column: 1 / -1;
   align-items: center;
-  gap: var(--o-1) var(--o-4);
+  gap: var(--odstep-rzeczy) var(--odstep-czesci);
 }
 .wzor {
   color: var(--tekst-2);
@@ -536,11 +536,11 @@ tr[data-status='przekroczone'] .miernik span {
 }
 @media (max-width: 47.99em) {
   .pasek {
-    gap: var(--o-2);
-    padding: var(--o-1) var(--o-1) var(--o-1) var(--o-3);
+    gap: var(--odstep-kontrolki);
+    padding: var(--odstep-rzeczy) var(--odstep-rzeczy) var(--odstep-rzeczy) var(--odstep-grupy);
   }
   .stol {
-    padding: var(--o-2);
+    padding: var(--odstep-kontrolki);
   }
 }
 
@@ -573,9 +573,6 @@ tr[data-status='przekroczone'] .miernik span {
     display: block;
     overflow: visible;
     padding: 0;
-  }
-  .kartki {
-    zoom: 1 !important;
   }
   .strona {
     break-after: page;

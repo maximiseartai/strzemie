@@ -90,6 +90,7 @@ interface Rysowanie {
   pokaz: Pokaz | null;
   /** Z których kombinacji jest obwiednia. */
   stanObwiedni: StanKombinacji;
+  tabela: boolean;
   /** Miejsce na wykresie obwiedni pod kursorem albo palcem. null = największa wartość w ramie. */
   wskazane: Wskazane | null;
   /** Kombinacja komórki zestawienia, na której stoi kursor albo fokus. */
@@ -112,7 +113,7 @@ interface Rysowanie {
 
 const NA_START: Rysowanie = {
   narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false, profil: null, osie: null,
-  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', wskazane: null, zTabeli: null, widok: 'bok',
+  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', tabela: false, wskazane: null, zTabeli: null, widok: 'bok',
   otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null, zapowiedz: null,
 };
 /** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */

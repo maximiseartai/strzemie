@@ -1,22 +1,22 @@
 .czesc {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
-  padding: var(--o-2) 0 var(--o-4);
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-kontrolki) 0 var(--odstep-czesci);
 }
 .stan {
   color: var(--tekst-2);
   font-size: var(--t-1);
 }
 .podtytul {
-  margin-top: var(--o-3);
+  margin-top: var(--odstep-grupy);
 }
 .gora {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 .strony {
   width: min(100%, 17rem);
@@ -26,11 +26,11 @@
 .dane {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
 }
 .dane > div {
   display: flex;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   white-space: nowrap;
 }
 .dane dt {
@@ -48,9 +48,9 @@
 .przedzial {
   display: grid;
   grid-template: 'przedzial wartosci' auto 'wzory wartosci' 1fr / minmax(0, 1fr) auto;
-  gap: var(--o-2) var(--o-4);
-  padding: var(--o-3) 0;
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
+  padding: var(--odstep-grupy) 0;
+  border-top: var(--linia);
 }
 .przedzial h4 {
   grid-area: przedzial;
@@ -62,7 +62,7 @@
   grid-area: wzory;
   align-content: start;
   justify-items: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .wzory :global(.katex) {
   line-height: 1.5;

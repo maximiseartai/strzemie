@@ -1,7 +1,7 @@
 .miejsce {
   position: absolute;
   z-index: 1;
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   transition:
     left var(--czas-okno) var(--ease-drawer),
     bottom var(--czas-okno) var(--ease-drawer);
@@ -12,7 +12,6 @@
   height: 6.5rem;
   border-radius: var(--r-chwyt);
   cursor: grab;
-  touch-action: none;
 }
 .znacznik:active {
   cursor: grabbing;
@@ -46,7 +45,7 @@
   padding: 0;
   border: 0;
   border-radius: var(--r-chwyt);
-  background: var(--tlo);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   color: var(--tekst);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
@@ -64,8 +63,8 @@
   background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .zUkosa {
-  right: calc(-1 * var(--o-3));
-  bottom: calc(-1 * var(--o-1));
+  right: calc(-1 * var(--odstep-grupy));
+  bottom: calc(-1 * var(--odstep-rzeczy));
   width: var(--cel);
   height: var(--cel);
   border-radius: var(--r);
@@ -86,7 +85,7 @@
 }
 .litera {
   position: absolute;
-  padding: 0 var(--o-1);
+  padding: 0 var(--odstep-rzeczy);
   border-radius: var(--r);
   background: var(--tlo);
   color: var(--tekst-2);

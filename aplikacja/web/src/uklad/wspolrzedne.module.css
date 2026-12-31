@@ -1,7 +1,7 @@
 .miejsce {
   position: absolute;
   z-index: 1;
-  padding: var(--o-2);
+  padding: var(--odstep-kontrolki);
   pointer-events: none;
   transition:
     left var(--czas-okno) var(--ease-drawer),
@@ -11,14 +11,14 @@
   min-height: var(--cel);
   padding: 0;
   border: 0;
-  background: none;
+  border-radius: var(--r);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
   cursor: pointer;
   pointer-events: auto;
 }
 .odczyt {
-  padding: var(--o-1) var(--o-2);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
   border-radius: var(--r);
-  background: var(--tlo);
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
@@ -26,9 +26,13 @@
   white-space: pre;
 }
 
+.miejsce > .odczyt {
+  background: var(--tlo);
+}
+
 @media (hover: hover) and (pointer: fine) {
-  .wspolrzedne:hover .odczyt {
-    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  .wspolrzedne:hover {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
   }
 }
 @media (prefers-reduced-motion: reduce) {

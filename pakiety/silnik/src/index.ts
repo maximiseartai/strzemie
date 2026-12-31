@@ -157,11 +157,27 @@ export type { Element } from './dobor/elementy.ts';
 
 export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemiona.ts';
 
-export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+export { wykazStali, type Wykaz } from './wykaz/pozycje.ts';
 
-export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
+export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlozSpis, type Pozycja, type SpisStali, type Sztuka, type Zestawienie } from './wykaz/spis.ts';
 
-export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
+export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
+
+export { arkuszDxf, type CzescRysunku, type RodzajCzesci, type RysunekZbrojenia } from './wykaz/arkusz.ts';
+
+export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
+
+export { rysunekStopy, wykazStopy, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+
+export { rysunekPlyty, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
+
+export { zasieg as zasiegRysunku, type ElementRysunku, type Punkt2 } from './wykaz/dxf.ts';
+
+export { prosty, punktyKsztaltu, wDol10, type Ksztalt } from './wykaz/ksztalt.ts';
+
+export { DLUGOSC_HANDLOWA_MM, zakotwieniePelne } from './wykaz/zaklad.ts';
+
+export { licaPodpor, odLewejNaPrzekroju, rysunekDxf, type SlupPrzyPodporze, type SlupyPodpor } from './wykaz/rysunek.ts';
 
 export * from './roznica/index.ts';
 

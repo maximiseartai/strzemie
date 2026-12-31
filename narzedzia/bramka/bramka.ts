@@ -4,6 +4,7 @@ import { loadavg } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 
+import { historiaZTegoKomputera } from '../ci/historia-e2e.ts';
 import type { Sprawdzenie } from './sprawdzenia.ts';
 import type { WynikZdalny } from './zdalna.ts';
 
@@ -13,6 +14,7 @@ export interface WynikSprawdzenia {
   readonly polecenie: string;
   readonly wynik: 'PASS' | 'FAIL';
   readonly dowod: string;
+  readonly ostrzezenia: readonly string[];
   readonly czasS: number;
   readonly obciazenie: number;
   readonly dziennik: string;
@@ -152,6 +154,7 @@ function uruchomJedno(sprawdzenie: Sprawdzenie, zlecenie: Zlecenie, katalogWynik
         polecenie,
         wynik: kod === 0 && wystarcza ? 'PASS' : 'FAIL',
         dowod: `${opis}${zakonczenie}`,
+        ostrzezenia: sprawdzenie.ostrzezenia === undefined ? [] : (stripVTControlCharacters(wyjscie).match(sprawdzenie.ostrzezenia) ?? []),
         czasS: Math.round((performance.now() - poczatek) / 1000),
         obciazenie,
         dziennik,
@@ -233,23 +236,26 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     koniec: null,
     powody: ['Bramka nie doszła do końca.'],
     ostrzezenia: [],
-    sprawdzenia: potrzebne.map((id) => ({ id, gdzie: 'ten komputer', polecenie: '', wynik: 'FAIL', dowod: NIEURUCHOMIONE, czasS: 0, obciazenie: 0, dziennik: '' })),
+    sprawdzenia: potrzebne.map((id) => ({ id, gdzie: 'ten komputer', polecenie: '', wynik: 'FAIL', dowod: NIEURUCHOMIONE, ostrzezenia: [], czasS: 0, obciazenie: 0, dziennik: '' })),
   });
 
-  const zGitHuba =
-    zdalne.length === 0
-      ? undefined
-      : zlecenie.zdalnie(sha, zdalne).catch((e: Error) => ({ sprawdzenia: [], powody: [`Część na GitHubie się nie udała: ${e.message}`], ostrzezenia: [] }));
+  const {
+    sprawdzenia: zdalneWyniki,
+    powody: zdalnePowody,
+    ostrzezenia,
+  } = zdalne.length === 0
+    ? { sprawdzenia: [], powody: [], ostrzezenia: [] }
+    : await zlecenie.zdalnie(sha, zdalne).catch((e: Error) => ({ sprawdzenia: [], powody: [`Część na GitHubie się nie udała: ${e.message}`], ostrzezenia: [] }));
 
-  const tutaj = await uruchomWKolejnosci(lista, zlecenie.limitRdzeni, async (sprawdzenie) => {
+  const zdalnaPrzeszla = zdalnePowody.length === 0 && zdalne.every(({ id }) => zdalneWyniki.some((wynik) => wynik.id === id && wynik.wynik === 'PASS'));
+
+  const tutaj = await uruchomWKolejnosci(zdalnaPrzeszla ? lista : [], zlecenie.limitRdzeni, async (sprawdzenie) => {
     const wynik = await uruchomJedno(sprawdzenie, zlecenie, katalogWynikow);
 
     poSprawdzeniu(wynik);
 
     return wynik;
   });
-
-  const { sprawdzenia: zdalneWyniki, powody: zdalnePowody, ostrzezenia } = (await zGitHuba) ?? { sprawdzenia: [], powody: [], ostrzezenia: [] };
 
   const wyniki = [...zdalneWyniki, ...tutaj];
 
@@ -259,9 +265,10 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     ...zdalnePowody,
     ...potrzebne.flatMap((id) => (wyniki.some((wynik) => wynik.id === id) ? [] : [`${id}: ${NIEURUCHOMIONE}`])),
     ...wyniki.flatMap(({ id, wynik, dowod }) => (wynik === 'PASS' ? [] : [`${id}: ${dowod}`])),
+    ...tutaj.flatMap(({ id, wynik, dziennik }) => (wynik === 'FAIL' && lista.some((sprawdzenie) => sprawdzenie.id === id && sprawdzenie.maHistorie === true) ? historiaZTegoKomputera(katalog, dziennik) : [])),
     ...(git(katalog, 'rev-parse', 'HEAD') === sha ? [] : ['W trakcie zmienił się commit.']),
     ...zmienione.map((zmiana) => `W trakcie pojawił się ${zmiana}`),
   ];
 
-  return zapisz({ ...wzor, wynik: powody.length === 0 ? 'PASS' : 'FAIL', koniec: new Date().toISOString(), powody, ostrzezenia, sprawdzenia: wyniki });
+  return zapisz({ ...wzor, wynik: powody.length === 0 ? 'PASS' : 'FAIL', koniec: new Date().toISOString(), powody, ostrzezenia: [...ostrzezenia, ...tutaj.flatMap((wynik) => wynik.ostrzezenia)], sprawdzenia: wyniki });
 }

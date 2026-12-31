@@ -55,7 +55,7 @@ export function Siatka({ k, okno, zakres, podloga, telefon, rysowana = null, dom
   if (!linie) return null;
 
   const { drobne, grube, podklad } = linie;
-  const liczby = linie.liczby.filter(({ x, y }) => !zajete.some((p) => poleNachodzi(p, { x0: x - OBOK_LICZBY_PX, x1: x + OBOK_LICZBY_PX, y0: y - OBOK_LICZBY_PX, y1: y })));
+  const liczby = linie.liczby.filter(({ x, y }) => x - OBOK_LICZBY_PX >= pole.x0 && x + OBOK_LICZBY_PX <= pole.x1 && !zajete.some((p) => poleNachodzi(p, { x0: x - OBOK_LICZBY_PX, x1: x + OBOK_LICZBY_PX, y0: y - OBOK_LICZBY_PX, y1: y })));
 
   return (
     <svg className={css.siatka} width={okno.szer} height={okno.wys} aria-hidden data-siatka="" data-rysowana={rysowana ? '' : undefined}>

@@ -29,7 +29,7 @@ describe('słabsza warstwa', () => {
     expect(grunt.slabsza!.zastepczy.rzut.B).toBeCloseTo(1.8 + 0.7 / 3, 6);
     expect(grunt.slabsza!.Vd).toBeCloseTo(1.35 * 176.24 + 1.5 * 67.5 + 1.35 * (1.8 + 0.7 / 3) * 0.7 * 10.2, 6);
     expect(Math.abs(grunt.slabsza!.Rd / 385 - 1)).toBeLessThan(0.01);
-    expect(sprawdzenia.find(({ id }) => id === 'nosnoscSlabszej')!.wytezenie).toBeGreaterThan(2.5 * grunt.zOdplywem!.wytezenie);
+    expect(sprawdzenia.find(({ id }) => id === 'nosnoscWarstwy-2')!.wytezenie).toBeGreaterThan(2.5 * grunt.zOdplywem!.wytezenie);
     expect(uwagi.map(({ pole }) => pole)).not.toContain('grunt.slabsza');
     expect(czegoNieSprawdza(nieObejmuje)).toBe('Program nie sprawdza osiadania ani połączenia ze słupem.');
   });
@@ -44,7 +44,8 @@ describe('słabsza warstwa', () => {
     const slabszy = { ciezar: 18, fi: 20, c: 5 };
     const { grunt } = policzStope(zadanie({ grunt: { ...PIASEK, slabsza: { strop: 1.2, ...slabszy } } }));
 
-    expect(grunt.slabsza!.Rd).toBeCloseTo(Rd(zadanie({ grunt: { ...PIASEK, ...slabszy, ciezar: 17.5, ciezarPod: 18 } })), 6);
+    expect(grunt.warstwy).toHaveLength(0);
+    expect(grunt.zOdplywem!.Rd).toBeCloseTo(Rd(zadanie({ grunt: { ...PIASEK, ...slabszy, ciezar: (17.5 * 1.2 + 18 * 0.2) / 1.4, ciezarPod: 18 } })), 6);
   });
 
   it('woda, ława i brak odpływu wchodzą do słabszej warstwy', () => {

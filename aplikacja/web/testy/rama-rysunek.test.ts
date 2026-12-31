@@ -63,6 +63,21 @@ describe('podpisy na wykresach ramy', () => {
     }
   });
 
+  it('siła pręta kratownicy stoi przy swoim pręcie, a nie na podporze pod nim', () => {
+    const u = zbudujZaczatek('kratownica');
+    const k = kadruj({ ...u, obciazenia: [] }, { szer: 358, wys: 300 }, Z_PRZODU, { telefon: true, nalozone: 38, zWymiarami: false });
+    const { wezly } = rozmiesc(u, k, true);
+
+    for (const { pret: id, podpisy } of wykresPretow(u, wynikRamy(u) as Obliczona, k, 'N', 14, 'wszystkie')) for (const { x, y } of podpisy) {
+      const p = u.prety.find((q) => q.id === id)!;
+      const [[ax, ay], [bx, by]] = [wezly.get(p.od)!, wezly.get(p.do)!];
+      const L = Math.hypot(bx - ax, by - ay);
+      const odSrodka = Math.abs(((x - (ax + bx) / 2) * (bx - ax) + (y - 4 - (ay + by) / 2) * (by - ay)) / L);
+
+      expect(odSrodka, id).toBeLessThanOrEqual(L / 2 + 4);
+    }
+  });
+
   it('pręt z największą siłą ma na telefonie litery na obu końcach, bo zdanie nazywa go od nich', () => {
     for (const id of ['kratownica', 'rama', 'rama3d'] as const) {
       const u = { ...zbudujZaczatek(id), obciazenia: [] };

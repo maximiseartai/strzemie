@@ -2,7 +2,7 @@
 import { type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import type { Zaznaczenie } from '../stan/widok.ts';
 import type { Vector3 } from 'three';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rozstawPodpisy } from './etykiety.ts';
 import type { Zaslonieta } from './kadr.ts';
 import type { Most, PoleEtykiety } from './most.ts';
@@ -12,8 +12,6 @@ import { naEkran } from './wskazanie.ts';
 import type { PodpisWykresu } from './wykres.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
 
-/** `--t-2` z tokenów. W wąskim obrazie podpisy są mniejsze, bo zabierają belce szerokość. */
-const PISMO_TRESCI = 16;
 const WASKI = 560;
 const BEZ_ELEMENTU = -1;
 /** Kółko uchwytu przekroju z odstępem, px. */

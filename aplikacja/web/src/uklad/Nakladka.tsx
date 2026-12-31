@@ -10,6 +10,7 @@ import { przegubyPretow } from './przeguby.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import type { Wzgledem } from './kierunki.ts';
 import { nazwyWezlow } from './nazwy.ts';
+import { polaKolek } from './osie.ts';
 import { bezZer, rozmiesc, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
@@ -37,10 +38,11 @@ export const rzedna = (u: Pick<Uklad, 'obwiednia'>, telefon: boolean): number =>
 export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer, wys }: Props) {
   const zaznaczone = useRysowanie((s) => s.zaznaczone);
   const wykres = useRysowanie((s) => s.wykres);
+  const osie = useRysowanie((s) => s.osie);
   const otwierany = useRysowanie((s) => s.otwierany);
   if (otwierany !== null) return null;
   const wysokosc = rzedna(u, telefon);
-  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza');
+  const linie_ = !wykres || !jestObliczona(wynik) ? [] : wynik.obwiednia ? obwiedniaPretow(u, wynik, wynik.obwiednia, k, wykres, wysokosc) : wykresPretow(u, wynik, k, wykres, wysokosc, zObciazeniem ? 'wszystkie' : 'najwieksza', zObciazeniem ? r.podpisy.filter((p) => !p.ukryty && p.cel.co === 'wartosc') : []);
   const obciazenia = zObciazeniem || !wykres;
   return (
     <svg className={css.nakladka} width={szer} height={wys} aria-hidden>
@@ -50,7 +52,7 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
       {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
-      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} zajete={linie_.flatMap((w) => w.podpisy.map(poleTekstu))} />
+      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} zajete={[...linie_.flatMap((w) => w.podpisy.map(poleTekstu)), ...polaKolek(u, k, osie, telefon)]} />
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
       {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
       <Zapowiedz k={k} telefon={telefon} />

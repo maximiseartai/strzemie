@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
-import { Files, Printer, X } from 'lucide-react';
+import { Files, X } from 'lucide-react';
+import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import notka from '../notka/notka.module.css';
 import { formatDaty, useSkala } from '../notka/skala.ts';
 import { Miara, Strony, usePodzial, type Sekcja } from '../notka/Strony.tsx';
@@ -24,6 +25,7 @@ interface Props {
   readonly norma?: string | undefined;
   readonly czesci: readonly CzescOpisu[];
   readonly naStart: string | undefined;
+  readonly liczy: boolean;
   readonly zloz: (wybor: Wybor) => Sekcja[];
 }
 
@@ -39,13 +41,13 @@ export function OknoOpisu({ onZamknij, ...props }: Props & { onZamknij: () => vo
   );
 }
 
-function Zawartosc({ projekt, norma, czesci, naStart, zloz }: Props) {
+function Zawartosc({ projekt, norma, czesci, naStart, liczy, zloz }: Props) {
   const [data] = useState(() => formatDaty.format(new Date()));
   const [zakres, ustawZakres] = useState<Zakres>('skrot');
   const [wybrane, ustawWybrane] = useState<ReadonlySet<string>>(() => new Set(naStart === undefined ? czesci.map((c) => c.id) : [naStart]));
   const zapisLiter = useZapis((s) => s.zapis);
   const sekcje = useMemo(() => zloz({ wybrane, pelne: zakres === 'kroki', zapisLiter }), [zloz, wybrane, zakres, zapisLiter]);
-  const { miara, strony } = usePodzial(sekcje);
+  const { miara, strony, gotowy } = usePodzial(sekcje);
   const [stol, skala] = useSkala();
 
   return (
@@ -65,12 +67,12 @@ function Zawartosc({ projekt, norma, czesci, naStart, zloz }: Props) {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
-        <Przycisk znak={Printer} wariant="glowny" onClick={() => window.print()}>Drukuj</Przycisk>
+        <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>
-      <div ref={stol} className={notka.stol} tabIndex={0} role="region" aria-label="Podgląd opisu">
-        <div className={notka.kartki} data-rysunek="" style={{ zoom: skala }}><Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} /></div>
-      </div>
+      <PodgladDruku ref={stol} nazwa="Podgląd opisu" kartka={A4_PION} skala={skala} gotowy={gotowy && !liczy} klasaStolu={notka.stol} klasaKartek={notka.kartki}>
+        <Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} />
+      </PodgladDruku>
       <Miara ref={miara} sekcje={sekcje} />
     </>
   );
