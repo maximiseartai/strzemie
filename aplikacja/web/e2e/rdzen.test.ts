@@ -68,7 +68,6 @@ test('charakterystyki, przekrój z prętami i powrót do naprężeń', async ({ 
 });
 
 test('pasek od 320 do 560 px: nic nie wystaje i siłę dalej da się chwycić', async ({ page }) => {
-  test.skip(page.viewportSize()!.width < 1000, 'Na telefonie panel ma szerokość ekranu.');
   await otworzRdzen(page);
   await page.getByRole('button', { name: 'Charakterystyki' }).click();
   const krawedz = page.getByRole('separator', { name: 'Szerokość szczegółów' });

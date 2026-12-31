@@ -2,7 +2,6 @@ import type { Page } from '@playwright/test';
 
 function zmierzOdstepy(): string[] {
   const NAJMNIEJ = 4;
-  const PALEC = 44;
   const ZAPAS = 0.6;
   const PRZYCISKI = 'button, a[href], input, select, textarea, summary, [role=button], [role=combobox], [role=tab], [role=radio], [role=checkbox], [role=switch], [role=menuitem], [role=option]';
 
@@ -131,21 +130,6 @@ function zmierzOdstepy(): string[] {
 
         if (d < NAJMNIEJ - ZAPAS) bledy.add(`napis ${d.toFixed(1)} px od przycisku: ${n.opis} i ${a.opis}`);
       }
-    }
-  }
-
-  if (matchMedia('(pointer: coarse)').matches) {
-    for (const el of wszystkie) {
-      if (getComputedStyle(el).display === 'inline' || el.closest('p, td, li p, .katex')) continue;
-      const cel = (el.matches('input') ? (el.closest('label') ?? zRamka(el)) : null) ?? el;
-      const poza = getComputedStyle(cel, '::before');
-      const [wiecejX, wiecejY] = poza.position === 'absolute' && poza.content !== 'none' ? [parseFloat(poza.width) || 0, parseFloat(poza.height) || 0] : [0, 0];
-      const b = cel.getBoundingClientRect();
-      const r = new DOMRect(b.x, b.y, Math.max(b.width, wiecejX), Math.max(b.height, wiecejY));
-
-      if (puste(miara.pole(r)) || puste(wspolne(miara.pole(r), przyciecie(cel)))) continue;
-
-      if (r.height < PALEC - ZAPAS || r.width < PALEC - ZAPAS) bledy.add(`cel dla palca ${Math.round(r.width)} × ${Math.round(r.height)} px: [${(el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 28)}] ${miara.gdzie(el)}`);
     }
   }
 

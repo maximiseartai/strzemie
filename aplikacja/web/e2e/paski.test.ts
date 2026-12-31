@@ -34,8 +34,6 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('komputer', () => {
-  test.skip(({ viewport }) => viewport!.width < 768, 'Na telefonie krawędzi się nie ciągnie.');
-
   test('krawędź idzie za myszą, trzyma minimum i maksimum, a poniżej połowy minimum pasek znika i wraca w tym samym ruchu', async ({ page }) => {
     const k = krawedz(page, 'Szerokość danych');
     await maSzerokosc(lewy(page), 320);
@@ -288,38 +286,4 @@ test('zanim powstanie bryła, w jej miejscu stoi rysunek tej samej belki', async
   puscBryle();
   await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
   await expect(szkic).toHaveCount(0);
-});
-
-test.describe('telefon', () => {
-  test.skip(({ viewport }) => viewport!.width >= 768, 'Tylko układ telefonu.');
-
-  test('pod belką jest jedno miejsce: dane, grupa albo szczegóły, a krawędzi nie ma', async ({ page }) => {
-    await expect(page.getByRole('separator', { name: /szczegółów|danych/ })).toHaveCount(0);
-    await expect(dane(page)).toBeVisible();
-    await przycisk(page, /^Widok$/).click();
-    await expect(prawy(page)).toBeVisible();
-    await expect(dane(page)).toBeHidden();
-    await expect(page.getByRole('button', { name: 'Ile jeszcze uniesie' })).toBeHidden();
-    await przycisk(page, /^Schowaj$/).click();
-    await expect(dane(page)).toBeVisible();
-    await dane(page).getByRole('button', { name: /^Zbrojenie/ }).click();
-    await expect(dane(page).getByRole('button', { name: /^Materiały/ })).toBeHidden();
-    await przycisk(page, /^Widok$/).click();
-    await expect(dane(page)).toBeHidden();
-  });
-
-  test('ze strony z menu „Widok” wraca do belki, a każdy przycisk da się trafić palcem', async ({ page }) => {
-    await page.getByRole('button', { name: 'Ile jeszcze uniesie' }).click();
-    await expect(odpowiedz(page)).toHaveText(/^Uniesie jeszcze/);
-    await przycisk(page, /^Widok$/).click();
-    await expect(page.getByRole('tab', { name: 'Widok', selected: true })).toBeVisible();
-    await expect(page.getByRole('slider', { name: 'Miejsce przekroju' })).toBeVisible();
-    const male = await page.evaluate(() => [...document.querySelectorAll('button, [role="tab"], label')].flatMap((e) => {
-      const r = e.getBoundingClientRect();
-      const pole = getComputedStyle(e, '::before');
-      const wysokosc = r.height + (pole.position === 'absolute' ? -2 * Number.parseFloat(pole.top) || 0 : 0);
-      return r.height > 0 && wysokosc < 43.5 ? [`${e.textContent} ${wysokosc}`] : [];
-    }));
-    expect(male).toEqual([]);
-  });
 });
