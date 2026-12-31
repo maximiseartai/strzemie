@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, globSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const KATALOG = '.bramka/szybkosc';
@@ -55,16 +55,13 @@ function dopiszBrakujacePliki(katalog: string): void {
 }
 
 export function przygotujWersje(commit: string): string {
-  const katalog = join(process.cwd(), KATALOG, commit.slice(0, 12));
+  mkdirSync(KATALOG, { recursive: true });
 
-  const gotowe = join(katalog, 'gotowe');
+  const katalog = mkdtempSync(join(process.cwd(), KATALOG, `${commit.slice(0, 8)}-`));
 
-  if (existsSync(gotowe)) {
-    return katalog;
-  }
-
-  rmSync(join(process.cwd(), KATALOG), { recursive: true, force: true });
-  mkdirSync(katalog, { recursive: true });
+  process.on('exit', () => {
+    rmSync(katalog, { recursive: true, force: true });
+  });
 
   const archiwum = join(katalog, 'zrodla.tar');
 
@@ -78,7 +75,6 @@ export function przygotujWersje(commit: string): string {
   }
 
   dopiszBrakujacePliki(katalog);
-  writeFileSync(gotowe, commit);
 
   return katalog;
 }

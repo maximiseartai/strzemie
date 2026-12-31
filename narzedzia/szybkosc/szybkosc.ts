@@ -29,6 +29,12 @@ const odniesienie = commitOdniesienia(values.wobec);
 
 const katalogOdniesienia = przygotujWersje(odniesienie);
 
+for (const sygnal of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) {
+  process.on(sygnal, () => {
+    process.exit(1);
+  });
+}
+
 const bledy: string[] = [];
 
 const ostrzezenia: string[] = [];

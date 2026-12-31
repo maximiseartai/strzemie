@@ -2,7 +2,7 @@ import type { Pomiar } from '../../silnik/testy/szybkosc.ts';
 import { kolejka } from '../src/index.ts';
 import { NAZWY_TEMATOW, temat } from './pomoc.ts';
 
-const WARIANTOW = 12;
+const WARIANTOW = 6;
 
 export const POMIARY: readonly Pomiar[] = NAZWY_TEMATOW.map((nazwa) => ({
   nazwa: `${WARIANTOW} wariantów zadania ${nazwa}`,

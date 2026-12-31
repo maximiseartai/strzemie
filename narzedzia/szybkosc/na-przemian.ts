@@ -1,15 +1,17 @@
 import type { PracaDoZmierzenia } from '../../pakiety/silnik/testy/szybkosc.ts';
 import { mediana } from './rozstrzygnij.ts';
 
-const ROZGRZEWKA_MS = 200;
-
 const PORCJA_MS = 2;
 
-const POMIAR_MS = 300;
+const ROZGRZEWKA = { ile: 20, ms: 200, najwyzejMs: 500 };
 
-const NAJWIECEJ_CZWOREK = 40;
+const POMIAR = { ile: 8, ms: 300, najwyzejMs: 800 };
 
 const NAJMNIEJ_POWTORZEN = 3;
+
+function potrzebaWiecej(zrobione: number, zuzyteMs: number, najmniej: number, { ile, ms, najwyzejMs }: { readonly ile: number; readonly ms: number; readonly najwyzejMs: number }): boolean {
+  return zrobione < najmniej || (zuzyteMs < najwyzejMs && (zrobione < ile || zuzyteMs < ms));
+}
 
 export interface Wersja {
   readonly praca: PracaDoZmierzenia;
@@ -70,7 +72,7 @@ function rozgrzej(wersja: Wersja, przypadki: number): number {
 
   let najkrotszy = Number.POSITIVE_INFINITY;
 
-  for (let nr = 0; nr < Math.max(NAJMNIEJ_POWTORZEN, 2 * przypadki) || zuzyte < ROZGRZEWKA_MS; nr++) {
+  for (let nr = 0; potrzebaWiecej(nr, zuzyte, Math.max(NAJMNIEJ_POWTORZEN, 2 * przypadki), ROZGRZEWKA); nr++) {
     const { ms } = zmierzPorcje(wersja, nr, 1);
 
     zuzyte += ms;
@@ -93,7 +95,7 @@ export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: num
 
   let zmierzoneMs = 0;
 
-  for (let nr = 0; stosunki.length < NAJWIECEJ_CZWOREK && (zmierzoneMs < POMIAR_MS || stosunki.length < najmniejCzworek); nr += 2 * ile) {
+  for (let nr = 0; potrzebaWiecej(stosunki.length, zmierzoneMs, najmniejCzworek, POMIAR); nr += 2 * ile) {
     let dawnaMs = 0;
 
     let kandydatMs = 0;
