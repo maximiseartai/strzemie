@@ -175,7 +175,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "3aa8a6e44c31",
+  "potwierdzono": "5d5ba12d5bee",
   "skroty": {
     "aplikacja/web/src/stan/kolejka-watku.ts#zbudujKolejke": "ab9c100998129a19",
     "aplikacja/web/src/stan/kolejka-watku.ts#kolejkaWatku": "4470e772d87a663a",
@@ -203,6 +203,10 @@
     "aplikacja/web/src/uklad/useWidziany.ts#liczenie": "a24fa4bc787bd8bd",
     "aplikacja/web/src/uklad/useWidziany.ts#useObwiednie": "daa8c036ce857cc4",
     "aplikacja/web/src/uklad/wynik.ts#widziany": "4ac6600f677323f6",
+    "aplikacja/web/src/uklad/poprawki.ts#liczenie": "02bda8945166e65d",
+    "aplikacja/web/src/uklad/poprawki.ts#naEkranie": "39ca1266d54145c1",
+    "aplikacja/web/src/uklad/poprawki.ts#doliczPoprawki": "3eb8dae60d7349e9",
+    "aplikacja/web/src/uklad/poprawki.ts#useCzekaNaPoprawki": "f326d634fd0d9390",
     "aplikacja/web/src/teczka/sprawdzanie.ts#liczenie": "aa19c2244a92c6e7",
     "aplikacja/web/src/teczka/sprawdzanie.ts#nieUdaloSie": "9ad831d45dd8d925",
     "aplikacja/web/src/teczka/sprawdzanie.ts#przyjmij": "c7e129caa76bf952",
