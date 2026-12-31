@@ -35,7 +35,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zapis.tla` i wi
 | `odlozone.ts` | Odłożona praca trafia na listę, gdy jest serwer i choć jedno okno. |
 | `pochodzenie.ts` `ocenZapis`, `polaczPochodzenie` | Serwer zna wersje, z których powstała obecna, i na tym opiera cztery odpowiedzi. Numer rewizji nic tu nie znaczy, bo na bazie z innego komputera bywa równy przypadkiem. |
 
-`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, i dopiero wtedy: `npm run modele -- zapis --potwierdz`.
+`model/opis.json` trzyma skróty tych funkcji i commit, na którym ktoś ostatnio potwierdził, że model je opisuje. Gdy funkcja się zmieni, `npm run modele` pada i wymienia ją z nazwy. Przeczytaj zmianę wobec tabeli, popraw model, jeżeli trzeba, zapisz commit i dopiero wtedy: `npm run modele -- zapis --potwierdz`. Gdy zmian uzbierało się dużo albo weszły bez zaglądania tutaj, użyj `/maintain-formal-verification-skill`.
 
 ## Gdy obietnica pada
 

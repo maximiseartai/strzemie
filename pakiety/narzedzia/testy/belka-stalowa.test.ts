@@ -67,12 +67,15 @@ const zSila = (P: number, pochylenie: number): Uklad => {
   return { ...u, obciazenia: [...u.obciazenia, { id: 'n', przypadek: u.obciazenia.at(-1)!.przypadek, rodzaj: 'silaWezla', wezel: u.wezly.at(-1)!.id, P, pochylenie }] };
 };
 
-describe('belka stalowa, której nie da się ocenić', () => {
-  it.each([3000, -3000, 9e5])('siła %i kN w osi: werdykt nie mówi „spełnione”, tylko nazywa tę siłę, i nie podaje nośności', async (P) => {
-    const { werdykt, liczby } = await rozmowa(zSila(P, 90)).wolaj('stan');
+describe('belka stalowa z siłą, której nie ma na ekranie stropu', () => {
+  it.each([[3000, 'stal-sila'], [-3000, 'stal-wyboczenie'], [9e5, 'stal-sila']] as const)('siła %i kN w osi: agent dostaje liczbę i nazwę warunku, którego belka nie spełnia', async (P, warunek) => {
+    const { rodzaj, werdykt } = await rozmowa(zSila(P, 90)).wolaj('stan');
+    const wpis = werdykt.przekroczone.find((w) => w.zrodlo === `AB/${warunek}`);
 
-    expect(werdykt).toMatchObject({ spelnione: null, przekroczone: [], niePoliczono: [expect.stringMatching(/siła podłużna około .*nie wie, czy belka wytrzyma/)] });
-    expect(liczby.filter((l) => l.co.includes('Rd'))).toEqual([]);
+    expect(rodzaj).toBe('konstrukcja');
+    expect(werdykt.spelnione).toBe(false);
+    expect(werdykt.niesprawdzone).toEqual([]);
+    expect(wpis?.wytezenie).toBeGreaterThan((1.5 * Math.abs(P) * 1000) / (5380 * FY_S235) - 0.01);
   });
 
   it('granicy ugięcia, której nie ma na ekranie, agent też nie ustawi', async () => {
