@@ -59,9 +59,9 @@ export const regula = defineRule({
 });
 
 export const zle: readonly Przyklad[] = [
-  { nazwa: 'druga kamera: kółko', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "document.body.addEventListener('wheel', () => {}, { passive: false });\n" },
-  { nazwa: 'druga kamera: kółko w React', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: 'export const A = () => <div onWheel={() => {}} />;\n' },
-  { nazwa: 'druga kamera: sterowanie z three.js', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';\n\nexport const b = OrbitControls;\n" },
-  { nazwa: 'druga kamera: ruch poza prawem', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "import { useKamera } from '../kamera/ekran.ts';\n\nuseKamera.setState({ cx: 0 });\n" },
-  { nazwa: 'druga kamera: własne prawo ruchu', plik: 'aplikacja/web/src/uklad/Plotno.tsx', tresc: "import { RuchKamery } from '../kamera/prawo.ts';\n\nexport const ruch = new RuchKamery();\n" },
+  { nazwa: 'druga kamera: kółko', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "document.body.addEventListener('wheel', () => {}, { passive: false });\n" },
+  { nazwa: 'druga kamera: kółko w React', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: 'export const A = () => <div onWheel={() => {}} />;\n' },
+  { nazwa: 'druga kamera: sterowanie z three.js', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';\n\nexport const b = OrbitControls;\n" },
+  { nazwa: 'druga kamera: ruch poza prawem', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "import { useKamera } from '../kamera/ekran.ts';\n\nuseKamera.setState({ cx: 0 });\n" },
+  { nazwa: 'druga kamera: własne prawo ruchu', plik: 'aplikacja/web/src/uklad/Nowy.tsx', tresc: "import { RuchKamery } from '../kamera/prawo.ts';\n\nexport const ruch = new RuchKamery();\n" },
 ];
