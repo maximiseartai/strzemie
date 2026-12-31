@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drogiModelu } from './symulacja/drogi-modelu.ts';
+import { chwila } from './symulacja/okno-zadania.ts';
 import { DwaUklady, zKrokUkladow, zWidacUklady } from './symulacja/dwa-uklady.ts';
 
 const drogi = drogiModelu().drogi.filter((d) => d.zakres === 'dwa uklady');
@@ -7,7 +8,8 @@ const drogi = drogiModelu().drogi.filter((d) => d.zakres === 'dwa uklady');
 describe('prowadzący układa to samo zadanie w dwóch oknach: program po każdym kroku jest tam, gdzie model', () => {
   beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); });
 
-  afterEach(() => {
+  afterEach(async () => {
+    await chwila();
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });

@@ -42,7 +42,8 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () => Response.json([]));
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await chwila();
   vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
