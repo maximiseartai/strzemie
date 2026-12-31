@@ -1,0 +1,34 @@
+import { zapiszDocx, type Blok } from '@strzemie/wymiana';
+import { nazwaPliku } from '../api/klient.ts';
+import { pobierzPlik } from '../api/zapis.ts';
+import { naPng, samodzielnySvg, type PamiecKrojow } from '../druk/obraz.ts';
+import { MM } from '../prety/arkusz.ts';
+import { blokiSekcji, type RysunekZTresci } from './z-tresci.ts';
+
+const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+const NA_BIALYM = { margines: 2, podpis: null, tlo: 'white' } as const;
+
+export interface DoWorda {
+  readonly nazwa: string;
+  readonly norma: string;
+  readonly sekcje: readonly { readonly element: Element; readonly odNowejStrony: boolean }[];
+}
+
+async function obraz({ svg, opis, podpis }: RysunekZTresci<SVGSVGElement>, pamiec: PamiecKrojow): Promise<Blok> {
+  const png = await naPng(await samodzielnySvg(svg, NA_BIALYM, pamiec));
+  const [szerokoscMm, wysokoscMm] = [svg.width.baseVal.value, svg.height.baseVal.value].map((px) => (px + 2 * NA_BIALYM.margines) / MM) as [number, number];
+
+  return { rodzaj: 'rysunek', png: new Uint8Array(await png.arrayBuffer()), szerokoscMm, wysokoscMm, opis, podpis };
+}
+
+export async function pobierzDoWorda({ nazwa, norma, sekcje }: DoWorda): Promise<void> {
+  const pamiec: PamiecKrojow = new Map();
+  const bloki: Blok[] = [];
+
+  for (const { element, odNowejStrony } of sekcje) {
+    for (const b of blokiSekcji(element, odNowejStrony)) bloki.push(b.rodzaj === 'rysunek' ? await obraz({ ...b, svg: b.svg as SVGSVGElement }, pamiec) : b);
+  }
+
+  pobierzPlik(await zapiszDocx({ tytul: nazwa, naglowek: nazwa, stopka: norma, bloki }), DOCX, nazwaPliku(nazwa, 'docx'));
+}

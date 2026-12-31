@@ -6,6 +6,7 @@ import { Files, X } from 'lucide-react';
 import type { Projekt, Sprawdzenie, WynikAnalizy } from '@strzemie/silnik';
 import { stopkaKartki } from '../obliczenia/norma.ts';
 import { widoczny } from '../powloka/werdykt.ts';
+import { PrzyciskWorda } from '../docx/Przycisk.tsx';
 import { A4_PION, PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { maBok, maSilePodluzna } from '../stan/kierunki.ts';
@@ -65,6 +66,7 @@ function Zawartosc() {
             </Popover.Positioner>
           </Popover.Portal>
         </Popover.Root>
+        <PrzyciskWorda miara={miara} sekcje={sekcje} nazwa={projekt.nazwa} norma={stopkaKartki(['zelbet'])} gotowy={gotowy && jestWariant} />
         <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij notkę" />} />
       </header>
