@@ -23,7 +23,6 @@ interface Czlon {
   readonly model: Model;
   readonly kawalki: readonly KawalekCzlonu[];
   readonly przekroje: PrzygotowanePrzekroje;
-  readonly dodanePrzypadki: number;
 }
 
 const STANY = ['poLatach', 'zarazPoObciazeniu'] as const satisfies readonly StanPoRysach[];
@@ -99,7 +98,15 @@ function kawalkiCzlonu(u: Uklad, prety: readonly string[]): KawalekCzlonu[] {
   });
 }
 
-function czlon(u: Uklad, { id }: Pret, { opis, wersje }: RamaWKombinacjach): Czlon | null {
+function bezPrzechylu(u: Uklad): Uklad {
+  if (!u.obwiednia?.przechyl) return u;
+
+  const { przechyl: _, ...obwiednia } = u.obwiednia;
+
+  return { ...u, obwiednia };
+}
+
+function czlon(u: Uklad, { id }: Pret): Czlon | null {
   const rygiel = daSieOtworzyc(u, pret(u, id));
   const zrodlo = rygiel ? { belka: belkaZPreta(u, id), e: elementPreta(u, id) } : belkaZeSlupa(u, id);
 
@@ -112,7 +119,7 @@ function czlon(u: Uklad, { id }: Pret, { opis, wersje }: RamaWKombinacjach): Czl
 
   const przypadki = sily.przypadki.map((p): Przypadek => ({ ...p, sily: { ...p.sily, bok: null } }));
 
-  return { id, model, kawalki: kawalkiCzlonu(u, rygiel ? ciagPreta(u, id) : [id]), przekroje: przygotujPrzekrojePoRysach({ model, przypadki }), dodanePrzypadki: przypadki.length - opis.length * wersje.length };
+  return { id, model, kawalki: kawalkiCzlonu(u, rygiel ? ciagPreta(u, id) : [id]), przekroje: przygotujPrzekrojePoRysach({ model, przypadki }) };
 }
 
 const srednia = (t: Tablica, i: number): number => (wymagane(t[i], 'stacja') + wymagane(t[i + 1], 'stacja')) / 2;
@@ -234,7 +241,8 @@ export function policzPoprawki(u: Uklad): PoprawkiRamy {
   if (!r.ok || !wPlaszczyznie(r.rama.model)) return BEZ_POPRAWEK;
 
   const pierwsze = u.prety.filter((p) => (daSieOtworzyc(u, p) ? ciagPreta(u, p.id)[0] === p.id : daSieOtworzycSlup(u, p)));
-  const czlony = pierwsze.flatMap((p) => czlon(u, p, r) ?? []);
+  const prosta = bezPrzechylu(u);
+  const czlony = pierwsze.flatMap((p) => czlon(prosta, p) ?? []);
   const [poLatach, zaraz] = STANY.map((stan) => uzgodnij(r, czlony, stan));
 
   if (!poLatach || !zaraz) return BEZ_POPRAWEK;
@@ -275,7 +283,11 @@ export const odRazu: ZrodloPoprawek = (u) => {
 
 const ZELBETOWYCH_NA_EKRANIE = 15;
 
-export const liczySieWTle = (u: Uklad): boolean => !gotowe.has(u) && u.prety.filter((p) => jestZelbetowy(u, p)).length > ZELBETOWYCH_NA_EKRANIE;
+const PRZY_PRZEJEZDZIE = 3;
+
+const jedziePojazd = (u: Uklad): boolean => u.obciazenia.some((o) => o.rodzaj === 'pojazd' && o.przejazd);
+
+export const liczySieWTle = (u: Uklad): boolean => !gotowe.has(u) && u.prety.filter((p) => jestZelbetowy(u, p)).length > (jedziePojazd(u) ? PRZY_PRZEJEZDZIE : ZELBETOWYCH_NA_EKRANIE);
 
 export function momentyPoLatach(u: Uklad): MomentyWStanie | null {
   const { zmianaPoLatach: zmiana } = odRazu(u).poprawki;

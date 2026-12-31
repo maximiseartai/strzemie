@@ -2,6 +2,7 @@
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { GAMMA_C_Z_BADAN } from './domyslne.ts';
 import { zaokraglijX, zbudujModel, type Model, type Uproszczenia } from './model.ts';
+import { osiePozaPretem } from './osie-pojazdu.ts';
 import { wgNormy, type KrokZeZrodlem } from './normy.ts';
 import { czyPozar, czyPozarBelki } from './pozar/index.ts';
 import { uwagiPozaNorma } from './poza-norma.ts';
@@ -204,7 +205,7 @@ function najwieksze(tablice: Tablica[]): Tablica {
   return wynik;
 }
 
-function zakresObciazenia(o: Obciazenie): [number, number] | null {
+function zakresObciazenia(o: Obciazenie, dlugosc: number): [number, number] | null {
   switch (o.rodzaj) {
     case 'sila':
     case 'moment':
@@ -214,7 +215,7 @@ function zakresObciazenia(o: Obciazenie): [number, number] | null {
     case 'skrecajace_liniowe':
       return [o.x1, o.x2];
     case 'pojazd':
-      return o.przejazd ? null : [o.x, o.x + Math.max(...o.osie.map((os) => os.dx))];
+      return !o.przejazd && osiePozaPretem(o, dlugosc).length === o.osie.length ? [o.x, o.x + Math.max(...o.osie.map((os) => os.dx))] : null;
     case 'temperatura':
       return null;
     default:
@@ -224,7 +225,7 @@ function zakresObciazenia(o: Obciazenie): [number, number] | null {
 
 function uwagiObciazen({ obciazenia, belka: { dlugosc } }: Projekt): Uwaga[] {
   return obciazenia.flatMap((o, i): Uwaga[] => {
-    const zakres = zakresObciazenia(o);
+    const zakres = zakresObciazenia(o, dlugosc);
 
     if (!zakres) return [];
     const [od, do_] = [Math.min(...zakres), Math.max(...zakres)];

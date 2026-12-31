@@ -8,6 +8,7 @@
  * w płaszczyźnie pionowej, a góra zostaje górą także wtedy, gdy pręt narysowano od prawej. W pręcie pionowym patrzy w lewo.
  */
 import {
+  LUZ_OSI_M, osiePozaPretem,
   GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, wGranicach, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
 import { zapis } from '@strzemie/silnik/zapis';
@@ -513,7 +514,7 @@ export const NAJKROTSZY_PRET = 1e-3;
 /** Czy każdy pręt zaczyna się tam, gdzie kończy się poprzedni. */
 export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean => prety.every((p, i) => i === 0 || prety[i - 1]!.do === p.od);
 
-export const LUZ_NA_KONCU_M = 0.01;
+export const LUZ_NA_KONCU_M = LUZ_OSI_M;
 
 export const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
 
@@ -523,13 +524,18 @@ interface ZlePole {
 }
 
 function pozaPretem(o: ObciazenieUkladu, dlugosc: (idPreta: string) => number | null): ZlePole | null {
-  if (!('prety' in o) || o.rodzaj === 'temperatura' || o.rodzaj === 'pojazd') return null;
+  if (!('prety' in o) || o.rodzaj === 'temperatura') return null;
 
   const dlugosci = o.prety.flatMap((idPreta) => dlugosc(idPreta) ?? []);
 
   if (dlugosci.length < o.prety.length) return null;
 
   const L = dlugosci.reduce((s, l) => s + l, 0);
+
+  if (o.rodzaj === 'pojazd') {
+    return o.przejazd || osiePozaPretem(o, L).length < o.osie.length ? null
+      : { pole: ['x'], tresc: `Pojazd ${o.nazwa || o.id} stoi w całości poza prętem, który ma ${metry(L)}. Postaw na nim choć jedną oś albo włącz przejazd.` };
+  }
 
   const miejsca = 'x' in o ? [['x', o.x] as const] : [['x1', o.x1] as const, ['x2', o.x2] as const];
   const zle = miejsca.find(([, x]) => x < -LUZ_NA_KONCU_M || x > L + LUZ_NA_KONCU_M);
@@ -631,6 +637,14 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
       } else ciag(['obciazenia', i, 'prety'], `Obciążenie ${o.id}`, o.prety);
     } else if (!wezly.has(o.wezel)) zle(['obciazenia', i, 'wezel'], `Obciążenie ${o.id} działa w węźle ${o.wezel}, którego nie ma.`);
   });
+
+  for (const p of u.przypadki) {
+    const jadace = u.obciazenia.flatMap((o, i) => (o.rodzaj === 'pojazd' && o.przejazd && o.przypadek === p.id ? [i] : []));
+    const [, drugi] = jadace;
+
+    if (p.grupa !== undefined && drugi !== undefined) zle(['obciazenia', drugi, 'przejazd'], `W ${p.nazwa || p.id} przejeżdżają dwa pojazdy, a ten schemat działa na zmianę z innymi. Przenieś drugi pojazd do osobnego schematu albo wyłącz jego przejazd.`);
+  }
+
   const grupy = new Map<string, PrzypadekUkladu>();
   u.przypadki.forEach((p, i) => {
     if (p.grupa === undefined) return;

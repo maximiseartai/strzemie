@@ -55,7 +55,7 @@ export const nieLiczyTejSily = (sila: SilaPreta) => (wykresy: readonly WykresSil
   return wykresy.every(({ punkty, pomijalna }) => punkty.every((p) => Math.abs(p.wartosc) <= pomijalna)) ? null : new Odmowa(`${nazwa} około ${zapisKrotko(najwieksza(wykresy))}\u202f${jednostka}`);
 };
 
-const ZMIENIA_SILY = { kierunek: true, pozaPretem: true, brakPodpory: false, brakWymiarow: true, przejazd: true } as const satisfies Record<Pominiete['powod'], boolean>;
+const ZMIENIA_SILY = { kierunek: true, pozaPretem: true, brakPodpory: false, brakWymiarow: true } as const satisfies Record<Pominiete['powod'], boolean>;
 
 const WIDAC_W_SILACH = {
   temperatura: false, sila: true, liniowe: true, moment: true, skrecajacy: true, skrecajace_liniowe: true, pojazd: true, silaWezla: true, momentWezla: true, osiadanie: true,

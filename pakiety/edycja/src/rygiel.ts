@@ -9,7 +9,7 @@ import { odRazu, poprawkiNaStacjach, type DostepnePoprawki, type PoprawkiPreta, 
 import { SILY_RYGLA_Z_RAMY } from './zastrzezenia.ts';
 import { idZRamy, jestZRamy } from './z-ramy.ts';
 import {
-  czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, pret, rola, uporzadkuj, ustawMaterial, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
+  czesciObciazenia, dlugoscCiagu, gabaryt, jakoWlasne, jestPionowy, jestZelbetowy, konce, nazwaRygla, nowyId, nowyPrzypadek, pret, rola, uporzadkuj, ustawMaterial, ustawKsztalt, wezel, wWezle, zCiezarem, zParametrami, zPrzypadkiem,
 } from './uklad.ts';
 import { policzonyRaz } from './policzony-raz.ts';
 
@@ -283,6 +283,9 @@ function zBelki(u0: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
 
 const bezStali = ({ materialy: { stalPodluzna: _stal, stalStrzemion: _strzemiona, ...beton } }: Projekt) => beton;
 
+const jezdziNaZmiane = ({ u, id }: { readonly u: Uklad; readonly id: string }): boolean =>
+  u.przypadki.some((p) => p.id === id && p.grupa !== undefined) && u.obciazenia.some((o) => o.rodzaj === 'pojazd' && o.przejazd && o.przypadek === id);
+
 function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad {
   const rygiel = ciagPreta(u, id);
   const lezyTu = (o: ObciazenieUkladu): o is NaPretach => 'prety' in o && o.prety.some((q) => rygiel.includes(q));
@@ -304,7 +307,8 @@ function zObciazeniami(u: Uklad, id: string, przed: Projekt, po: Projekt): Uklad
     if (zostaly.has(o.id)) continue;
     const { dzialanie, nazwa, ...reszta } = o;
     const swoj = u.przypadki.find((p) => p.id === u.obciazenia.find((q) => q.id === o.id)?.przypadek);
-    const s = swoj?.dzialanie === dzialanie ? { u: nowy, id: swoj.id } : zPrzypadkiem(nowy, dzialanie, 'obustronne' in o && o.obustronne);
+    const wspolny = swoj?.dzialanie === dzialanie ? { u: nowy, id: swoj.id } : zPrzypadkiem(nowy, dzialanie, 'obustronne' in o && o.obustronne);
+    const s = o.rodzaj === 'pojazd' && o.przejazd && jezdziNaZmiane(wspolny) ? nowyPrzypadek(wspolny.u, dzialanie) : wspolny;
 
     if ('obustronne' in reszta) delete reszta.obustronne;
     const zKierunkiem = o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'moment';

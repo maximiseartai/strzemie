@@ -1,5 +1,6 @@
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import { describe, expect, it } from 'vitest';
 import { nowyDokument, RODZAJE_NOWEGO } from '../src/nowy.ts';
 import { nieLiczy, werdykt } from '../src/wspolne.ts';
@@ -47,12 +48,19 @@ describe('rama', () => {
     expect(Math.max(...M(wMiejscu))).toBeLessThanOrEqual(Math.max(...M(slup)) + 0.01);
     expect(await k.blad('policz', { element: 'BE', pytanie: { o: 'sily', x: 99 } })).toMatch(/leży poza nim/);
   });
-  it('oś pojazdu poza prętem to ostrzeżenie, które dostaje też agent', async () => {
+  it('osiadanie węzła bez podpory to ostrzeżenie, a oś pojazdu poza prętem opis pojazdu, i oba dostaje agent', async () => {
     const rama = nowyDokument('rama', {}, undefined) as Uklad;
     const [pierwsze] = rama.obciazenia.filter((o) => o.rodzaj === 'liniowe');
-    expect(pierwsze).toBeDefined();
-    const zUwaga = { ...rama, obciazenia: rama.obciazenia.map((o) => (o === pierwsze ? { id: o.id, przypadek: o.przypadek, rodzaj: 'pojazd', przejazd: false, prety: 'prety' in o ? o.prety : [], x: 'x2' in o ? o.x2 - 1 : 0, osie: [{ dx: 0, P: 20 }, { dx: 3, P: 20 }] } : o)) } as Uklad;
-    expect((await rozmowa(zUwaga).wolaj('stan')).werdykt.doWyjasnienia.join(' ')).toMatch(/poza|za końcem|nie jest liczon/);
+    const wolny = wymagane(rama.wezly.find((w) => !w.podpora), 'węzeł bez podpory');
+    const { id, przypadek, prety, x2 } = wymagane(pierwsze, 'obciążenie ciągłe');
+    const zOsiadaniem: Uklad = { ...rama, obciazenia: [...rama.obciazenia, { id: 'osiadanie', przypadek, rodzaj: 'osiadanie', wezel: wolny.id, ruch: { y: -5 } }] };
+    const zPojazdem: Uklad = { ...rama, obciazenia: rama.obciazenia.map((o) => (o === pierwsze ? { id, przypadek, rodzaj: 'pojazd', przejazd: false, prety, x: x2 - 1, osie: [{ dx: 0, P: 20 }, { dx: 3, P: 20 }] } : o)) };
+
+    expect((await rozmowa(zOsiadaniem).wolaj('stan')).werdykt.doWyjasnienia.join(' ')).toMatch(/wymuszony ruch niczego nie zmienia/);
+    const stan = await rozmowa(zPojazdem).wolaj('stan');
+
+    expect(stan.werdykt.doWyjasnienia).toEqual([]);
+    expect(JSON.stringify(stan)).toContain('oś 2 stoi poza prętem i go nie obciąża');
   });
 });
 

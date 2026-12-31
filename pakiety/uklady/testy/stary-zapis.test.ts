@@ -20,6 +20,7 @@ describe('zapis sprzed zakazu obciążeń, które na nic nie działały', () => 
     ['skręcające wystaje za koniec', stary({ ...naPrecie, rodzaj: 'skrecajace_liniowe', x1: 4, x2: 8, t1: 0, t2: 8 }), [{ x1: 4, x2: 6, t1: 0, t2: 4 }], 'wystawało poza pręt'],
     ['ciągłe w całości za prętem', stary({ ...naPrecie, rodzaj: 'liniowe', x1: 7, x2: 9, q1: 5, q2: 5, kat: 0 }), [], `Usunięto obciążenie Regał: leżało 7,00${METRY} od początku pręta, który ma 6,00${METRY}, więc na nic nie działało.`],
     ['siła za prętem', stary({ ...naPrecie, rodzaj: 'sila', x: 7, P: 5, kat: 0 }), [], 'Usunięto obciążenie Regał'],
+    ['pojazd w całości za prętem', stary({ ...naPrecie, rodzaj: 'pojazd', x: 7, przejazd: false, osie: [{ dx: 0, P: 5 }, { dx: 2, P: 5 }] }), [], 'Usunięto obciążenie Regał'],
     ['nierówne ogrzanie bez wysokości przekroju', stary({ ...naPrecie, rodzaj: 'temperatura', roznica: 20, rownomierna: 10 }), [{ roznica: 0, rownomierna: 10 }], 'Nierówne ogrzanie Regał zniknęło z pręta AB'],
     ['nierówne ogrzanie bez wysokości i bez niczego więcej', stary({ ...naPrecie, rodzaj: 'temperatura', roznica: 20 }), [], 'Nierówne ogrzanie Regał zniknęło z pręta AB'],
   ])('%s: otwiera się i mówi, co się zmieniło', (_, u, zostaje, zdanie) => {
@@ -37,6 +38,17 @@ describe('zapis sprzed zakazu obciążeń, które na nic nie działały', () => 
 
     expect(zUklad.parse(poprawiony).obciazenia).toMatchObject([{ prety: ['AB'], roznica: 20 }, { prety: ['BC'], roznica: 0, rownomierna: 10 }]);
   });
+});
+
+it('drugi pojazd w schemacie, który działa na zmianę z innymi, zostaje tam, gdzie go postawiono', () => {
+  const wozek = { ...naPrecie, rodzaj: 'pojazd' as const, x: 1, przejazd: true, osie: [{ dx: 0, P: 5 }] };
+  const u = stary({ ...wozek, przypadek: 'ruch' });
+  const dwa: Uklad = { ...u, obciazenia: [...u.obciazenia, { ...wozek, id: 'drugi', nazwa: 'Drugi', przypadek: 'ruch' }], przypadki: [...u.przypadki, { id: 'ruch', nazwa: 'Ruch', dzialanie: 'F', grupa: 'ruch' }] };
+  const { uklad: poprawiony, zmiany } = otworz(dwa);
+
+  expect(zUklad.safeParse(dwa).success).toBe(false);
+  expect(zUklad.parse(poprawiony).obciazenia).toMatchObject([{ przejazd: true }, { przejazd: false }]);
+  expect(zmiany).toEqual([expect.stringContaining('Pojazd Drugi stoi tam, gdzie go postawiono')]);
 });
 
 it('dokument, w którym wszystko działa na pręty, wraca taki sam i o niczym nie mówi', () => {

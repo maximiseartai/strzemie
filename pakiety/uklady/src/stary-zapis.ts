@@ -1,3 +1,4 @@
+import { osiePozaPretem } from '@strzemie/silnik';
 import { LUZ_NA_KONCU_M, maWymiar, metry, type ObciazenieUkladu, type PrzekrojUkladu, type Uklad } from './schemat.ts';
 import { zZapisanyKsztalt } from './wersje.ts';
 
@@ -55,8 +56,19 @@ function bezNieznanejKrzywizny(o: Rodzaj<'temperatura'>, przekroj: (idPreta: str
   };
 }
 
+function bezNieliczonegoPojazdu(u: Uklad, o: Rodzaj<'pojazd'>, dlugoscM: number): PoPoprawce {
+  if (!o.przejazd) return osiePozaPretem(o, dlugoscM).length === o.osie.length ? usuniete(o, o.x, dlugoscM) : { zostaje: [o] };
+
+  const naZmiane = u.przypadki.find((p) => p.id === o.przypadek)?.grupa !== undefined;
+  const pierwszy = u.obciazenia.find((q) => q.rodzaj === 'pojazd' && q.przejazd && q.przypadek === o.przypadek);
+
+  return !naZmiane || pierwszy === o ? { zostaje: [o] } : {
+    zostaje: [{ ...o, przejazd: false }], zmiana: `Pojazd ${nazwa(o)} stoi tam, gdzie go postawiono. W schemacie, który działa na zmianę z innymi, przejeżdża jeden pojazd.`,
+  };
+}
+
 function poprawObciazenie(u: Uklad, o: ObciazenieUkladu): PoPoprawce {
-  if (!('prety' in o) || o.rodzaj === 'pojazd') return { zostaje: [o] };
+  if (!('prety' in o)) return { zostaje: [o] };
 
   const pret = new Map(u.prety.map((p) => [p.id, p]));
 
@@ -72,6 +84,8 @@ function poprawObciazenie(u: Uklad, o: ObciazenieUkladu): PoPoprawce {
   }, 0);
 
   if (Number.isNaN(dlugoscM)) return { zostaje: [o] };
+
+  if (o.rodzaj === 'pojazd') return bezNieliczonegoPojazdu(u, o, dlugoscM);
 
   if ('x1' in o) return przytnij(o, dlugoscM);
 
