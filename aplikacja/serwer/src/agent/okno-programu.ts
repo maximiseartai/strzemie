@@ -1,5 +1,5 @@
 import type { Tresc } from '@strzemie/dokumenty';
-import { KOMUNIKATY, niepewna, odmowa, oknoPolecenia, oknoWPamieci, tylkoCzyta, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy } from '@strzemie/narzedzia';
+import { KOMUNIKATY, NIE_POWTARZAJ, niepewna, odmowa, oknoPolecenia, oknoWPamieci, tylkoCzyta, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy } from '@strzemie/narzedzia';
 import { cytat, idy, nic, nieWiadomo, zdanie, type NicSieNieStalo, type Zdanie } from '@strzemie/narzedzia/zdanie';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
@@ -104,7 +104,7 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
     if (odp.status === 404) return { stan: 'nieDziala' };
 
-    if (odp.status >= BLAD_SERWERA) return { stan: 'zerwane' };
+    if (odp.status >= BLAD_SERWERA) return { stan: 'odpowiedz', odpowiedz: polecenie && !tylkoCzyta(polecenie) ? niepewna(nieWiadomo(zdanie`Strzemię przerwało polecenie. ${NIE_POWTARZAJ}`)) : odmowa(nic`Strzemię nie odpowiedziało na pytanie.`) };
 
     if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(nic`Strzemię nie przyjęło polecenia: ${cytat(odp.tresc)}`) };
     const w = zOdProgramu.safeParse(JSON.parse(odp.tresc));
@@ -177,11 +177,9 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
       return o.odpowiedz;
     }
 
-    if (byloOkno) {
-      if (o.stan === 'odpowiedz') return o.odpowiedz;
+    if (o.stan === 'zerwane' && !tylkoCzyta(polecenie) && oknoPolecenia(polecenie) !== ID_PAMIECI) return niepewna(KOMUNIKATY.zamknietoWTrakcie);
 
-      return o.stan === 'zerwane' && !tylkoCzyta(polecenie) ? niepewna(KOMUNIKATY.zamknietoWTrakcie) : odmowa(KOMUNIKATY.programZamkniety);
-    }
+    if (byloOkno) return o.stan === 'odpowiedz' ? o.odpowiedz : odmowa(KOMUNIKATY.programZamkniety);
 
     const zPamieci = await poKolei(async () => (oknoJuzJest() ? null : wPamieci(polecenie, zlecajacy, brak)));
 

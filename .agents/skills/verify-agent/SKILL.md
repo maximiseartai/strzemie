@@ -33,12 +33,12 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 
 ## Dwa rodzaje zdań
 
-Zdanie „Nic nie zrobiono” tworzy tylko `nic`, a „Nie wiadomo, wywołaj stan i sprawdź” tylko `nieWiadomo` (`pakiety/narzedzia/src/zdanie.ts`). To dwa różne typy: `odmowa` przyjmuje pierwszy, `niepewna` drugi. Most po wysłaniu polecenia może sam oddać tylko `Niepewna`, a wynik „nie wiadomo” z zapisu musi stać się `Niepewna`. Lint `repo/nic-tylko-z-dowodem` nie przepuści tego zdania napisanego inaczej.
+Zdanie „Nic nie zrobiono” tworzy tylko `nic`, a „Nie wiadomo, wywołaj stan i sprawdź” tylko `nieWiadomo` (`pakiety/narzedzia/src/zdanie.ts`). To dwa różne typy: `odmowa` przyjmuje pierwszy, `niepewna` drugi. Most po wysłaniu polecenia może sam oddać tylko `Niepewna`, a wynik „nie wiadomo” z zapisu musi stać się `Niepewna`. Narzędzie po zmianie nie ma okna w ręku: `zlec` i `zlecIOdczytaj` oddają wynik zwykłej funkcji, a każdy błąd po udanej zmianie zamieniają na „to polecenie jest wykonane, nie powtarzaj”. Lint `repo/nic-tylko-z-dowodem` nie przepuści zdania „Nic nie…” napisanego inaczej niż przez `nic`.
 
 ## Uruchomienie
 
 - `npm run modele -- agent`, około 20 sekund. Potrzebuje Javy, TLC pobiera samo.
-- `npx vitest run aplikacja/web/testy/agent-model.test.ts aplikacja/web/testy/model-agent.test.ts`. Pierwszy plik przechodzi drogi z modelu na prawdziwym moście, oknie, zapisie i bazie, i po każdym kroku porównuje stan. Drugi odtwarza znane naruszenia na zbudowanej stronie.
+- `npx vitest run aplikacja/web/testy/agent-model.test.ts aplikacja/web/testy/model-agent.test.ts`. Pierwszy plik przechodzi drogi z modelu na prawdziwym moście, oknie, zapisie i bazie, i po każdym kroku porównuje stan. Drugi puszcza te same sytuacje na zbudowanej stronie, z prawdziwą siecią, zegarem i drugim oknem.
 
 Wynik czytaj przez umiejętność `/statechart` z modelem `model/Agent.tla`, konfiguracją `model/Agent.cfg` i widokiem `model/widok.mjs`.
 
@@ -46,28 +46,27 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Agent.tla`, kon
 | --- | --- |
 | `Agent.cfg` | Agent zmienia rysunek, a Ty robisz jedną rzecz. To jest wykres. |
 | `Agent-szeroko.cfg` | Wszystkie polecenia, trzy ruchy człowieka, jedna awaria. |
-| `Agent-spokojnie.cfg` | Nic nie robisz i nic się nie psuje. Znane naruszenia tu nie występują, więc obietnice dalej pilnują reszty. |
 | `Agent-usuwa.cfg` | Pytanie o usunięcie. |
 | `Agent-pamiec.cfg` | Dwie prace bez okna i dwa wywołania agenta. |
 
 ## Znane naruszenia
 
-Stoją w `znane` w `model/opis.json`, każde z drogą i testem „znane naruszenie”. Po naprawie test pada i mówi, co usunąć. Wtedy popraw krok w modelu, usuń wpis ze `znane` i sprawdź, że mutacja tej obietnicy ją łamie.
+Dziś nie ma żadnego. Gdyby doszło, wpisz je do `znane` w `model/opis.json` z drogą w `model/drogi.mjs` i testem, który pokazuje szkodę.
 
 ## Czy Twoja zmiana tego dotyczy
 
 | Kod | Na czym opiera się model |
 | --- | --- |
 | `most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
-| `okno-programu.ts` `oknoProgramu` | Urwane połączenie daje „nie wiadomo”, ale proces, który nie widział jeszcze okna, odpowiada z pamięci. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
+| `okno-programu.ts` `oknoProgramu` | Urwane połączenie przy zmianie daje „nie wiadomo”, także w procesie, który nie widział jeszcze okna. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
 | `index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
 | `agent/okno.ts` `wykonaj`, `koniecGestu` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
 | `agent/okno.ts` `usunZapisany`, `PO_USUNIECIU` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. |
 | `api/pytanie.ts` `pytanieZTerminem` | Pytanie ma własny termin, 2 s przed końcem czekania serwera. Uśpione okno może je pokazać dłużej, ale klik po terminie znaczy „nie”. |
 | `api/powiadomienia.tsx` `zapytaj` | Powiadomienia zatrzymują odliczanie, gdy okno jest w tle, więc pytanie nie korzysta z ich zegara. |
 | `agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
-| `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem okno pyta jeszcze raz, czy wolno. |
-| `narzedzia/src/czytaj.ts`, `dokument.ts`, `zmien.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz i to ten odczyt decyduje o słowach. |
+| `zapis.ts` `zamienPoZapisie`, `zapiszJako`, `usunZListy` | Zapis, kopia i usuwanie stoją w jednej kolejce. Przed otwarciem i przed kopią okno pyta jeszcze raz, czy wolno. Brak odpowiedzi serwera to „nie wiadomo”. |
+| `narzedzia/src/typ.ts` `zlecanie`, `zrobione.ts` | Po otwarciu, kopii, usunięciu i cofnięciu narzędzie czyta dokument drugi raz. Nieudany odczyt nie zmienia tego, że polecenie jest wykonane. |
 | `agent/okno.ts` `pilnujZadania` | Zmiana zadania widocznego w oknie podnosi wersję tak samo jak zmiana dokumentu. |
 | `zapis.ts` `otworzPraceAgentaRaz` | Praca bez okna ma numer związany z treścią. Okno poznaje ją po nim na ekranie i na liście, więc powtórka niczego nie dokłada. |
 

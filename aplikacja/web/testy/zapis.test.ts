@@ -96,11 +96,11 @@ it('kopia bez serwera nie powstaje, mówi o tym i zostawia otwartą belkę bez z
   const powiadom = vi.spyOn(powiadomienia, 'powiadom');
   zmien('Belka');
   vi.stubGlobal('fetch', () => Promise.reject(new TypeError('brak sieci')));
-  expect(await zapiszJako('Belka (kopia)')).toBe(false);
-  expect(powiadom).toHaveBeenCalledWith(expect.objectContaining({ tytul: 'Nie zapisano kopii' }));
+  expect(await zapiszJako('Belka (kopia)')).toBe('nie wiadomo');
+  expect(powiadom).toHaveBeenCalledWith(expect.objectContaining({ tytul: 'Nie wiadomo, czy kopia się zapisała' }));
   expect(useProjekt.getState().projekt.nazwa).toBe('Belka');
   vi.stubGlobal('fetch', serwer);
-  expect(await zapiszJako('Belka (kopia)')).toBe(true);
+  expect(await zapiszJako('Belka (kopia)')).toBe('kopia na ekranie');
   expect([...baza.values()].map((w) => w.projekt.nazwa)).toEqual(['Belka (kopia)']);
 });
 
@@ -112,7 +112,7 @@ it('zmiana zrobiona w trakcie zapisywania kopii zostaje, a kopia dostaje swoją 
   await vi.waitFor(() => expect(wyslane).toBe(1));
   zmienProjekt((p) => ({ ...p, przekroj: { ksztalt: 'prostokat', b: 300, h: 777 } }));
   zapis.resolve();
-  expect(await kopia).toBe(true);
+  expect(await kopia).toBe('zapisano, a na ekranie co innego');
   expect(useProjekt.getState().projekt).toMatchObject({ nazwa: 'A (kopia)', przekroj: { h: 777 } });
   await zapisz();
   expect([...baza.values()].at(-1)).toMatchObject({ projekt: { nazwa: 'A (kopia)', przekroj: { h: 777 } } });

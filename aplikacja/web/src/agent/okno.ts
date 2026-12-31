@@ -7,7 +7,7 @@ import { zachowajWspolne, zDotychczasowymSladem, zeSladem } from '@strzemie/edyc
 import { zadanieZDanych, type Zadanie } from '@strzemie/zadania';
 import { sprawdzTresc } from '../api/klient.ts';
 import { powiadom, zapytaj } from '../api/powiadomienia.tsx';
-import { odswiezListe, otworzOdAgenta, otworzPraceAgentaRaz, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, jestZapisany, useZapis, zapiszJako, type Usuniecie } from '../api/zapis.ts';
+import { odswiezListe, otworzOdAgenta, otworzPraceAgentaRaz, otworzZapisanyOdAgenta, pobierzPlik, usunZListy, useZapis, zapiszJako, type Kopia, type Usuniecie } from '../api/zapis.ts';
 import {
   cofnijNaEkranie, dokument, jestBelka, jestPowierzchnia, jestTeczka, jestUkladem, moznaKrok, naZmianeDokumentu, zakoncz, zrobKrok, type Tresc,
 } from '../stan/dokument.ts';
@@ -203,6 +203,14 @@ const PO_USUNIECIU: PoWyniku<Usuniecie> = {
   'nie wiadomo': () => niepewna(KOMUNIKATY.nieWiadomoCzyUsunieto),
 };
 
+const PO_KOPII: PoWyniku<Kopia> = {
+  'kopia na ekranie': () => zrobiono(wersja()),
+  'zapisano, a na ekranie co innego': zrobiono,
+  'zmienił człowiek': konflikt,
+  'nie zapisano': () => odmowa(nic`Nie zapisano kopii. Powód jest w oknie Strzemienia.`),
+  'nie wiadomo': () => niepewna(KOMUNIKATY.nieWiadomoCzySkopiowano),
+};
+
 async function usunZapisany(id: string, naWersji: string, wazneDo: number): Promise<Odpowiedz> {
   await odswiezListe();
   const wpis = useZapis.getState().lista?.find((w) => w.id === id);
@@ -250,12 +258,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'ponow': return wHistorii(p.co);
     case 'otworz': return otworzTresc(p, kto, wolno);
     case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno));
-    case 'zapiszKopie': {
-      if (!(await zapiszJako(p.nazwa))) return odmowa(nic`Nie zapisano kopii. Powód jest w oknie Strzemienia.`);
-
-      return zrobiono(jestZapisany(dokument()) ? wersja() : p.wersja);
-    }
-
+    case 'zapiszKopie': return PO_KOPII[await zapiszJako(p.nazwa, wolno)](p.wersja);
     case 'usunZapisany': return usunZapisany(p.id, p.wersja, wazneDo);
     case 'ekran': {
       const blad = await ustawEkran(p.zmiana);

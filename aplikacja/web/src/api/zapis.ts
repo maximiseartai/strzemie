@@ -347,13 +347,26 @@ export const zapisz = (naZyczenie = false): Promise<void> => wKolejce(async () =
   await wyslijToCoNaEkranie(s.zrodlo);
 });
 
+type Zapis = 'zapisano' | 'nie zapisano' | 'nie wiadomo';
+
+export type Kopia = 'kopia na ekranie' | 'zapisano, a na ekranie co innego' | 'zmienił człowiek' | Exclude<Zapis, 'zapisano'>;
+
+export const jestKopia = (k: Kopia): boolean => k === 'kopia na ekranie' || k === 'zapisano, a na ekranie co innego';
+
 /** Zapisuje kopię pod nową nazwą i na niej pracujemy dalej. */
-export const zapiszJako = (nazwa: string): Promise<boolean> => wKolejce(async () => {
-  const zapisany = await wyslijToCoNaEkranie(null, nazwa);
+export const zapiszJako = (nazwa: string, wolno: () => boolean = () => true): Promise<Kopia> => wKolejce(async () => {
+  if (!wolno()) return 'zmienił człowiek';
+  const { sesja } = dokument();
+  const zapis = await wyslijToCoNaEkranie(null, nazwa);
   // O kopię użytkownik prosi sam, więc brak zapisu nie może przejść bez słowa tak jak przy zapisie w tle.
   const { brak } = useZapis.getState();
-  if (brak) powiadom({ tytul: 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
-  return zapisany;
+
+  if (brak) powiadom({ tytul: zapis === 'nie wiadomo' ? 'Nie wiadomo, czy kopia się zapisała' : 'Nie zapisano kopii', opis: `${BRAK[brak]} Możesz zapisać belkę do pliku.` });
+
+  if (zapis !== 'zapisano') return zapis;
+  const teraz = dokument();
+
+  return teraz.sesja === sesja && jestZapisany(teraz) ? 'kopia na ekranie' : 'zapisano, a na ekranie co innego';
 });
 
 const nazwaKopii = (nazwa: string): string => `${nazwa.slice(0, 110)} (kopia)`;
@@ -368,7 +381,7 @@ export const BRAK: Record<PowodBraku, string> = {
 const STARSZA_NIZ_KAZDA = 0;
 
 /** @param nazwaDlaKopii zapisana wersja ma tę nazwę i to na niej pracujemy dalej */
-async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string): Promise<boolean> {
+async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string): Promise<Zapis> {
   const { sesja, tresc: zrodlowa, zmieniony } = dokument();
   const kopia = nazwaDlaKopii !== undefined;
   const projekt = !kopia || nazwaDlaKopii === zrodlowa.nazwa ? zrodlowa : { ...zrodlowa, nazwa: nazwaDlaKopii };
@@ -382,7 +395,7 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
   if (odp.stan === 'jestWNowszej') {
     const { aktualny } = odp;
 
-    if (!bezZmianOdWyslania()) return true;
+    if (!bezZmianOdWyslania()) return 'zapisano';
 
     if (zmieniony) potwierdz(projekt, { id: aktualny.id, rewizja: STARSZA_NIZ_KAZDA });
     else {
@@ -390,7 +403,7 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
       zacznijOdTegoCoNaLiscie(aktualny);
     }
 
-    return true;
+    return 'zapisano';
   }
 
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
@@ -411,18 +424,18 @@ async function wyslijToCoNaEkranie(zrodlo: Zrodlo | null, nazwaDlaKopii?: string
         // Od razu, bo karta otwarta za chwilę wzięłaby kopię, która nie wie o tym zapisie, i zapisałaby belkę drugi raz.
         zapiszKopie();
       }
-      return true;
+      return 'zapisano';
     case 'jestWNowszej':
     case 'konflikt':
       useZapis.setState({ konflikt: odp.aktualny, okno: null });
-      return false;
+      return 'nie zapisano';
     case 'brakZapisu':
       // Mówi o tym nagłówek. Powiadomienie wracałoby po każdej zmianie.
-      return false;
+      return odp.powod === 'serwer' ? 'nie wiadomo' : 'nie zapisano';
     case 'brakProjektu':
     case 'odmowa':
       powiadom({ tytul: 'Nie zapisano projektu', opis: odp.stan === 'odmowa' ? odp.tresc : 'Nie ma już takiego projektu.' });
-      return false;
+      return 'nie zapisano';
     default:
       return odp satisfies never;
   }

@@ -106,7 +106,7 @@ KopiaZapisana ==
   /\ LET taSama == ekran.co = okno.wziete.co
          bezZmian == taSama /\ ekran.twoje = okno.wziete.twoje
      IN /\ ekran' = IF taSama THEN [ekran EXCEPT !.kopia = TRUE, !.wersja = @ + 1] ELSE ekran
-        /\ okno' = Odpowiada([okno EXCEPT !.skutek = @ + 1], "zrobiono", IF bezZmian \/ (~taSama /\ ekran.twoje = 0) THEN ekran'.wersja ELSE rozmowa.wersja)
+        /\ okno' = Odpowiada([okno EXCEPT !.skutek = @ + 1], "zrobiono", IF bezZmian THEN ekran'.wersja ELSE rozmowa.wersja)
         /\ ty' = IF okno.wziete.co = "moja" THEN [ty EXCEPT !.zapisane = okno.wziete.twoje] ELSE ty
   /\ UNCHANGED <<rozmowa, pamiec>>
 
@@ -114,7 +114,8 @@ KopiaNieZapisana ==
   /\ okno.krok = "kopiuje"
   /\ ty.awarie < Awarie
   /\ ty' = [ty EXCEPT !.awarie = @ + 1]
-  /\ \E dotarla \in BOOLEAN: okno' = Odpowiada([okno EXCEPT !.skutek = IF dotarla THEN @ + 1 ELSE @], "nieZapisanoKopii", 0)
+  /\ \/ okno' = Odpowiada(okno, "nieZapisanoKopii", 0)
+     \/ \E dotarla \in BOOLEAN: okno' = Odpowiada([okno EXCEPT !.skutek = IF dotarla THEN @ + 1 ELSE @], "nieWiadomo", 0)
   /\ UNCHANGED <<rozmowa, ekran, pamiec>>
 
 ListaPrzyszla ==
@@ -172,7 +173,7 @@ SerwerMaDosc ==
 
 AgentDoczytuje ==
   /\ rozmowa.stan = "doczytuje"
-  /\ rozmowa' = IF okno.polaczenie = "jest" THEN [rozmowa EXCEPT !.stan = "czyta"] ELSE [rozmowa EXCEPT !.stan = "wie", !.slyszy = BezTegoOkna]
+  /\ rozmowa' = IF okno.polaczenie = "jest" THEN [rozmowa EXCEPT !.stan = "czyta"] ELSE [rozmowa EXCEPT !.stan = "wie", !.slyszy = "nieWiadomo"]
   /\ UNCHANGED <<okno, ekran, ty, pamiec>>
 
 OdczytDochodzi ==
@@ -183,11 +184,6 @@ OdczytDochodzi ==
 PoZniknieciuOkna ==
   CASE rozmowa.stan = "czeka" -> [rozmowa EXCEPT !.stan = "wie", !.slyszy = "nieWiadomo", !.urwana = TRUE]
     [] rozmowa.stan = "czyta" -> [rozmowa EXCEPT !.stan = "wie", !.slyszy = "nieWiadomo"]
-    [] OTHER -> rozmowa
-
-PoAwariiProgramu ==
-  CASE rozmowa.stan = "czeka" -> [rozmowa EXCEPT !.stan = "wie", !.slyszy = IF rozmowa.znaOkno THEN "nieWiadomo" ELSE "oknaJuzNieMa", !.urwana = TRUE]
-    [] rozmowa.stan = "czyta" -> [rozmowa EXCEPT !.stan = "wie", !.slyszy = "programZamkniety"]
     [] OTHER -> rozmowa
 
 MozeSieZepsuc == Prace = 0 /\ okno.polaczenie = "jest" /\ rozmowa.stan # "wie" /\ ty.awarie < Awarie
@@ -221,7 +217,7 @@ ZamykaszAlboOdswiezasz ==
 ProgramPada ==
   /\ MozeSieZepsuc
   /\ OknoZnika("wylaczone")
-  /\ rozmowa' = PoAwariiProgramu
+  /\ rozmowa' = PoZniknieciuOkna
   /\ ty' = [ty EXCEPT !.awarie = @ + 1, !.otwierasz = FALSE]
 
 PoTwojejZmianie(gest) ==
@@ -256,7 +252,7 @@ SamoSieZapisalo ==
   /\ ty.zapisuje # 0
   /\ OknoZyje
   /\ ty' = [ty EXCEPT !.zapisane = ty.zapisuje, !.zapisuje = 0]
-  /\ okno' = CASE okno.krok = "czekaNaZapis" -> [okno EXCEPT !.krok = "kopiuje", !.wziete = Obecny]
+  /\ okno' = CASE okno.krok = "czekaNaZapis" -> (IF ekran.wersja # rozmowa.wersja \/ ekran.gest THEN Odpowiada(okno, "konflikt", ekran.wersja) ELSE [okno EXCEPT !.krok = "kopiuje", !.wziete = Obecny])
                 [] okno.krok = "zapisujePoprzedni" /\ ty.zapisuje = ekran.twoje -> [okno EXCEPT !.krok = "przygotowuje"]
                 [] okno.krok = "zapisujePoprzedni" -> [okno EXCEPT !.wziete = Obecny]
                 [] OTHER -> okno

@@ -7,7 +7,7 @@ import { ukladZBelki, type Uklad } from '@strzemie/uklady';
 import { zapiszSafZRazem, zapiszStr, type DoDopisania, type JezykRobota } from '@strzemie/wymiana';
 import { z } from 'zod';
 import { jestBelka, jestUkladem } from '../cel.ts';
-import { czytaj, zrobione } from '../czytaj.ts';
+import { czytaj } from '../czytaj.ts';
 import { zWersjaArgumentu } from '../okno.ts';
 import { BladNarzedzia, narzedzie } from '../typ.ts';
 import { zdanie, zUwag } from '../zdanie.ts';
@@ -86,11 +86,7 @@ export const oddaj = narzedzie({
       return { wersja: m.wersja, link: `${adres ?? strona ?? ADRES_DOMYSLNY}/#${slowa(tresc).link}=${await koduj(m.tresc)}`, uwagi: [kiedy] };
     }
 
-    if (format === 'notka') {
-      zrobione(await otoczenie.okno.wykonaj({ co: 'notka', wersja: m.wersja }, otoczenie));
-
-      return { wersja: m.wersja, uwagi: ['Podgląd do druku jest otwarty w oknie. Drukuje użytkownik.'] };
-    }
+    if (format === 'notka') return otoczenie.zlec({ co: 'notka', wersja: m.wersja }, () => ({ wersja: m.wersja, uwagi: ['Podgląd do druku jest otwarty w oknie. Drukuje użytkownik.'] }));
 
     const p = await plik(format, jezyk, m);
 
@@ -100,8 +96,6 @@ export const oddaj = narzedzie({
       return { wersja: m.wersja, tresc: new TextDecoder().decode(p.bajty), uwagi: p.uwagi };
     }
 
-    zrobione(await otoczenie.okno.wykonaj({ co: 'pobierz', wersja: m.wersja, plik: { nazwa: p.nazwa, typ: p.typ, base64: Buffer.from(p.bajty).toString('base64') } }, otoczenie));
-
-    return { wersja: m.wersja, plik: p.nazwa, uwagi: p.uwagi };
+    return otoczenie.zlec({ co: 'pobierz', wersja: m.wersja, plik: { nazwa: p.nazwa, typ: p.typ, base64: Buffer.from(p.bajty).toString('base64') } }, () => ({ wersja: m.wersja, plik: p.nazwa, uwagi: p.uwagi }));
   },
 });

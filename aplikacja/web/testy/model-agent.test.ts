@@ -11,7 +11,7 @@ const DOBRA_SIEC: Siec = { zgubioneZapytania: 0, zgubioneOdpowiedzi: 0, najwolni
 
 const OKNO_ZDAZYLO_WSTAC_MS = 3000;
 
-const NAJWIECEJ_PROB = 12;
+const ZIARNA = [2, 3, 5, 9, 10, 12];
 
 const PRZERWA_NA_KAWE_MS = 10 * 60_000;
 
@@ -159,62 +159,47 @@ describe('praca bez okna przechodzi do okna raz, z prawdziwą siecią', () => {
   });
 });
 
-describe('znane naruszenia na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
-  it('KopiiNieMa: odpowiedź serwera ginie, agent słyszy „Nie zapisano kopii” i przy powtórce są dwie', async () => {
+describe('kopia i otwieranie na zbudowanej stronie, z prawdziwą bazą i siecią', () => {
+  it.each([
+    ['odpowiedź', 'zgubioneOdpowiedzi', ['Kopia', 'Moja', 'Stary']],
+    ['polecenie', 'zgubioneZapytania', ['Moja', 'Stary']],
+  ] as const)('gdy przy kopii zginie %s, agent słyszy, że nie wiadomo', async (_, co, lista) => {
     const { s, siec, wersja, agent } = await scena();
-    siec.zgubioneOdpowiedzi = 1;
     const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'kopia', nazwa: 'Kopia' } });
+    siec[co] = 1;
+    await s.biegnij(400);
+    siec[co] = 0;
+    await s.biegnij(12_000);
+    expect([r.tekst, naLiscie(s)]).toEqual([expect.stringMatching(/nie potwierdził zapisu kopii. Nie wiadomo.*Wywołaj stan i sprawdź/), lista]);
+  });
 
-    for (let i = 0; i < 400 && !naLiscie(s).includes('Kopia'); i++) await s.biegnij(1);
-    siec.zgubioneOdpowiedzi = 0;
-    await s.biegnij(10_000);
-    expect([r.tekst, naLiscie(s)]).toEqual([expect.stringMatching(/Nie zapisano kopii/), ['Kopia', 'Moja', 'Stary']]);
-    wolaj(agent, 'dokument', { wersja, zrob: { co: 'kopia', nazwa: 'Kopia' } });
+  it.each(ZIARNA)('ziarno %i: otwierasz inną belkę, gdy agent robi kopię, i jego następna zmiana nie wchodzi w nią', async (ziarno) => {
+    const { s, okno, wersja, stary, agent } = await scena(ziarno);
+    const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'kopia', nazwa: 'Kopia' } });
+    void okno.strona.otworzZapisany(stary);
     await s.biegnij(5000);
-    expect(naLiscie(s)).toEqual(['Kopia', 'Kopia', 'Moja', 'Stary']);
+
+    if (r.tekst === 'zrobiono') wolaj(agent, 'zmien', { wersja: r.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 777 }] });
+    await s.biegnij(5000);
+    expect(s.projekty().find((p) => p.nazwa === 'Stary')?.przekroj.h).not.toBe(777);
   });
 
-  it('WersjaMowiOZnanym: otwierasz inną belkę, gdy agent robi kopię, i jego następna zmiana wchodzi w nią', async () => {
-    let trafione = false;
+  it.each(ZIARNA)('ziarno %i: zamykasz okno tuż po tym, jak agent otworzył w nim belkę, i nie słyszy on, że nic nie zrobiono', async (ziarno) => {
+    const { s, okno, wersja, agent } = await scena(ziarno, (swiat) => {
+      const stdio = swiat.agentStdio();
 
-    for (let ziarno = 1; ziarno <= NAJWIECEJ_PROB && !trafione; ziarno++) {
-      const { s, okno, wersja, stary, agent } = await scena(ziarno);
-      const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'kopia', nazwa: 'Kopia' } });
-      void okno.strona.otworzZapisany(stary);
-      await s.biegnij(5000);
+      return { wykonaj: (p, z) => stdio.wykonaj(p, z) };
+    });
 
-      if (r.tekst !== 'zrobiono' || okno.strona.dokument().tresc.nazwa !== 'Stary') continue;
-      const druga = wolaj(agent, 'zmien', { wersja: r.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 777 }] });
-      await s.biegnij(5000);
+    s.otworz();
+    await s.biegnij(OKNO_ZDAZYLO_WSTAC_MS);
+    const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka', nazwa: 'Od agenta' } });
 
-      if (druga.tekst === 'zrobiono' && okno.strona.useProjekt.getState().projekt.nazwa === 'Stary' && okno.strona.useProjekt.getState().projekt.przekroj.h === 777) trafione = true;
-    }
-
-    expect(trafione).toBe(true);
-  });
-
-  it('PoZmianieNieMowiNic: masz dwa okna, zamykasz to, w którym agent właśnie otworzył belkę, i słyszy on, że nic nie zrobiono', async () => {
-    let trafione = false;
-
-    for (let ziarno = 1; ziarno <= NAJWIECEJ_PROB && !trafione; ziarno++) {
-      const { s, okno, wersja, agent } = await scena(ziarno, (swiat) => {
-        const stdio = swiat.agentStdio();
-
-        return { wykonaj: (p, z) => stdio.wykonaj(p, z) };
-      });
-
-      s.otworz();
-      await s.biegnij(OKNO_ZDAZYLO_WSTAC_MS);
-      const r = wolaj(agent, 'dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka', nazwa: 'Od agenta' } });
-
-      for (let i = 0; i < 2000 && okno.strona.dokument().tresc.nazwa !== 'Od agenta'; i++) await s.biegnij(1);
-      await s.biegnij(20 + ziarno * 4);
-      s.zamknij(okno);
-      await s.biegnij(20_000);
-
-      trafione = /Nic nie zrobiono/.test(r.tekst) && naLiscie(s).includes('Od agenta');
-    }
-
-    expect(trafione).toBe(true);
+    for (let i = 0; i < 2000 && okno.strona.dokument().tresc.nazwa !== 'Od agenta'; i++) await s.biegnij(1);
+    await s.biegnij(20 + ziarno * 4);
+    s.zamknij(okno);
+    await s.biegnij(20_000);
+    expect(naLiscie(s)).toContain('Od agenta');
+    expect(r.tekst).toMatch(/^zrobiono$|jest wykonane.*nie powtarzaj|Nie wiadomo, czy zmiana doszła/);
   });
 });

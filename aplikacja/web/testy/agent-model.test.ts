@@ -1,4 +1,3 @@
-import { dokument } from '../src/stan/dokument.ts';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { DROGI_POLECEN, DROGI_PRZENOSZENIA, OPOWIESCI, OPOWIESCI_PRZENOSZENIA, rozdziel, skrotModelu, skrotZapisany, type Droga } from './agent-model/drogi.ts';
 import { Program, przejdz } from './agent-model/program.ts';
@@ -41,47 +40,8 @@ describe('program robi krok w krok to, co model', () => {
   });
 });
 
-interface Skutek {
-  readonly obietnica: string;
-  readonly agentSlyszy: RegExp;
-  readonly aNaprawde: (p: Program) => boolean | Promise<boolean>;
-}
-
-const naEkranie = (nazwa: string): boolean => dokument().tresc.nazwa === nazwa;
-
-interface Skutki {
-  readonly [opowiesc: string]: Skutek;
-}
-
-const ZNANE: Skutki = {
-  'kopia się zapisała, ale odpowiedź zginęła': { obietnica: 'KopiiNieMa', agentSlyszy: /^Nie zapisano kopii/, aNaprawde: (p) => p.naLiscie().includes('Kopia') },
-  'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': { obietnica: 'PoZmianieNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },
-  'program pada, gdy nowy proces agenta otworzył belkę': { obietnica: 'PoUrwaniuNieMowiNic', agentSlyszy: /Nic nie zrobiono/, aNaprawde: () => naEkranie('Od agenta') },
-  'otwierasz inną belkę, gdy agent robi kopię': {
-    obietnica: 'WersjaMowiOZnanym', agentSlyszy: /^zrobiono$/, aNaprawde: async (p) => {
-      await p.nastepnaZmianaAgenta();
-
-      return naEkranie('Inna') && dokument().tresc.agent?.length === 1;
-    },
-  },
-};
-
 describe('opowieści', () => {
   it.each(Object.entries(OPOWIESCI))('%s', async (_, droga) => { expect(await roznice(droga)).toBeNull(); });
-  it.each(Object.entries(ZNANE))('znane naruszenie: %s', async (nazwa, { agentSlyszy, aNaprawde }) => {
-    const droga = OPOWIESCI[nazwa];
-    const program = new Program();
-
-    if (!droga) throw new Error('Model nie zna tej opowieści.');
-
-    try {
-      await przejdz(program, droga.start, droga.kroki);
-      expect(program.tekst).toMatch(agentSlyszy);
-      expect(await aNaprawde(program), 'Program już tego nie robi. Usuń wpis z listy znanych i z opis.json, a obietnicy daj mutację.').toBe(true);
-    } finally {
-      await program.zamknij();
-    }
-  });
 });
 
 async function roznicePrzenoszenia(kroki: readonly string[]): Promise<string | null> {

@@ -150,6 +150,7 @@ export const KOMUNIKATY = {
   nieOdpowiada: nieWiadomo(zdanie`Okno nie odpowiedziało na czas. ${NIE_POWTARZAJ}`),
   czlowiekNieOdpowiedzial: nic`Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.`,
   czlowiekMogl: nieWiadomo(zdanie`Użytkownik nie odpowiedział na czas albo usuwanie jeszcze trwa. ${NIE_POWTARZAJ}`),
+  nieWiadomoCzySkopiowano: nieWiadomo(zdanie`Serwer Strzemienia nie potwierdził zapisu kopii. ${NIE_POWTARZAJ}`),
   nieWiadomoCzyUsunieto: nieWiadomo(zdanie`Serwer Strzemienia nie potwierdził usunięcia. ${NIE_POWTARZAJ}`),
   czescPrzeniesiona: nieWiadomo(zdanie`Część projektów z pracy bez okna jest już otwarta w oknie Strzemienia. Reszta przejdzie przy następnym wywołaniu, a tego polecenia nie wykonano.`),
   zajete: nic`Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.`,

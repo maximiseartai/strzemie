@@ -13,8 +13,9 @@ const OPOWIESCI = {
   'serwer nie przyjął usunięcia': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'KlikaszUsun', 'ProjektNieUsuniety odmowa', 'OdpowiedzDochodzi'],
   'serwer usunął, ale odpowiedź zginęła': ['AgentZleca usun', 'PolecenieDochodzi', 'ListaPrzyszla', 'KlikaszUsun', 'ProjektNieUsuniety dotarlo', 'OdpowiedzDochodzi'],
   'otwierasz inną belkę, gdy agent robi kopię': ['AgentZleca kopia', 'OtwieraszInny', 'PolecenieDochodzi', 'InnySieOtwiera', 'KopiaZapisana', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
-  'zmieniasz belkę, gdy kopia agenta czeka na poprzedni zapis': ['AgentZleca kopia', 'ZapisujeSieSamo', 'PolecenieDochodzi', 'ZmieniaszCos', 'SamoSieZapisalo', 'KopiaZapisana', 'OdpowiedzDochodzi', 'AgentDoczytuje', 'OdczytDochodzi'],
+  'zmieniasz belkę, gdy kopia agenta czeka na poprzedni zapis': ['AgentZleca kopia', 'ZapisujeSieSamo', 'PolecenieDochodzi', 'ZmieniaszCos', 'SamoSieZapisalo', 'OdpowiedzDochodzi'],
   'kopia się zapisała, ale odpowiedź zginęła': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana dotarla', 'OdpowiedzDochodzi'],
+  'serwer nie przyjął kopii': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana odmowa', 'OdpowiedzDochodzi'],
   'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'OdpowiedzDochodzi', 'ZamykaszAlboOdswiezasz nowe', 'AgentDoczytuje'],
   'program pada, gdy nowy proces agenta otworzył belkę': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'ProgramPada'],
   'zmieniasz zadanie, gdy agent je układa': ['AgentZleca uloz', 'ZmieniaszZadanie', 'PolecenieDochodzi', 'OdpowiedzDochodzi'],
@@ -85,7 +86,9 @@ const zDopiskiem = (akcja, po, przed) => {
 
   if (akcja === 'PoprzedniZapisany') return po.ty.awarie > przed.ty.awarie ? `${akcja} nieudany` : akcja;
 
-  return akcja === 'KopiaNieZapisana' && po.okno.skutek === 1 ? `${akcja} dotarla` : akcja;
+  if (akcja === 'KopiaNieZapisana') return `${akcja} ${po.okno.skutek > przed.okno.skutek ? 'dotarla' : po.okno.niesie.co === 'nieZapisanoKopii' ? 'odmowa' : 'zginela'}`;
+
+  return akcja;
 };
 
 const klasaPolecenia = (akcja, z, d) => [akcja, d.rozmowa.co, z.okno.krok, d.okno.krok, d.okno.niesie.co, d.rozmowa.slyszy].join(' ');

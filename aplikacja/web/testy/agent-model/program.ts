@@ -68,7 +68,7 @@ const belka = (nazwa: string, ...znaki: string[]): Projekt => znaki.reduce(zeZna
 
 const SLOWA: readonly (readonly [RegExp, string])[] = [
   [/Dokument ma już wersję/, 'konflikt'], [/właśnie coś przesuwa/, 'zajete'], [/nie potwierdził tego.*Nic nie zrobiono/, 'niePotwierdzono'], [/^Serwer nie usunął/, 'nieUsunieto'], [/^Niczego nie otwarto/, 'nieOtwarto'], [/^Nie zapisano kopii/, 'nieZapisanoKopii'],
-  [/^Tego okna już nie ma.*Nic nie zrobiono/, 'oknaJuzNieMa'], [/zostało zamknięte.*nic nie zmieniono/, 'programZamkniety'], [/Nie wiadomo, czy zmiana doszła/, 'nieWiadomo'], [/żadne jego okno nie jest otwarte/, 'bezOkna'],
+  [/^Tego okna już nie ma.*Nic nie zrobiono/, 'oknaJuzNieMa'], [/zostało zamknięte.*nic nie zmieniono/, 'programZamkniety'], [/Nie wiadomo, czy zmiana doszła|^To polecenie jest wykonane.*Wywołaj stan i sprawdź/, 'nieWiadomo'], [/żadne jego okno nie jest otwarte/, 'bezOkna'],
 ];
 
 const slowoOdpowiedzi = (tekst: string): string => SLOWA.find(([wzor]) => wzor.test(tekst))?.[1] ?? `nieznane: ${tekst}`;
@@ -124,6 +124,8 @@ export class Program {
     KopiaZapisana: () => this.zalatw(this.wezZapis()),
     KopiaNieZapisana: async (jak) => {
       const z = this.wezZapis();
+
+      if (jak === 'odmowa') return z.oddaj(Response.json({ blad: 'Nie wolno.' }, { status: 400 }));
 
       if (jak === 'dotarla') await this.naSerwerze(z);
       this.oknoNieWieOKopii = true;
@@ -287,13 +289,6 @@ export class Program {
   }
 
   naLiscie = (): string[] => this.magazyn.lista().map((w) => w.nazwa).toSorted();
-
-  async nastepnaZmianaAgenta(): Promise<void> {
-    this.tekst = '';
-    await this.zlec('zapisz');
-    await this.krok('PolecenieDochodzi', '');
-    await this.krok('OdpowiedzDochodzi', '');
-  }
 
   async zamknij(): Promise<void> {
     this.zamkniety = true;
