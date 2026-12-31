@@ -1,5 +1,5 @@
 /** Rysunek ściany albo płyty: bryła, a na niej droga siły, podpisy i to, co ktoś właśnie rysuje. */
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Maximize } from 'lucide-react';
 import { polePlyty, poleTarczy, wPunkciePlyty, wPunkcieTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { Legenda } from '../scena/Legenda.tsx';
@@ -24,6 +24,7 @@ import { plaszczyznaKsztaltu, Tlo } from './Tlo.tsx';
 import { odswiezObraz, patrz, pokazCalosc, ustawMiejsce } from './widok.ts';
 import { podlaczPole, zatwierdzWpis } from './wpisy.ts';
 import { kratownicaNaEkranie, policzonaKratownica, useWynik, znajdz } from './wynik.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import cssRysunku from '../uklad/rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
@@ -37,8 +38,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const p = usePowierzchnia((s) => s.powierzchnia)!;
   const { wynik, dobry, podpowiedz } = useWynik();
   const k = useKamera();
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const { narzedzie, zaznaczone, wskazane, ciagnie, pokaz, mapa, skala, pioro, widok } = useEkran();
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
   // Wynik ściany nie może stanąć na płycie, którą ktoś przed chwilą otworzył.
@@ -48,14 +48,9 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
 
   useLayoutEffect(() => {
     const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (ekran().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, telefon, poGescie: () => odswiezObraz(false) });
     return () => {
-      obserwator.disconnect();
       odlacz();
       podlaczEkran(null);
     };
@@ -92,7 +87,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   return (
     // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt.
     <div
-      ref={ref} className={cssRysunku.rysunek} tabIndex={0} role="group" aria-label={opis(p)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie === 'obrys' ? 'pret' : (narzedzie ?? undefined)} data-ciagnie={ciagnie ?? undefined} data-kursor={kursor}
+      ref={podlacz} className={cssRysunku.rysunek} tabIndex={0} role="group" aria-label={opis(p)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie === 'obrys' ? 'pret' : (narzedzie ?? undefined)} data-ciagnie={ciagnie ?? undefined} data-kursor={kursor}
       {...GESTY}
       onDoubleClick={() => { if (ekran().narzedzie === null && ekran().wskazane === null) pokazCalosc(); }}
     >

@@ -1,6 +1,8 @@
 /** Krótkie powiadomienia z możliwością cofnięcia. Najechanie i fokus zatrzymują odliczanie. */
 import { Toast } from '@base-ui/react/toast';
 import { X } from 'lucide-react';
+import { useRef } from 'react';
+import { useWolneMiejsce } from './miejsce-powiadomien.ts';
 import css from './powiadomienia.module.css';
 
 const menedzer = Toast.createToastManager();
@@ -35,18 +37,23 @@ export function Powiadomienia() {
   return (
     <Toast.Provider toastManager={menedzer} limit={3}>
       <Toast.Portal>
-        <Toast.Viewport className={css.obszar} aria-label="Powiadomienia">
-          <Lista />
-        </Toast.Viewport>
+        <Obszar />
       </Toast.Portal>
     </Toast.Provider>
   );
 }
 
-function Lista() {
+function Obszar() {
   const { toasts } = Toast.useToastManager();
+  const obszar = useRef<HTMLDivElement>(null);
+  const miejsce = useWolneMiejsce(toasts, obszar);
+
+  return <Toast.Viewport ref={obszar} className={css.obszar} style={miejsce ?? undefined} aria-label="Powiadomienia"><Lista toasts={toasts} /></Toast.Viewport>;
+}
+
+function Lista({ toasts }: { toasts: ReturnType<typeof Toast.useToastManager>['toasts'] }) {
   return toasts.map((t) => (
-    <Toast.Root key={t.id} toast={t} className={css.powiadomienie}>
+    <Toast.Root key={t.id} toast={t} className={css.powiadomienie} data-powiadomienie="">
       <Toast.Content className={css.tresc}>
         <div className={css.teksty}>
           <Toast.Title className={css.tytul} />

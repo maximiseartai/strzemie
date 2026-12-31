@@ -1,5 +1,5 @@
 /** Kreska przez ścianę albo płytę, a na niej wykres: jak naprawdę rozkłada się naprężenie na wysokości ściany i moment na szerokości płyty. */
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useMemo, useRef, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { przecietaPlyta, przecietaTarcza, type Powierzchnia, type Przeciecie, type Punkt } from '@strzemie/powierzchnie';
 import { zapis, zJednostka } from '../format.ts';
@@ -13,6 +13,7 @@ import { jestPoliczone, type Policzone } from './licz.ts';
 import { doCm, obszar } from './model.ts';
 import { ekran, ustaw, useEkran } from './stan.ts';
 import { useWynik, znajdz } from './wynik.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
 import cssRysunku from '../uklad/rysunek.module.css';
 
@@ -35,18 +36,9 @@ export function WykresPowierzchni({ telefon }: { telefon: boolean }) {
 }
 
 function Kreska({ p, w, telefon }: { p: Powierzchnia; w: Policzone; telefon: boolean }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const kreska = useEkran((s) => s.kreska);
   const wReku = useRef<{ ktory: 0 | 1 | 'cala'; od: Punkt; start: readonly [Punkt, Punkt] } | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    return () => obserwator.disconnect();
-  }, []);
   const c = obszar(p.obrys);
   const [L, H] = [c.x1 - c.x0, c.y1 - c.y0];
   const s = Math.max(Math.min((szer - 2 * (telefon ? 28 : ZAPAS.x)) / L, (wys - 2 * (telefon ? 14 : ZAPAS.y)) / H), 1);
@@ -102,7 +94,7 @@ function Kreska({ p, w, telefon }: { p: Powierzchnia; w: Policzone; telefon: boo
   return (
     <figure className={css.wykres}>
       <figcaption>{p.praca === 'tarcza' ? 'Naprężenie w poprzek kreski, MPa' : 'Moment w poprzek kreski, kNm na metr'}</figcaption>
-      <div ref={ref} className={css.pole}>
+      <div ref={podlacz} className={css.pole}>
         {szer > 0 && rysunek ? (
           <svg ref={gest} className={css.rysunek} width={szer} height={wys} role="group" aria-label={`Przecięcie, najwięcej ${zapis(rysunek.naj, 1)} ${jednostka}`}>
             <path className={css.ksztalt} d={sciezka} fillRule="evenodd" />

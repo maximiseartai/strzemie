@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test';
 import { analizuj, miejscaWymiarowania, rozrysujPrety, wymiarujZginanie } from '@strzemie/silnik';
 import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
+import { ile } from './lista.ts';
 import { kartki } from './papier.ts';
 import { pl } from './silnik.ts';
 import { doDruku, expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
@@ -143,7 +144,7 @@ test('wydruk na A2 ma tabelkę rysunkową, wybraną skalę i obwiednię', async 
   await page.getByRole('option', { name: '1:100', exact: true }).click();
   await expect(okno.getByRole('row', { name: /^Skala Belka 1:100/ }).first()).toBeVisible();
   await expect(okno.getByText(/^11 nr\d+ co 295$/).first()).toBeAttached();
-  expect(await kartki(page)).toEqual(Array.from({ length: await okno.getByRole('article').count() }, () => ({ szerokosc: 594, wysokosc: 420 })));
+  expect(await kartki(page)).toEqual(Array.from({ length: await ile(okno.getByRole('article')) }, () => ({ szerokosc: 594, wysokosc: 420 })));
   await expect(okno.getByText('169,9').first()).toBeAttached();
   await okno.getByRole('checkbox', { name: 'Obwiednia' }).click();
   await expect(okno.getByText('169,9')).toHaveCount(0);

@@ -1,9 +1,10 @@
 /** To, co jest na ekranie ramy: obwiednia, schemat albo wszystko naraz. Zdanie, rysunek, wykresy i lista pytają o to samo miejsce. */
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 import { ramaWKombinacjach, skladKombinacji, type SkladnikKombinacji, type Uklad } from '@strzemie/uklady';
+import { kolejkaWatku } from '../stan/kolejka-watku.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { gotowa, jestDuza, najwieksze, obwiednie, wMiejscu, zapamietaj, type Obwiednie, type WMiejscu } from './obwiednia.ts';
-import { obwiedniaWTle } from './obwiednia-w-tle.ts';
+import { obwiedniaWTle, type PytanieOObwiednie } from './obwiednia-w-tle.ts';
 import { coWidac, useRysowanie, type Pokaz } from './stan.ts';
 import { jestObliczona, widziany, wynikRamy, type WynikRamy } from './wynik.ts';
 import Pracownik from './obwiednia.worker.ts?worker&inline';
@@ -11,13 +12,12 @@ import Pracownik from './obwiednia.worker.ts?worker&inline';
 /** Ostatnia obwiednia. Gdy duża rama liczy się w tle, stoi na ekranie, aż przyjdzie nowa. */
 let ostatnia: { sesja: number; o: Obwiednie | null } | null = null;
 
-let watek: Worker | null = null;
+const liczenie = kolejkaWatku<Pick<PytanieOObwiednie, 'u' | 'stan'>, Obwiednie>(() => new Pracownik());
+
+const RAMA = Symbol('obwiednia ramy');
+
 const wTle = obwiedniaWTle(
-  ({ u, stan }, oddaj) => {
-    watek ??= new Pracownik();
-    watek.onmessage = ({ data }: MessageEvent<Obwiednie | null>) => oddaj(data);
-    watek.postMessage({ u, stan });
-  },
+  ({ u, stan }, oddaj) => liczenie.zapytaj(RAMA, { u, stan }, oddaj),
   ({ u, stan, sesja }, o) => {
     zapamietaj(u, stan, o);
     ostatnia = { sesja, o };

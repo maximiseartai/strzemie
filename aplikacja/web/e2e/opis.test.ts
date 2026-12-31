@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { policzSily, silySztuki, skrajneStyku, stropHali } from '@strzemie/strop';
+import { ile } from './lista.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
 import { expect, odpowiedz, test } from './zaplecze.ts';
@@ -39,7 +40,7 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await expect(strony.getByRole('row', { name: /^1 ⌀8 co 190, dolne/ }).getByRole('cell').nth(2)).toHaveText('108');
   await expect(strony.last()).toContainText('Nie wiadomo, ile stopa osiądzie');
   expect(await pozaKartka(strony)).toEqual([]);
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await strony.count() }, () => ({ szerokosc: 210, wysokosc: 297 })));
+  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
 
 test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', async ({ page, isMobile }) => {
@@ -48,11 +49,11 @@ test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', a
   await page.getByRole('button', { name: 'Pozycje' }).click();
   for (const nazwa of ['Założenia', 'Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Poz. 2. Żebro']);
-  const wSkrocie = await strony.count();
+  const wSkrocie = await ile(strony);
   await expect(strony.locator('.katex')).toHaveCount(0);
   await page.getByRole('button', { name: 'Pełne kroki' }).click();
   await expect(strony.locator('.katex').first()).toBeAttached();
-  const kartek = await strony.count();
+  const kartek = await ile(strony);
   expect(kartek).toBeGreaterThan(wSkrocie);
   await expect(strony.filter({ hasText: 'Poz. 2. Żebro' })).toHaveCount(kartek);
   await expect(strony.getByRole('columnheader', { name: 'μeff' })).toHaveCount(1);

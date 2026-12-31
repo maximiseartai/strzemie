@@ -1,8 +1,9 @@
 /** Stopa w przestrzeni: bryła z naciskiem gruntu pod spodem, a na niej siła, krawędzie, słup i obręcz przebicia do chwycenia. */
-import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, type MouseEvent, type PointerEvent } from 'react';
 import { Eye, Maximize } from 'lucide-react';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import cssSceny from '../scena/scena.module.css';
 import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
@@ -33,8 +34,7 @@ export function Rysunek({ telefon, ...zaslonieta }: Zaslonieta & { telefon: bool
   const u = useUklad((s) => s.uklad)!;
   const { kombinacja, obwod, skala, ciagnie, przechyl: przechylona, widok } = useStopa();
   const k = useKamera();
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
   const o = useMemo(() => obraz(u, kombinacja), [u, kombinacja]);
   const przebicie = useMemo(() => obwodNaRysunku(o, obwod), [o, obwod]);
@@ -42,13 +42,8 @@ export function Rysunek({ telefon, ...zaslonieta }: Zaslonieta & { telefon: bool
 
   useLayoutEffect(() => {
     const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }) });
     return () => {
-      obserwator.disconnect();
       odlacz();
     };
   }, []);
@@ -70,7 +65,7 @@ export function Rysunek({ telefon, ...zaslonieta }: Zaslonieta & { telefon: bool
   const zakres = useMemo(() => zakresWokol([{ x: -L / 2, y: 0, z: -B / 2 }, { x: L / 2, y: o.h, z: B / 2 }], 1), [L, B, o.h]);
   const calosc = ciagnie !== null || szer === 0 || !k.czesc;
   return (
-    <div ref={ref} className={css.rysunek} role="group" aria-label="Rysunek stopy" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
+    <div ref={podlacz} className={css.rysunek} role="group" aria-label="Rysunek stopy" data-rysunek="" data-kamera={JSON.stringify(k)} {...OBRACANIE} onDoubleClick={pokazCalosc}>
       <Siatka k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + LEGENDA }} zakres={zakres} podloga={0} telefon={telefon} />
       {szer > 0 ? <Plotno o={o} P={P} przebicie={przebicie} szer={szer} wys={wys} /> : null}
       {szer > 0 ? <Nakladka u={u} o={o} P={P} k={k} przebicie={przebicie} szer={szer} wys={wys} dol={wys - zaslonietyDol - LEGENDA} telefon={telefon} /> : null}

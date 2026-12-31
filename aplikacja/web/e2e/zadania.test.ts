@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 import { analizuj } from '@strzemie/silnik';
 import { kolejka, zadanieZTekstu, type Wariant, type Zadanie } from '@strzemie/zadania';
+import { odczytaj } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { kartki } from './papier.ts';
 import { expect, menuBelki, otworzGrupe, test, wpisz, zMenu } from './zaplecze.ts';
@@ -107,7 +108,7 @@ test('papier: 30 stojących kartek i klucz na jednej leżącej', async ({ page, 
   // Treść mieści się na papierze, bo reszty nikt by nie zobaczył.
   const wystaje = async (): Promise<number> => {
     await page.emulateMedia({ media: 'print' });
-    const ile = await page.locator('article').evaluateAll((k) => k.filter((e) => e.scrollHeight > e.clientHeight + 1).length);
+    const ile = await odczytaj(page.locator('article'), (k) => k.filter((e) => e.scrollHeight > e.clientHeight + 1).length);
     await page.emulateMedia({ media: null });
     return ile;
   };

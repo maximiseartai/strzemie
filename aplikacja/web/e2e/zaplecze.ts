@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
+import { jestObok } from './lista.ts';
 import { wytrzyma, zSila } from './silnik.ts';
 import { sluchajZdarzen } from './zdarzenia.ts';
 
@@ -88,18 +89,13 @@ interface Zaplecze {
   drugieOkno: Page;
 }
 
-const POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI = 'ResizeObserver loop completed with undelivered notifications.';
-
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
 async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => {
     const { message, stack } = e.error();
-
-    if (message !== POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI) {
-      bledy.push(stack || message);
-    }
+    bledy.push(stack || message);
   });
   await okno.addInitScript(pilnujSzerokosci);
 
@@ -169,7 +165,7 @@ export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
 /** Na telefonie wydruki są w menu belki. */
 export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów' | 'Opis obliczeń' | 'Rysunek zbrojenia'): Promise<void> {
   const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
-  await ((await drukuj.count()) > 0 ? drukuj : menuBelki(page)).click();
+  await ((await jestObok(menuBelki(page), drukuj)) ? drukuj : menuBelki(page)).click();
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 

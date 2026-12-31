@@ -1,4 +1,5 @@
 /** Każdy ekran przechodzi axe-core bez poważnych naruszeń, na komputerze i na telefonie. */
+import { kazdy, odczytaj } from './lista.ts';
 import { bezUwag } from './axe.ts';
 import { dane, doDruku, expect, ileUniesie, menuBelki, odpowiedz, otworzGrupe, otworzSzczegoly, otworzWidok, pokazWPrzekroju, test, wpisz, zMenu, zamknijGrupe, zapisana, zmienNazwe } from './zaplecze.ts';
 
@@ -169,7 +170,7 @@ test('strony z menu', async ({ page }) => {
   const dowody = page.getByRole('navigation', { name: 'Dowody' }).getByRole('button');
   await expect(dowody).toHaveCount(5);
 
-  for (const d of await dowody.all()) {
+  for (const d of await kazdy(dowody)) {
     await d.click();
     await bezUwag(page, `sprawdzenie: ${await d.textContent()}`);
   }
@@ -228,7 +229,7 @@ test('siły wewnętrzne, profile, temperatura pręta i skręcanie przekroju', as
   await wybierz('Metoda', 'Reakcje i siły wewnętrzne');
   await grupa(/^Sztywność/).click();
   await page.getByRole('button', { name: 'Profile', exact: true }).click();
-  await page.locator('[data-krok-metody] h3 button[aria-expanded="false"]').evaluateAll((kroki) => { for (const k of kroki) (k as HTMLElement).click(); });
+  await odczytaj(page.locator('[data-krok-metody] h3 button[aria-expanded="false"]'), (kroki) => { for (const k of kroki) if (k instanceof HTMLElement) k.click(); });
   await bezUwag(page, 'siły wewnętrzne z profilami, wszystkie kroki');
   await page.getByRole('button', { name: /^Wróć do belki/ }).click();
   await zMenu(page, 'Dowolny przekrój');
@@ -249,7 +250,7 @@ for (const uklad of ['Belka na trzech podporach', 'Rama ze słupem i ryglem']) {
       await page.getByRole('option', { name: opcja, exact: true }).click();
     };
 
-    const wszystkieKroki = () => page.locator('[data-krok-metody] h3 button[aria-expanded="false"]:not([disabled])').evaluateAll((kroki) => { for (const k of kroki) (k as HTMLElement).click(); });
+    const wszystkieKroki = () => odczytaj(page.locator('[data-krok-metody] h3 button[aria-expanded="false"]:not([disabled])'), (kroki) => { for (const k of kroki) if (k instanceof HTMLElement) k.click(); });
     await wybierz('Układ', uklad);
 
     for (const [metoda, ruch] of [['Metoda przemieszczeń', /^Zwolnij/], ['Metoda przemieszczeń, macierzowo', 'Skreśl podpory'], ['Nośność graniczna', 'Znajdź najmniejszy'], ['Drgania z masami', 'Siła']] as const) {

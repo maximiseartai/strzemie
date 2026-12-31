@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ramaWKombinacjach, wczytajDokument, zestawienieRygli, zestawienieStop, type RamaWKombinacjach } from '@strzemie/uklady';
+import { ile } from './lista.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
 import { expect, menuBelki, odpowiedz, otworzWidok, test, zMenu, type Serwer } from './zaplecze.ts';
@@ -70,7 +71,7 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
   await expect(strony.filter({ hasText: 'Poz. 2. Stopa pod słupem A' }).filter({ hasText: pl(V, 1) }).first()).toBeAttached();
   expect(await pozaKartka(strony)).toEqual([]);
 
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await strony.count() }, () => A4));
+  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => A4));
 
   await pokazPelneKroki(page);
   expect(await pozaKartka(strony)).toEqual([]);

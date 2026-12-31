@@ -24,7 +24,7 @@ import { ogladanySlup, opis, punkt, SILA } from './kadr.ts';
 import { mozliwe, zmienSily } from './model.ts';
 import { zRamy } from './otworz.ts';
 import { patrz } from './patrz.ts';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa } from './stan.ts';
 import type { PoliczonySlup } from './wynik.ts';
 import type { WynikZestawu } from '@strzemie/silnik';
@@ -44,7 +44,7 @@ type Gest = { co: 'obraz' } | { co: 'sila'; koniec: 'gora' | 'dol'; start: Punkt
 const LEGENDA = 48;
 
 export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
-  const [podlacz, { szer, wys }, ref] = useRozmiar<HTMLDivElement>();
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const plotno = useRef<HTMLCanvasElement>(null);
   const bryla = useRef<BrylaSlupa | null>(null);
   const k = useKamera();

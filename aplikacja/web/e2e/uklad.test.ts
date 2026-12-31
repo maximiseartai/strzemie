@@ -1,6 +1,7 @@
 /** Konstrukcja z prętów od pierwszego uruchomienia: rysowanie, cofanie, rygiel jako belka, zapis i link. */
 import type { Page } from '@playwright/test';
 import type { Uklad } from '@strzemie/uklady';
+import { odczytaj } from './lista.ts';
 import { narzedzie, naEkranie, Reka, rysunek } from './rysownik.ts';
 import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
@@ -290,6 +291,6 @@ test('palec: pociągnięcie rysuje pręt, drugi palec go przerywa, a cele mają 
   await ustoi(page, () => rysunek(page).getAttribute('data-kamera'));
   await stuknij(1, 0);
   await expect(odpowiedz(page)).toHaveText('Konstrukcja się nie trzyma');
-  const male = await page.getByRole('button').evaluateAll((l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
+  const male = await odczytaj(page.getByRole('button'), (l) => l.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => [(e.textContent || e.getAttribute('aria-label'))!.trim(), Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)] as const).filter(([, w, h]) => w < 44 || h < 44));
   expect(male).toEqual([]);
 });
