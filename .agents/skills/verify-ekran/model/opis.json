@@ -453,7 +453,7 @@
     }
   ],
   "znane": {},
-  "potwierdzono": "09160e800ec5",
+  "potwierdzono": "98999bbb36b8",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "2b12be85cb841846",
     "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
@@ -497,9 +497,9 @@
     "aplikacja/web/src/kamera/ekran.ts#nieCzekajNaDojazd": "273338d759a91446",
     "aplikacja/web/src/obrona/otworz.ts#pokazWObliczeniach": "b945ae5fb11ce340",
     "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "3b8e460f0467a97d",
-    "aplikacja/web/src/ui/Menu.tsx#StojacePozycje": "c7c66a19b9b7b39a",
+    "aplikacja/web/src/ui/Menu.tsx#StojacePozycje": "f424e54f2faf3f37",
     "aplikacja/web/src/ui/Menu.tsx#fokusJestWNowejWarstwie": "4ffd4e67f30302d5",
-    "aplikacja/web/src/ui/Menu.tsx#ListaMenu": "784b6962501e8b74",
+    "aplikacja/web/src/ui/Menu.tsx#ListaMenu": "ecbbb5e44533f783",
     "aplikacja/web/src/powloka/Naglowek.tsx#Rozwiniete": "e5fd5a46b24bd824",
     "aplikacja/web/src/powloka/index.tsx#KARTKI": "ceb1c1429d8db852",
     "aplikacja/web/src/powloka/index.tsx#Powloka": "468de8147e6baa0e",
