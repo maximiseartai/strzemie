@@ -32,7 +32,7 @@ const NAJWIECEJ_ZDARZEN = 20_000;
 
 export async function zbudujStrone(): Promise<vm.Script> {
   const wynik = await build({
-    configFile: false, logLevel: 'error', mode: 'production', define: { 'process.env.NODE_ENV': '"production"' }, root: resolve(import.meta.dirname, '../..'),
+    configFile: false, logLevel: 'error', mode: 'production', define: { 'process.env.NODE_ENV': '"production"' }, root: resolve(import.meta.dirname, '../..'), resolve: { alias: { '@base-ui/react/toast': resolve(import.meta.dirname, 'powiadomienia.ts') } },
     build: { write: false, minify: false, lib: { entry: resolve(import.meta.dirname, 'wejscie.ts'), formats: ['iife'], name: 'okno' }, rolldownOptions: { external: [/\/(teczka|slup|stopa|powierzchnia)\/(otworz|widok|stan|kadr)\.ts$/, /\/uklad\/widok\.ts$/] } },
   });
 
