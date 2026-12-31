@@ -1,4 +1,4 @@
-import { TABELA_ODDZIALYWAN, zapasSlupa, type IdOddzialywania, type Projekt, type Sprawdzenie, type WynikAnalizy } from '@strzemie/silnik';
+import { TABELA_ODDZIALYWAN, zapasSlupa, type IdOddzialywania, type Plyta, type Projekt, type Sprawdzenie, type WynikAnalizy } from '@strzemie/silnik';
 import {
   ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
@@ -12,7 +12,8 @@ import { odpowiedz as odpowiedzStopy } from '../stopa/slowa.ts';
 import { pasmoPlyty } from '../teczka/elementy.ts';
 
 export type Rachunek =
-  | { rodzaj: 'plyta' | 'belka'; projekt: Projekt; wynik: WynikAnalizy }
+  | { rodzaj: 'plyta'; plyta: Plyta; projekt: Projekt; wynik: WynikAnalizy }
+  | { rodzaj: 'belka'; projekt: Projekt; wynik: WynikAnalizy }
   | { rodzaj: 'slup'; wynik: WynikSlupaUkladu | null }
   | { rodzaj: 'stopa'; wynik: StopaUkladu | null };
 
@@ -67,9 +68,11 @@ function pozycja(t: Teczka, sily: Sily, p: PozycjaStropu, w: WynikElementu, stan
   };
 }
 
+const zPlyty = (plyta: Plyta, wynik: WynikAnalizy): Rachunek => ({ rodzaj: 'plyta', plyta, projekt: pasmoPlyty(plyta), wynik });
+
 function rachunekSztuki(e: Element, w: WynikElementu): Rachunek {
   switch (w.rodzaj) {
-    case 'plyta': return { rodzaj: 'plyta', projekt: pasmoPlyty((e as Extract<Element, { rodzaj: 'plyta' }>).plyta), wynik: w.wersje[w.miarodajny]!.wynik };
+    case 'plyta': return zPlyty((e as Extract<Element, { rodzaj: 'plyta' }>).plyta, w.wersje[w.miarodajny]!.wynik);
     case 'belka': { const { projekt, wynik } = w.wersje[w.miarodajny]!; return { rodzaj: 'belka', projekt, wynik }; }
     case 'slup': return { rodzaj: 'slup', wynik: w.wersje[w.miarodajny]!.wynik };
     case 'stopa': return { rodzaj: 'stopa', wynik: w.wersje[w.miarodajny]!.wynik };
@@ -77,12 +80,12 @@ function rachunekSztuki(e: Element, w: WynikElementu): Rachunek {
   }
 }
 
-function sprawdzeniaRachunku({ wynik }: Rachunek): readonly Sprawdzenie[] {
+export function sprawdzeniaRachunku({ wynik }: Rachunek): readonly Sprawdzenie[] {
   if (!wynik?.ok) return [];
   return 'analiza' in wynik ? wynik.analiza.sprawdzenia : wynik.wynik.sprawdzenia;
 }
 
-function zdaniePozycji(nazwa: string, r: Rachunek): { zdanie: string; zle: boolean } {
+export function zdaniePozycji(nazwa: string, r: Rachunek): { zdanie: string; zle: boolean } {
   if (r.wynik === null) return { zdanie: 'Bez prętów. Poniżej są tylko siły, a o nośności program nic nie mówi.', zle: false };
   if (!r.wynik.ok) return { zdanie: `Nie da się policzyć. ${r.wynik.uwagi.map((u) => u.tresc).join(' ')}`, zle: true };
   if (r.rodzaj === 'stopa') { const o = odpowiedzStopy(r.wynik); return { zdanie: `${o.zdanie}. ${o.pod}`, zle: o.zle !== null }; }
@@ -102,7 +105,7 @@ export const numerPozycji = ({ pozycje }: OpisStropu, id: string): string => {
   return p ? `Poz. ${p.nr}` : '';
 };
 
-const wymien = (co: readonly (string | number)[]): string => (co.length < 2 ? co.join('') : `${co.slice(0, -1).join(', ')} i ${co.at(-1)}`);
+export const wymien = (co: readonly (string | number)[]): string => (co.length < 2 ? co.join('') : `${co.slice(0, -1).join(', ')} i ${co.at(-1)}`);
 
 export const kategoria = (d: IdOddzialywania): string => { const { nazwa } = TABELA_ODDZIALYWAN[d]; return nazwa.charAt(0).toLowerCase() + nazwa.slice(1); };
 

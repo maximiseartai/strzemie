@@ -1,11 +1,10 @@
 import { betonKlasy, czyPozar, otulinaBelki, otulinaPlyty, otulinaSlupa, type Krok, type SkladnikiOtuliny } from '@strzemie/silnik';
-import type { Teczka } from '@strzemie/strop';
 import { krokiSlupaUkladu } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
 import notka from '../notka/notka.module.css';
 import { krokiWarunku } from '../obliczenia/kroki.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import type { PozycjaOpisu } from './tresc.ts';
+import type { PozycjaKartki } from './kartka.ts';
 
 export interface WierszOtuliny {
   nazwa: string;
@@ -26,23 +25,24 @@ function zeSkladnikow({ przyczepnosc, trwalosc, klasaKonstrukcji, odchylka, wyma
   ];
 }
 
-function zPozaru(t: Teczka, p: PozycjaOpisu, kroki: readonly Krok[]): WierszOtuliny[] {
-  const { odpornosc } = t.ustawienia;
-  const tablica = p.sprawdzenia.find((s) => czyPozar(s.id) && s.nazwa === 'Tablica odporności ogniowej');
+type Oceniona = Pick<PozycjaKartki, 'rachunek' | 'sprawdzenia' | 'odpornosc'>;
+
+function zPozaru({ odpornosc, sprawdzenia }: Oceniona, kroki: readonly Krok[]): WierszOtuliny[] {
+  const tablica = sprawdzenia.find((s) => czyPozar(s.id) && s.nazwa === 'Tablica odporności ogniowej');
   const [os, najmniej] = [krokZ(kroki, 'a_m', 'a'), krokZ(kroki, 'a_{min}')];
   if (odpornosc === undefined || !tablica || os === undefined || najmniej === undefined) return [];
   const inaczej = tablica.status === 'nieDotyczy' ? ` ${tablica.opis}` : '';
   return [{ nazwa: 'Oś pręta w pożarze', symbol: 'a_min', mm: najmniej, skad: `REI ${odpornosc}, ${tablica.punkt.split(', ').at(-1)}. Oś leży ${zapis(os, Number.isInteger(os) ? 0 : 1)} mm od powierzchni.${inaczej}` }];
 }
 
-export function otulinaPozycji(t: Teczka, p: PozycjaOpisu): WierszOtuliny[] {
-  const { element: e, rachunek: r } = p;
+export function otulinaPozycji(p: Oceniona): WierszOtuliny[] {
+  const { rachunek: r } = p;
   const przyjeta = (mm: number, czego: string): WierszOtuliny => ({ nazwa: 'Przyjęto', symbol: 'c_nom', mm, skad: `do krawędzi ${czego}` });
-  if (e.rodzaj === 'plyta' && r.rodzaj === 'plyta') {
-    const { plyta } = e;
+  if (r.rodzaj === 'plyta') {
+    const { plyta } = r;
     return [
       ...zeSkladnikow(otulinaPlyty(plyta, betonKlasy(plyta.materialy.beton).fck), plyta.srodowisko.ekspozycja, true),
-      ...(r.wynik.ok ? zPozaru(t, p, krokiWarunku(r.wynik, 'pozar-plyta')) : []), przyjeta(plyta.zbrojenie.otulina, 'prętów głównych'),
+      ...(r.wynik.ok ? zPozaru(p, krokiWarunku(r.wynik, 'pozar-plyta')) : []), przyjeta(plyta.zbrojenie.otulina, 'prętów głównych'),
     ];
   }
   if (r.rodzaj === 'belka') {
@@ -50,14 +50,14 @@ export function otulinaPozycji(t: Teczka, p: PozycjaOpisu): WierszOtuliny[] {
     if (!wynik.ok) return [];
     return [
       ...zeSkladnikow(otulinaBelki(projekt, wynik.model.beton28.fck), projekt.srodowisko.ekspozycja, false),
-      ...(wynik.analiza.pozar ? zPozaru(t, p, krokiWarunku(wynik, 'pozar-tablica')) : []), przyjeta(projekt.zbrojenie.otulina, 'strzemienia'),
+      ...(wynik.analiza.pozar ? zPozaru(p, krokiWarunku(wynik, 'pozar-tablica')) : []), przyjeta(projekt.zbrojenie.otulina, 'strzemienia'),
     ];
   }
   if (r.rodzaj === 'slup' && r.wynik?.ok) {
     const { dane, wynik } = r.wynik;
     const kroki = dane.odpornosc === undefined ? [] : krokiSlupaUkladu(r.wynik).filter((q) => q.id === 'slup-pozar').flatMap((q) => q.czesci.flatMap((c) => c.kroki));
     return [
-      ...zeSkladnikow(otulinaSlupa(dane, wynik.geometria.prety.map((q) => q.srednica)), dane.srodowisko.ekspozycja, false), ...zPozaru(t, p, kroki), przyjeta(dane.zbrojenie.otulina, 'strzemienia'),
+      ...zeSkladnikow(otulinaSlupa(dane, wynik.geometria.prety.map((q) => q.srednica)), dane.srodowisko.ekspozycja, false), ...zPozaru(p, kroki), przyjeta(dane.zbrojenie.otulina, 'strzemienia'),
     ];
   }
   if (r.rodzaj === 'stopa' && r.wynik?.ok) {

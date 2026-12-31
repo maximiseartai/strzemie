@@ -1,13 +1,9 @@
 import { czyPozar } from '@strzemie/silnik';
 import type { Element, Teczka } from '@strzemie/strop';
+import type { DoDopisania } from './koniec.tsx';
 import type { OpisStropu, PozycjaOpisu } from './tresc.ts';
 
-export interface DoDopisania {
-  tytul: string;
-  punkty: string[];
-}
-
-const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rozrysowanie prętów.';
+export const RYSUNEK_BELKI = 'Rysunek zbrojenia i wykaz stali. Są w programie po otwarciu tego elementu: Drukuj, a potem Rozrysowanie prętów.';
 
 const warstwyJednaLiczba = ({ elementy }: Teczka): boolean =>
   elementy.some((e) => e.rodzaj === 'plyta' && e.plyta.obciazenia.some((o) => o.dzialanie === 'G' && !(o.rodzaj === 'liniowe' && o.zeStropu)));
