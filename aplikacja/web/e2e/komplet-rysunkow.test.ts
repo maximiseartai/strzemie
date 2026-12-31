@@ -29,6 +29,7 @@ async function liczKlikniecia(page: Page): Promise<void> {
 
 test('od gotowego stropu do kompletu rysunków w jednym PDF jest najwyżej pięć kliknięć', async ({ page }) => {
   test.slow();
+  await page.setViewportSize({ width: 1366, height: 690 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
   await expect(odpowiedz(page)).toBeVisible();
@@ -39,6 +40,9 @@ test('od gotowego stropu do kompletu rysunków w jednym PDF jest najwyżej pię�
   await okno(page).getByRole('button', { name: 'Drukuj' }).click();
   await expect.poll(() => page.evaluate(() => window.wydruki)).toBe(1);
   expect(await page.evaluate(() => window.klikniecia) + W_OKNIE_SYSTEMU).toBeLessThanOrEqual(NAJWIECEJ_KLIKNIEC);
+
+  const [tytul, drukuj] = await Promise.all([okno(page).getByRole('heading', { name: 'Rysunki zbrojenia', exact: true }), okno(page).getByRole('button', { name: 'Drukuj' })].map((q) => q.boundingBox()));
+  expect(Math.abs(tytul!.y + tytul!.height / 2 - drukuj!.y - drukuj!.height / 2), 'pasek w jednym wierszu').toBeLessThan(6);
 
   const arkusze = okno(page).getByRole('article');
   const ileArkuszy = await ile(arkusze, 6);
@@ -51,6 +55,6 @@ test('od gotowego stropu do kompletu rysunków w jednym PDF jest najwyżej pię�
   await okno(page).getByRole('button', { name: 'A4', exact: true }).click();
   expect(await pozaKartka(okno(page).getByRole('article'))).toEqual([]);
 
-  const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'Pobierz DXF' }).click()]);
+  const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'DXF, pobierz plik' }).click()]);
   expect(plik.suggestedFilename()).toBe('Strop hali, rysunki zbrojenia.zip');
 });

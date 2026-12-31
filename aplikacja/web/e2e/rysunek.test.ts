@@ -41,7 +41,7 @@ for (const { karta, rysunki } of ELEMENTY) {
       expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set([rozmiar]));
     }
 
-    const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'Pobierz DXF' }).click()]);
+    const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'DXF, pobierz plik' }).click()]);
     const dxf = await readFile((await plik.path())!, 'utf8');
     expect(dxf).toContain('AC1009');
     expect(dxf).toContain(`Wykaz stali: `);

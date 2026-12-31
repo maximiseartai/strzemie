@@ -59,7 +59,7 @@ export function krokiWarunkuStopy(dane: DaneStopy, wynik: WynikStopy, id: string
   const czesci = (ktory: RozdzialStopy['id']): RozdzialStopy['czesci'] => rozdzialy.find((r) => r.id === ktory)?.czesci ?? [];
   const rozdzial = rozdzialWarunku(id);
   const kierunek = KIERUNEK.exec(id)?.[1];
-  const wlasne = czesci(rozdzial).filter((c) => kierunek === undefined || c.nazwa.startsWith(`Kierunek ${kierunek},`));
+  const wlasne = kierunek === undefined ? czesci(rozdzial) : czesci(rozdzial).filter((c) => c.nazwa.startsWith(`Kierunek ${kierunek},`)).slice(0, 1);
 
   return { kroki: [...(Z_NAPREZEN.has(rozdzial) ? czesci('naprezenia') : []), ...wlasne].flatMap((c) => c.kroki), dlaCzego: wlasne[0]?.nazwa };
 }

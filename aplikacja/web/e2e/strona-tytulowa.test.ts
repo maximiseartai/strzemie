@@ -41,6 +41,7 @@ test('strona tytułowa: program pamięta autora na tym komputerze i nigdzie go n
   await expect(odpowiedz(page)).toBeVisible();
   await doOpisu(page);
   await expect(opis(page).getByRole('article').first()).toContainText(AUTOR);
+  await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
   expect(JSON.stringify(await serwer.projekt())).not.toContain(AUTOR);
   expect(wyslane.filter((w) => w.includes(AUTOR) || w.includes(encodeURIComponent(AUTOR)))).toEqual([]);
 });

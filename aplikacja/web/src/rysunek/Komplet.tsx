@@ -41,7 +41,7 @@ function Arkusze({ komplet, zeSlupemStropu }: { komplet: Komplet; zeSlupemStropu
         <>
           {zeSlupemStropu ? <OpcjePretow zRyglem={false} /> : null}
           <div className={wydruk.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
-          <Przycisk znak={Download} onClick={() => void pobierzDxf(komplet)}>Pobierz DXF</Przycisk>
+          <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => void pobierzDxf(komplet)}>DXF</Przycisk>
         </>
       )}
     >

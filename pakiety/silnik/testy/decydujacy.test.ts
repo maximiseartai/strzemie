@@ -11,6 +11,7 @@ describe('warunek, który decyduje', () => {
     ['kształt belki i odrywanie nie rosną z obciążeniem', [warunek('smukloscBoczna', 0.9), warunek('granicaBelki', 0.95), warunek('odrywanie', 0.7), warunek('zginanie', 0.6)], 'zginanie'],
     ['przekroczony przepis decyduje, bo trzeba go poprawić', [warunek('otulina', 1.2, { grupa: 'konstrukcja' }), warunek('zginanie', 0.6)], 'otulina'],
     ['pytanie do użytkownika nie jest przekroczeniem', [warunek('przyrost', 1.4, { grupa: 'uzytkowalnosc', przyjete: 'scianki', status: 'blisko' }), warunek('zginanie', 0.6)], 'zginanie'],
+    ['spełniony mimo przyjętych ścianek liczy się jak każdy inny', [warunek('przyrost', 0.85, { grupa: 'uzytkowalnosc', przyjete: 'scianki' }), warunek('rysa', 0.8, { grupa: 'uzytkowalnosc' })], 'przyrost'],
     ['warunek, który nie dotyczy elementu, nie decyduje', [warunek('przesuw', 1.4, { status: 'nieDotyczy' }), warunek('zginanie', 0.6)], 'zginanie'],
   ] as const)('%s', (_, sprawdzenia, id) => {
     expect(decydujacy(sprawdzenia)?.id).toBe(id);

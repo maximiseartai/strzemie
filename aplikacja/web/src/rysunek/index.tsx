@@ -74,7 +74,7 @@ function Arkusze({ rysunek, opcje }: Extract<Zrodlo, { rysunek: RysunekZbrojenia
           {opcje ? <OpcjePretow zRyglem={opcje === 'pretyIRygiel'} /> : null}
           <div className={wydruk.skala}><Wybor nazwa="Skala" wartosc={String(arkusz.skala.widok)} opcje={arkusz.skale.map((s) => ({ wartosc: String(s), etykieta: `1:${s}` }))} onZmiana={(s) => ustawSkale(Number(s))} /></div>
           <div className={wydruk.formaty}><Segmenty nazwa="Kartka" wartosc={format} opcje={FORMATY} onZmiana={ustawFormat} /></div>
-          <Przycisk znak={Download} onClick={() => pobierzPlik(arkuszDxf(rysunek), 'application/dxf', nazwaPliku(`${rysunek.nazwa} zbrojenie`, 'dxf'))}>Pobierz DXF</Przycisk>
+          <Przycisk znak={Download} aria-label="DXF, pobierz plik" onClick={() => pobierzPlik(arkuszDxf(rysunek), 'application/dxf', nazwaPliku(`${rysunek.nazwa} zbrojenie`, 'dxf'))}>DXF</Przycisk>
         </>
       )}
     >

@@ -15,6 +15,8 @@ interface Props {
 
 const POLA = { 'Strona tytułowa': [['temat', 'Temat'], ['autor', 'Autor'], ['grupa', 'Grupa'], ['prowadzacy', 'Prowadzący']], 'Podpis w tabliczce': [['autor', 'Wykonał'], ['prowadzacy', 'Sprawdził']] } as const satisfies Record<Props['nazwa'], readonly (readonly [PoleTytulowe, string])[]>;
 
+const NA_PASKU = { 'Strona tytułowa': 'Strona tytułowa', 'Podpis w tabliczce': 'Podpis' } as const satisfies Record<Props['nazwa'], string>;
+
 function Pole({ podpis, wartosc, onZmiana }: { podpis: string; wartosc: string; onZmiana: (v: string) => void }) {
   return <label><span>{podpis}</span><span className={POLE.ramka}><Input className={POLE.wejscie} value={wartosc} autoComplete="off" spellCheck={false} onValueChange={onZmiana} /></span></label>;
 }
@@ -22,7 +24,7 @@ function Pole({ podpis, wartosc, onZmiana }: { podpis: string; wartosc: string; 
 export function PolaTytulowej({ nazwa, projekt, dane, data }: Props) {
   return (
     <Popover.Root>
-      <Popover.Trigger render={<Przycisk znak={UserPen} rozwija>{nazwa}</Przycisk>} />
+      <Popover.Trigger render={<Przycisk znak={UserPen} rozwija aria-label={nazwa}>{NA_PASKU[nazwa]}</Przycisk>} />
       <Popover.Portal>
         <Popover.Positioner positionMethod="fixed" className={`${NAKLADKA.warstwa} ${notka.nakladka}`} align="end" sideOffset={6} collisionPadding={8}>
           <Popover.Popup className={`${NAKLADKA.menu} ${css.okno}`} aria-label={nazwa}>
