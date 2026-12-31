@@ -37,7 +37,7 @@ export interface Magazyn {
   /** Od ostatnio zmienionej. */
   lista(): Promise<Odpowiedz<WpisListy[]>>;
   odczytaj(id: string): Promise<Odpowiedz<ZapisanyProjekt>>;
-  dodaj(projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
+  dodaj(projekt: Tresc, id?: string): Promise<Odpowiedz<WpisListy>>;
   /** Zapisuje tylko wtedy, gdy nikt nie zmienił belki od `rewizja`. Inaczej oddaje nowszą wersję. */
   zapisz(id: string, rewizja: number, projekt: Tresc): Promise<Odpowiedz<WpisListy>>;
   usun(id: string): Promise<Odpowiedz<undefined>>;
@@ -70,7 +70,7 @@ const adres = (id: string) => `/projekty/${encodeURIComponent(id)}`;
 export const serwer: Magazyn = {
   lista: () => zapytaj('/projekty'),
   odczytaj: (id) => zapytaj(adres(id)),
-  dodaj: (projekt) => zapytaj('/projekty', 'POST', { projekt }),
+  dodaj: (projekt, id) => zapytaj('/projekty', 'POST', { projekt, ...(id !== undefined && { id }) }),
   zapisz: (id, rewizja, projekt) => zapytaj(adres(id), 'PUT', { rewizja, projekt }),
   usun: (id) => zapytaj(adres(id), 'DELETE'),
   przywroc: (id) => zapytaj(`${adres(id)}/przywroc`, 'POST'),

@@ -1,4 +1,4 @@
-import { jestLiczba, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
+import { jestLiczba, jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
 import type { Zrodlo } from '../stan/projekt.ts';
 
 const PRZEDROSTEK = 'strzemie.czeka.';
@@ -12,7 +12,8 @@ export const NA_POWROT_KARTY_MS = 3000;
 export interface Odlozone {
   projekt: Json;
   zrodlo: Zrodlo | null;
-  wyslane: string | null;
+  id: string | null;
+  odciski: readonly string[];
 }
 
 function wPamieci<T>(f: () => T, bezPamieci: T): T {
@@ -49,7 +50,7 @@ const jestZrodlem = (v: Json): v is Json & Zrodlo => jestPolami(v) && jestTekste
 function odczytaj(klucz: string): (Odlozone & { kiedy: number }) | null {
   const w = wPamieci<Json>(() => JSON.parse(localStorage.getItem(klucz) ?? 'null') as Json, null);
 
-  return jestPolami(w) && jestLiczba(w.kiedy) ? { projekt: w.projekt, zrodlo: jestZrodlem(w.zrodlo) ? w.zrodlo : null, wyslane: jestTekstem(w.wyslane) ? w.wyslane : null, kiedy: w.kiedy } : null;
+  return jestPolami(w) && jestLiczba(w.kiedy) ? { projekt: w.projekt, zrodlo: jestZrodlem(w.zrodlo) ? w.zrodlo : null, id: jestTekstem(w.id) ? w.id : null, odciski: jestLista(w.odciski) ? w.odciski.filter(jestTekstem) : [], kiedy: w.kiedy } : null;
 }
 
 export async function zapiszOdlozone(zapisz: (o: Odlozone) => Promise<boolean>): Promise<void> {

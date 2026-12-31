@@ -1,6 +1,7 @@
 /** Zapis w pamięci tej przeglądarki (IndexedDB). Nic stąd nie wychodzi z komputera. */
 import type { Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
+import { idTakzeBezHttps } from './nowe-id.ts';
 import { sprawdzTresc, type Magazyn, type Odpowiedz, type ZapisanyProjekt } from './klient.ts';
 
 const BELKI = 'belki';
@@ -75,8 +76,11 @@ function odczytany(r: Rekord): { stan: 'ok'; dane: ZapisanyProjekt } | { stan: '
     : { stan: 'odmowa', tresc: `${slowa(r.projekt).uszkodzony} albo pochodzi z nowszej wersji programu. ${wynik.powod}` };
 }
 
-/** `crypto.randomUUID` działa tylko na stronach z HTTPS, a uczelnia może wystawić program bez niego. */
-const noweId = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+function konfliktZ(r: Rekord): Odpowiedz<never> {
+  const nowszy = odczytany(r);
+
+  return nowszy.stan === 'ok' ? { stan: 'konflikt', aktualny: nowszy.dane } : nowszy;
+}
 
 /** Usunięte w tej karcie, do cofnięcia. */
 const usuniete = new Map<string, Rekord>();
@@ -90,18 +94,18 @@ export const przegladarka: Magazyn = {
     const r = await wynik<Rekord | undefined>(s.get(id));
     return r ? odczytany(r) : { stan: 'brakProjektu' };
   }),
-  dodaj: (projekt) => wykonaj(BELKI, 'readwrite', async (s) => {
-    const r: Rekord = { id: noweId(), nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt };
+  dodaj: (projekt, id = idTakzeBezHttps()) => wykonaj(BELKI, 'readwrite', async (s) => {
+    const jest = await wynik<Rekord | undefined>(s.get(id));
+
+    if (jest) return konfliktZ(jest);
+    const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: 1, zmieniono: new Date().toISOString(), projekt };
     await wynik(s.add(r));
     return { stan: 'ok', dane: wpis(r) };
   }),
   zapisz: (id, rewizja, projekt) => wykonaj(BELKI, 'readwrite', async (s) => {
     const stary = await wynik<Rekord | undefined>(s.get(id));
     if (!stary) return { stan: 'brakProjektu' };
-    if (stary.rewizja !== rewizja) {
-      const nowszy = odczytany(stary);
-      return nowszy.stan === 'ok' ? { stan: 'konflikt', aktualny: nowszy.dane } : nowszy;
-    }
+    if (stary.rewizja !== rewizja) return konfliktZ(stary);
     const r: Rekord = { id, nazwa: projekt.nazwa, rewizja: rewizja + 1, zmieniono: new Date().toISOString(), projekt };
     await wynik(s.put(r));
     return { stan: 'ok', dane: wpis(r) };
@@ -116,7 +120,8 @@ export const przegladarka: Magazyn = {
   przywroc: (id) => wykonaj(BELKI, 'readwrite', async (s) => {
     const r = usuniete.get(id);
     if (!r) return { stan: 'brakProjektu' };
-    await wynik(s.put(r));
+    const zajete = await wynik<Rekord | undefined>(s.get(id));
+    await wynik(s.put(zajete ? { ...r, id: idTakzeBezHttps() } : r));
     usuniete.delete(id);
     return { stan: 'ok', dane: undefined };
   }),

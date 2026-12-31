@@ -102,6 +102,22 @@ test('belka zapisuje się w przeglądarce, przetrwa odświeżenie, a usuniętą 
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zSila({ P: 12 })));
 });
 
+test('druga karta otwarta tuż po zmianie nowej belki nie dodaje jej na listę drugi raz', async ({ page, context }) => {
+  await page.goto('./');
+  await zmienNazwe(page, 'Garaż');
+  const druga = await context.newPage();
+  await druga.goto('./');
+  await zMenu(druga, 'Nowa belka');
+  await zmienNazwe(druga, 'Taras');
+  await zmienNazwe(page, 'Garaż na dwa auta');
+  await zapisano(page);
+  await zapisano(druga);
+  const okno = await projekty(druga);
+  await expect(okno.getByRole('listitem')).toHaveCount(2);
+  await expect(okno.getByRole('listitem').filter({ hasText: /^Garaż na dwa auta/ })).toHaveCount(1);
+  await expect(okno.getByRole('listitem').filter({ hasText: /^Taras/ })).toHaveCount(1);
+});
+
 test('dwie karty z tą samą belką: starsza niczego nie nadpisuje i pyta, co zostawić', async ({ page, context }) => {
   await page.goto('./');
   await ustawSile(page, 12);

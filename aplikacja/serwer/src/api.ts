@@ -2,7 +2,7 @@
 import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { z } from 'zod';
-import { wczytajTresc, type Magazyn } from './baza.ts';
+import { wczytajTresc, type Magazyn, type ZapisanyProjekt } from './baza.ts';
 import { blad, BladDanych, cialo, odmowaPoCalejTresci } from './granica.ts';
 import { trasyZestawow } from './zestawy.ts';
 
@@ -16,7 +16,7 @@ const zTresc = z.unknown().transform((v, ctx) => {
   }
 });
 const zZapis = z.object({ rewizja: z.number().int().positive(), projekt: zTresc });
-const zNowy = z.object({ projekt: zTresc });
+const zNowy = z.object({ projekt: zTresc, id: z.string().regex(/^[\w-]{16,64}$/).optional() });
 
 const LOKALNE_HOSTY = new Set(['localhost', '127.0.0.1', '[::1]']);
 
@@ -40,7 +40,14 @@ export function utworzApi(magazyn: Magazyn): Hono {
   api.get('/zdrowie', (c) => c.json({ ok: true }));
 
   api.get('/projekty', (c) => c.json(magazyn.lista()));
-  api.post('/projekty', async (c) => c.json(magazyn.dodaj((await cialo(c, zNowy)).projekt), 201));
+  api.post('/projekty', async (c) => {
+    const { id, projekt } = await cialo(c, zNowy);
+
+    if (id === undefined) return c.json(magazyn.dodaj(projekt), 201);
+    const wynik = magazyn.dodajRaz(id, projekt);
+
+    return wynik.stan === 'zapisano' ? c.json(wynik.wpis, 201) : konflikt(c, wynik.aktualny);
+  });
   api.get('/projekty/:id', (c) => {
     const wpis = magazyn.odczytaj(c.req.param('id'));
     return wpis ? c.json(wpis) : brakProjektu(c);
@@ -50,7 +57,7 @@ export function utworzApi(magazyn: Magazyn): Hono {
     const wynik = magazyn.zapisz(c.req.param('id'), rewizja, projekt);
     switch (wynik.stan) {
       case 'zapisano': return c.json(wynik.wpis);
-      case 'konflikt': return c.json({ blad: 'Projekt zmienił się w innym oknie.', aktualny: wynik.aktualny }, 409);
+      case 'konflikt': return konflikt(c, wynik.aktualny);
       case 'brak': return brakProjektu(c);
       default: return wynik satisfies never;
     }
@@ -62,5 +69,7 @@ export function utworzApi(magazyn: Magazyn): Hono {
 
   return api;
 }
+
+const konflikt = (c: Context, aktualny: ZapisanyProjekt) => c.json({ blad: 'Projekt zmienił się w innym oknie.', aktualny }, 409);
 
 const brakProjektu = (c: Context) => blad(c, 404, 'Nie ma takiego projektu. Mógł zostać usunięty.');

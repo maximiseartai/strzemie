@@ -46,6 +46,21 @@ describe('zapis projektów', () => {
     expect(await druga.json()).toMatchObject({ aktualny: { rewizja: 2, nazwa: 'Okno 1' } });
   });
 
+  it('ten sam nowy projekt wysłany drugi raz nie staje się drugim wpisem, a po usunięciu dostaje nowy numer', async () => {
+    const id = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+    const wyslijNowy = (nazwa: string) => wyslij('POST', '/projekty', { id, projekt: { ...nowyProjekt(), nazwa } });
+    expect(await (await wyslijNowy('Garaż')).json()).toMatchObject({ id, rewizja: 1 });
+    const druga = await wyslijNowy('Garaż z drugiej karty');
+    expect(druga.status).toBe(409);
+    expect(await druga.json()).toMatchObject({ aktualny: { id, rewizja: 1, nazwa: 'Garaż' } });
+    await wyslij('DELETE', `/projekty/${id}`);
+    const poUsunieciu = (await (await wyslijNowy('Garaż od nowa')).json()) as { id: string };
+    expect(poUsunieciu.id).not.toBe(id);
+    await wyslij('POST', `/projekty/${id}/przywroc`);
+    expect(magazyn.lista().map((w) => w.nazwa).toSorted()).toEqual(['Garaż', 'Garaż od nowa']);
+    expect((await wyslij('POST', '/projekty', { id: '../projekty', projekt: nowyProjekt() })).status).toBe(400);
+  });
+
   it('przyjmuje konstrukcję z prętów obok belek i oddaje ją taką samą', async () => {
     await dodaj();
     const rama = zbudujGotowy('ramaPortalowa');

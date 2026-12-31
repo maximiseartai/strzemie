@@ -38,6 +38,7 @@ export interface Magazyn {
   lista(): WpisListy[];
   odczytaj(id: string): ZapisanyProjekt | null;
   dodaj(projekt: Tresc): WpisListy;
+  dodajRaz(id: string, projekt: Tresc): Exclude<WynikZapisu, { stan: 'brak' }>;
   zapisz(id: string, rewizja: number, projekt: Tresc): WynikZapisu;
   /** Usunięcie jest odwracalne, wpis tylko znika z listy. */
   usun(id: string): boolean;
@@ -108,12 +109,23 @@ export function otworzMagazyn(sciezka: string): Magazyn {
     return { ...wpis, projekt: wczytajTresc(JSON.parse(tresc)) };
   };
 
+  const wstaw = (id: string, projekt: Tresc): WpisListy => {
+    const t = teraz();
+
+    return { ...(qDodaj.get(id, projekt.nazwa, JSON.stringify(projekt), t, t) as unknown as WpisListy) };
+  };
+
   return {
     lista: () => (qLista.all() as unknown as WpisListy[]).map((w) => ({ ...w })),
     odczytaj,
-    dodaj: (projekt) => {
-      const t = teraz();
-      return { ...(qDodaj.get(randomUUID(), projekt.nazwa, JSON.stringify(projekt), t, t) as unknown as WpisListy) };
+    dodaj: (projekt) => wstaw(randomUUID(), projekt),
+    dodajRaz: (id, projekt) => {
+      const aktualny = odczytaj(id);
+
+      if (aktualny) return { stan: 'konflikt', aktualny };
+      const usuniety = qJest.get(id) !== undefined;
+
+      return { stan: 'zapisano', wpis: wstaw(usuniety ? randomUUID() : id, projekt) };
     },
     zapisz: (id, rewizja, projekt) => {
       const w = qZapisz.get(projekt.nazwa, JSON.stringify(projekt), teraz(), id, rewizja) as WpisListy | undefined;

@@ -9,7 +9,7 @@ import {
 } from '../stan/dokument.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt, type Zrodlo } from '../stan/projekt.ts';
-import type { Json } from '@strzemie/edycja/json';
+import { jestLista, jestPolami, jestTekstem, type Json } from '@strzemie/edycja/json';
 import { slowa } from '@strzemie/edycja/slowa';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad } from '../stan/uklad.ts';
@@ -20,6 +20,7 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { odloz, pilnujOdlozonych, zabierzSwoje, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
+import { praca, wrocDoPracy, zapamietajOdcisk } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
@@ -321,18 +322,19 @@ function odcisk(tresc: Tresc): string {
   return `${tekst.length}:${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}`;
 }
 
-/** Gdzie stoi projekt, którego ostatniego zapisu nikt nie potwierdził: z numerem, który ten zapis mu nadał, albo na liście, jeżeli był nowy. */
-async function poNiepotwierdzonym(projekt: Tresc, zrodlo: Zrodlo | null, doszly: string | null): Promise<Zrodlo | null> {
-  let kandydaci = zrodlo ? [zrodlo.id] : [];
-  if (!zrodlo) {
-    const lista = await pytaj(magazyn.lista());
-    if (lista.stan === 'ok') kandydaci = lista.dane.filter((w) => w.nazwa === projekt.nazwa).slice(0, 3).map((w) => w.id);
-  }
-  for (const id of kandydaci) {
-    const odp = await pytaj(magazyn.odczytaj(id));
-    if (odp.stan === 'ok' && [doszly, odcisk(projekt)].includes(odcisk(odp.dane.projekt))) return { id, rewizja: odp.dane.rewizja };
-  }
-  return zrodlo;
+type PoPorownaniu = Odpowiedz<WpisListy> | { stan: 'wTyle'; aktualny: ZapisanyProjekt };
+
+async function wobecPrzodkow(odp: Odpowiedz<WpisListy>, projekt: Tresc, przodkowie: readonly string[]): Promise<PoPorownaniu> {
+  if (odp.stan !== 'konflikt') return odp;
+  const { aktualny } = odp;
+  const [jest, moj] = [odcisk(aktualny.projekt), odcisk(projekt)];
+
+  if (jest === moj) return { stan: 'ok', dane: aktualny };
+
+  if (przodkowie.includes(jest)) return pytaj(magazyn.zapisz(aktualny.id, aktualny.rewizja, projekt));
+  const wOstatniejKarcie = przodkowieZKopii(aktualny.id);
+
+  return wOstatniejKarcie.includes(moj) && wOstatniejKarcie.indexOf(moj) < wOstatniejKarcie.indexOf(jest) ? { stan: 'wTyle', aktualny } : odp;
 }
 
 /** Zapisuje bieżący projekt, jeśli jest co zapisać. Belkę z linku, której nikt nie zmienił, tylko `naZyczenie`. */
@@ -363,13 +365,22 @@ export const BRAK: Record<PowodBraku, string> = {
 
 /** @param kopia zapisana wersja ma inną nazwę i to na niej pracujemy dalej */
 async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Promise<boolean> {
-  const { sesja, tresc: zrodlowa } = dokument();
-  const niepotwierdzone = wyslane;
-  const cel = niepotwierdzone !== null && !kopia ? await poNiepotwierdzonym(projekt, zrodlo, niepotwierdzone) : zrodlo;
+  const { sesja, tresc: zrodlowa, zmieniony } = dokument();
+  const { id, odciski } = praca();
+  const przodkowie = wyslane === null ? odciski : [...odciski, wyslane];
   wyslane = odcisk(projekt);
-  let odp = await pytaj(cel ? magazyn.zapisz(cel.id, cel.rewizja, projekt) : magazyn.dodaj(projekt));
-  // Nowsza wersja to nasz własny zapis, na który odpowiedź nie doszła. Nie ma o co pytać.
-  if (odp.stan === 'konflikt' && [niepotwierdzone, wyslane].includes(odcisk(odp.aktualny.projekt))) odp = await pytaj(magazyn.zapisz(odp.aktualny.id, odp.aktualny.rewizja, projekt));
+  const odpowiedz = await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, projekt) : magazyn.dodaj(projekt, kopia ? undefined : id));
+  const poPorownaniu = await wobecPrzodkow(odpowiedz, projekt, przodkowie);
+
+  if (poPorownaniu.stan === 'wTyle' && !zmieniony && dokument().tresc === zrodlowa) {
+    const { aktualny } = poPorownaniu;
+    wyslane = null;
+    otworzTresc(aktualny.projekt, { id: aktualny.id, rewizja: aktualny.rewizja });
+
+    return true;
+  }
+
+  let odp: Odpowiedz<WpisListy> = poPorownaniu.stan === 'wTyle' ? { ...poPorownaniu, stan: 'konflikt' } : poPorownaniu;
   // Projekt usunięto w innym oknie, a tu nadal się na nim pracuje. Zapis tworzy go od nowa.
   if (odp.stan === 'brakProjektu') odp = await pytaj(magazyn.dodaj(projekt));
   useZapis.setState({ odrzucony: odp.stan === 'odmowa', ...(odp.stan === 'ok' ? { brak: null } : {}) });
@@ -399,13 +410,14 @@ async function wyslij(projekt: Tresc, zrodlo: Zrodlo | null, kopia = false): Pro
   }
 }
 
-const dopiszDoListy = ({ projekt: surowy, zrodlo, wyslane: doszly }: Odlozone): Promise<boolean> => wKolejce(async () => {
+const dopiszDoListy = ({ projekt: surowy, zrodlo, id, odciski }: Odlozone): Promise<boolean> => wKolejce(async () => {
   const w = sprawdzTresc(surowy);
 
   if (!w.ok) return true;
   const { tresc } = w;
-  const cel = await poNiepotwierdzonym(tresc, zrodlo, doszly);
-  let odp = await pytaj(cel ? magazyn.zapisz(cel.id, cel.rewizja, tresc) : magazyn.dodaj(tresc));
+  let odp = await wobecPrzodkow(await pytaj(zrodlo ? magazyn.zapisz(zrodlo.id, zrodlo.rewizja, tresc) : magazyn.dodaj(tresc, id ?? undefined)), tresc, odciski);
+
+  if (odp.stan === 'wTyle') return true;
 
   if (odp.stan === 'konflikt') odp = await pytaj(magazyn.dodaj({ ...tresc, nazwa: nazwaKopii(tresc.nazwa) }));
 
@@ -472,11 +484,23 @@ function odczytajKopie(): string | null {
   }
 }
 
+function przodkowieZKopii(id: string): readonly string[] {
+  try {
+    const kopia = JSON.parse(localStorage.getItem(KLUCZ) ?? 'null') as Json;
+
+    if (!jestPolami(kopia) || (kopia.id !== id && !(jestPolami(kopia.zrodlo) && kopia.zrodlo.id === id))) return [];
+
+    return jestLista(kopia.odciski) ? kopia.odciski.filter(jestTekstem) : [];
+  } catch {
+    return [];
+  }
+}
+
 function zapiszKopie(): void {
   const s = dokument();
   // Kto zamknął kartę bez wyboru, następnym razem znowu zobaczy pytanie.
   if (pusta(s.tresc) || (useWidok.getState().strona === 'nowa' && s.sesja === 0 && !s.zmieniony)) return;
-  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s), ...(wyslane !== null && { wyslane }) });
+  const tresc = JSON.stringify({ projekt: s.tresc, zrodlo: s.zrodlo, zapisany: jestZapisany(s), zLinku: czekaZLinku(s), ...zapamietajOdcisk(odcisk(s.tresc)), ...(wyslane !== null && { wyslane }) });
   try {
     sessionStorage.setItem(KLUCZ, tresc);
     localStorage.setItem(KLUCZ, tresc);
@@ -494,12 +518,14 @@ export function uruchomZapis(): void {
     const zapis = odczytajKopie();
     // Kto przyszedł z linkiem, wie, co chce zobaczyć.
     if (zapis === null && location.hash.length < 2) useWidok.setState({ strona: 'nowa' });
-    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string } | null;
+    const kopia = JSON.parse(zapis ?? 'null') as { projekt?: Json; zrodlo?: Zrodlo | null; zapisany?: boolean; zLinku?: boolean; wyslane?: string; id?: string; odciski?: string[] } | null;
     const wynik = sprawdzTresc(kopia?.projekt);
     if (kopia && wynik.ok) {
       if (kopia.zLinku) zLinkow.add(wynik.tresc);
       wyslane = kopia.wyslane ?? (kopia.zapisany ? null : odcisk(wynik.tresc));
       otworzTresc(wynik.tresc, kopia.zrodlo ?? null, !kopia.zapisany);
+
+      if (!kopia.zapisany && kopia.id !== undefined) wrocDoPracy({ id: kopia.id, odciski: kopia.odciski ?? [] });
     }
   } catch {
     // Uszkodzona kopia robocza to brak kopii. Startujemy od belki domyślnej.
@@ -527,7 +553,7 @@ export function uruchomZapis(): void {
     zapiszKopie();
     const s = dokument();
 
-    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, wyslane });
+    if (!jestZapisany(s)) odloz({ projekt: s.tresc, zrodlo: s.zrodlo, ...praca() });
   });
   window.addEventListener('pageshow', zabierzSwoje);
   pilnujOdlozonych(dopiszDoListy);
