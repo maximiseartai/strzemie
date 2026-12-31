@@ -29,8 +29,6 @@ async function otworz(page: Page): Promise<void> {
   await expect(rysunek(page).locator('canvas')).toBeVisible();
 }
 
-test.skip(({ isMobile }) => isMobile, 'Belka stalowa jest na komputery i laptopy.');
-
 test('ten, kto trzyma górny pas, decyduje, czy belka wytrzyma', async ({ page }) => {
   await otworz(page);
   await expect(page.getByRole('heading', { name: 'Kto trzyma górny pas?' })).toBeVisible();

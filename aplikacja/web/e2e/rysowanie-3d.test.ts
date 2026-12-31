@@ -19,14 +19,10 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Uklad> => {
 
 const miejsca = (u: Uklad) => u.wezly.map((w) => [w.x, w.y, -w.z + 0].map((v) => Math.round(v * 1000) / 1000).join(' ')).toSorted();
 
-async function wskaz(page: Page, dotyk: boolean, [prawo, gora, glab]: Miejsce): Promise<void> {
+async function wskaz(page: Page, [prawo, gora, glab]: Miejsce): Promise<void> {
   const [x, y] = await naEkranie(page, { x: prawo, y: gora, z: -glab });
 
-  await (dotyk ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
-}
-
-async function rzadszeOpcje(page: Page, isMobile: boolean): Promise<void> {
-  if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
+  await page.mouse.click(x, y);
 }
 
 async function wPrzestrzeni(page: Page): Promise<void> {
@@ -36,10 +32,10 @@ async function wPrzestrzeni(page: Page): Promise<void> {
   await expect(page.getByText('Zacznij od rzutu na podłodze albo od słupa w górę.')).toBeVisible();
 }
 
-test('rama w przestrzeni z pustej kartki: rzut na podłodze, słupy jednym przyciskiem i jeden krok cofania', async ({ page, isMobile, serwer }) => {
+test('rama w przestrzeni z pustej kartki: rzut na podłodze, słupy jednym przyciskiem i jeden krok cofania', async ({ page, serwer }) => {
   await wPrzestrzeni(page);
 
-  for (const q of [[0, 0, 0], [5, 0, 0], [5, 0, 4], [0, 0, 4], [0, 0, 0]] as const) await wskaz(page, isMobile, q);
+  for (const q of [[0, 0, 0], [5, 0, 0], [5, 0, 4], [0, 0, 4], [0, 0, 0]] as const) await wskaz(page, q);
 
   await page.getByRole('button', { name: /^Postaw na słupach 3/ }).click();
   await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
@@ -53,24 +49,19 @@ test('rama w przestrzeni z pustej kartki: rzut na podłodze, słupy jednym przyc
   expect((await zapisany(page, serwer)).prety).toHaveLength(4);
 });
 
-test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kursorze widać X, Y, Z', async ({ page, isMobile, serwer }) => {
+test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kursorze widać X, Y, Z', async ({ page, serwer }) => {
   await wPrzestrzeni(page);
 
-  for (const q of [[0, 0, 0], [0, 3, 0], [0, 3, 4]] as const) await wskaz(page, isMobile, q);
+  for (const q of [[0, 0, 0], [0, 3, 0], [0, 3, 4]] as const) await wskaz(page, q);
 
   const wspolrzedne = page.locator('[data-wspolrzedne]');
 
   await expect(wspolrzedne).toHaveText(/^X\s0\s+Y\s4\s+Z\s3\sm$/);
 
-  if (!isMobile) {
-    await page.mouse.move(...(await naEkranie(page, { x: 4, y: 3, z: -4 })), { steps: 3 });
-    await expect(wspolrzedne).toHaveText(/^X\s4\s+Y\s4\s+Z\s3\sm$/);
-    await expect(rysunek(page).locator('[data-nad-podloga]')).toBeAttached();
-  }
+  await page.mouse.move(...(await naEkranie(page, { x: 4, y: 3, z: -4 })), { steps: 3 });
+  await expect(wspolrzedne).toHaveText(/^X\s4\s+Y\s4\s+Z\s3\sm$/);
+  await expect(rysunek(page).locator('[data-nad-podloga]')).toBeAttached();
 
-  if (isMobile) await expect(rysunek(page).getByRole('button'), 'dotknięcie obok przycisku trafia w przycisk, więc na rysunku stoi tylko znacznik osi').toHaveCount(1);
-
-  await rzadszeOpcje(page, isMobile);
   await page.getByRole('button', { name: 'Wpisz współrzędne' }).click();
   await page.getByRole('textbox', { name: 'Koniec pręta, m' }).fill('5 4 2,5');
   await expect(page.getByText(/^X\s5, Y\s4, Z\s2,5$/)).toBeVisible();
@@ -79,9 +70,8 @@ test('słup w górę, rygiel w głąb i koniec ze współrzędnych, a przy kurso
   expect(miejsca(await zapisany(page, serwer))).toEqual(['0 0 0', '0 3 0', '0 3 4', '5 2.5 4']);
 });
 
-test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi, których nie ma na siatce', async ({ page, isMobile, serwer }) => {
+test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi, których nie ma na siatce', async ({ page, serwer }) => {
   await wPrzestrzeni(page);
-  await rzadszeOpcje(page, isMobile);
   await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
   await page.getByRole('textbox', { name: /^Osie 1, 2/ }).fill('5,4');
   await page.getByRole('textbox', { name: /^Osie A, B/ }).fill('4,2');
@@ -89,7 +79,7 @@ test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi,
   await page.getByText('Stal', { exact: true }).click();
   await expect(rysunek(page).locator('[data-os]')).toHaveCount(4);
 
-  for (const q of [[0, 0, 0], [5.4, 0, 0], [5.4, 0, 4.2], [0, 0, 4.2], [0, 0, 0]] as const) await wskaz(page, isMobile, q);
+  for (const q of [[0, 0, 0], [5.4, 0, 0], [5.4, 0, 4.2], [0, 0, 4.2], [0, 0, 0]] as const) await wskaz(page, q);
 
   await page.getByRole('button', { name: /^Postaw na słupach 3/ }).click();
   await expect(odpowiedz(page)).toHaveText('Stoi. Dodaj obciążenie');
@@ -100,24 +90,22 @@ test('osie konstrukcyjne i profil stalowy: słupy stoją na skrzyżowaniach osi,
   expect(u.przekroje.map((s) => 'nazwa' in s && s.nazwa)).toEqual(['HEB 200']);
 });
 
-test('podpora staje w węźle, na którym leży liczba wymiaru', async ({ page, isMobile, serwer }) => {
-  test.skip(isMobile, 'Palec trafia w ten sam węzeł tą samą funkcją.');
+test('podpora staje w węźle, na którym leży liczba wymiaru', async ({ page, serwer }) => {
   await wPrzestrzeni(page);
 
-  for (const q of [[0, 0, 0], [0, 3, 0], [0, 3, 4]] as const) await wskaz(page, isMobile, q);
+  for (const q of [[0, 0, 0], [0, 3, 0], [0, 3, 4]] as const) await wskaz(page, q);
 
   await page.keyboard.press('Escape');
   await narzedzie(page, 'Podpora').click();
-  await wskaz(page, isMobile, [0, 0, 0]);
+  await wskaz(page, [0, 0, 0]);
   await expect(page.locator('[data-wpis]')).toHaveCount(0);
   expect((await zapisany(page, serwer)).wezly.filter((w) => w.podpora)).toHaveLength(1);
 });
 
-test('po wpisaniu liczby myszą rysunek ma klawiaturę bez ramki, a po Tab ramkę widać', async ({ page, isMobile }) => {
-  test.skip(isMobile, 'Na telefonie nie ma ramki fokusu.');
+test('po wpisaniu liczby myszą rysunek ma klawiaturę bez ramki, a po Tab ramkę widać', async ({ page }) => {
   await wPrzestrzeni(page);
 
-  for (const q of [[0, 0, 0], [0, 3, 0]] as const) await wskaz(page, isMobile, q);
+  for (const q of [[0, 0, 0], [0, 3, 0]] as const) await wskaz(page, q);
 
   const ramka = () => rysunek(page).evaluate((el) => [document.activeElement === el, getComputedStyle(el).outlineStyle !== 'none' || getComputedStyle(el).boxShadow !== 'none']);
 

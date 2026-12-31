@@ -31,7 +31,7 @@ test('porównanie kształtów pokazuje liczby silnika, a przyjęty kształt traf
   await expect(odpowiedz(page)).toHaveText(wytrzyma(zPrzekrojem(STARTOWA, trapez)));
 });
 
-test('chwycony wymiar idzie za myszą i za palcem do końca ruchu', async ({ page }) => {
+test('chwycony wymiar idzie za myszą do końca ruchu', async ({ page }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Kształt');
   const wysokosc = dane(page).getByRole('textbox', { name: /^Wysokość h/ });

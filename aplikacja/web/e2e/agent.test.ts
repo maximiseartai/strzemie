@@ -227,8 +227,7 @@ const OGLADANE = [
 
 const ZASTRZEZENIE = /nie sprawdza|bez rys|przykładowe/;
 
-test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono', async ({ page, serwer }, { project }) => {
-  test.skip(project.name !== 'chromium', 'to samo zdanie w każdej przeglądarce');
+test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono', async ({ page, serwer }) => {
   await page.goto('/');
   await wlacz(page);
   const a = await klient(serwer);

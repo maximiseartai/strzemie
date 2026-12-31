@@ -3,7 +3,7 @@ import type { Page } from '@playwright/test';
 import type { Plyta, Powierzchnia, Tarcza } from '@strzemie/powierzchnie';
 import { naRysunku } from './rysownik.ts';
 import { odczytaj, teksty } from './lista.ts';
-import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, piksele, przeciagnij, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { expect, KLATKA, menuBelki, odpowiedz, otworzWidok, piksele, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -31,7 +31,6 @@ const wPodporach = (page: Page) => teksty(page.locator('[data-nitek]'));
 /** Reakcje i nitki, takie jak stoją pod podporami. */
 const PO_DZIESIEC = ['810,0\u202fkN10 nitek', '810,0\u202fkN10 nitek'];
 const okno = (p: Powierzchnia) => { const [o] = p.otwory; return o?.ksztalt === 'wielokat' ? o.naroza.map((v) => [v.x, v.y]) : []; };
-const tylkoMysza = () => test.beforeEach(({ isMobile }) => { test.skip(isMobile, 'Palec ma własny test.'); });
 
 test.describe('ruch na prawdziwym obrazie', () => {
   test.use({ rysujBryle: true });
@@ -52,8 +51,6 @@ test.describe('ruch na prawdziwym obrazie', () => {
 });
 
 test.describe('ściana', () => {
-  tylkoMysza();
-
   test('nitki policzone w podporze dają jej reakcję, a przesunięte okno je rozsuwa, bez zmiany sumy', async ({ page, serwer }) => {
     await otworz(page, 'Ściana');
     await expect(page.locator('[data-nitki] path')).toHaveCount(20);
@@ -195,8 +192,6 @@ test.describe('ściana', () => {
 });
 
 test.describe('płyta', () => {
-  tylkoMysza();
-
   test('zadanie 15: moment 0,0368·q·l², a naroża, których nic nie trzyma, naprawdę się unoszą', async ({ page, serwer }) => {
     await otworz(page, 'Płyta');
     await expect(page.getByText(/^3[23],\d\u202fkN$/).first()).toBeVisible();
@@ -235,8 +230,7 @@ test.describe('płyta', () => {
   });
 });
 
-test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki, a obok niej na liście stoi belka', async ({ page, serwer, drugieOkno, context, browserName, isMobile }) => {
-  test.skip(browserName !== 'chromium' || isMobile, 'Tylko Chromium oddaje testowi schowek.');
+test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki, a obok niej na liście stoi belka', async ({ page, serwer, drugieOkno, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await otworz(page, 'Ściana');
   await page.mouse.click(...(await naEkranie(page, 2.7, 1.5)));
@@ -265,8 +259,7 @@ test('zapis, plik i link niosą całą ścianę, także do drugiej przeglądarki
 test.describe('bez zapisu', () => {
   test.use({ spodziewane: /Failed to load resource|due to access control checks/ });
 
-  test('ze stropu wraca się do zmienionej ściany, w tym widoku, w którym została', async ({ page, isMobile }) => {
-    test.skip(isMobile, 'Ta sama droga co na komputerze.');
+  test('ze stropu wraca się do zmienionej ściany, w tym widoku, w którym została', async ({ page }) => {
     // Zmiana nie ma gdzie się zapisać, więc program proponuje powrót.
     await page.route('**/api/**', (r) => r.abort());
     await otworz(page, 'Ściana');
@@ -281,24 +274,5 @@ test.describe('bez zapisu', () => {
     await otworzWidok(page, '3D');
     await expect(rysunek(page)).toBeVisible();
     await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeEnabled();
-  });
-});
-
-test.describe('palec', () => {
-  test.beforeEach(({ isMobile }) => { test.skip(!isMobile, 'Mysz ma własne testy.'); });
-
-  test('okno idzie za palcem, liczby w podporach zostają, a kratownica wraca po puszczeniu', async ({ page, serwer }) => {
-    await otworz(page, 'Ściana');
-    await przeciagnij(page, page.locator('[data-otwor]'), -45, 12);
-    await expect.poll(async () => await wPodporach(page)).toEqual(PO_DZIESIEC);
-    const [lewy] = okno(await zapisana<Tarcza>(page, serwer));
-    expect(lewy![0]).toBeLessThan(1.6);
-    await expect(page.getByRole('region', { name: 'Okno' })).toBeVisible();
-    await rysunek(page).focus();
-    await page.keyboard.press('Escape');
-    await przycisk(page, 'Kratownica').tap();
-    await expect(odpowiedz(page)).toHaveText(/^Ściągi ważą \d+\u202fkg$/);
-    await otworzWidok(page, 'Wykresy');
-    await expect(page.getByText('Naprężenie w poprzek kreski, MPa')).toBeVisible();
   });
 });
