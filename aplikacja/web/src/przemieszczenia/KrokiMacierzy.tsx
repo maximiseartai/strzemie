@@ -8,6 +8,7 @@ import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { krokKontroli } from './KrokKontroli.tsx';
+import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { wPolu, wybierzElement } from './RysunekMacierzy.tsx';
@@ -60,6 +61,7 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
         </>
       ),
     },
+    ...krokProfili(podstawa),
     { id: 'powiazania', tytul: 'Tablica powiązań', tresc: <Powiazania {...w} e={e} /> },
     { id: 'elementy', tytul: 'Macierze elementów', tresc: <MacierzElementu {...w} e={e} />, pytanie: { co: `k_{11}^{(${e.nr + 1})} : ${litery}`, wartosc: e.K[0]![0]! / m.porownawcza, jednostka: '' } },
     { id: 'agregacja', tytul: 'Agregacja', wynik: `\\mathbf K_{${n}\\times ${n}}`, tresc: <Agregacja {...w} /> },
@@ -87,6 +89,7 @@ export const KrokiMacierzy = memo(function KrokiMacierzy({ podstawa, metoda: m }
     { id: 'silyElementow', tytul: 'Siły na końcach elementów', tresc: <SilyElementow {...w} e={e} q={q} o={o} po={po} /> },
     { id: 'reakcje', tytul: 'Reakcje i kontrola statyczna', tresc: <ReakcjePodpor {...w} q={q} /> },
     krokKontroli(podstawa, kontrole, wybranaKontrola, 'Znane przemieszczenie podpory policzone z sił, na układzie statycznie wyznaczalnym.'),
+    ...krokNaprezen(podstawa, po),
   ];
   return <Kroki kroki={kroki} />;
 });

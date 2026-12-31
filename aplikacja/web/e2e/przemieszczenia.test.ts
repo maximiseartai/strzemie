@@ -205,6 +205,7 @@ test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia
   await otworzKrok(page, 'naprezenia');
   await expect(krok(page, 'naprezenia').getByRole('heading', { level: 4 })).toHaveCount(2);
   await expect(krok(page, 'naprezenia')).toContainText('Każda grupa mieści się');
+  const sigma = (await krok(page, 'naprezenia').locator('h3').textContent())!.match(/σ[^;]*MPa/)![0];
   // Pręt przechodzi do drugiej grupy, a ⌘Z go oddaje.
   await rygiel.getByRole('button', { name: 'CD', exact: true }).click();
   await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB');
@@ -212,6 +213,12 @@ test('rama z dwoma profilami: grupy, stosunek sztywności, dobór i naprężenia
   await expect(slupy.getByRole('heading')).toHaveText('Grupa 1 AB, CD');
   await wybierz(page, 'Rodzina profili, Grupa 1', 'Z innych tablic');
   await expect(slupy.getByRole('textbox', { name: 'Moment I, cm⁴' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await expect(krok(page, 'profile')).toBeVisible();
+  await expect(krok(page, 'naprezenia').locator('h3')).toContainText(sigma);
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń, macierzowo');
+  await expect(krok(page, 'naprezenia').locator('h3')).toContainText('MPa');
 });
 
 test('zapis z innej uczelni zmienia litery, a nie liczby', async ({ page }) => {

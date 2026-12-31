@@ -12,6 +12,7 @@ import { luk } from '../schemat/ksztalty.ts';
 import { dana, W4 } from './liczby.ts';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { doProcentu, krokKontroli } from './KrokKontroli.tsx';
+import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { razem, zPlusem } from './KrokiSil.tsx';
 import type { Podstawa } from './obliczenia.ts';
 import { jestBelka, Plotno } from './Plotno.tsx';
@@ -99,6 +100,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
         </>
       ),
     },
+    ...krokProfili(podstawa),
     {
       id: 'wzory', tytul: 'Wzory transformacyjne',
       tresc: (
@@ -166,6 +168,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
       ),
     },
     krokKontroli(podstawa, kontrole, wybranaKontrola, 'To przemieszczenie znamy, bo trzyma je podpora. Metoda przemieszczeń zakłada zgodność z góry, więc ta kontrola łapie błąd we wzorach i w momentach, a błąd w równaniach pokazuje kontrola statyczna.'),
+    ...krokNaprezen(podstawa, po),
   ];
   // Bez niewiadomych nie ma blokad ani równań, a momenty są od razu gotowe.
   return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania'].includes(k.id))} />;
