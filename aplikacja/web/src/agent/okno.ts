@@ -83,9 +83,7 @@ const konflikt = (): Odpowiedz => ({ stan: 'konflikt', wersja: wersja(), zmienio
 
 const trwaGest = (): boolean => zajete() || dokument().gest !== null;
 
-function koniecGestu(): Promise<boolean> {
-  if (!trwaGest()) return Promise.resolve(true);
-
+function koniecGestu(doKiedy: number): Promise<boolean> {
   return new Promise((gotowe) => {
     const oddaj = (tak: boolean) => {
       clearTimeout(zegar);
@@ -93,7 +91,7 @@ function koniecGestu(): Promise<boolean> {
       gotowe(tak);
     };
 
-    const zegar = setTimeout(() => oddaj(false), CZEKAJ_NA_GEST_MS);
+    const zegar = setTimeout(() => oddaj(false), doKiedy - Date.now());
     const sprawdz = (): void => { if (!trwaGest()) oddaj(true); };
 
     const slucha = [naZmianeDokumentu(sprawdz), useWReku.subscribe(sprawdz)];
@@ -152,12 +150,12 @@ function wHistorii(co: Kierunek): Odpowiedz {
   return moznaKrok(co) ? jakoAgent(zmiana, krok) : { stan: 'nic' };
 }
 
-async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promise<Odpowiedz> {
+async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>, naWersji: string): Promise<Odpowiedz> {
   const stan = await otwieranie;
 
   switch (stan) {
     case 'zamieniono': return zrobiono(wersja());
-    case 'zmienił człowiek': return zmienilCzlowiek();
+    case 'zmienił człowiek': return zajalCzlowiek(naWersji);
     case 'czeka konflikt': return odmowa(CZEKA_KONFLIKT);
     case 'nie zapisano poprzedniego': return odmowa(nic`Niczego nie otwarto. Dokumentu, który jest teraz w oknie, nie udało się zapisać, a otwarcie innego by go zgubiło. Powiedz o tym użytkownikowi.`);
     case 'nie ma czego otworzyć': return odmowa(nic`Nie otwarto tego projektu. Id podaje stan z zapisane.`);
@@ -165,7 +163,7 @@ async function poOtwarciu(otwieranie: ReturnType<typeof otworzOdAgenta>): Promis
   }
 }
 
-async function otworzTresc({ tresc: surowa, opis, praca }: Extract<Polecenie, { co: 'otworz' }>, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
+async function otworzTresc({ tresc: surowa, opis, praca, wersja: naWersji }: Extract<Polecenie, { co: 'otworz' }>, kto: string, wolno: () => boolean): Promise<Odpowiedz> {
   const nowa = sprawdzTresc(surowa);
 
   if (!nowa.ok) return odmowa(nic`Niczego nie otwarto. ${cytat(nowa.powod)}`);
@@ -177,7 +175,7 @@ async function otworzTresc({ tresc: surowa, opis, praca }: Extract<Polecenie, { 
     powiedzOZmianie(`Agent: ${opis}`);
   };
 
-  return poOtwarciu(praca === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgenta(praca, tresc, { wolno, popraw }));
+  return poOtwarciu(praca === undefined ? otworzOdAgenta(tresc, wolno) : otworzPraceAgenta(praca, tresc, { wolno, popraw }), naWersji);
 }
 
 const CZEKA_KONFLIKT = nic`Niczego nie otwarto. W oknie Strzemienia czeka pytanie, którą wersję dokumentu zostawić. Musi na nie odpowiedzieć użytkownik.`;
@@ -203,7 +201,7 @@ const PO_USUNIECIU: PoWyniku<Usuniecie> = {
 const PO_KOPII: PoWyniku<Kopia> = {
   'kopia na ekranie': () => zrobiono(wersja()),
   'zapisano, a na ekranie co innego': zrobiono,
-  'zmienił człowiek': zmienilCzlowiek,
+  'zmienił człowiek': zajalCzlowiek,
   'nie zapisano': () => odmowa(nic`Nie zapisano kopii. Powód jest w oknie Strzemienia.`),
   'nie wiadomo': () => niepewna(KOMUNIKATY.nieWiadomoCzySkopiowano),
 };
@@ -241,10 +239,12 @@ function zakazZadania(): NicSieNieStalo | null {
 
 const otwartoZadanie = (): boolean => zakazZadania() !== null;
 
-function zmienilCzlowiek(): Odpowiedz {
+function zajalCzlowiek(naWersji: string): Odpowiedz {
   const zakaz = zakazZadania();
 
-  return zakaz ? odmowa(zakaz) : konflikt();
+  if (zakaz) return odmowa(zakaz);
+
+  return naWersji === wersja() ? { stan: 'zajete' } : konflikt();
 }
 
 export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise<Odpowiedz> {
@@ -258,7 +258,12 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
 
   if (p.wersja !== wersja()) return konflikt();
 
-  if (!(await koniecGestu())) return { stan: 'zajete' };
+  const doKiedy = Date.now() + CZEKAJ_NA_GEST_MS;
+
+  while (trwaGest()) {
+    if (!(await koniecGestu(doKiedy))) return { stan: 'zajete' };
+  }
+
   const poCzekaniu = zakazZadania();
 
   if (poCzekaniu) return odmowa(poCzekaniu);
@@ -274,7 +279,7 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
     case 'cofnij':
     case 'ponow': return wHistorii(p.co);
     case 'otworz': return otworzTresc(p, kto, wolno);
-    case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno));
+    case 'otworzZapisany': return poOtwarciu(otworzZapisanyOdAgenta(p.id, wolno), p.wersja);
     case 'zapiszKopie': return PO_KOPII[await zapiszJako(p.nazwa, wolno)](p.wersja);
     case 'usunZapisany': return usunZapisany(p.id, p.wersja, wazneDo);
     case 'ekran': {

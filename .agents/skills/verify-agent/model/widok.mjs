@@ -51,7 +51,7 @@ const RUCHY = {
   OdpowiedzDochodzi: () => 'odpowiedź dochodzi', AgentDoczytuje: () => 'odpowiedź dochodzi', OdczytDochodzi: () => 'odpowiedź dochodzi', OdpowiedzGinie: () => 'odpowiedź ginie',
   SerwerMaDosc: (z) => (z.rozmowa.co === 'usun' ? 'mija 45 s' : NA_CZAS), ZamykaszAlboOdswiezasz: (z) => (z.rozmowa.stan === 'mysli' ? 'zamykasz okno' : z.rozmowa.co === 'usun' ? 'okno albo program znika' : NA_CZAS),
   ProgramPada: () => 'okno albo program znika', PolaczenieSieZrywa: () => 'okno albo program znika', OknoLaczySieOdNowa: () => 'okno łączy się od nowa',
-  ZmieniaszCos: () => INNY, InnySieOtwiera: () => INNY, OtwieraszInny: () => INNY, Przesuwasz: () => 'przesuwasz element',
+  ZmieniaszCos: () => INNY, InnySieOtwiera: () => INNY, OtwieraszInny: () => INNY, Przesuwasz: () => 'przesuwasz element', Chwytasz: () => 'chwytasz element albo otwierasz pole', ZmieniaszPole: () => 'przechodzisz do następnego pola',
   ListaPrzyszla: () => 'projekt jest na liście', KlikaszUsun: (z) => (z.okno.minelo ? 'klikasz Usuń za późno, nic się nie dzieje' : 'klikasz Usuń na czas'), PytanieZnika: () => 'zamykasz pytanie albo mija czas',
   ProjektUsuniety: () => 'serwer usuwa', ProjektNieUsuniety: () => 'serwer nie przyjmuje usunięcia', Koniec: () => 'nic więcej się nie dzieje',
 };

@@ -22,7 +22,8 @@ Agent wysyła polecenie, a odpowiedź wraca po chwili. W tej chwili człowiek pr
 | `NajwyzejRaz` | Jedno polecenie działa najwyżej raz. | Dwie siły zamiast jednej, zły wynik. |
 | `ZmieniaTylkoToCoWidzial` | Zmiana wchodzi tylko na taki dokument, jaki agent widział. | Znika to, co człowiek wpisał przed chwilą. |
 | `WersjaMowiOZnanym` | Wersja z odpowiedzi dotyczy dokumentu, o którym mówi odpowiedź. | Następna zmiana agenta wchodzi w inną belkę. |
-| `NicPodReka` | Gdy coś trzymasz, agent niczego pod ręką nie zmienia. | Element ucieka spod kursora. |
+| `NicPodReka` | Gdy coś trzymasz albo wpisujesz, agent niczego pod ręką nie zmienia, także gdy przechodzisz z pola do pola. | Element ucieka spod kursora, a liczba trafia do innej belki. |
+| `KonfliktZnaczyZmiane` | „Dokument ma już inną wersję” pada tylko wtedy, gdy dokument się zmienił. Gdy tylko coś trzymasz, agent słyszy, że okno jest zajęte. | Agent szuka zmiany, której nie było, i mówi o niej człowiekowi. |
 | `TwojaPracaZostaje` | Zanim otworzy się inny dokument, praca jest na liście. | Ginie praca człowieka. |
 | `TwojeZadanieZostaje` | Zmiana w układanym zadaniu nie znika, gdy agent układa to samo zadanie. | Wykładowca rozdaje zadanie bez swojej poprawki. |
 | `KazdaPracaRaz` | Praca bez okna przechodzi do okna raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz. | Ta sama belka dwa razy na liście. |
@@ -62,7 +63,9 @@ Dziś nie ma żadnego. Gdyby doszło, wpisz je do `znane` w `model/opis.json` z 
 | `serwer/src/agent/most.ts` `nowyMost` | Odlicza 15 s, a przy usuwaniu 45 s. Po tym czasie i po zniknięciu okna odpowiada sam, zawsze „nie wiadomo”, a okno pracuje dalej. |
 | `serwer/src/agent/okno-programu.ts` `oknoProgramu` | Urwane połączenie przy zmianie daje „nie wiadomo”, także w procesie, który nie widział jeszcze okna. Praca bez okna przechodzi w jednej kolejce i liczy się dopiero po odpowiedzi. Przy konflikcie próbuje trzy razy, a zapis w pamięci czeka na koniec przenoszenia. |
 | `serwer/src/agent/index.ts` `utworzAgenta` | Zerwany strumień odłącza okno, a zamknięcie programu najpierw kończy rozpoczęte odpowiedzi. |
-| `web/src/agent/okno.ts` `wykonaj`, `koniecGestu`, `trwaGest` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Między tym sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
+| `web/src/agent/okno.ts` `wykonaj`, `koniecGestu`, `trwaGest` | Wersja jest sprawdzana przed czekaniem na koniec ruchu i po nim. Po każdym obudzeniu okno pyta jeszcze raz, czy ręka jest wolna, a wszystkie czekania razem trwają najwyżej 2 s. Między ostatnim sprawdzeniem a zmianą rysunku nic się nie wciśnie. |
+| `web/src/agent/okno.ts` `zajalCzlowiek` | Gdy otwarcie albo kopia nie doszły do skutku przez człowieka, ta sama wersja znaczy „zajęte”, a inna „konflikt”. |
+| `web/src/gest/w-reku.ts` `zajete`, `otwartePole` | Trzymany element i otwarte pole rysunku zajmują rękę, choć rysunek się jeszcze nie zmienił. Co wtedy robi sam gest, sprawdza `verify-rysowanie`. |
 | `web/src/agent/okno.ts` `PO_USUNIECIU`, `PO_KOPII` | Brak odpowiedzi serwera to „nie wiadomo”, a jego odmowa to „nic”. Kopia, której nie ma na ekranie, oddaje starą wersję. |
 | `web/src/agent/okno.ts` `pilnujZadania` | Zmiana zadania widocznego w oknie podnosi wersję tak samo jak zmiana dokumentu. |
 | `web/src/agent/polaczenie.ts` `polacz`, `obsluz` | Polecenia idą po kolei, a usuwanie nie trzyma kolejki. Po ponownym połączeniu okno ma nowy numer, więc stare wersje przestają pasować. |
@@ -91,7 +94,7 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 ## Czego model nie obejmuje
 
 - Samych liczb i treści zmian. Pilnują ich testy narzędzi.
-- Zadania od prowadzącego otwartego w chwili, gdy agent czeka.
+- Zadania od prowadzącego otwartego w chwili, gdy agent czeka: to `verify-zadania`.
 - Pytania „którą wersję zostawić” i dwóch okien z tą samą belką: to `verify-zapis`. Drugie okno liczy się tu tylko jako „tamtego okna nie ma, a inne jest”.
 - Poleceń `ekran`, `pobierz` i `notka`, bo nie zmieniają dokumentu.
 - Przerwania przez agenta i limitu 90 s na jedno narzędzie w wątku serwera.

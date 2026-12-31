@@ -19,6 +19,9 @@ const OPOWIESCI = {
   'serwer nie przyjął kopii': ['AgentZleca kopia', 'PolecenieDochodzi', 'KopiaNieZapisana odmowa', 'OdpowiedzDochodzi'],
   'odświeżasz okno, zanim agent doczyta belkę, którą właśnie otworzył': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'OdpowiedzDochodzi', 'ZamykaszAlboOdswiezasz nowe', 'AgentDoczytuje'],
   'program pada, gdy nowy proces agenta otworzył belkę': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'NoweGotowe', 'ProgramPada'],
+  'chwytasz element, gdy agent otwiera belkę, i niczego nie zmieniasz': ['AgentZleca otworz', 'PolecenieDochodzi', 'PoprzedniZapisany', 'Chwytasz', 'NoweGotowe', 'OdpowiedzDochodzi'],
+  'otwierasz pole, gdy kopia agenta czeka na poprzedni zapis': ['AgentZleca kopia', 'ZapisujeSieSamo', 'PolecenieDochodzi', 'Chwytasz', 'SamoSieZapisalo', 'OdpowiedzDochodzi'],
+  'przechodzisz z jednego pola do drugiego, a agent dalej czeka': ['AgentZleca zapisz', 'Chwytasz', 'PolecenieDochodzi', 'ZmieniaszPole', 'Puszczasz', 'OdpowiedzDochodzi'],
   'zmieniasz zadanie, gdy agent je układa': ['AgentZleca uloz', 'ZmieniaszZadanie', 'PolecenieDochodzi', 'OdpowiedzDochodzi'],
 };
 

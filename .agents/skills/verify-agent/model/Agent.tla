@@ -49,6 +49,8 @@ Zacznij(e) ==
          /\ ekran' = e
          /\ ty' = ty
 
+ZajalCzlowiek == IF ekran.wersja = rozmowa.wersja THEN "zajete" ELSE "konflikt"
+
 PoSprawdzeniu(e) ==
   IF e.wersja # rozmowa.wersja
   THEN okno' = Odpowiada(okno, "konflikt", e.wersja) /\ ekran' = e /\ ty' = ty
@@ -94,7 +96,7 @@ PoprzedniZapisany ==
 NoweGotowe ==
   /\ okno.krok = "przygotowuje"
   /\ IF ekran.wersja # rozmowa.wersja \/ ekran.gest
-     THEN okno' = Odpowiada(okno, "konflikt", ekran.wersja) /\ ekran' = ekran
+     THEN okno' = Odpowiada(okno, ZajalCzlowiek, ekran.wersja) /\ ekran' = ekran
      ELSE IF ekran.co = "moja" /\ ty.zapisane # ekran.twoje
      THEN okno' = Odpowiada(okno, "nieOtwarto", 0) /\ ekran' = ekran
      ELSE /\ ekran' = [ekran EXCEPT !.co = "agenta", !.twoje = 0, !.kopia = FALSE, !.wersja = @ + 1]
@@ -229,6 +231,22 @@ ZmieniaszCos == Ruszasz /\ ~ekran.gest /\ PoTwojejZmianie(FALSE)
 
 Przesuwasz == Ruszasz /\ PoTwojejZmianie(TRUE)
 
+Chwytasz ==
+  /\ Ruszasz
+  /\ ~ekran.gest
+  /\ ekran' = [ekran EXCEPT !.gest = TRUE]
+  /\ ty' = [ty EXCEPT !.ruchy = @ + 1]
+  /\ UNCHANGED <<rozmowa, okno, pamiec>>
+
+ZmieniaszPole ==
+  /\ Ruszasz
+  /\ ekran.gest
+  /\ okno.krok = "czekaNaGest"
+  /\ ekran' = ekran
+  /\ okno' = [okno EXCEPT !.krok = "czekaNaGest"]
+  /\ ty' = [ty EXCEPT !.ruchy = @ + 1]
+  /\ UNCHANGED <<rozmowa, pamiec>>
+
 Puszczasz ==
   /\ ekran.gest
   /\ OknoZyje
@@ -252,7 +270,7 @@ SamoSieZapisalo ==
   /\ ty.zapisuje # 0
   /\ OknoZyje
   /\ ty' = [ty EXCEPT !.zapisane = ty.zapisuje, !.zapisuje = 0]
-  /\ okno' = CASE okno.krok = "czekaNaZapis" -> (IF ekran.wersja # rozmowa.wersja \/ ekran.gest THEN Odpowiada(okno, "konflikt", ekran.wersja) ELSE [okno EXCEPT !.krok = "kopiuje", !.wziete = Obecny])
+  /\ okno' = CASE okno.krok = "czekaNaZapis" -> (IF ekran.wersja # rozmowa.wersja \/ ekran.gest THEN Odpowiada(okno, ZajalCzlowiek, ekran.wersja) ELSE [okno EXCEPT !.krok = "kopiuje", !.wziete = Obecny])
                 [] okno.krok = "zapisujePoprzedni" /\ ty.zapisuje = ekran.twoje -> [okno EXCEPT !.krok = "przygotowuje"]
                 [] okno.krok = "zapisujePoprzedni" -> [okno EXCEPT !.wziete = Obecny]
                 [] OTHER -> okno
@@ -273,9 +291,11 @@ InnySieOtwiera ==
   /\ ty.otwierasz
   /\ OknoZyje
   /\ IF ekran.wersja = ty.przy
-     THEN ekran' = [co |-> "druga", twoje |-> 0, kopia |-> FALSE, wersja |-> ekran.wersja + 1, gest |-> FALSE] /\ ty' = [ty EXCEPT !.otwierasz = FALSE, !.przy = 0]
-     ELSE ZapisWolny /\ ekran' = ekran /\ ty' = ZapisujeszPrzedOtwarciem
-  /\ UNCHANGED <<rozmowa, okno, pamiec>>
+     THEN /\ ekran' = [co |-> "druga", twoje |-> 0, kopia |-> FALSE, wersja |-> ekran.wersja + 1, gest |-> FALSE]
+          /\ ty' = [ty EXCEPT !.otwierasz = FALSE, !.przy = 0]
+          /\ okno' = IF okno.krok = "czekaNaGest" THEN Odpowiada(okno, "konflikt", ekran.wersja + 1) ELSE okno
+     ELSE ZapisWolny /\ ekran' = ekran /\ ty' = ZapisujeszPrzedOtwarciem /\ okno' = okno
+  /\ UNCHANGED <<rozmowa, pamiec>>
 
 ZmieniaszZadanie ==
   /\ Ruszasz
@@ -379,7 +399,7 @@ Next ==
   \/ ListaPrzyszla \/ KlikaszUsun \/ PytanieZnika \/ ProjektUsuniety \/ ProjektNieUsuniety
   \/ OdpowiedzDochodzi \/ OdpowiedzGinie \/ SerwerMaDosc \/ AgentDoczytuje \/ OdczytDochodzi
   \/ PolaczenieSieZrywa \/ OknoLaczySieOdNowa \/ ProgramPada \/ ZamykaszAlboOdswiezasz
-  \/ ZmieniaszCos \/ Przesuwasz \/ Puszczasz \/ OtwieraszInny \/ InnySieOtwiera \/ ZmieniaszZadanie
+  \/ ZmieniaszCos \/ Przesuwasz \/ Chwytasz \/ ZmieniaszPole \/ Puszczasz \/ OtwieraszInny \/ InnySieOtwiera \/ ZmieniaszZadanie
   \/ \E r \in Rozmowy: \/ AgentWola(r) \/ OknoPodajeStan(r) \/ StanWrocil(r) \/ OknoOtwieraPrace(r) \/ OtwarcieWrocilo(r) \/ KonfliktWrocil(r) \/ PrzenoszenieBezOdpowiedzi(r)
   \/ ZmieniaszWCzasiePrzenoszenia \/ AgentPoprawiaBezOkna
   \/ Koniec
@@ -415,6 +435,8 @@ ZmieniaTylkoToCoWidzial == ~okno.obce
 WersjaMowiOZnanym == SlyszyZrobiono /\ okno.polaczenie = "jest" /\ rozmowa.wersja = ekran.wersja => Obecny = rozmowa.widzial
 
 NicPodReka == ~okno.podReka
+
+KonfliktZnaczyZmiane == rozmowa.stan = "wie" /\ rozmowa.slyszy = "konflikt" => rozmowa.wersja # ekran.wersja
 
 TwojaPracaZostaje == ekran.co = "moja" \/ ty.zapisane = ty.moje
 

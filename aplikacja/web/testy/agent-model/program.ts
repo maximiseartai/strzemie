@@ -13,6 +13,7 @@ import { polacz, rozlacz } from '../../src/agent/polaczenie.ts';
 import * as powiadomienia from '../../src/api/powiadomienia.tsx';
 import { pytanieZTerminem, type Przyciski } from '../../src/api/pytanie.ts';
 import { otworzZapisany, useZapis, zapisz } from '../../src/api/zapis.ts';
+import { otwartePole, zajete } from '../../src/gest/w-reku.ts';
 import { dokument, jestBelka } from '../../src/stan/dokument.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../../src/stan/projekt.ts';
 import { useWidok } from '../../src/stan/widok.ts';
@@ -95,6 +96,7 @@ export class Program {
   private powiedzOknu: (co: string, data: string) => void = nicNieRob;
   private odlacz: () => void = nicNieRob;
   private pytanie: Przyciski | null = null;
+  private zamknijPole: () => void = nicNieRob;
   private samo: Zapytanie | null = null;
   private dziala = true;
   private polaczenie = 'jest';
@@ -189,7 +191,12 @@ export class Program {
       zakonczGest();
     },
     Przesuwasz: () => this.dopisz('przesun:c'),
-    Puszczasz: () => zakonczGest(),
+    Chwytasz: () => { this.zamknijPole = otwartePole(); },
+    ZmieniaszPole: () => {
+      this.zamknijPole();
+      this.zamknijPole = otwartePole();
+    },
+    Puszczasz: () => this.pusc(),
     OtwieraszInny: async () => {
       void otworzZapisany(this.inna.id);
       await this.zapiszPrzedOtwarciem();
@@ -198,7 +205,8 @@ export class Program {
       await this.zalatw(this.wez('GET', `/api/projekty/${this.inna.id}`));
       await poKolei();
 
-      if (dokument().tresc.nazwa !== 'Inna') await this.zapiszPrzedOtwarciem();
+      if (dokument().tresc.nazwa === 'Inna') this.pusc();
+      else await this.zapiszPrzedOtwarciem();
     },
     ZapisujeSieSamo: async () => {
       void zapisz();
@@ -285,7 +293,7 @@ export class Program {
 
     return [
       `agent ${this.stanAgenta()}`, `okno ${this.krokOkna()}`, `weszło ${this.skutek()}`,
-      ...(this.polaczenie === 'jest' ? [`ekran ${co}${tresc.nazwa === 'Kopia' ? ' jako kopia' : ''} +${twoje}${useProjekt.getState().gest === null ? '' : ' w ręku'}`, (await this.wersjaTeraz()) === this.znana ? 'wersja znana' : 'wersja nowsza', `zapisane ${this.zapisaneZmiany()}`] : [`połączenie ${this.polaczenie}`]),
+      ...(this.polaczenie === 'jest' ? [`ekran ${co}${tresc.nazwa === 'Kopia' ? ' jako kopia' : ''} +${twoje}${useProjekt.getState().gest !== null || zajete() ? ' w ręku' : ''}`, (await this.wersjaTeraz()) === this.znana ? 'wersja znana' : 'wersja nowsza', `zapisane ${this.zapisaneZmiany()}`] : [`połączenie ${this.polaczenie}`]),
       ...(this.polecenie === 'uloz' ? [`zadanie ${this.stanZadania()}`] : []),
     ].join(', ');
   }
@@ -295,7 +303,7 @@ export class Program {
   async zamknij(): Promise<void> {
     this.zamkniety = true;
     this.odpowiedzNaPytanie('nie');
-    zakonczGest();
+    this.pusc();
     rozlacz();
 
     for (const z of [...this.zapytania.splice(0), ...this.odpowiedzi.splice(0), ...(this.samo ? [this.samo] : [])]) z.zgub();
@@ -364,6 +372,12 @@ export class Program {
 
     if (o.nr === this.nrPolecenia) this.agent = 'doczytuje';
     o.dorecz();
+  }
+
+  private pusc(): void {
+    this.zamknijPole();
+    this.zamknijPole = nicNieRob;
+    zakonczGest();
   }
 
   private oknoZnika(polaczenie: string): void {

@@ -1,5 +1,5 @@
 {
-"skrot": "b540dc861c5255ede2e80210c1fb9c6acaba74b6ed7da6c6d86326f437f78bac",
+"skrot": "884355397ae10b1aa928e756edc35516177b33cb0d1b52ccab52060251adffa3",
 "opowiesci": {
 "agent zmienia rysunek, a Ty nic nie ruszasz": {
 "start": {
@@ -146,6 +146,48 @@
 "PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1",
 "NoweGotowe → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1",
 "ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone"
+]
+},
+"chwytasz element, gdy agent otwiera belkę, i niczego nie zmieniasz": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PoprzedniZapisany → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1",
+"Chwytasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1",
+"NoweGotowe → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1",
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1"
+]
+},
+"otwierasz pole, gdy kopia agenta czeka na poprzedni zapis": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"Chwytasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0",
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1",
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1"
+]
+},
+"przechodzisz z jednego pola do drugiego, a agent dalej czeka": {
+"start": {
+"znaOkno": true,
+"gest": false
+},
+"kroki": [
+"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0",
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0",
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0",
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0",
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0",
+"OdpowiedzDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0"
 ]
 },
 "zmieniasz zadanie, gdy agent je układa": {
@@ -326,11 +368,13 @@
 "SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
 }
 },
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
 },
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
 },
 "ProjektNieUsuniety odmowa → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
@@ -349,6 +393,7 @@
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {},
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
@@ -359,8 +404,11 @@
 "ProjektNieUsuniety zginelo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
 }
 },
-"ZmieniaszCos → agent nieWiadomo, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent nieWiadomo, okno usuwa, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno usuwa, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 },
 "ProjektNieUsuniety zginelo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -374,8 +422,11 @@
 "SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
 }
 },
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 },
 "Przesuwasz → agent czeka, okno usuwa, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
@@ -383,6 +434,7 @@
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
+"Chwytasz → agent czeka, okno usuwa, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {},
 "ZmieniaszCos → agent czeka, okno usuwa, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent czeka, okno usuwa, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
@@ -412,7 +464,11 @@
 "InnySieOtwiera → agent niePotwierdzono, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"Chwytasz → agent czeka, okno brak, weszło 0, ekran druga +0 w ręku, wersja nowsza, zapisane 1": {
+"Puszczasz → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
 }
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
@@ -423,11 +479,13 @@
 "SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
 }
 },
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 },
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 },
 "SerwerMaDosc → agent nieWiadomo, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent nieWiadomo, okno pyta, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
@@ -440,8 +498,11 @@
 "PytanieZnika → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
 }
 },
-"ZmieniaszCos → agent nieWiadomo, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent nieWiadomo, okno pyta, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno pyta, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 },
 "Przesuwasz → agent czeka, okno pyta, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
@@ -452,6 +513,7 @@
 "PolaczenieSieZrywa → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {
 "OknoLaczySieOdNowa → agent nieWiadomo, okno pyta, weszło 0, połączenie nowe": {}
 },
+"Chwytasz → agent czeka, okno pyta, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {},
 "ZmieniaszCos → agent czeka, okno pyta, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent czeka, okno pyta, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
@@ -467,6 +529,7 @@
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
+"Chwytasz → agent nieWiadomo, okno szukaNaLiscie, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {},
 "ZmieniaszCos → agent nieWiadomo, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent nieWiadomo, okno szukaNaLiscie, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
@@ -484,54 +547,51 @@
 }
 }
 },
-"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
-}
-},
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"OtwieraszInny → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"InnySieOtwiera → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran druga +1, wersja nowsza, zapisane 2": {}
-}
-}
-},
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
-}
-}
-},
-"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-}
-},
 "OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
 },
 "InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
 "InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
 "PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 }
@@ -541,6 +601,41 @@
 },
 "ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran druga +1, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
 }
 }
 },
@@ -587,7 +682,11 @@
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
 "ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 1": {
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {}
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {
+"Chwytasz → agent czeka, okno brak, weszło 1, ekran moja jako kopia +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent czeka, okno brak, weszło 1, ekran moja jako kopia +2, wersja nowsza, zapisane 2": {}
+}
+}
 }
 }
 },
@@ -601,8 +700,10 @@
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
 }
 },
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {},
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran moja jako kopia +1 w ręku, wersja nowsza, zapisane 1": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
 },
 "KopiaNieZapisana odmowa → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
@@ -626,7 +727,9 @@
 "SamoSieZapisalo → agent nieZapisanoKopii, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {}
+}
 }
 }
 },
@@ -636,6 +739,7 @@
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
+"Chwytasz → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {},
 "ZmieniaszCos → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZmieniaszCos → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
@@ -655,8 +759,11 @@
 }
 }
 },
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 },
 "Przesuwasz → agent czeka, okno kopiuje, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
@@ -669,6 +776,66 @@
 }
 }
 },
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"KopiaNieZapisana zginela → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
 "ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
@@ -676,9 +843,10 @@
 "InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
-}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {}
 }
 },
 "ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -695,7 +863,7 @@
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 }
 }
@@ -708,14 +876,22 @@
 "SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
 }
 },
-"ZmieniaszCos → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno czekaNaZapis, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"Chwytasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {}
 }
 },
 "Przesuwasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 }
 },
@@ -726,6 +902,9 @@
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
@@ -733,45 +912,10 @@
 },
 "SamoSieZapisalo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
-"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"PolecenieDochodzi → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"KopiaNieZapisana zginela → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-},
-"InnySieOtwiera → agent czeka, okno kopiuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-},
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-},
-"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-},
 "Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
 "OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
-}
-}
-}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 }
 }
 }
@@ -808,10 +952,12 @@
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
 },
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran agenta +0 w ręku, wersja nowsza, zapisane 1": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
 },
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran agenta +1, wersja nowsza, zapisane 1": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
+}
 },
 "Przesuwasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
 "Puszczasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
@@ -842,7 +988,9 @@
 "SamoSieZapisalo → agent nieOtwarto, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {}
+}
 }
 }
 },
@@ -854,9 +1002,7 @@
 "SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
 "Przesuwasz → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 2": {
 "Puszczasz → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {
-"OtwieraszInny → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3, wersja nowsza, zapisane 3": {
-"InnySieOtwiera → agent nieWiadomo, okno przygotowuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 3": {}
-}
+"Chwytasz → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 2": {}
 }
 }
 }
@@ -878,7 +1024,8 @@
 "Puszczasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
-}
+},
+"Chwytasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
 },
 "Przesuwasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
@@ -899,15 +1046,72 @@
 }
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran agenta +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Chwytasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"NoweGotowe → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
 }
 }
 },
 "InnySieOtwiera → agent czeka, okno przygotowuje, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 },
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
+"NoweGotowe → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"Puszczasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie nowe": {
+"InnySieOtwiera → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie nowe": {}
+}
+}
+}
+}
+},
 "InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
 }
 },
 "ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
@@ -917,7 +1121,7 @@
 "InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
 },
 "OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
@@ -926,7 +1130,8 @@
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 }
-}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {}
 }
 },
 "ZapisujeSieSamo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -936,7 +1141,11 @@
 "SamoSieZapisalo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "ZapisujeSieSamo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "SamoSieZapisalo → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {}
+"ZmieniaszCos → agent czeka, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {
+"Chwytasz → agent czeka, okno brak, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 2": {}
+}
+}
 }
 }
 }
@@ -947,7 +1156,7 @@
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 }
 }
@@ -962,7 +1171,9 @@
 }
 }
 },
-"SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+"SamoSieZapisalo → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"OtwieraszInny → agent nieWiadomo, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+}
 },
 "ZmieniaszCos → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "SamoSieZapisalo → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +2, wersja nowsza, zapisane 1": {
@@ -975,146 +1186,82 @@
 "OtwieraszInny → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 }
 },
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
-"SamoSieZapisalo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-},
-"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
-}
-}
-}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-}
-}
-},
-"AgentZleca cofnij → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
-"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
-"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
-"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-},
-"Przesuwasz → agent czyta, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
-}
-},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {},
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
-},
-"OtwieraszInny → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent doczytuje, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
-"AgentDoczytuje → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 1, połączenie nowe": {}
-}
-}
-}
-},
-"Przesuwasz → agent doczytuje, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent doczytuje, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
-"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {}
-}
-},
-"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent doczytuje, okno brak, weszło 1, połączenie brak": {}
-},
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 1": {
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
-"ZmieniaszCos → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1": {}
-}
-}
-},
-"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
-}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
-},
-"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
-"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-}
-}
-},
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-}
-}
+"SamoSieZapisalo → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
 "Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
-}
-},
-"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-},
-"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-},
-"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
-},
-"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 }
 },
 "AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1, zadanie wspolne": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2, zadanie wspolne": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2, zadanie wspolne": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2, zadanie wspolne": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1, zadanie wspolne": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1, zadanie wspolne": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2, zadanie wspolne": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2, zadanie wspolne": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2, zadanie wspolne": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
+}
+},
+"ZmieniaszZadanie → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
+}
+}
+},
 "ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
 "PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2, zadanie wspolne": {
@@ -1122,9 +1269,7 @@
 "InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {}
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
-}
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2, zadanie wspolne": {}
 }
 },
 "OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
@@ -1133,10 +1278,10 @@
 }
 },
 "ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie zTwojaZmiana": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
 },
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0, zadanie wspolne": {
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0, zadanie wspolne": {}
@@ -1149,7 +1294,7 @@
 "Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {}
 },
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
 }
 }
 },
@@ -1174,37 +1319,135 @@
 "OtwieraszInny → agent czeka, okno brak, weszło 1, ekran moja +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "InnySieOtwiera → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1, zadanie odAgenta": {
 "Przesuwasz → agent czeka, okno brak, weszło 1, ekran druga +1 w ręku, wersja nowsza, zapisane 1, zadanie odAgenta": {
-"Puszczasz → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1, zadanie odAgenta": {}
+"Puszczasz → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1, zadanie odAgenta": {
+"Chwytasz → agent czeka, okno brak, weszło 1, ekran druga +1 w ręku, wersja nowsza, zapisane 1, zadanie odAgenta": {}
 }
 }
 }
+}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak, zadanie odAgenta": {}
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0, zadanie odAgenta": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak, zadanie odAgenta": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +3, wersja nowsza, zapisane 0, zadanie odAgenta": {}
 }
 },
-"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
 },
-"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
-}
+"AgentZleca cofnij → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 },
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
-"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
-"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
-"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
-}
-},
-"ZmieniaszZadanie → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
-}
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
 }
 }
 },
-"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"AgentDoczytuje → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czyta, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zrobiono, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent czyta, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdczytDochodzi → agent zrobiono, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent zrobiono, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {},
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+},
+"OtwieraszInny → agent doczytuje, okno brak, weszło 1, ekran moja +1, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent doczytuje, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"AgentDoczytuje → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
+}
+}
+},
+"Przesuwasz → agent doczytuje, okno brak, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent doczytuje, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent doczytuje, okno brak, weszło 1, połączenie wylaczone": {}
+}
+},
+"PolaczenieSieZrywa → agent doczytuje, okno brak, weszło 1, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent doczytuje, okno brak, weszło 1, połączenie nowe": {}
+},
+"ZamykaszAlboOdswiezasz brak → agent doczytuje, okno brak, weszło 1, połączenie brak": {}
+},
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 1, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZmieniaszCos → agent czeka, okno brak, weszło 1, ekran druga +1, wersja nowsza, zapisane 1": {
+"Chwytasz → agent czeka, okno brak, weszło 1, ekran druga +1 w ręku, wersja nowsza, zapisane 1": {}
+}
+}
+}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {}
+}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1 w ręku, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
+}
+},
 "ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
@@ -1212,16 +1455,17 @@
 "InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
 },
 "InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-}
-}
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {}
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
 }
 }
 },
@@ -1231,7 +1475,98 @@
 "Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
 },
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
+}
+},
+"AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"Chwytasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 1": {
+"InnySieOtwiera → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 2": {
+"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
+"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+}
+},
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 2": {
+"InnySieOtwiera → agent konflikt, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+},
+"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 2": {}
+}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
+},
+"Przesuwasz → agent czeka, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"OdpowiedzDochodzi → agent konflikt, okno brak, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent konflikt, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 }
 },
@@ -1261,31 +1596,14 @@
 }
 }
 }
-}
+},
+"Chwytasz → agent czeka, okno brak, weszło 1, ekran moja +1 w ręku, wersja nowsza, zapisane 0": {}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 1, połączenie brak": {}
-}
-},
-"OtwieraszInny → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
-"InnySieOtwiera → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-},
-"InnySieOtwiera → agent czeka, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent nieWiadomo, okno wDrodze, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"PolecenieDochodzi → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-},
-"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Przesuwasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
-},
-"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZmieniaszCos → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 1, ekran moja +3, wersja nowsza, zapisane 0": {}
 }
 }
 },
@@ -1331,154 +1649,9 @@
 }
 },
 "{\"znaOkno\":false,\"gest\":true}": {
-"AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1, zadanie wspolne": {}
-}
-}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {}
-}
-},
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {}
-},
-"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie zTwojaZmiana": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie zTwojaZmiana": {}
-}
-},
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
-},
-"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {}
-}
-},
-"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane, zadanie wspolne": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe, zadanie wspolne": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
-}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"ZmieniaszZadanie → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
-},
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {},
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
-}
-},
-"ZmieniaszZadanie → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie zTwojaZmiana": {}
-},
-"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0, zadanie odAgenta": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone, zadanie odAgenta": {}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
-"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
-},
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {}
-},
-"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
-"ZmieniaszZadanie → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {}
-}
-},
-"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-}
-}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-}
-},
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
-},
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-},
-"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-}
-},
-"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
-"Puszczasz → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
-"ListaPrzyszla → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {}
-},
-"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
-}
-}
-},
-"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-}
-},
-"Puszczasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"ZmieniaszCos → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-},
-"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
-},
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
-},
 "AgentZleca kopia → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-}
-},
 "ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
@@ -1486,13 +1659,20 @@
 }
 },
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
-"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+}
 },
 "ZapisujeSieSamo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
@@ -1504,9 +1684,7 @@
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
-}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
 "Puszczasz → agent czeka, okno czekaNaZapis, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -1520,7 +1698,11 @@
 },
 "Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
 }
 },
 "PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
@@ -1528,19 +1710,20 @@
 "OknoLaczySieOdNowa → agent nieWiadomo, okno kopiuje, weszło 0, połączenie nowe": {}
 },
 "OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
-"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
-}
-}
+"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {}
 }
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
 }
 },
-"Puszczasz → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+"Puszczasz → agent czeka, okno kopiuje, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Chwytasz → agent czeka, okno kopiuje, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+}
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -1551,29 +1734,13 @@
 }
 }
 }
-},
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+}
 },
 "Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
 },
 "AgentZleca otworz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
-"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-},
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
-}
-},
-"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
-}
-},
 "ZapisujeSieSamo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
@@ -1581,57 +1748,60 @@
 }
 },
 "SamoSieZapisalo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+}
 },
 "ZapisujeSieSamo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"SamoSieZapisalo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
-"Puszczasz → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
-"NoweGotowe → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
-}
-},
-"Puszczasz → agent czeka, okno przygotowuje, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno przygotowuje, weszło 0, połączenie nowe": {}
-}
-}
-},
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "SamoSieZapisalo → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
-}
+},
+"SamoSieZapisalo → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 1": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
 "Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +4, wersja nowsza, zapisane 0": {}
+}
+}
 }
 },
 "PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
 "Puszczasz → agent nieWiadomo, okno zapisujePoprzedni, weszło 0, połączenie zerwane": {},
 "OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
-"SamoSieZapisalo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
-}
-}
+"ZapisujeSieSamo → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {}
 }
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
 }
 },
-"Puszczasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"Puszczasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"Chwytasz → agent czeka, okno zapisujePoprzedni, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+},
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+}
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
@@ -1642,128 +1812,229 @@
 }
 }
 }
-},
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
+}
 },
 "Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"AgentZleca uloz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1, zadanie wspolne": {}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe, zadanie wspolne": {}
+}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {}
+},
+"ZmieniaszZadanie → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0, zadanie wspolne": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane, zadanie wspolne": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe, zadanie wspolne": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszZadanie → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie zTwojaZmiana": {}
+},
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {}
+}
+},
+"ZmieniaszZadanie → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja nowsza, zapisane 0, zadanie zTwojaZmiana": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie zTwojaZmiana": {}
+},
+"Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0, zadanie odAgenta": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone, zadanie odAgenta": {}
+},
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0, zadanie wspolne": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak, zadanie wspolne": {}
+}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0, zadanie wspolne": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone, zadanie wspolne": {}
+}
+},
+"AgentZleca usun → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
+},
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
+},
+"ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+},
+"Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
+"Puszczasz → agent nieWiadomo, okno szukaNaLiscie, weszło 0, połączenie zerwane": {
+"ListaPrzyszla → agent nieWiadomo, okno pyta, weszło 0, połączenie zerwane": {}
+},
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {}
+},
+"SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZmieniaszCos → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
+"Chwytasz → agent czeka, okno szukaNaLiscie, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {}
+}
+},
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
+},
+"SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
+},
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
 },
 "AgentZleca cofnij → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
 }
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
 "OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
 },
 "Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
 },
 "PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
-}
-}
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {}
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
 "Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
 "PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 1, połączenie zerwane": {}
 },
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
 },
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
 },
 "AgentZleca zapisz → agent czeka, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "PolecenieDochodzi → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "GestTrwaZaDlugo → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "OtwieraszInny → agent czeka, okno odpowiada, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {
-"InnySieOtwiera → agent zajete, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
+"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 1": {}
 },
-"InnySieOtwiera → agent czeka, okno odpowiada, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"OdpowiedzGinie → agent czeka, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran druga +0, wersja nowsza, zapisane 1": {}
-}
+"Chwytasz → agent czeka, okno odpowiada, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
+"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
 }
 },
 "ZmieniaszCos → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 }
 },
 "OdpowiedzDochodzi → agent zajete, okno brak, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent zajete, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
 },
 "Przesuwasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
-"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
+"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
-},
-"ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {},
-"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
 },
 "Przesuwasz → agent czeka, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
 "Puszczasz → agent czeka, okno odpowiada, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
-"SerwerMaDosc → agent nieWiadomo, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {}
+"PolaczenieSieZrywa → agent nieWiadomo, okno brak, weszło 0, połączenie zerwane": {}
 }
 },
 "PolaczenieSieZrywa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie zerwane": {
-"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {
-"GestTrwaZaDlugo → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, połączenie nowe": {}
-}
-}
+"OknoLaczySieOdNowa → agent nieWiadomo, okno czekaNaGest, weszło 0, połączenie nowe": {}
 },
 "SerwerMaDosc → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
-"Puszczasz → agent nieWiadomo, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {},
-"Przesuwasz → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +2 w ręku, wersja nowsza, zapisane 0": {
+"ZmieniaszPole → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
 }
 },
 "Puszczasz → agent czeka, okno odpowiada, weszło 1, ekran moja +1, wersja nowsza, zapisane 0": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 1, połączenie wylaczone": {}
 },
+"ZmieniaszPole → agent czeka, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
 },
 "SerwerMaDosc → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {
 "Puszczasz → agent nieWiadomo, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "ZamykaszAlboOdswiezasz brak → agent nieWiadomo, okno brak, weszło 0, połączenie brak": {}
+}
 },
-"PolecenieDochodzi → agent nieWiadomo, okno czekaNaGest, weszło 0, ekran moja +1 w ręku, wersja znana, zapisane 0": {}
-},
-"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {}
+"Puszczasz → agent czeka, okno wDrodze, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
+"ProgramPada → agent nieWiadomo, okno brak, weszło 0, połączenie wylaczone": {}
+}
 },
 "PolaczenieSieZrywa → agent mysli, okno brak, weszło 0, połączenie zerwane": {
 "AgentZleca uloz → agent oknaJuzNieMa, okno brak, weszło 0, połączenie zerwane, zadanie wspolne": {
@@ -1788,7 +2059,9 @@
 "Puszczasz → agent mysli, okno brak, weszło 0, ekran moja +1, wersja znana, zapisane 0": {
 "ZmieniaszCos → agent mysli, okno brak, weszło 0, ekran moja +2, wersja nowsza, zapisane 0": {
 "Przesuwasz → agent mysli, okno brak, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {
-"Puszczasz → agent mysli, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {}
+"Puszczasz → agent mysli, okno brak, weszło 0, ekran moja +3, wersja nowsza, zapisane 0": {
+"Chwytasz → agent mysli, okno brak, weszło 0, ekran moja +3 w ręku, wersja nowsza, zapisane 0": {}
+}
 }
 }
 }

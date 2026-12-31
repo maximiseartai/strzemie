@@ -11,7 +11,8 @@
     "NajwyzejRaz": "Jedno polecenie agenta działa najwyżej raz.",
     "ZmieniaTylkoToCoWidzial": "Zmiana agenta wchodzi tylko na taki dokument, jaki agent widział.",
     "WersjaMowiOZnanym": "Wersja, którą agent dostał w odpowiedzi, dotyczy dokumentu, o którym mówi odpowiedź, więc następna zmiana nie trafi na inną Twoją belkę.",
-    "NicPodReka": "Gdy coś trzymasz albo przesuwasz, agent niczego pod ręką nie zmienia.",
+    "NicPodReka": "Gdy coś trzymasz, przesuwasz albo wpisujesz, agent niczego pod ręką nie zmienia, także wtedy, gdy przechodzisz z jednego pola do drugiego.",
+    "KonfliktZnaczyZmiane": "Gdy agent słyszy, że dokument ma już inną wersję, dokument naprawdę się zmienił. Gdy tylko coś trzymasz, agent słyszy, że okno jest zajęte.",
     "TwojaPracaZostaje": "Zanim agent albo Ty otworzycie inny dokument, Twoja praca jest na liście.",
     "TwojeZadanieZostaje": "Zmiana, którą robisz w układanym zadaniu, nie znika, gdy agent układa to samo zadanie.",
     "KazdaPracaRaz": "Praca zrobiona bez okna przechodzi do okna dokładnie raz, także gdy odpowiedź zginie albo agent woła dwa narzędzia naraz.",
@@ -40,6 +41,7 @@
       "koniecGestu",
       "zapiszZmiane",
       "wHistorii",
+      "zajalCzlowiek",
       "poOtwarciu",
       "otworzTresc",
       "PO_USUNIECIU",
@@ -107,6 +109,10 @@
     ],
     "pakiety/dokumenty/src/pochodzenie.ts": [
       "ocenZapis"
+    ],
+    "aplikacja/web/src/gest/w-reku.ts": [
+      "zajete",
+      "otwartePole"
     ]
   },
   "mutacje": [
@@ -234,8 +240,8 @@
       "nazwa": "otwieranie nie pyta, czy dalej wolno",
       "gdzie": "zapis.ts zamienPoZapisie, wolno()",
       "zamien": [
-        "  /\\ IF ekran.wersja # rozmowa.wersja \\/ ekran.gest\n     THEN okno' = Odpowiada(okno, \"konflikt\", ekran.wersja)",
-        "  /\\ IF FALSE\n     THEN okno' = Odpowiada(okno, \"konflikt\", ekran.wersja)"
+        "  /\\ IF ekran.wersja # rozmowa.wersja \\/ ekran.gest\n     THEN okno' = Odpowiada(okno, ZajalCzlowiek, ekran.wersja)",
+        "  /\\ IF FALSE\n     THEN okno' = Odpowiada(okno, ZajalCzlowiek, ekran.wersja)"
       ],
       "lamie": "ZmieniaTylkoToCoWidzial",
       "konfiguracja": "Agent-szeroko.cfg"
@@ -254,7 +260,7 @@
       "nazwa": "kopia po czekaniu w kolejce nie pyta, czy dalej wolno",
       "gdzie": "zapis.ts zapiszJako, wolno",
       "zamien": [
-        "(IF ekran.wersja # rozmowa.wersja \\/ ekran.gest THEN Odpowiada(okno, \"konflikt\", ekran.wersja) ELSE [okno EXCEPT !.krok = \"kopiuje\", !.wziete = Obecny])",
+        "(IF ekran.wersja # rozmowa.wersja \\/ ekran.gest THEN Odpowiada(okno, ZajalCzlowiek, ekran.wersja) ELSE [okno EXCEPT !.krok = \"kopiuje\", !.wziete = Obecny])",
         "[okno EXCEPT !.krok = \"kopiuje\", !.wziete = Obecny]"
       ],
       "lamie": "WersjaMowiOZnanym",
@@ -268,6 +274,26 @@
         "IF FALSE\n"
       ],
       "lamie": "NicPodReka",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "nowe pole w miejscu starego wpuszcza agenta",
+      "gdzie": "okno.ts wykonaj, pętla wokół koniecGestu",
+      "zamien": [
+        "  /\\ okno' = [okno EXCEPT !.krok = \"czekaNaGest\"]\n  /\\ ty' =",
+        "  /\\ okno' = Odpowiada(Wchodzi, \"zrobiono\", ekran.wersja)\n  /\\ ty' ="
+      ],
+      "lamie": "NicPodReka",
+      "konfiguracja": "Agent-szeroko.cfg"
+    },
+    {
+      "nazwa": "trzymanie bez zmiany zgłoszone jako zmiana dokumentu",
+      "gdzie": "okno.ts zajalCzlowiek",
+      "zamien": [
+        "ZajalCzlowiek == IF ekran.wersja = rozmowa.wersja THEN \"zajete\" ELSE \"konflikt\"",
+        "ZajalCzlowiek == \"konflikt\""
+      ],
+      "lamie": "KonfliktZnaczyZmiane",
       "konfiguracja": "Agent-szeroko.cfg"
     },
     {
