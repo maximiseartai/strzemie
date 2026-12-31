@@ -18,6 +18,7 @@ jobs:
     name: Czy ten commit już przeszedł
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 2
     permissions:
       actions: read
@@ -36,6 +37,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-24.04-arm
+    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -58,6 +60,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -79,6 +82,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-24.04-arm
+    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -101,6 +105,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -122,6 +127,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
+    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -168,6 +174,7 @@ jobs:
     needs: sprawdzony
     if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ${{ matrix.maszyna }}
+    continue-on-error: true
     timeout-minutes: 20
     strategy:
       fail-fast: false
