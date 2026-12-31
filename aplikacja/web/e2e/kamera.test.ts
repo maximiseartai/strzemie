@@ -1,6 +1,6 @@
 /** Belki nie da się zgubić. Ruchy są takie jak na nagraniu, na którym znikała, a wynik czytamy z pikseli obrazu. */
 import type { Page } from '@playwright/test';
-import { dane, expect, otworzGrupe, otworzWidok, test, ustoi, zamknijGrupe } from './zaplecze.ts';
+import { expect, otworzWidok, test, ustoi } from './zaplecze.ts';
 
 interface Obraz {
   /** Część obrazu zajęta przez beton, obciążenia i podpory. */
@@ -21,7 +21,7 @@ async function wolne(page: Page): Promise<{ x: number; y: number; width: number;
   // Płótno dostaje wymiary dopiero razem z pierwszą klatką.
   await expect.poll(async () => (await obraz.boundingBox())?.width ?? 0).toBeGreaterThan(page.viewportSize()!.width / 3);
   const r = (await obraz.boundingBox())!;
-  const lewy = page.viewportSize()!.width < 768 ? null : await page.locator('#lewy-pasek').boundingBox();
+  const lewy = await page.locator('#lewy-pasek').boundingBox();
   const lewo = lewy ? Math.max(lewy.x + lewy.width - r.x, 0) : 0;
   return { x: r.x + lewo, y: r.y, width: r.width - lewo, height: r.height };
 }
@@ -66,21 +66,11 @@ function cala(o: Obraz, kiedy: string): void {
 
 type Miejsce = readonly [x: number, y: number];
 
-/** Gesty w ułamkach obrazu. Na telefonie palcami, na komputerze myszą. */
+/** Gesty myszą w ułamkach obrazu. */
 async function gesty(page: Page) {
   const r = await wolne(page);
   const px = ([x, y]: Miejsce) => ({ x: r.x + x * r.width, y: r.y + y * r.height });
-  const dotyk = await page.evaluate(() => matchMedia('(pointer: coarse)').matches);
-  const cdp = dotyk ? await page.context().newCDPSession(page) : null;
   const KROKOW = 8;
-  const miedzy = (a: Miejsce, b: Miejsce, u: number): Miejsce => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u];
-  const palce = async (tory: readonly (readonly [od: Miejsce, do_: Miejsce])[], wTrakcie?: (o: Obraz) => void) => {
-    const punkty = (u: number) => tory.map(([a, b], id) => ({ ...px(miedzy(a, b, u)), id }));
-    await cdp!.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: punkty(0) });
-    for (let i = 1; i <= KROKOW; i++) await cdp!.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: punkty(i / KROKOW) });
-    wTrakcie?.(await zmierz(page));
-    await cdp!.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-  };
   const mysz = async (przycisk: 'left' | 'right' | 'middle', od: Miejsce, do_: Miejsce, wTrakcie?: (o: Obraz) => void) => {
     const [a, b] = [px(od), px(do_)];
     await page.mouse.move(a.x, a.y);
@@ -90,28 +80,21 @@ async function gesty(page: Page) {
     await page.mouse.up({ button: przycisk });
   };
   return {
-    obroc: (od: Miejsce, do_: Miejsce, wTrakcie?: (o: Obraz) => void) => (dotyk ? palce([[od, do_]], wTrakcie) : mysz('left', od, do_, wTrakcie)),
+    obroc: (od: Miejsce, do_: Miejsce, wTrakcie?: (o: Obraz) => void) => mysz('left', od, do_, wTrakcie),
     przesun: (od: Miejsce, do_: Miejsce, wTrakcie?: (o: Obraz) => void) => {
-      const obok = ([x, y]: Miejsce): Miejsce => [x + 0.15, y];
-      return dotyk ? palce([[od, do_], [obok(od), obok(do_)]], wTrakcie) : mysz('right', od, do_, wTrakcie);
+      return mysz('right', od, do_, wTrakcie);
     },
     /** Dodatnie przybliża. */
     przybliz: async (gdzie: Miejsce, razy: number) => {
       for (let i = 0; i < Math.abs(razy); i++) {
-        if (dotyk) {
-          const [wasko, szeroko] = [0.1, 0.28].map((d) => [[gdzie[0], gdzie[1] - d / 2], [gdzie[0], gdzie[1] + d / 2]] as const) as [readonly [Miejsce, Miejsce], readonly [Miejsce, Miejsce]];
-          const [od, do_] = razy > 0 ? [wasko, szeroko] : [szeroko, wasko];
-          await palce([[od[0], do_[0]], [od[1], do_[1]]]);
-        } else {
-          const p = px(gdzie);
-          await page.mouse.move(p.x, p.y);
-          for (let k = 0; k < 4; k++) await page.mouse.wheel(0, razy > 0 ? -120 : 120);
-        }
+        const p = px(gdzie);
+        await page.mouse.move(p.x, p.y);
+        for (let k = 0; k < 4; k++) await page.mouse.wheel(0, razy > 0 ? -120 : 120);
       }
     },
     dwaRazy: async (gdzie: Miejsce) => {
       const p = px(gdzie);
-      for (let i = 0; i < 2; i++) await (dotyk ? page.touchscreen.tap(p.x, p.y) : page.mouse.click(p.x, p.y));
+      for (let i = 0; i < 2; i++) await page.mouse.click(p.x, p.y);
     },
   };
 }
@@ -165,7 +148,6 @@ test('każdy gest rusza obrazem, belka z niego nie znika, a przycisk, dwuklik i 
 });
 
 test('kółko przybliża i oddala także wtedy, gdy pod kursorem jest uchwyt przekroju', async ({ page }) => {
-  test.skip(page.viewportSize()!.width < 768, 'Telefon nie ma kółka.');
   await page.goto('/');
 
   const przycisk = page.getByRole('button', { name: 'Cała belka' });
@@ -181,7 +163,6 @@ test('kółko przybliża i oddala także wtedy, gdy pod kursorem jest uchwyt prz
 });
 
 test('w wysokim oknie belka stoi w połowie wolnego miejsca, a panel zostawia ją całą', async ({ page }) => {
-  test.skip(page.viewportSize()!.width < 768, 'Na telefonie bryła nie ma wysokiego okna.');
   await page.setViewportSize({ width: 980, height: 1000 });
   await page.goto('/');
   const o = await poRuchu(page);
@@ -195,7 +176,7 @@ test('w wysokim oknie belka stoi w połowie wolnego miejsca, a panel zostawia j�
 });
 
 test.describe('wolny komputer', () => {
-  test.use({ viewport: { width: 390, height: 844 } });
+  test.use({ viewport: { width: 638, height: 614 } });
 
   test('miejsce na bryle czyta się z kadru, który pasuje już do okna', async ({ page }) => {
     await page.addInitScript(() => {
@@ -207,13 +188,9 @@ test.describe('wolny komputer', () => {
     const uchwyt = page.getByRole('slider', { name: 'Miejsce przekroju' });
     const plotnoNiePasuje = () => page.locator('canvas').first().evaluate((o) => Math.abs(o.clientHeight - o.parentElement!.clientHeight) > 1);
     await expect(uchwyt).toBeVisible();
-    await otworzGrupe(page, 'Długość i podpory');
-    await dane(page).getByRole('button', { name: 'Dodaj: Podpora' }).click();
-    await dane(page).getByRole('button', { name: 'Dodaj: Przegub' }).click();
-    await expect(page.getByRole('group', { name: 'Rodzaj przegubu' })).toBeVisible();
     await expect.poll(plotnoNiePasuje).toBe(false);
-    await zamknijGrupe(page);
-    expect(await plotnoNiePasuje(), 'zaraz po zamknięciu grupy kadr jest jeszcze stary').toBe(true);
+    await page.locator('canvas').first().evaluate((o) => { o.parentElement!.style.height = '60%'; });
+    expect(await plotnoNiePasuje(), 'zaraz po zmianie miejsca kadr jest jeszcze stary').toBe(true);
 
     await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
     expect(await plotnoNiePasuje()).toBe(false);

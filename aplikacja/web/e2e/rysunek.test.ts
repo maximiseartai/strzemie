@@ -24,7 +24,7 @@ const ELEMENTY = [
 ] as const;
 
 for (const { karta, rysunki } of ELEMENTY) {
-  test(`${karta}: rysunek w skali, wykaz, który się dodaje, kartki bez uciętej treści i plik DXF`, async ({ page, browserName }) => {
+  test(`${karta}: rysunek w skali, wykaz, który się dodaje, kartki bez uciętej treści i plik DXF`, async ({ page }) => {
     await otworzElement(page, karta);
     await doDruku(page, 'Rysunek zbrojenia');
 
@@ -38,7 +38,7 @@ for (const { karta, rysunki } of ELEMENTY) {
       await expect(okno(page).getByRole('article').first()).toHaveAttribute('data-format', format);
       expect(await pozaKartka(okno(page).getByRole('article'))).toEqual([]);
 
-      if (browserName === 'chromium') expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set([rozmiar]));
+      expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set([rozmiar]));
     }
 
     const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'Pobierz DXF' }).click()]);
@@ -49,7 +49,7 @@ for (const { karta, rysunki } of ELEMENTY) {
   });
 }
 
-test('płyta w skali, w której nie mieści się na kartce, idzie w częściach, z planem podziału i bez uciętej treści', async ({ page, browserName }) => {
+test('płyta w skali, w której nie mieści się na kartce, idzie w częściach, z planem podziału i bez uciętej treści', async ({ page }) => {
   await otworzElement(page, 'Płyta');
   await doDruku(page, 'Rysunek zbrojenia');
   const rysunek = (name: string): Locator => okno(page).getByRole('img', { name, exact: true });
@@ -65,14 +65,14 @@ test('płyta w skali, w której nie mieści się na kartce, idzie w częściach,
   await expect(okno(page).getByText('Ten sam numer na kilku częściach to te same pręty')).toHaveCount(1);
   expect(await pozaKartka(okno(page).getByRole('article'))).toEqual([]);
 
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(okno(page).getByRole('article'), 3) }, () => ({ szerokosc: 297, wysokosc: 210 })));
+  expect(await kartki(page)).toEqual(Array.from({ length: await ile(okno(page).getByRole('article'), 3) }, () => ({ szerokosc: 297, wysokosc: 210 })));
 
   await okno(page).getByRole('button', { name: 'A2', exact: true }).click();
   await expect(rysunek('Pręty dolne')).toBeVisible();
   await expect(rysunek('Podział rzutu')).toHaveCount(0);
 });
 
-test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page, browserName }) => {
+test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długość pręta', async ({ page }) => {
   await otworzElement(page, 'Słup');
   await doDruku(page, 'Rysunek zbrojenia');
   const dlugosc = async (): Promise<number> => Number((await okno(page).getByRole('table', { name: 'Wykaz stali' }).getByRole('row').nth(2).getByRole('cell').nth(3).innerText()).replace(/\s/g, ''));
@@ -80,7 +80,7 @@ test('słup sam: wysokość rygla i pręty na wyższe piętro zmieniają długo�
   await expect(brakRygla).toBeVisible();
   const bezRygla = await dlugosc();
 
-  if (browserName === 'chromium') await bezUwag(page, 'rysunek zbrojenia');
+  await bezUwag(page, 'rysunek zbrojenia');
 
   await wpisz(okno(page).getByRole('textbox', { name: 'Wysokość rygla na słupie, mm' }), '500');
   await expect(brakRygla).toHaveCount(0);

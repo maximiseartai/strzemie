@@ -1,4 +1,4 @@
-/** Mechanika budowli: cała droga na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
+/** Mechanika budowli: cała droga na belce i na ramie, myszą i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdza Python. */
 import type { Locator, Page } from '@playwright/test';
 import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania, ruchPunktu, wedlugPrzyczyn, wPunkcie, wspolczynnik } from '@strzemie/metody';
 import { policzUklad, type Uklad } from '@strzemie/uklady';
@@ -199,8 +199,8 @@ test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ pag
   await expect(page.getByRole('combobox', { name: 'Profil, Wszystkie pręty' })).toHaveText(/^RK /);
 });
 
-test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context, browserName }) => {
-  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie i pod symbolem', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
   await krok(page, 'podstawowy').getByRole('button', { name: /^Bez więzi/ }).first().click();
   await otworzKrok(page, 'stany');
@@ -210,7 +210,7 @@ test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie
   const wiersz = krok(page, 'wspolczynniki').getByRole('group', { name: 'To samo w jednym wierszu' });
   await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
   await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
-  if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
 });
 
 test('rama z przegubem: tarcze, dowód niezmienności i siły, które przegub oddaje obu tarczom', async ({ page }) => {

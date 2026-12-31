@@ -19,9 +19,8 @@ async function otworz(page: Page, konstrukcja: string): Promise<void> {
   await expect(odpowiedz(page)).toBeVisible();
 }
 
-async function otworzOpis(page: Page, isMobile: boolean): Promise<void> {
-  if (isMobile) await zMenu(page, 'Opis obliczeń');
-  else await doOpisu(page);
+async function otworzOpis(page: Page): Promise<void> {
+  await doOpisu(page);
 
   await expect(kartkiOpisu(page).first()).toBeVisible();
 }
@@ -45,14 +44,14 @@ async function policzona(page: Page, serwer: Serwer): Promise<RamaWKombinacjach>
   return r;
 }
 
-test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana, a stopa jest pozycją z tymi samymi siłami', async ({ page, isMobile, browserName, serwer }) => {
+test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana, a stopa jest pozycją z tymi samymi siłami', async ({ page, serwer }) => {
   await otworz(page, 'Rama z projektu');
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('region', { name: 'Stopy', exact: true }).getByRole('button', { name: /^Otwórz stopę pod słupem A, N max/ }).click();
   await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
   await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Rama z projektu' }).click();
   const r = await policzona(page, serwer);
-  await otworzOpis(page, isMobile);
+  await otworzOpis(page);
   const strony = kartkiOpisu(page);
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Rama z projektu', 'Poz. 1. Rama', 'Poz. 2. Stopa pod słupem A']);
 
@@ -71,15 +70,15 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
   await expect(strony.filter({ hasText: 'Poz. 2. Stopa pod słupem A' }).filter({ hasText: pl(V, 1) }).first()).toBeAttached();
   expect(await pozaKartka(strony)).toEqual([]);
 
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => A4));
+  expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => A4));
 
   await pokazPelneKroki(page);
   expect(await pozaKartka(strony)).toEqual([]);
 });
 
-test('kratownica drukuje siły bez zapowiedzi normy betonu, a pusta kartka nie ma czego drukować', async ({ page, isMobile }) => {
+test('kratownica drukuje siły bez zapowiedzi normy betonu, a pusta kartka nie ma czego drukować', async ({ page }) => {
   await otworz(page, 'Kratownica');
-  await otworzOpis(page, isMobile);
+  await otworzOpis(page);
   const strony = kartkiOpisu(page);
   await expect(strony.getByRole('heading', { level: 1, name: 'Poz. 1. Kratownica' })).toBeAttached();
   await expect(strony.first()).toContainText('Obliczenia statyczne, bez sprawdzenia nośności');
@@ -95,17 +94,15 @@ test('kratownica drukuje siły bez zapowiedzi normy betonu, a pusta kartka nie m
   await expect(page.getByRole('menuitem', { name: 'Opis obliczeń' })).toHaveCount(0);
 });
 
-test('siatka, osie i znacznik z ekranu nie trafiają na kartkę, a litera węzła stoi na niej raz', async ({ page, isMobile }) => {
+test('siatka, osie i znacznik z ekranu nie trafiają na kartkę, a litera węzła stoi na niej raz', async ({ page }) => {
   await otworz(page, 'Rama w 3D');
   await page.keyboard.press('r');
-
-  if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
 
   await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
   await expect(page.locator('[data-siatka]')).toBeAttached();
   await expect(page.locator('[data-osie]')).toBeAttached();
   await expect(page.locator('[data-nazwa]').first()).toBeAttached();
-  await otworzOpis(page, isMobile);
+  await otworzOpis(page);
 
   const strony = kartkiOpisu(page);
 

@@ -16,8 +16,7 @@ interface Wydruk {
 
 type OknoZNagraniem = typeof globalThis & { wydruki: Wydruk[]; zleKlatki: string[]; poKliknieciu: string | null; wystajace: () => string[] };
 
-async function zwolnij(page: Page, browserName: string): Promise<void> {
-  if (browserName !== 'chromium') return;
+async function zwolnij(page: Page): Promise<void> {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: ILE_RAZY_WOLNIEJ });
 }
@@ -42,7 +41,7 @@ async function nagrywaj(page: Page): Promise<void> {
   });
 }
 
-test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page, browserName }) => {
+test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na spóźnione kroje i drukuje ułożone kartki', async ({ page }) => {
   let spoznionych = 0;
   const { promise: poNacisnieciuDrukuj, resolve: puscKroje } = Promise.withResolvers<void>();
 
@@ -59,7 +58,7 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
   const skrot = await ile(podglad(page).getByRole('article'));
   await page.getByRole('button', { name: 'Pozycje' }).click();
   await nagrywaj(page);
-  await zwolnij(page, browserName);
+  await zwolnij(page);
 
   await page.evaluate(() => {
     const przyciski = [...document.querySelectorAll<HTMLButtonElement>('[role="dialog"] button')];

@@ -10,7 +10,7 @@ const PASMO = 5;
 test('każdy z gotowych stropów i zmieniona warstwa dają obciążenie policzone z warstw', async ({ page, serwer }) => {
   await page.goto('/');
   await otworzGrupe(page, 'Obciążenia');
-  // Lżejsza belka nie pęka pod żadnym stropem. Pytanie „gdzie pęknie?” zamknęłoby na telefonie grupę, w której pracuje test.
+  // Lżejsza belka nie pęka pod żadnym stropem.
   await wpisz(dane(page).getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '1');
   await dane(page).getByRole('button', { name: 'Dodaj: Strop' }).click();
   const strop = (stale: number, uzytkowe: number) => dane(page).getByRole('button', { name: `Strop, stałe i użytkowe: ${pl(stale, 1)} + ${pl(uzytkowe, 1)} kN/m` });

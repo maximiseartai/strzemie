@@ -9,22 +9,19 @@ test.use({ pierwszyRaz: true });
 
 const okno = (page: Page) => page.getByRole('dialog', { name: 'Opis' });
 
-async function otworzZeStropu(page: Page, isMobile: boolean): Promise<void> {
-  if (isMobile) {
-    await page.getByRole('button', { name: 'Strop hali' }).click();
-    await page.getByRole('menuitem', { name: 'Opis obliczeń' }).click();
-  } else await doOpisu(page);
+async function otworzZeStropu(page: Page): Promise<void> {
+  await doOpisu(page);
 }
 
-async function otworzOpis(page: Page, isMobile: boolean): Promise<void> {
+async function otworzOpis(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
-  await otworzZeStropu(page, isMobile);
+  await otworzZeStropu(page);
   await expect(okno(page).getByRole('heading', { level: 1, name: 'Strop hali' })).toBeVisible();
 }
 
-test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe siłom na stykach i kartki A4', async ({ page, isMobile, browserName }) => {
-  await otworzOpis(page, isMobile);
+test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe siłom na stykach i kartki A4', async ({ page }) => {
+  await otworzOpis(page);
   const strony = okno(page).getByRole('article');
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Strop hali', 'Poz. 1. Płyta stropu', 'Poz. 2. Żebro', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']);
   for (const nr of [1, 2, 3, 4, 5]) {
@@ -40,11 +37,11 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   await expect(strony.getByRole('row', { name: /^1 ⌀8 co 190, dolne/ }).getByRole('cell').nth(2)).toHaveText('108');
   await expect(strony.last()).toContainText('Nie sprawdzono: osiadania');
   expect(await pozaKartka(strony)).toEqual([]);
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
+  expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
 
-test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', async ({ page, isMobile }) => {
-  await otworzOpis(page, isMobile);
+test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', async ({ page }) => {
+  await otworzOpis(page);
   const strony = okno(page).getByRole('article');
   await page.getByRole('button', { name: 'Pozycje' }).click();
   for (const nazwa of ['Założenia', 'Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
@@ -63,7 +60,7 @@ test('w opisie zostają wybrane pozycje, a pełne kroki dokładają rachunek', a
   await expect(okno(page)).toHaveCount(0);
 });
 
-test('klasa odporności ogniowej: wybrana raz dla stropu, trafia do otuliny każdej pozycji, a za cienka płyta mówi, czego brakuje', async ({ page, isMobile }) => {
+test('klasa odporności ogniowej: wybrana raz dla stropu, trafia do otuliny każdej pozycji, a za cienka płyta mówi, czego brakuje', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D', exact: true }).click();
@@ -76,13 +73,13 @@ test('klasa odporności ogniowej: wybrana raz dla stropu, trafia do otuliny każ
   await expect(odpowiedz(page)).toHaveText('Płyta stropu nie wytrzyma 120 minut pożaru');
   await wybierz('REI 60');
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
-  await otworzZeStropu(page, isMobile);
+  await otworzZeStropu(page);
   const wOgniu = okno(page).getByRole('article').getByRole('row', { name: /^Oś pręta w pożarze/ });
   await expect(wOgniu).toHaveCount(4);
   await expect(wOgniu.first()).toContainText('REI 60, tabl. 5.8. Oś leży 24 mm od powierzchni.');
 });
 
-test('płyta po wyrównaniu momentów: obie liczby na ekranie, większy zapas i te same momenty w opisie', async ({ page, isMobile }) => {
+test('płyta po wyrównaniu momentów: obie liczby na ekranie, większy zapas i te same momenty w opisie', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Strop', exact: true }).click();
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D', exact: true }).click();
@@ -94,13 +91,13 @@ test('płyta po wyrównaniu momentów: obie liczby na ekranie, większy zapas i 
   await page.getByRole('button', { name: 'Po wyrównaniu' }).click();
   await expect(odpowiedz(page)).toHaveText('Płyta stropu wytrzyma, zapas 91%');
   await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
-  await otworzZeStropu(page, isMobile);
+  await otworzZeStropu(page);
   await expect(podpory(okno(page).getByRole('article')).getByRole('cell')).toHaveText(['6,19', '5,16', `${'\u2212'}17%`]);
 });
 
-test('opis ma te litery, które wybrano w obliczeniach', async ({ page, isMobile }) => {
+test('opis ma te litery, które wybrano w obliczeniach', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('strzemie-zapis', 'a0'));
-  await otworzOpis(page, isMobile);
+  await otworzOpis(page);
   const naglowki = okno(page).getByRole('article').getByRole('columnheader');
   await expect(naglowki.filter({ hasText: /^A0$/ })).toHaveCount(3);
   await expect(naglowki.filter({ hasText: 'μ' })).toHaveCount(0);

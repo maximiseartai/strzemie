@@ -1,5 +1,5 @@
 /**
- * Metoda przemieszczeń, klasycznie i macierzowo, nośność graniczna i drgania na belce i na ramie, myszą, palcem i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdzają zadania
+ * Metoda przemieszczeń, klasycznie i macierzowo, nośność graniczna i drgania na belce i na ramie, myszą i z klawiatury. Oczekiwane liczby liczy ten sam pakiet, a jego sprawdzają zadania
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
@@ -243,7 +243,6 @@ test('drgania ramy: częstość siły dochodzi do rezonansu, a kroki to liczą',
   await expect(zdanie(page)).toHaveText(/^Masa 1 wychyla się o/);
   const czestosc = page.getByRole('slider', { name: 'Częstość siły' });
   const przed = await wartosc(czestosc);
-  // Na telefonie krzywa jest niżej niż ekran.
   await czestosc.evaluate((el) => el.scrollIntoView({ block: 'center' }));
   await przeciagnij(page, uchwyt(czestosc), 12, 0);
   expect(await wartosc(czestosc)).toBeGreaterThan(przed);

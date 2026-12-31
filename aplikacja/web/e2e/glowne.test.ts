@@ -125,7 +125,6 @@ test('gdy faz nie ma czego porównać, zostaje jedno zdanie, a punkt działa dal
 });
 
 test('pasek od 320 do 560 px: nic nie wystaje i punkt dalej da się chwycić', async ({ page }) => {
-  test.skip(page.viewportSize()!.width < 1000, 'Na telefonie panel ma szerokość ekranu.');
   await otworz(page, 'Naprężenia w punkcie', '0,4');
   const krawedz = page.getByRole('separator', { name: 'Szerokość szczegółów' });
   await krawedz.press('Home');
