@@ -34,12 +34,13 @@ function rzeczNaEkranie(): Ogladane | null {
   const { uklad } = useUklad.getState();
 
   if (!uklad) return null;
-  const { otwierany, wykres, pokaz } = rysowanie();
-  const klucz = [uklad, otwierany, wykres, pokaz, telefon];
+  const { otwierany, wykres, pokaz, narzedzie } = rysowanie();
+  const rysuje = narzedzie === 'pret';
+  const klucz = [uklad, otwierany, wykres, pokaz, telefon, rysuje];
 
   if (ostatnia && klucz.every((v, i) => v === ostatnia!.klucz[i])) return ostatnia.rzecz;
   // Wykres zakrywa linie wymiarowe, więc kadr nie trzyma dla nich miejsca.
-  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
+  const rzecz = otwierany === null ? ogladanyUklad(widoczny(uklad), { telefon, nalozone: wykres ? rzedna(uklad, telefon) + 24 : 0, zWymiarami: wykres === null, rysuje }) : ogladanyUklad(samRygiel(uklad, otwierany), { telefon, nalozone: 0, zWymiarami: true });
   ostatnia = { klucz, rzecz };
 
   return rzecz;

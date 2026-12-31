@@ -402,14 +402,22 @@ export interface SposobRysowania {
   nalozone: number;
   zWymiarami: boolean;
   zJednostkami?: boolean;
+  rysuje?: boolean;
 }
 
-export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true }: SposobRysowania): OgladaneRownolegle {
+const rogiPudla = (wezly: readonly Punkt[]): Punkt[] => {
+  const zakres = (os: Os) => wezly.map((w) => w[os]).toSorted((a, b) => a - b);
+  const [x, y, z] = [zakres('x'), zakres('y'), zakres('z')];
+
+  return [0, -1].flatMap((i) => [0, -1].flatMap((j) => [0, -1].map((l) => ({ x: x.at(i)!, y: y.at(j)!, z: z.at(l)! }))));
+};
+
+export function ogladanyUklad(u: Uklad, { telefon, nalozone, zWymiarami, zJednostkami = true, rysuje = false }: SposobRysowania): OgladaneRownolegle {
   if (u.wezly.length === 0) return PUSTA_KARTKA;
   const ekran = telefon ? 'telefon' : 'duzy';
   const luz = LUZ[ekran];
   const rzecz = rownolegle({
-    punkty: u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
+    punkty: rysuje ? [...u.wezly, ...rogiPudla(u.wezly)] : u.wezly, czesci: u.prety.length > 0 ? u.prety.map((p) => konce(u, p)) : u.wezly.map((w): Czesc => [w, w]),
     marginesy: { lewo: luz, prawo: luz, gora: luz, dol: luz }, naciagniecie: NACIAGNIECIE[ekran], najwiecejPxNaMetr: NAJBLIZEJ, najmniejszyWycinek: NAJMNIEJSZY_WYCINEK_M,
   });
   return zPodpisami(rzecz, (k) => {

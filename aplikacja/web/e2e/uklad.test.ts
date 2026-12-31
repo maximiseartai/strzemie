@@ -200,7 +200,7 @@ test.describe('trzy osie', () => {
     await page.getByRole('button', { name: 'Narysuj sam' }).click();
     await expect(rysunek(page)).toBeVisible();
     await page.keyboard.press('0');
-    await expect(page.getByRole('group', { name: 'Na czym rysuję' })).toBeVisible();
+    await expect(page.getByText('Zacznij od rzutu na podłodze albo od słupa w górę.')).toBeVisible();
     await page.waitForTimeout(400);
     const r = new Reka(page);
     for (const q of [p(0, 0), p(0, 3), p(4, 3), p(4, 3, -3), p(4, 0, -3)]) {
