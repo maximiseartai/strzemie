@@ -7,6 +7,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--odstep-kontrolki);
+  min-width: var(--cel);
   min-height: var(--cel);
   padding: 0 var(--odstep-kontrolki);
   border: 0;
@@ -18,6 +19,9 @@
   transition:
     transform var(--czas-nacisk) var(--ease-out),
     background-color 120ms ease;
+}
+.przycisk:not(:has(svg)) {
+  justify-content: center;
 }
 .znak {
   flex-shrink: 0;

@@ -3,7 +3,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Popover } from '@base-ui/react/popover';
 import { Files, Printer, X } from 'lucide-react';
 import notka from '../notka/notka.module.css';
-import { formatDaty, useSkala } from '../notka/skala.ts';
+import { formatDaty, pomniejszenie, useSkala } from '../notka/skala.ts';
 import { Miara, Strony, usePodzial, type Sekcja } from '../notka/Strony.tsx';
 import { useZapis, type Zapis } from '../obliczenia/oznaczenia.ts';
 import { NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
@@ -69,7 +69,7 @@ function Zawartosc({ projekt, norma, czesci, naStart, zloz }: Props) {
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij opis" />} />
       </header>
       <div ref={stol} className={notka.stol} tabIndex={0} role="region" aria-label="Podgląd opisu">
-        <div className={notka.kartki} data-rysunek="" style={{ zoom: skala }}><Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} /></div>
+        <div className={notka.kartki} data-rysunek="" {...pomniejszenie(skala)}><Strony sekcje={sekcje} strony={strony} projekt={projekt} data={data} norma={norma} /></div>
       </div>
       <Miara ref={miara} sekcje={sekcje} />
     </>

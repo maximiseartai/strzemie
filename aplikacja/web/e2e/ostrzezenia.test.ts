@@ -28,6 +28,7 @@ test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) =>
 
   const lista = page.getByRole('combobox', { name: 'Metoda', exact: true });
   await lista.click();
+  await expect(page.getByRole('option').first()).toBeVisible();
   const metody = await page.getByRole('option').allTextContents();
   await page.keyboard.press('Escape');
 

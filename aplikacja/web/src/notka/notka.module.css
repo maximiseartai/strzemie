@@ -276,6 +276,22 @@
 .tabela td {
   white-space: nowrap;
 }
+@media screen {
+  .kartki[data-pomniejszone] .tabela tbody tr {
+    border-top: 0;
+  }
+  .kartki[data-pomniejszone] .tabela tbody :is(th, td) {
+    position: relative;
+  }
+  .kartki[data-pomniejszone] .tabela tbody :is(th, td)::before {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    border-top: var(--linia);
+    content: '';
+  }
+}
 .tabela[data-warunki] {
   table-layout: fixed;
 }

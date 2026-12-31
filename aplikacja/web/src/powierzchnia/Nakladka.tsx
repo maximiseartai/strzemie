@@ -215,7 +215,7 @@ function WynikiPlyty({ p, w, E, wysokosc, k, telefon }: { p: Powierzchnia; w: Wy
       return podpis(zUkosnejStrony ? [x, y - 46] : obok, zJednostka(-q.R, 'sila'), 0);
     });
 
-    const podpisy = rozstawPodpisy([...przyUgieciu.map((q) => ({ podpis: q, waga: 1 })), ...wNarozach.map((q) => ({ podpis: q, waga: 0 }))]);
+    const podpisy = rozstawPodpisy([...przyUgieciu.map((q) => ({ podpis: q, waga: 2 })), ...wNarozach.map((q) => ({ podpis: q, waga: 1 }))]);
 
     return (
       <g>
