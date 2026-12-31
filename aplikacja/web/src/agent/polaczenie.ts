@@ -1,4 +1,4 @@
-import type { Odpowiedz, Polecenie } from '@strzemie/narzedzia/okno';
+import { czekaNaCzlowieka, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia/okno';
 import { zdanie } from '@strzemie/narzedzia/zdanie';
 import { dokument } from '../stan/dokument.ts';
 import { ustawIdOkna, wykonaj } from './okno.ts';
@@ -59,7 +59,11 @@ export async function polacz(): Promise<void> {
     const z = JSON.parse(data) as Zdarzenie;
 
     if (z.co !== 'polecenie') return rozlacz();
-    kolejka = kolejka.then(() => obsluz(okno.klucz, z.zlecenie));
+    kolejka = kolejka.then(async () => {
+      const praca = obsluz(okno.klucz, z.zlecenie);
+
+      if (!czekaNaCzlowieka(z.zlecenie.polecenie)) await praca;
+    });
   });
 }
 

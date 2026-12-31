@@ -66,6 +66,8 @@ export const zPolecenie = z.discriminatedUnion('co', [
 
 export type Polecenie = z.infer<typeof zPolecenie>;
 
+export const czekaNaCzlowieka = ({ co }: Pick<Polecenie, 'co'>): boolean => co === 'usunZapisany';
+
 export const oknoPolecenia = (p: Polecenie): string | undefined => ('wersja' in p ? oknoWersji(p.wersja) : p.okno);
 
 export const zEkran = z.object({

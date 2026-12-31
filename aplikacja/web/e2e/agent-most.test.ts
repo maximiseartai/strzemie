@@ -181,6 +181,10 @@ test('usunięcie projektu czeka na kliknięcie człowieka', async ({ page, serwe
   const { migawka, zlec } = zlecenia(serwer);
   const usun = async () => zlec({ co: 'usunZapisany', wersja: (await migawka()).wersja, id: (await serwer.lista())[0]!.id });
   const odmowione = usun();
+  await expect(page.getByText(/^Agent chce usunąć/)).toBeVisible();
+  const start = Date.now();
+  await migawka();
+  expect(Date.now() - start, 'odczyt nie czeka na odpowiedź człowieka').toBeLessThan(3000);
   await page.getByLabel('Zamknij powiadomienie').click();
   expect((await odmowione).stan).toBe('odmowa');
   expect(await serwer.lista()).toHaveLength(1);
