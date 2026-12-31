@@ -1,7 +1,7 @@
 .wybor {
   display: grid;
   grid-template-columns: repeat(var(--kolumny, 4), minmax(0, 1fr));
-  gap: var(--o-1);
+  gap: var(--o-1) 0;
 }
 .ksztalt {
   display: grid;

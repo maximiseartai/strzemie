@@ -255,7 +255,7 @@
       opacity var(--czas-okno) var(--ease-out);
   }
   /* Kto otworzył szczegóły, ogląda je razem z bryłą. Następny krok oddaje im miejsce, a zdanie zostaje. */
-  .uklad:has(> .prawy) [data-krok] {
+  .uklad:has(> .prawy) :is([data-krok], .przewin > :nth-child(n + 2)) {
     display: none;
   }
   /* Długa odpowiedź zabiera miejsce bryle i szczegółom, a nie widokom na dole: bez nich nie da się stąd wyjść. */

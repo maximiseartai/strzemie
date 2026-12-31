@@ -4,22 +4,13 @@
   width: min(100%, 48rem);
   font-size: var(--t-2);
 }
-/* Zdanie zmienia się w trakcie filmu, a suwak ma stać w miejscu. */
 .zdanie {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 0 var(--o-3);
-  min-height: 1.5em;
-}
-/* Przycisk jest wyższy od wiersza, a nie ma podnosić zdania. */
-.zdanie button {
-  margin: calc(-1 * var(--o-1)) 0;
-}
-@media (pointer: coarse) {
-  .zdanie button {
-    margin: calc(-1 * var(--o-2)) 0;
-  }
+  align-content: end;
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+  min-height: var(--cel);
 }
 .tor {
   display: grid;
@@ -94,6 +85,9 @@
 @container (max-width: 35em) {
   .zdanie {
     min-height: 3em;
+  }
+  .zdanie:has(button) {
+    min-height: calc(3em + var(--o-1) + var(--cel));
   }
   .tor {
     gap: var(--o-2);

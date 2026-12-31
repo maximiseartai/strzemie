@@ -68,6 +68,7 @@
   color: inherit;
 }
 .akcja {
+  padding-inline: var(--o-2);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }

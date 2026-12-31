@@ -79,15 +79,14 @@
 .wytrzymalosci {
   width: 18rem;
 }
-/* Na telefonie wykresy stoją jeden pod drugim, a widok się przewija. */
+.proba[data-waska][data-wiecej] {
+  grid-template-rows: 22rem auto;
+  height: auto;
+}
+.proba[data-waska] .rzad {
+  grid-auto-flow: row;
+}
 @media (max-width: 47.99em) {
-  .proba[data-wiecej] {
-    grid-template-rows: 22rem auto;
-    height: auto;
-  }
-  .rzad {
-    grid-auto-flow: row;
-  }
   .wytrzymalosci {
     width: 100%;
   }

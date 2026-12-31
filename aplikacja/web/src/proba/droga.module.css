@@ -130,11 +130,14 @@
   position: relative;
   min-height: var(--o-4);
 }
-/* Napis zostaje mały, a palec ma większe pole. Tylko w górę, bo tuż pod napisem prowadzi się kropkę po ugięciu. */
-.procenty button::before {
-  position: absolute;
-  inset: calc(-1 * var(--o-2)) calc(-1 * var(--o-2)) 0;
-  content: '';
+@media (pointer: coarse) {
+  .procenty {
+    height: var(--cel);
+    line-height: var(--cel);
+  }
+  .procenty button {
+    min-height: var(--cel);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .przystanki button {

@@ -194,7 +194,7 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--o-2);
-  height: 1.5rem;
+  min-height: var(--cel);
   margin: var(--o-4) 0 var(--o-2);
   padding-right: var(--o-4);
 }
