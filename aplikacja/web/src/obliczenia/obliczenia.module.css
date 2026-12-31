@@ -35,6 +35,15 @@
   align-items: center;
   min-height: var(--cel);
 }
+/* Wybór liter stoi przy tytule grupy, której dotyczy. */
+.zapis {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--o-1) var(--o-3);
+  padding-bottom: var(--o-1);
+}
 .pozycja {
   border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }

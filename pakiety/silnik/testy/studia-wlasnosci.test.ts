@@ -206,9 +206,41 @@ describe('wymiarowanie krok po kroku', () => {
     // Te litery tłumaczy dymek tego samego kroku.
     const zWyjatku = new Set(['x', 'n', '\\pi', 'n_i', 'a_i']);
     for (const k of w!.kroki) {
-      const litery = k.wzor.replace(/\\(?:frac|cdot|sqrt|min|max|sum|quad|le|text\{[^}]*\})(?![a-z])/g, ' ').match(/\\?[A-Za-z]+(?:_(?:\{[^}]*\}|[A-Za-z0-9]))?/g) ?? [];
+      // Różnica momentów to jedna litera z dwóch znaków.
+      if (k.wzor.includes(String.raw`\Delta M`)) expect(symbole).toContain(String.raw`\Delta M`);
+      const litery = k.wzor.replaceAll(String.raw`\Delta M`, ' ').replace(/\\(?:frac|cdot|sqrt|min|max|sum|quad|le|text\{[^}]*\})(?![a-z])/g, ' ').match(/\\?[A-Za-z]+(?:_(?:\{[^}]*\}|[A-Za-z0-9]))?/g) ?? [];
       for (const l of litery) expect(znane.has(bezNawiasow(l)) || zWyjatku.has(bezNawiasow(l)), `${l} we wzorze ${k.wzor}`).toBe(true);
     }
+  });
+
+  it('oddaje każde podejście: pręty z jednego rzędu się nie mieszczą, więc d maleje i rachunek idzie od nowa', () => {
+    const { w } = zwymiaruj(85, { ksztalt: 'prostokat', b: 300, h: 500 });
+    // Na kartce: C30/37 przy γ_C = 1,4, ⌀20, otulina 25, strzemię 8, odstęp 21 mm. M = 1,35·85·36/8.
+    const [M, fc, fy] = [w!.MEd * 1e6, 30 / 1.4, 500 / 1.15];
+    const xi = (0.8 * 3.5) / (3.5 + (fy / 200e3) * 1e3);
+    const As = (d: number) => {
+      const mu = M / (fc * 300 * d * d);
+      const potrzebne = 1 - Math.sqrt(1 - 2 * mu);
+      if (potrzebne <= xi) return (potrzebne * 300 * d * fc) / fy;
+      return (xi * 300 * d * fc) / fy + (M - xi * (1 - xi / 2) * fc * 300 * d * d) / (fy * (d - 43));
+    };
+    const [pierwsze, drugie] = w!.podejscia;
+    expect(pierwsze).toMatchObject({ zalozone: { liczba: null, rzedy: 1 }, a1: 43, d: 457 });
+    expect(pierwsze!.As1).toBeCloseTo(As(457), 3);
+    const n = Math.ceil(As(457) / (Math.PI * 100));
+    expect(pierwsze!.liczba).toBe(n);
+    expect(pierwsze!.szerokosc).toBe(66 + 20 * n + 21 * (n - 1));
+    expect(pierwsze!.szerokosc).toBeGreaterThan(300);
+    // W rzędzie mieści się 6 prętów, a drugi rząd leży o 41 mm wyżej.
+    expect(drugie!.a1).toBeCloseTo((6 * 43 + (n - 6) * 84) / n, 9);
+    expect(drugie!.As1).toBeCloseTo(As(drugie!.d), 3);
+    const ostatnie = w!.podejscia.at(-1)!;
+    expect([ostatnie.d, ostatnie.As1, ostatnie.liczba]).toEqual([w!.kroki.find((k) => k.symbol === 'd')!.wynik, w!.As1, w!.prety!.liczba]);
+    expect(ostatnie.szerokosc).toBeLessThanOrEqual(300);
+  });
+
+  it('jedno podejście, gdy pręty mieszczą się w rzędzie', () => {
+    expect(zwymiaruj(30, { ksztalt: 'prostokat', b: 300, h: 500 }).w!.podejscia).toHaveLength(1);
   });
 
   it('po stronie, której nic nie rozciąga, nie ma czego wymiarować, a inny kształt dostaje powód', () => {

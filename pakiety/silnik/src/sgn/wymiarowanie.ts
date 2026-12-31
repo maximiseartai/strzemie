@@ -38,7 +38,29 @@ export interface Wymiarowanie {
   skladWBelce: Sklad;
   /** Litery, które wchodzą do wzorów wprost z projektu, z normy albo z tabeli materiałów. */
   dane: DanaWymiarowania[];
+  /** Kolejne podejścia. Jedno, gdy pręty od razu mieszczą się w jednym rzędzie. `kroki` są z ostatniego. */
+  podejscia: Podejscie[];
   kroki: Krok[];
+}
+
+/**
+ * Jedno przejście od założonego położenia prętów do ich liczby. Gdy dobrane pręty nie mieszczą się tam, gdzie je założono, d jest inne
+ * i liczy się od nowa.
+ */
+export interface Podejscie {
+  /** Ile prętów założono, i w ilu rzędach. Na początku nie wiadomo ile, więc null. */
+  zalozone: { liczba: number | null; rzedy: number };
+  /** mm. */
+  a1: number;
+  d: number;
+  /** mm². */
+  As1: number;
+  As2: number;
+  /** Tyle prętów wyszło. */
+  liczba: number;
+  /** Szerokość, której potrzebuje najpełniejszy z założonych rzędów, i szerokość, która jest, mm. */
+  szerokosc: number;
+  bw: number;
 }
 
 export interface DanaWymiarowania {
@@ -130,6 +152,8 @@ export function wymiarujZginanie(
     for (let n = 0; n < liczba; n++) S += odKrawedzi + wspolne.fi / 2 + Math.floor(n / wWarstwie) * (wspolne.fi + przerwa);
     return S / liczba;
   };
+  /** Otulina i strzemiona po obu stronach, pręty i odstępy między nimi. */
+  const szerokoscRzedu = (n: number) => 2 * odKrawedzi + n * wspolne.fi + (n - 1) * przerwa;
   const fi2 = srednicaStrony(model, przeciwna(strona));
   const a2 = odKrawedzi + fi2 / 2;
 
@@ -137,9 +161,17 @@ export function wymiarujZginanie(
   let liczba = 1;
   let r = policz(wspolne, h - srodekPretow(1), a2);
   let AsMin = 0;
+  const minimum = minimumPodluzne(model, sekcja, strona);
+  const podejscia: Podejscie[] = [];
   for (let k = 0; k < 20; k++) {
-    AsMin = (minimumPodluzne(model, sekcja, strona).min / minimumPodluzne(model, sekcja, strona).d) * r.d;
+    AsMin = (minimum.min / minimum.d) * r.d;
     const nowa = Math.max(2, Math.ceil(Math.max(r.As1, AsMin) / poleKola(wspolne.fi) - 1e-9));
+    const rzedy = Math.ceil(liczba / wWarstwie);
+    // W tym samym rzędzie d się nie zmienia, więc to dalej jedno podejście.
+    if (podejscia.at(-1)?.d !== r.d) {
+      const dobrana = Math.max(nowa, liczba);
+      podejscia.push({ zalozone: { liczba: k === 0 ? null : liczba, rzedy }, a1: h - r.d, d: r.d, As1: r.As1, As2: r.As2, liczba: dobrana, szerokosc: szerokoscRzedu(Math.ceil(dobrana / rzedy)), bw });
+    }
     if (nowa <= liczba) break;
     liczba = nowa;
     if (liczba > NAJWIECEJ_WARSTW * wWarstwie) break;
@@ -194,6 +226,8 @@ export function wymiarujZginanie(
     String.raw`\xi_{eff,lim} = \lambda \cdot \frac{\varepsilon_{cu3}}{\varepsilon_{cu3} + f_{yd} / E_s}`,
     String.raw`${tex(beton.lambda, 2)} \cdot \frac{${tex(beton.epsCu3 * 1e3, 2)}}{${tex(beton.epsCu3 * 1e3, 2)} + ${tex((fy / stal.Es) * 1e3, 2)}}`, '3.1.7(3), 6.1(3)');
   const podwojne = r.As2 > 0;
+  /** Pręty rozciągane numeruje się po kolei: wysięgi półki, beton środnika, para z prętami ściskanymi. */
+  const [betonu, pary] = rzeczywisty ? ['A_{s1,2}', 'A_{s1,3}'] : ['A_{s1,1}', 'A_{s1,2}'];
   if (xi !== null) {
     dodaj(String.raw`\xi_{eff} / \xi_{eff,lim}`, podwojne ? 'Beton nie wystarczy' : 'Stal popłynie pierwsza', podwojne
       ? 'Strefa ściskana byłaby za wysoka i beton zmiażdżyłby się nagle. Zostawiamy ją na granicy, a resztę momentu dajemy prętom ściskanym.'
@@ -201,25 +235,34 @@ export function wymiarujZginanie(
     (100 * xi) / xiLim, '%', String.raw`\xi_{eff} \le \xi_{eff,lim}`, String.raw`${tex(xi, 3)} ${podwojne ? '>' : String.raw`\le`} ${tex(xiLim, 3)}`);
   }
   if (podwojne) {
+    const muLim = xiLim * (1 - xiLim / 2);
+    dodaj(String.raw`\mu_{eff,lim}`, 'Graniczne mi', 'Względny moment, przy którym ksi jest graniczne.', muLim, '',
+      String.raw`\mu_{eff,lim} = \xi_{eff,lim} \cdot (1 - \frac{\xi_{eff,lim}}{2})`, String.raw`${tex(xiLim, 3)} \cdot (1 - \frac{${tex(xiLim, 3)}}{2})`);
     dodaj('M_{lim}', 'Moment przy granicznym ksi', 'Najwięcej, ile przeniesie sam beton, żeby stal jeszcze popłynęła pierwsza.', kNm(r.Mlim), 'kNm',
-      String.raw`M_{lim} = \xi_{eff,lim} \cdot (1 - \frac{\xi_{eff,lim}}{2}) \cdot ${eta}f_{cd} \cdot ${szerokosc} \cdot d^2`,
-      String.raw`${tex(xiLim, 3)} \cdot (1 - \frac{${tex(xiLim, 3)}}{2}) \cdot ${Fcd} \cdot ${t(b)} \cdot ${t(d, 1)}^2 \cdot 10^{-6}`);
+      String.raw`M_{lim} = \mu_{eff,lim} \cdot ${eta}f_{cd} \cdot ${szerokosc} \cdot d^2`, String.raw`${tex(muLim, 4)} \cdot ${Fcd} \cdot ${t(b)} \cdot ${t(d, 1)}^2 \cdot 10^{-6}`);
+    dodaj(betonu, 'Pręty dla betonu na granicy', 'Stal, która równoważy ściskany beton przy granicznym ksi.', cm2(r.As1b), 'cm²',
+      String.raw`${betonu} = \frac{\xi_{eff,lim} \cdot ${szerokosc} \cdot d \cdot ${eta}f_{cd}}{f_{yd}}`, String.raw`\frac{${tex(xiLim, 3)} \cdot ${t(b)} \cdot ${t(d, 1)} \cdot ${Fcd}}{${tex(fy)}} \cdot 10^{-2}`);
+    dodaj(String.raw`\Delta M`, 'Moment dla prętów ściskanych', 'Tyle zostaje ponad to, co przeniesie beton. Przeniesie to para prętów, ściskane i rozciągane.', kNm(Mw - r.Mlim), 'kNm',
+      String.raw`\Delta M = ${moment} - M_{lim}`, `${tex(kNm(Mw))} - ${tex(kNm(r.Mlim))}`);
     dodaj(String.raw`\sigma_{s2}`, 'Naprężenie w prętach ściskanych', 'Pręt bliżej osi obojętnej nie zdąży dojść do granicy plastyczności. x to wysokość strefy ściskanej.', r.sigmaS2, 'MPa',
       String.raw`\sigma_{s2} = \min(E_s \cdot \varepsilon_{cu3} \cdot \frac{x - a_2}{x}; f_{yd}),\quad x = \frac{\xi_{eff,lim} \cdot d}{\lambda}`,
       String.raw`\min(${t(stal.Es, 0)} \cdot ${tex(beton.epsCu3, 4)} \cdot \frac{${tex(r.xLim)} - ${t(a2, 1)}}{${tex(r.xLim)}}; ${tex(fy)})`, '3.2.7');
-    dodaj('A_{s2}', 'Potrzebne pręty ściskane', 'Resztę momentu przenosi para prętów, ściskane i rozciągane, na ramieniu między nimi.', cm2(r.As2), 'cm²',
-      String.raw`A_{s2} = \frac{${moment} - M_{lim}}{\sigma_{s2} \cdot (d - a_2)}`, String.raw`\frac{(${tex(kNm(Mw))} - ${tex(kNm(r.Mlim))}) \cdot 10^6}{${tex(r.sigmaS2)} \cdot (${t(d, 1)} - ${t(a2, 1)})} \cdot 10^{-2}`);
-    dodaj('A_{s1}', 'Potrzebne pręty rozciągane', 'Równoważą ściskany beton i pręty ściskane.', cm2(r.As1), 'cm²',
-      String.raw`A_{s1} = \frac{\xi_{eff,lim} \cdot ${szerokosc} \cdot d \cdot ${eta}f_{cd} + A_{s2} \cdot \sigma_{s2}}{f_{yd}}${rzeczywisty ? ' + A_{s1,1}' : ''}`,
-      String.raw`\frac{${tex(xiLim, 3)} \cdot ${t(b)} \cdot ${t(d, 1)} \cdot ${Fcd} + ${tex(r.As2, 0)} \cdot ${tex(r.sigmaS2)}}{${tex(fy)}} \cdot 10^{-2}${rzeczywisty ? ` + ${tex(cm2(As1p), 2)}` : ''}`);
+    dodaj('A_{s2}', 'Potrzebne pręty ściskane', 'Siły w obu prętach pary działają na ramieniu między nimi.', cm2(r.As2), 'cm²',
+      String.raw`A_{s2} = \frac{\Delta M}{\sigma_{s2} \cdot (d - a_2)}`, String.raw`\frac{${tex(kNm(Mw - r.Mlim), 2)} \cdot 10^6}{${tex(r.sigmaS2)} \cdot (${t(d, 1)} - ${t(a2, 1)})} \cdot 10^{-2}`);
+    dodaj(pary, 'Pręty dla pary ze ściskanymi', 'Rozciągana stal, która równoważy pręty ściskane.', cm2(r.As1s), 'cm²',
+      String.raw`${pary} = A_{s2} \cdot \frac{\sigma_{s2}}{f_{yd}}`, String.raw`${tex(cm2(r.As2), 2)} \cdot \frac{${tex(r.sigmaS2)}}{${tex(fy)}}`);
   } else {
     dodaj(String.raw`\zeta_{eff}`, 'Dzeta, względne ramię sił', 'Odległość między siłą w betonie a siłą w prętach, podzielona przez wysokość użyteczną.', zeta, '',
       String.raw`\zeta_{eff} = 1 - \frac{\xi_{eff}}{2}`, String.raw`1 - \frac{${tex(xi!, 4)}}{2}`);
-    dodaj('A_{s1}', 'Potrzebne pręty rozciągane', 'Moment podzielony przez ramię daje siłę w prętach, a siła podzielona przez granicę plastyczności ich pole.', cm2(r.As1), 'cm²',
-      String.raw`A_{s1} = \frac{${moment}}{\zeta_{eff} \cdot d \cdot f_{yd}}${rzeczywisty ? ' + A_{s1,1}' : ''}`,
-      String.raw`\frac{${tex(kNm(Mw))} \cdot 10^6}{${tex(zeta, 4)} \cdot ${t(d, 1)} \cdot ${tex(fy)}} \cdot 10^{-2}${rzeczywisty ? ` + ${tex(cm2(As1p), 2)}` : ''}`);
+    dodaj(rzeczywisty ? betonu : 'A_{s1}', rzeczywisty ? 'Pręty dla środnika' : 'Potrzebne pręty rozciągane', 'Moment podzielony przez ramię daje siłę w prętach, a siła podzielona przez granicę plastyczności ich pole.', cm2(r.As1b), 'cm²',
+      String.raw`${rzeczywisty ? betonu : 'A_{s1}'} = \frac{${moment}}{\zeta_{eff} \cdot d \cdot f_{yd}}`,
+      String.raw`\frac{${tex(kNm(Mw))} \cdot 10^6}{${tex(zeta, 4)} \cdot ${t(d, 1)} \cdot ${tex(fy)}} \cdot 10^{-2}`);
   }
-  const min = minimumPodluzne(model, sekcja, strona);
+  const czesci: [string, number][] = [...(rzeczywisty ? [['A_{s1,1}', As1p] as [string, number]] : []), [betonu, r.As1b], ...(podwojne ? [[pary, r.As1s] as [string, number]] : [])];
+  if (czesci.length > 1) {
+    dodaj('A_{s1}', 'Potrzebne pręty rozciągane', 'Suma wszystkich części.', cm2(r.As1), 'cm²', `A_{s1} = ${czesci.map(([symbol]) => symbol).join(' + ')}`, czesci.map(([, As]) => tex(cm2(As), 2)).join(' + '));
+  }
+  const min = minimum;
   const zPolka: Krok[] = [];
   opiszPolke(min.polka, zPolka);
   kroki.push(...zPolka.map((k) => ({ ...k, nazwa: 'Szerokość współpracująca rozciąganej półki' })));
@@ -229,9 +272,15 @@ export function wymiarujZginanie(
 
   const mieszcza = liczba <= NAJWIECEJ_WARSTW * wWarstwie;
   const prety = mieszcza ? { liczba, srednica: wspolne.fi, As: liczba * poleKola(wspolne.fi), warstwy } : null;
+  const As1Prov = liczba * poleKola(wspolne.fi);
+  dodaj('A_{s1,prov}', prety ? 'Dobrane pręty' : 'Pręty się nie mieszczą', `Najmniej prętów ⌀${pl(wspolne.fi)}, które dają potrzebne pole. Średnica jest taka jak w belce, a n to liczba prętów.${prety ? ''
+    : ` Tylu nie zmieści się nawet w ${NAJWIECEJ_WARSTW} rzędach.`}`, cm2(As1Prov), 'cm²',
+  String.raw`A_{s1,prov} = n \cdot \frac{\pi \cdot \phi^2}{4}`, String.raw`${liczba} \cdot \frac{\pi \cdot ${t(wspolne.fi)}^2}{4} \cdot 10^{-2}`, '8.2(2)');
   if (prety) {
-    dodaj('A_{s1,prov}', 'Dobrane pręty', `Najmniej prętów ⌀${pl(wspolne.fi)}, które dają potrzebne pole. Średnica jest taka jak w belce, a n to liczba prętów.`, cm2(prety.As), 'cm²',
-      String.raw`A_{s1,prov} = n \cdot \frac{\pi \cdot \phi^2}{4}`, String.raw`${prety.liczba} \cdot \frac{\pi \cdot ${t(wspolne.fi)}^2}{4} \cdot 10^{-2}`, '8.2(2)');
+    const wRzedzie = Math.min(prety.liczba, wWarstwie);
+    dodaj('b_{potrz}', 'Szerokość, której potrzebuje rząd prętów', `${prety.warstwy > 1 ? `W jednym rzędzie mieści się ${wWarstwie}, więc rzędów jest ${prety.warstwy}. ` : ''}Otulina i strzemię z obu stron, pręty i odstępy, przez które przejdzie beton. n to liczba prętów w rzędzie.`, szerokoscRzedu(wRzedzie), 'mm',
+      String.raw`b_{potrz} = 2 \cdot c_{nom} + 2 \cdot \phi_s + n \cdot \phi + (n - 1) \cdot s_l \le ${przekroj.ksztalt === 'prostokat' ? 'b' : 'b_w'}`,
+      String.raw`2 \cdot ${t(zbrojenie.otulina)} + 2 \cdot ${t(fiS)} + ${wRzedzie} \cdot ${t(wspolne.fi)} + ${wRzedzie - 1} \cdot ${t(przerwa)}`, '8.2(2)');
   }
   const ileSciskanych = Math.max(2, Math.ceil(r.As2 / poleKola(fi2) - 1e-9));
   const pretySciskane = podwojne ? { liczba: ileSciskanych, srednica: fi2, As: ileSciskanych * poleKola(fi2) } : null;
@@ -239,6 +288,13 @@ export function wymiarujZginanie(
     dodaj('A_{s2,prov}', 'Dobrane pręty ściskane', `Najmniej prętów ⌀${pl(fi2)}, które dają potrzebne pole. n to ich liczba.`, cm2(pretySciskane.As), 'cm²',
       String.raw`A_{s2,prov} = n \cdot \frac{\pi \cdot \phi^2}{4}`, String.raw`${pretySciskane.liczba} \cdot \frac{\pi \cdot ${t(fi2)}^2}{4} \cdot 10^{-2}`, '8.2(2)');
   }
+  const razem = As1Prov + (pretySciskane?.As ?? 0);
+  const suma = pretySciskane ? 'A_{s1,prov} + A_{s2,prov}' : 'A_{s1,prov}';
+  dodaj(String.raw`\rho`, 'Stopień zbrojenia', 'Ile procent przekroju zajmują pręty. W belce ekonomicznie wychodzi zwykle od 0,8 do 1,5%.', (100 * razem) / (bw * d), '%',
+    String.raw`\rho = \frac{${suma}}{${przekroj.ksztalt === 'prostokat' ? 'b' : 'b_w'} \cdot d}`, String.raw`\frac{${tex(razem)}}{${t(bw)} \cdot ${t(d, 1)}} \cdot 100`, '9.2.1.1');
+  dodaj('A_{s,max}', 'Największe zbrojenie', `${razem > 0.04 * bw * h ? 'Prętów jest za dużo, więc trzeba zmienić wymiary albo klasę betonu. ' : ''}Najwyżej 4% pola betonu.${przekroj.ksztalt === 'teowy'
+    ? ' Tu liczy się sam środnik, jak na zajęciach. Warunek „Największe zbrojenie podłużne” bierze pole całego teownika, więc pozwala na więcej.' : ''}`, cm2(0.04 * bw * h), 'cm²',
+  String.raw`A_{s,max} = 0{,}04 \cdot ${przekroj.ksztalt === 'prostokat' ? 'b' : 'b_w'} \cdot h`, String.raw`0{,}04 \cdot ${t(bw)} \cdot ${t(h)} \cdot 10^{-2}`, '9.2.1.1(3)');
   const { parametry } = model.projekt;
   const dana = (symbol: string, nazwa: string, wartosc: number, jednostka = '', miejsca = 0): DanaWymiarowania => ({ symbol, nazwa, wartosc, jednostka, miejsca });
   const dane = [
@@ -248,7 +304,7 @@ export function wymiarujZginanie(
       ...(polkaSciskana ? [...(zwezona ? [] : [dana('b_eff', 'Szerokość półki, cała współpracuje', beff, 'mm')]), dana('h_f', 'Grubość półki', hf, 'mm')] : []),
     ]),
     dana('h', 'Wysokość belki', h, 'mm'), dana('c_nom', 'Otulina strzemion', zbrojenie.otulina, 'mm'),
-    dana('ϕ', 'Średnica prętów rozciąganych', wspolne.fi, 'mm'), dana('ϕ_s', 'Średnica strzemion', fiS, 'mm'),
+    dana('ϕ', 'Średnica prętów rozciąganych', wspolne.fi, 'mm'), dana('ϕ_s', 'Średnica strzemion', fiS, 'mm'), dana('s_l', 'Najmniejszy odstęp prętów w świetle', przerwa, 'mm'),
     ...(podwojne ? [dana('a_2', 'Odległość prętów ściskanych od krawędzi', a2, 'mm', 1)] : []),
     dana('f_ck', 'Wytrzymałość charakterystyczna betonu na ściskanie', beton.fck, 'MPa', Number.isInteger(beton.fck) ? 0 : 1), dana('α_cc', 'Wpływ długotrwałego obciążenia', parametry.alfaCC, '', 2), dana('γ_C', 'Współczynnik bezpieczeństwa betonu', parametry.gammaC, '', 2),
     dana('f_yk', 'Charakterystyczna granica plastyczności stali', stal.fyk, 'MPa'), dana('γ_S', 'Współczynnik bezpieczeństwa stali', parametry.gammaS, '', 2),
@@ -257,7 +313,7 @@ export function wymiarujZginanie(
     dana('f_ctm', 'Średnia wytrzymałość betonu na rozciąganie', model.beton28.fctm, 'MPa', 2), dana('b_t', 'Średnia szerokość strefy rozciąganej', min.bt, 'mm'),
   ];
   return {
-    dane, pretySciskane, strona, x: model.x[i]!, MEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
+    dane, podejscia, pretySciskane, strona, x: model.x[i]!, MEd, muEff: mu, xiEff: xi, xiEffLim: xiLim, zetaEff: podwojne ? 1 - xiLim / 2 : zeta,
     As1: r.As1, As2: r.As2, AsMin, prety, AsWBelce: polePretow(model, sekcja, strona), skladWBelce: skladPretow(model, sekcja, strona), kroki,
   };
 }
@@ -279,6 +335,7 @@ function policz(p: { M: number; fc: number; fy: number; bw: number; beff: number
   const podwojne = xi === null || xi > xiLim;
   const As2 = podwojne ? (Mw - Mlim) / (sigmaS2 * (d - a2)) : 0;
   const zeta = xi === null ? 0.5 : 1 - xi / 2;
-  const As1 = As1p + (podwojne ? (xiLim * b * d * fc + As2 * sigmaS2) / fy : Mw / (zeta * d * fy));
-  return { d, rzeczywisty, Mp, As1p, Mw, b, mu, xi, xiLim, Mlim, xLim, sigmaS2, As1, As2, zeta };
+  const As1b = podwojne ? (xiLim * b * d * fc) / fy : Mw / (zeta * d * fy);
+  const As1s = podwojne ? (As2 * sigmaS2) / fy : 0;
+  return { d, rzeczywisty, Mp, As1p, As1b, As1s, Mw, b, mu, xi, xiLim, Mlim, xLim, sigmaS2, As1: As1p + As1b + As1s, As2, zeta };
 }

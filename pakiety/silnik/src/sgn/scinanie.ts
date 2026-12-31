@@ -236,6 +236,16 @@ export const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): n
   p.cotTheta ?? Math.min(Math.max(cot, p.cotThetaMin), p.cotThetaMax);
 
 /**
+ * Największy cot θ, przy którym krzyżulce jeszcze przenoszą siłę, więc strzemion trzeba najmniej. null = nie przeniosą jej przy żadnym dozwolonym.
+ * @param VRdmax45 nośność krzyżulców przy cot θ = 1, największa możliwa
+ */
+export function najwiekszyCot(model: Model, VEd: number, VRdmax45: number): number | null {
+  const nacisk = VEd / VRdmax45;
+  const cot = wGranicach(model, 1 / Math.tan(0.5 * Math.asin(Math.min(1, nacisk))));
+  return nacisk * (cot + 1 / cot) > 2 + 1e-9 ? null : cot;
+}
+
+/**
  * Kąt krzyżulców. Większy cot θ odciąża strzemiona, a dociąża beton i pręty podłużne.
  * Najkorzystniejszy zrównuje wykorzystanie strzemion z wykorzystaniem betonu. Przy skręcaniu nie może też
  * przeciążyć prętów podłużnych, z których zginanie zajęło już część.

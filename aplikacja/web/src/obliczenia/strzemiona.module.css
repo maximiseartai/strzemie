@@ -1,0 +1,63 @@
+.wykres {
+  display: block;
+}
+.wykres path {
+  fill: none;
+}
+.wykres text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-variant-numeric: tabular-nums;
+  /* Linia, która przechodzi pod podpisem, nie przecina liczby. */
+  paint-order: stroke;
+  stroke: var(--tlo);
+  stroke-width: 4;
+}
+.wykres .obwiednia {
+  fill: color-mix(in oklab, var(--dane-1) 50%, transparent);
+  stroke: var(--dane-3);
+}
+.zero {
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.beton {
+  fill: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  stroke: var(--tekst-2);
+}
+.strzemiona {
+  stroke: var(--tekst-2);
+}
+.podpora path {
+  stroke: var(--tekst);
+}
+.podpora .bryly {
+  fill: var(--tlo);
+}
+.pole {
+  fill: transparent;
+  cursor: pointer;
+}
+.zaznaczone {
+  pointer-events: none;
+}
+.granica {
+  stroke: var(--tekst-2);
+  stroke-dasharray: 4 4;
+}
+.wykres .sila {
+  fill: var(--tekst);
+  font-weight: 600;
+}
+.zaznaczone circle {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.wymiar {
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.pomocnicza {
+  stroke: color-mix(in oklab, var(--chwyt) 50%, var(--tlo));
+}

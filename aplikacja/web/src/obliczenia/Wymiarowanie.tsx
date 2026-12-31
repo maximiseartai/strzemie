@@ -9,6 +9,7 @@ import { useWidok, wskazX } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPretow } from '../ui/znaki.tsx';
 import { pole } from '../wykresy/sciezki.ts';
+import { useZapis, wZapisie } from './oznaczenia.ts';
 import { Pojecie } from './Pojecie.tsx';
 import { Tok } from './Slad.tsx';
 import { Dana, KrokPoKroku, type Policzona, type Props } from './Studia.tsx';
@@ -42,6 +43,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
   }, [wynik, model, analiza, powod]);
   /** Pręty, które płyta ma po tej stronie w tym miejscu. */
   const wPlycie = ({ m: { strona }, w: { x } }: Wiersz): string => plyta!.zbrojenie.prety.filter((g) => g.polozenie === strona && g.odX <= x && x <= g.doX).map(opisRozstawu).join(' + ') || 'brak';
+  const zapisLiter = useZapis((s) => s.zapis);
   const [wybrany, wybierz] = useState<string | null>(null);
   const [wskazany, wskaz] = useState<string | null>(null);
   if (powod) return <p className={studia.czesc}>{powod}</p>;
@@ -49,6 +51,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
   const otwarty = wiersze.find((q) => q.m.nazwa === wybrany) ?? wiersze.reduce<Wiersz | null>((a, q) => (!a || q.w.As1 > a.w.As1 ? q : a), null);
   if (!otwarty) return <p className={studia.czesc}>Nic tej belki nie zgina albo jest za niska, żeby zmieścić pręty z otuliną.</p>;
   const { m, w, p } = otwarty;
+  const kroki = wZapisie((p ?? w).kroki, zapisLiter);
   const najedz = (q: Wiersz | null) => { wskaz(q?.m.nazwa ?? null); wskazX(q?.w.x ?? null); };
   return (
     <div className={studia.czesc}>
@@ -58,7 +61,7 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
           <tr>
             <th scope="col">Miejsce</th>
             <th scope="col"><Pojecie tytul="Moment obliczeniowy" tresc="Największy ze wszystkich układów obciążeń, ze współczynnikami. Nad podporą w licu albo ze ściętym wierzchołkiem.">M<sub>Ed</sub></Pojecie> <span>kNm</span></th>
-            <th scope="col"><Pojecie tytul="Względny moment" tresc="Na innych uczelniach ta sama wielkość to A, A₀ albo samo μ.">μ<sub>eff</sub></Pojecie></th>
+            <th scope="col"><Pojecie tytul="Względny moment" tresc="Moment podzielony przez to, co mógłby unieść beton. Na różnych uczelniach ta sama wielkość to μ, A albo A₀.">{zapisLiter === 'a0' ? <>A<sub>0</sub></> : <>μ<sub>eff</sub></>}</Pojecie></th>
             <th scope="col"><Pojecie tytul="Względna wysokość strefy ściskanej" tresc="Nie może być większa od granicznej.">ξ<sub>eff</sub></Pojecie></th>
             <th scope="col"><Pojecie tytul="Potrzebne pręty rozciągane" tresc="Tyle stali równoważy moment. Gdy zbrojenie minimalne jest większe, stoi tu ono.">A<sub>s1</sub></Pojecie> <span>{plyta ? 'cm²/m' : 'cm²'}</span></th>
             <th scope="col">{plyta ? 'W płycie' : 'W belce'}</th>
@@ -92,8 +95,43 @@ export function WymiarowanieZginania({ wynik, nauka, onNauka }: Props) {
       <dl className={studia.dane}>
         {w.dane.map((d) => <Dana key={d.symbol} symbol={d.symbol} nazwa={d.nazwa} tekst={`${zapis(d.wartosc, d.miejsca)}${d.jednostka === '' ? '' : `\u202f${d.jednostka}`}`} />)}
       </dl>
-      <Tok key={m.nazwa} kroki={(p ?? w).kroki} nauka={nauka} />
+      {!p && !nauka && w.podejscia.length > 1 ? <Podejscia w={w} /> : null}
+      <Tok key={m.nazwa} kroki={kroki} nauka={nauka} />
     </div>
+  );
+}
+
+/** Założone d, dobór, sprawdzenie szerokości i nowe d. Na kartce każde podejście liczy się osobno, więc widać też te, które się nie udały. */
+function Podejscia({ w: { podejscia, prety: dobrane } }: { w: Wymiarowanie }) {
+  const srednica = dobrane ? `⌀${zapis(dobrane.srednica, 0)}` : '';
+  return (
+    <>
+      <h4 className={studia.podtytul}>Podejścia</h4>
+      <table className={css.tabela} data-krotka="" aria-label="Kolejne podejścia do doboru prętów">
+        <thead>
+          <tr>
+            <th scope="col"><Pojecie tytul="Założone pręty" tresc="Od tego zależy ich odległość od krawędzi. Pierwsze podejście zakłada jeden rząd, a każde następne pręty z poprzedniego.">Założone</Pojecie></th>
+            <th scope="col">a<sub>1</sub> <span>mm</span></th>
+            <th scope="col">d <span>mm</span></th>
+            <th scope="col">A<sub>s1</sub> <span>cm²</span></th>
+            <th scope="col">Wyszło</th>
+            <th scope="col"><Pojecie tytul="Potrzebna szerokość" tresc="Tyle zajmuje najpełniejszy z założonych rzędów. Gdy jest większa od szerokości belki, pręty muszą zająć następny rząd, a d maleje.">b<sub>potrz</sub></Pojecie> <span>mm</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {podejscia.map((q, i) => (
+            <tr key={q.d} data-wybrany={i === podejscia.length - 1 || undefined}>
+              <th scope="row">{q.zalozone.liczba === null ? '1 rząd' : `${q.zalozone.liczba} w ${q.zalozone.rzedy}\u00a0rzędach`}</th>
+              <td>{zapis(q.a1, 1)}</td>
+              <td>{zapis(q.d, 1)}</td>
+              <td>{liczba(q.As1 / 100, 'pole')}</td>
+              <td>{q.liczba}{srednica}</td>
+              <td>{zapis(q.szerokosc, 0)} {q.szerokosc > q.bw + 1e-9 ? '>' : '≤'} {zapis(q.bw, 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 

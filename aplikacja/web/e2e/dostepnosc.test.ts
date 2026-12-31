@@ -60,7 +60,7 @@ test('widoki belki i panele', async ({ page }) => {
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Zginanie/ }).click();
   await zbadaj(page, 'obliczenia');
-  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiarowanie na zginanie']) await page.getByRole('button', { name: nazwa }).click();
+  for (const nazwa of ['Układ i reakcje', 'Siły w przedziałach', 'Wymiary wstępne', 'Wymiarowanie na zginanie', 'Projektowanie strzemion', 'Rysy i ugięcie dwiema drogami']) await page.getByRole('button', { name: nazwa }).click();
   await zbadaj(page, 'obliczenia ze studiów');
   await otworzWidok(page, '3D');
   await page.getByRole('slider', { name: 'Miejsce przekroju' }).press('Enter');

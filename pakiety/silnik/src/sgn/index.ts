@@ -15,7 +15,7 @@ import { kawalkiW } from '../przekroj/kawalki.ts';
 import { poleKola } from '../przekroj/prety.ts';
 import { nosnosciPrzestrzenne, sladPrzestrzenny } from './przestrzennie.ts';
 import { silaPrzyPodporach, strzemionaPrzySile, type SilaPoprzeczna } from './przypodporze.ts';
-import { katSamegoSkrecania, nosnoscScinania, polaczeniePolki, type NosnoscScinania } from './scinanie.ts';
+import { katSamegoSkrecania, najwiekszyCot, nosnoscScinania, polaczeniePolki, type NosnoscScinania } from './scinanie.ts';
 import { opiszStrone, przygotujStrony } from './strona-scinania.ts';
 import { nosnoscSkrecania, podzialPretow, silaWSciance, type NosnoscSkrecania, type PodzialPretow } from './skrecanie.ts';
 import {
@@ -552,11 +552,9 @@ function radaNaZginanie(belka: Belka, wytezenia: Tablica, przesuniete: Analiza['
 
 /** Największy rozstaw istniejących strzemion, który przeniesie siłę, mm. null = nie wytrzyma już beton. */
 function potrzebnyRozstaw(model: Model, d: number, Asw: number, VEd: number): number | null {
-  const { cotTheta, cotThetaMin, cotThetaMax } = model.projekt.parametry;
   const z = 0.9 * d;
-  const nacisk = (2 * VEd * 1e3) / (model.geometria.bw * z * ni(model) * fcd(model));
-  const cot = cotTheta ?? Math.min(cotThetaMax, Math.max(cotThetaMin, 1 / Math.tan(0.5 * Math.asin(Math.min(1, nacisk)))));
-  return nacisk * (cot + 1 / cot) > 2 + 1e-9 ? null : (Asw * z * fywd(model) * cot) / (VEd * 1e3);
+  const cot = najwiekszyCot(model, VEd, (model.geometria.bw * z * ni(model) * fcd(model)) / 2e3);
+  return cot === null ? null : (Asw * z * fywd(model) * cot) / (VEd * 1e3);
 }
 
 function sprawdzScinanie(belka: Belka, wytezenia: Tablica, scinania: ScinanieStacji[], sila: SilaPoprzeczna): Sprawdzenie {

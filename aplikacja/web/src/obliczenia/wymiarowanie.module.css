@@ -36,6 +36,24 @@
   color: var(--zle);
   font-weight: 600;
 }
+/* Wybór nad tabelą: litera i przełącznik. */
+.wybor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+}
+.tabela tr[data-slaba]:not([data-wybrany]) :is(th, td) {
+  color: var(--tekst-2);
+}
+/* Tabela tylko do czytania: wiersza się nie wybiera. */
+.tabela[data-krotka] tbody tr {
+  background: transparent;
+  cursor: auto;
+}
+.tabela[data-krotka] tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
 .tabela tbody button {
   min-height: var(--cel);
   padding: 0;
@@ -101,5 +119,8 @@
 @media (max-width: 30em) {
   .tabela thead span {
     display: block;
+  }
+  .tabela tbody th {
+    white-space: normal;
   }
 }

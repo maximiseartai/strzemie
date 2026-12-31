@@ -21,6 +21,10 @@ cd weryfikacja && uv run podpory.py       # wszystkie rodzaje podpór i przeguby
 npx tsx weryfikacja/porownaj-podpory.ts
 cd weryfikacja && uv run studia.py        # linie wpływu, wzory w przedziałach, reakcje i wymiarowanie, ok. 3 s
 npx tsx weryfikacja/porownaj-studia.ts
+cd weryfikacja && uv run strzemiona.py   # projektowanie strzemion od siły do rozstawu, ok. 4 s
+npx tsx weryfikacja/porownaj-strzemiona.ts
+cd weryfikacja && uv run zajecia.py      # wymiary wstępne, uproszczone rysy i ugięcie, ok. 4 s
+npx tsx weryfikacja/porownaj-zajecia.ts
 cd weryfikacja && uv run przegub.py      # pręty przy przegubie i ruch na przegubach, ok. 1 s
 npx tsx weryfikacja/porownaj-przegub.ts
 cd weryfikacja && uv run lico.py         # moment w licu i ze ściętym wierzchołkiem nad podporą, ok. 1 s
@@ -55,6 +59,8 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/przestrzenne.json` | 40 belek z obciążeniem z boku, pod kątem i wzdłuż, razem z wartościami odniesienia |
 | `odniesienie/podpory.json` | 160 belek na dowolnych podporach i z przegubami oraz 80 układów, które nie stoją |
 | `odniesienie/studia.json` | 240 belek z siłą 1 kN w 12 miejscach i 240 przekrojów do zwymiarowania |
+| `odniesienie/strzemiona.json` | 240 belek swobodnych, ze wspornikiem i ciągłych, 893 końce przęseł do zaprojektowania strzemion |
+| `odniesienie/zajecia.json` | 240 belek swobodnych do wymiarów wstępnych oraz uproszczonych rys i ugięcia |
 | `odniesienie/przegub.json` | 120 wsporników z doczepioną belką i 12 podwójnych wahadeł |
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
@@ -168,6 +174,30 @@ Zadania z zajęć przeliczone krok po kroku są w `pakiety/metody/testy`. W dwó
 | stopień niewyznaczalności, liczba prętów | 480 | 0 | 0 |
 
 Odchyłka to zaokrąglenie pliku odniesienia do 7 cyfr. ζ_eff porównujemy tam, gdzie ściskany jest sam prostokąt.
+
+## Projektowanie strzemion
+
+`strzemiona.py` losuje 240 belek (ziarno 1231). Siły ma z metody przemieszczeń i równowagi przęseł. Zadania odwrotnego nie rozwiązuje wzorem: cot θ, rozstaw, koniec odcinka ze strzemionami z obliczeń i największe skuteczne pole znajduje połowienie, aż nośność zrówna się z siłą.
+
+| Wielkość, 893 końce przęseł | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| siła w osi i w odległości d od lica, V_Rd,c | 2679 | 0,00005% | 0,01% |
+| cot θ i V_Rd,max | 1232 | 0,00004% | 0,01% |
+| potrzebny rozstaw, odcinek l_w, A_sw,max | 1582 | 0,00005% | 0,01% |
+| rodzaj strzemion, przyjęty rozstaw, rozstaw poza odcinkiem | 1655 | 0 | 0 |
+
+To, że wstawione strzemiona spełniają warunki ścinania i zginania w całej belce, sprawdza na losowych belkach `pakiety/silnik/testy/strzemiona-projekt.test.ts`.
+
+## Wymiary wstępne i uproszczone rysy i ugięcie
+
+`zajecia.py` losuje 240 belek swobodnie podpartych, w tym 65 teowych (ziarno 1231). Wysokość do założonego stopnia zbrojenia znajduje połowienie na równowadze przekroju, a oś obojętną w rysie połowienie momentu statycznego. Pełzanie, tablica 7.2N i wzór (7.16) są napisane od nowa z tekstu normy.
+
+| Wielkość | Porównań | Największa odchyłka | Tolerancja |
+|---|---:|---:|---:|
+| naprężenie w rysie, średnica z tablicy i największa średnica | 417 | 0,00009% | 0,01% |
+| l/d, podstawowa granica, trzy mnożniki i granica | 1440 | 0,00006% | 0,01% |
+| wysokość użyteczna ze stopnia zbrojenia | 131 | 0,00003% | 0,01% |
+| czy tablica sięga, wysokość belki co 5 albo 10 cm | 270 | 0 | 0 |
 
 ## Przegub: pręty i ruch
 
