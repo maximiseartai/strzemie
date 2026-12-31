@@ -5,11 +5,12 @@ import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
+import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
 import { wiedzaWRepo } from './wiedza.ts';
 import { DRUGI_RACHUNEK, pozaWlascicielem } from './wlasciciele.ts';
 
-const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK];
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY, NIEZNANY, PRZEWIJANIE, UKLAD_W_RUCHU, WIEDZA, DRUGI_RACHUNEK];
 
 const NAJWYZEJ_WIERSZY = 8;
 
@@ -17,7 +18,7 @@ function sprawdz(pliki: readonly string[]): Uwaga[] {
   return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj)];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj)];
   })];
 }
 

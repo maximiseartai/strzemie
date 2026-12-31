@@ -17,6 +17,8 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
   interface Napis { readonly el: Element; readonly cale: Pole; readonly widoczne: Pole }
 
   const UKRYTE_DLA_OKA = '.tylko-czytnik, .katex-mathml, script, style, title, option';
+  const PODPIS_DLA_CZYTNIKA = 'inset(50%)';
+  const wOknie = obszar.closest('[role=dialog]') ?? document.body;
   const CZESC_OKNA_NA_KROK = 0.8;
   const NAJWYZEJ_KROKOW = 40;
   const bledy = new Set<string>();
@@ -52,7 +54,7 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
     for (let w = spacer.nextNode(); w; w = spacer.nextNode()) {
       const el = w.parentElement;
 
-      if (!el || !w.textContent?.trim() || el.closest(UKRYTE_DLA_OKA) || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+      if (!el || !w.textContent?.trim() || el.closest(UKRYTE_DLA_OKA) || miara.styl(el).clipPath === PODPIS_DLA_CZYTNIKA || !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       zakres.selectNodeContents(w);
 
       for (const r of zakres.getClientRects()) {
@@ -67,7 +69,7 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
   const cytat = ({ el }: Napis): string => `„${(el.textContent ?? '').trim().slice(0, 40)}”`;
 
   function zapiszZakryte(): void {
-    for (const napis of napisy(document.body)) {
+    for (const napis of napisy(wOknie)) {
       const { x0, y0, x1, y1 } = napis.widoczne;
 
       if (x1 - x0 < 2 || y1 - y0 < (napis.cale.y1 - napis.cale.y0) * 0.6 || miara.styl(napis.el).pointerEvents === 'none') continue;
@@ -82,7 +84,8 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
 
   if (height < najmniejOkna * innerHeight) bledy.add(`dokument ma ${Math.round(height)} px wysokości z ${innerHeight}`);
 
-  const [przewijak] = [obszar, ...obszar.querySelectorAll('*')].filter(przewijany).toSorted((a, b) => b.clientHeight - a.clientHeight);
+  const przewijaki = [obszar, ...obszar.querySelectorAll('*')].filter(przewijany).toSorted((a, b) => b.clientHeight - a.clientHeight);
+  const [przewijak] = przewijaki;
   const droga = przewijak ? przewijak.scrollHeight - przewijak.clientHeight : 0;
   const krok = Math.max((przewijak?.clientHeight ?? 1) * CZESC_OKNA_NA_KROK, droga / NAJWYZEJ_KROKOW);
 
@@ -91,6 +94,9 @@ async function zmierz(obszar: HTMLElement | SVGElement, najmniejOkna: number): P
     await miara.klatka();
     zapiszZakryte();
   }
+
+  for (const doKonca of przewijaki) doKonca.scrollTop = doKonca.scrollHeight;
+  await miara.klatka();
 
   const ostatni = napisy(obszar).toSorted((a, b) => b.cale.y1 - a.cale.y1)[0];
 

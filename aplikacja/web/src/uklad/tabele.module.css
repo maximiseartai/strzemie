@@ -8,6 +8,7 @@
   padding-inline: 0;
 }
 .tabele > .przewijane {
+  position: relative;
   overflow: auto;
   padding: 0 0 var(--odstep-czesci);
 }
