@@ -244,8 +244,10 @@ export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a
 
       requestAnimationFrame(nastepna);
     }));
+
+    const bryla = await brylaMaKadrSwojegoMiejsca(page);
     const teraz = await odczyt();
-    const stoi = takiSam(teraz, poprzedni);
+    const stoi = bryla && takiSam(teraz, poprzedni);
     poprzedni = teraz;
 
     return stoi;
@@ -253,6 +255,13 @@ export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a
 
   return poprzedni;
 }
+
+const brylaMaKadrSwojegoMiejsca = (page: Page): Promise<boolean> => page.locator('canvas[data-kadr]').evaluateAll((obrazy) => obrazy.every((o) => {
+  const [szer, wys] = o.dataset.kadr!.split(' ').map(Number);
+  const { clientWidth, clientHeight } = o.parentElement!;
+
+  return clientWidth === 0 || (Math.abs(szer! - clientWidth) < 1 && Math.abs(wys! - clientHeight) < 1);
+}));
 
 /** Miejsce rzeczy, gdy już stoi. Uchwyt na bryle ustawia się dopiero w narysowanej klatce. */
 export const poRuchu = (page: Page, co: Locator) => ustoi(page, async () => (await co.boundingBox())!, (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);
