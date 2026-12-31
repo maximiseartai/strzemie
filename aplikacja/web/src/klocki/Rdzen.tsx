@@ -1,7 +1,8 @@
 /** Rdzeń przekroju z klocków: siła do przesuwania i dwie drogi, którymi wyznacza się go na zajęciach. */
 import { useMemo, useState, type ReactNode, type Ref } from 'react';
 import { RotateCcw, StepForward } from 'lucide-react';
-import { krokiRdzenia, obrysObszaru, ramkaCalosci, rdzenPrzekroju, stanOdSily, type KrokRdzenia, type PrzekrojKlockow, type PrzekrojSprezysty, type XY } from '@strzemie/silnik';
+import { krokiRdzenia, obrysObszaru, ramkaCalosci, rdzenPrzekroju, stanBezRozciagania, stanOdSily, type Kontur, type KrokRdzenia, type StanBezRozciagania, type PrzekrojKlockow, type PrzekrojSprezysty, type XY } from '@strzemie/silnik';
+import { zapis } from '@strzemie/silnik/zapis';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import type { UchwytDymkow } from '../przekroj/Dymki.tsx';
 import { RysunekRdzenia, type KsztaltRysunku } from '../przekroj/Rdzen.tsx';
@@ -15,12 +16,14 @@ import tabele from '../przekroj/przekroj.module.css';
 import css from './klocki.module.css';
 
 /** Przekrój postawiony spodem na zerze, bo tak rysuje go wspólny rysunek rdzenia. */
-export function naZerze(p: PrzekrojKlockow): { ksztalt: KsztaltRysunku; sprezysty: PrzekrojSprezysty } {
+export function naZerze(p: PrzekrojKlockow): { ksztalt: KsztaltRysunku; sprezysty: PrzekrojSprezysty; kontury: Kontur[] } {
   const { x0, x1 } = ramkaCalosci(p.klocki);
   const ys = p.sprezysty.otoczka.map((q) => q.y);
   const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
   const obrys = obrysObszaru(p.obszar);
+
   return {
+    kontury: obrys.map((k) => k.map((bok) => ({ a: { x: bok.a.x, y: bok.a.y - y0 }, b: { x: bok.b.x, y: bok.b.y - y0 }, ...(bok.luk && { luk: { ...bok.luk, s: { x: bok.luk.s.x, y: bok.luk.s.y - y0 } } }) }))),
     ksztalt: {
       h: y1 - y0, szerokoscCalkowita: { od: -x1, do: -x0 },
       sciezka: (r) => sciezka(obrys, rzut({ skala: r.skala, x0: r.z(0), y0: r.y(-y0), szer: 0, wys: 0 })),
@@ -32,25 +35,44 @@ export function naZerze(p: PrzekrojKlockow): { ksztalt: KsztaltRysunku; sprezyst
 /** Siła, którą ktoś ustawił, a zanim to zrobi, taka, która stoi w rdzeniu. */
 function useProba(p: PrzekrojKlockow) {
   const proba = useKlocki((s) => s.przekroj.proba);
-  const { ksztalt, sprezysty } = useMemo(() => naZerze(p), [p]);
+  const { ksztalt, sprezysty, kontury } = useMemo(() => naZerze(p), [p]);
   const rdzen = useMemo(() => rdzenPrzekroju(sprezysty), [sprezysty]);
   const { P, wBok, wGore } = proba ?? { P: silaNaStart(p.A), ...mimosrodNaStart(sprezysty, rdzen) };
   const e = { wBok, wGore };
-  const stan = stanOdSily(sprezysty, -P * 1e3, punktSilyNaPrzekroju(sprezysty, e));
-  return { ksztalt, sprezysty, rdzen, P, e, stan, zdanie: opisNaprezen(stan, Infinity) };
+  const punkt = punktSilyNaPrzekroju(sprezysty, e);
+  const tylkoSciskanie = proba?.tylkoSciskanie ?? false;
+  const sprezyscie = stanOdSily(sprezysty, -P * 1e3, punkt);
+
+  if (!tylkoSciskanie) return { ksztalt, sprezysty, rdzen, P, e, tylkoSciskanie, stan: sprezyscie, zdanie: opisNaprezen(sprezyscie, Infinity) };
+
+  const wynik = stanBezRozciagania(sprezysty, kontury, P * 1e3, punkt);
+
+  return { ksztalt, sprezysty, rdzen, P, e, tylkoSciskanie, stan: wynik?.stan ?? { ...sprezyscie, sigma: () => 0, os: null, naroza: [], min: 0, max: 0 }, zdanie: opisDocisku(wynik) };
 }
 
-const ustaw = (proba: { P: number; wBok: number; wGore: number }, gest: string | null) => zmien((p) => ({ ...p, proba }), gest);
+function opisDocisku(wynik: StanBezRozciagania | null): string {
+  if (!wynik) return 'Siła wychodzi poza przekrój, więc nic jej nie zrównoważy.';
+
+  const { stan, udzial } = wynik;
+  const najwieksze = `Największe ściskanie to ${zapis(-stan.min, 2)} MPa.`;
+
+  return udzial === 1 ? `Dociska cały przekrój. ${najwieksze}` : `Dociska ${zapis(100 * udzial, 1)}% przekroju, reszta się odrywa. ${najwieksze}`;
+}
+
+const PRACA = [{ wartosc: 'oba', etykieta: 'Ściskanie i rozciąganie' }, { wartosc: 'sciskanie', etykieta: 'Tylko ściskanie' }] as const;
+
+const ustaw = (proba: { P: number; wBok: number; wGore: number; tylkoSciskanie: boolean }, gest: string | null) => zmien((p) => ({ ...p, proba }), gest);
 
 export function SilaRdzenia({ p }: { p: PrzekrojKlockow }) {
-  const { P, e, zdanie } = useProba(p);
+  const { P, e, zdanie, tylkoSciskanie } = useProba(p);
   const pole = (nazwa: string, klucz: 'wBok' | 'wGore') => (
-    <PoleLiczbowe etykieta={nazwa} jednostka="mm" wartosc={e[klucz]} onZmiana={(v) => ustaw({ P, ...e, [klucz]: v }, `proba:${klucz}`)} onKoniec={zakonczGest} krok={5} krokMaly={1} krokDuzy={50} miejsca={1} />
+    <PoleLiczbowe etykieta={nazwa} jednostka="mm" wartosc={e[klucz]} onZmiana={(v) => ustaw({ P, ...e, tylkoSciskanie, [klucz]: v }, `proba:${klucz}`)} onKoniec={zakonczGest} krok={5} krokMaly={1} krokDuzy={50} miejsca={1} />
   );
   return (
     <div className={css.panel}>
       <p role="status">{zdanie}</p>
-      <PoleLiczbowe etykieta="Siła ściskająca" jednostka="kN" wartosc={P} onZmiana={(v) => ustaw({ P: v, ...e }, 'proba:P')} onKoniec={zakonczGest} krok={50} min={0} miejsca={1} />
+      <Segmenty nazwa="Co przenosi przekrój" wartosc={tylkoSciskanie ? 'sciskanie' : 'oba'} opcje={PRACA} onZmiana={(v) => ustaw({ P, ...e, tylkoSciskanie: v === 'sciskanie' }, null)} />
+      <PoleLiczbowe etykieta="Siła ściskająca" jednostka="kN" wartosc={P} onZmiana={(v) => ustaw({ P: v, ...e, tylkoSciskanie }, 'proba:P')} onKoniec={zakonczGest} krok={50} min={0} miejsca={1} />
       {pole('Mimośród w górę', 'wGore')}
       {pole('Mimośród w bok', 'wBok')}
     </div>
@@ -66,12 +88,12 @@ export interface KrokNaRysunku {
 }
 
 export function PlanszaRdzenia({ ref, p, szerokosc, wysokosc, uchwyt, krok }: { ref: Ref<SVGSVGElement>; p: PrzekrojKlockow; szerokosc: number; wysokosc: number; uchwyt: UchwytDymkow; krok: KrokNaRysunku }) {
-  const { ksztalt, sprezysty, rdzen, P, e, stan, zdanie } = useProba(p);
+  const { ksztalt, sprezysty, rdzen, P, e, stan, zdanie, tylkoSciskanie } = useProba(p);
   return (
     <div onPointerUp={zakonczGest}>
       <RysunekRdzenia
         ref={ref} geometria={ksztalt} p={sprezysty} rdzen={rdzen} szerokosc={szerokosc} najwyzej={wysokosc - 64} uchwyt={uchwyt} prety={null} osie
-        proba={krok.ile > 0 ? null : { stan, e, rozciaga: false, onPrzesun: (nowy) => ustaw({ P, ...nowy }, 'proba:ruch') }}
+        proba={krok.ile > 0 ? null : { stan, e, rozciaga: false, tylkoSciskanie, onPrzesun: (nowy) => ustaw({ P, ...nowy, tylkoSciskanie }, 'proba:ruch') }}
         opis={krok.ile > 0 ? 'Rdzeń przekroju, kolejne kroki' : `Rdzeń przekroju. Siła ${opisMimosrodu(e)}. ${zdanie}`}
       >
         {krok.ile > 0 ? (pole) => <Kroki pole={pole} p={sprezysty} {...krok} /> : undefined}

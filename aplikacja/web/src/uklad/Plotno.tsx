@@ -11,20 +11,30 @@ import { Przycisk } from '../ui/index.tsx';
 import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
 import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
+import { ZnacznikOsi } from '../kamera/ZnacznikOsi.tsx';
 import { zUkosa } from '../kamera/rzut.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { Nakladka, rzedna } from './Nakladka.tsx';
 import type { Obwiednie } from './obwiednia.ts';
+import { naroznikiOsi } from './osie.ts';
+import { OsieNaRysunku } from './Osie.tsx';
+import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
 import { wymiar } from './podpory.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
-import { rysowanie, useRysowanie, ustaw } from './stan.ts';
-import { odswiezObraz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
-import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
+import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
+import { Tlo, useRysowana } from './Tlo.tsx';
+import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
+import { oddajFokusRysunkowi, sledzFokus } from './fokus.ts';
+import { literami, slowami, zLiterami } from './wspolrzedne.ts';
+import { Wskazowka } from './Wskazowka.tsx';
+import { Wspolrzedne } from './Wspolrzedne.tsx';
+import { czytajLiczby, dalej, plaszczyznaWpisu, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
 
@@ -41,51 +51,51 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const u = naRysunku(dokument, co);
   const miejsce = useKombinacja(dokument, wynik);
   const k = useKamera();
-  const ref = useRef<HTMLDivElement>(null);
-  const [{ szer, wys }, ustawRozmiar] = useState({ szer: 0, wys: 0 });
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
   const narzedzie = useRysowanie((s) => s.narzedzie);
   const ciagnie = useRysowanie((s) => s.ciagnie !== null);
   const wReku = useRysowanie((s) => s.ciagnie !== null || s.od !== null);
   const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku } = zaslonieta;
 
+  useEffect(sledzFokus, []);
   useLayoutEffect(() => {
     const el = ref.current!;
-    const zmierz = () => ustawRozmiar((r) => (r.szer === el.clientWidth && r.wys === el.clientHeight ? r : { szer: el.clientWidth, wys: el.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
     const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (rysowanie().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, telefon });
     poKazdymWpisie(podjedzGdyTrzeba);
     return () => {
-      obserwator.disconnect();
       odlacz();
       podlaczEkran(null);
     };
   }, [telefon]);
 
-  const zLegenda = useRysowanie((s) => s.kolory !== null);
+  const dolRysunku = zaslonietyDol + (telefon ? POD_RYSUNKIEM : 0);
+  const widok = useRysowanie((s) => s.widok);
+  const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + (telefon && zLegenda ? LEGENDA : 0) }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
-  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, zLegenda]);
+  }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, dolRysunku]);
 
-  const pustaKartka = u.prety.length === 0;
-  useLayoutEffect(() => wezPioro(narzedzie === 'pret', pustaKartka), [narzedzie === 'pret', pustaKartka]);
+  const osie = useRysowanie((s) => s.osie);
+  const miesciSie = useMemo(() => naKartce(kartkaRysownika(naroznikiOsi(osie)), u.wezly), [osie, u.wezly]);
+
+  useLayoutEffect(() => wezPioro(narzedzie === 'pret', miesciSie), [narzedzie === 'pret', miesciSie]);
   useLayoutEffect(() => { if (wReku) odswiezObraz(); else podjedzGdyTrzeba(); }, [u, wReku]);
 
   // Skala ugięcia stoi, dopóki coś jest w ręku.
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
 
   const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
+  const wymiary = useMemo(() => r.podpisy.map((p) => p.pole), [r]);
   const calosc = wReku || szer === 0 || !k.czesc;
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
     <div
-      ref={ref} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
+      ref={podlacz} className={css.rysunek} tabIndex={0} role="group" aria-label={opis(dokument)} data-rysunek="" data-kamera={JSON.stringify(k)} data-narzedzie={narzedzie ?? undefined} data-ciagnie={ciagnie || undefined} data-kursor={useKursor(u, telefon)}
       {...GESTY}
       onDoubleClick={(e) => {
         if (rysowanie().narzedzie === 'pret') return ustaw({ od: null, cel: null });
@@ -96,10 +106,15 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
         else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
       }}
     >
+      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={wymiary} />
+      <OsieNaRysunku u={u} k={k} telefon={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
+      <Wskazowka k={k} />
       <PoleWpisu />
+      <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
+      <Wspolrzedne lewo={zaslonieteLewo} dol={telefon ? zaslonietyDol : dolRysunku} telefon={telefon} />
       {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>
@@ -221,7 +236,7 @@ const SKALA: Record<Wielkosc, Pick<Skala, 'tytul' | 'wielkosc' | 'kolory' | 'slo
   N: { tytul: 'Siła podłużna', wielkosc: 'sila', kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie' },
 };
 /** Na telefonie legenda zajmuje całą szerokość, więc rysunek kończy się nad nią, px. */
-const LEGENDA = 52;
+const POD_RYSUNKIEM = 52;
 function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean }) {
   const kolory = useRysowanie((s) => s.kolory);
   if (kolory === null) return null;
@@ -230,6 +245,16 @@ function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean
   const { tytul, ...reszta } = SKALA[kolory];
   // Ściskanie i rozciąganie same mówią, o jaką siłę chodzi, a na telefonie nazwa już się nie mieści.
   return <Legenda nazwa={telefon && kolory === 'N' ? '' : tytul} skala={{ tytul, ...reszta, dol: kolory === 'N' ? -naj : 0, gora: naj, ponad: '' }} znacznik={null} przekracza={false} onKlik={() => pokazPanel('widok')} />;
+}
+
+function podgladWpisu(rodzaj: Wpis['rodzaj'], tekst: string): string {
+  const liczby = czytajLiczby(tekst);
+
+  if (liczby.length < 2) return '';
+
+  if (rodzaj === 'miejsce') return zLiterami(liczby, plaszczyznaWpisu());
+
+  return rodzaj === 'dlugosc' ? slowami(liczby, plaszczyznaWpisu()) : '';
 }
 
 function PoleWpisu() {
@@ -249,15 +274,15 @@ function PoleWpisu() {
   return (
     <div className={css.wpis} data-wpis="" style={{ left: wpis.x, top: wpis.y }}>
       <input
-        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' ? 'text' : 'decimal'} autoComplete="off"
-        onInput={(e) => { const [x, y] = e.currentTarget.value.trim().split(/[\s;]+/); ustawPodglad(wpis.rodzaj === 'dlugosc' && y ? `${x} w prawo, ${y} w górę` : ''); }}
+        ref={pole} aria-label={`${wpis.nazwa}, ${wpis.jednostka}`} inputMode={wpis.rodzaj === 'dlugosc' || wpis.rodzaj === 'miejsce' ? 'text' : 'decimal'} placeholder={wpis.rodzaj === 'miejsce' ? literami(zUkosa(useKamera.getState()) ? 3 : 2, plaszczyznaWpisu()) : undefined} autoComplete="off"
+        onInput={(e) => ustawPodglad(podgladWpisu(wpis.rodzaj, e.currentTarget.value))}
         onKeyDown={(e) => {
           e.stopPropagation();
           if (e.key === 'Enter') zatwierdzWpis();
           else if (e.key === 'Escape') zamknijWpis();
           else if (e.key === 'Tab') { e.preventDefault(); dalej(e.shiftKey); return; }
           else return;
-          document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true });
+          oddajFokusRysunkowi();
         }}
         onBlur={() => { if (rysowanie().wpis === wpis) zatwierdzWpis(); }}
       />

@@ -1,6 +1,6 @@
 /** Belki nie da się zgubić. Ruchy są takie jak na nagraniu, na którym znikała, a wynik czytamy z pikseli obrazu. */
 import type { Page } from '@playwright/test';
-import { expect, otworzWidok, test } from './zaplecze.ts';
+import { expect, otworzGrupe, otworzWidok, test, ustoi, zamknijGrupe } from './zaplecze.ts';
 
 interface Obraz {
   /** Część obrazu zajęta przez beton, obciążenia i podpory. */
@@ -57,16 +57,7 @@ async function zmierz(page: Page): Promise<Obraz> {
 }
 
 /** Czeka, aż obraz stanie, i dopiero go mierzy. */
-async function poRuchu(page: Page): Promise<Obraz> {
-  let ostatni = await zmierz(page);
-  await expect.poll(async () => {
-    const teraz = await zmierz(page);
-    const stoi = JSON.stringify(teraz) === JSON.stringify(ostatni);
-    ostatni = teraz;
-    return stoi;
-  }).toBe(true);
-  return ostatni;
-}
+const poRuchu = (page: Page): Promise<Obraz> => ustoi(page, () => zmierz(page), (a, b) => JSON.stringify(a) === JSON.stringify(b));
 
 function cala(o: Obraz, kiedy: string): void {
   expect.soft(o.odKrawedzi, `${kiedy}: belka cała w obrazie`).toBeGreaterThan(1);
@@ -201,4 +192,26 @@ test('w wysokim oknie belka stoi w połowie wolnego miejsca, a panel zostawia j�
   await otworzWidok(page, 'Próba');
   await expect(page.getByRole('slider', { name: 'Obciążenie' })).toBeVisible();
   cala(await poRuchu(page), 'w próbie');
+});
+
+test.describe('wolny komputer', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('miejsce na bryle czyta się z kadru, który pasuje już do okna', async ({ page }) => {
+    await page.addInitScript(() => {
+      const [zwykly, pomiarPlotna, zwloka] = [window.setTimeout, 50, 900];
+      window.setTimeout = ((f: () => void, ms?: number) => zwykly(f, ms === pomiarPlotna ? zwloka : ms)) as typeof window.setTimeout;
+    });
+
+    await page.goto('/');
+    const uchwyt = page.getByRole('slider', { name: 'Miejsce przekroju' });
+    await expect(uchwyt).toBeVisible();
+    await otworzGrupe(page, 'Długość i podpory');
+    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+    await zamknijGrupe(page);
+    await ustoi(page, async () => (await uchwyt.boundingBox())!.y);
+
+    const [plotno, pole] = await page.locator('canvas').first().evaluate((o) => [o.clientHeight, o.parentElement!.clientHeight]);
+    expect(Math.abs(plotno! - pole!)).toBeLessThan(2);
+  });
 });

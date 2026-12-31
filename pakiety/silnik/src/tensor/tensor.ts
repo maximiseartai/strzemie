@@ -256,3 +256,15 @@ export function najblizszeOsieGlowne(t: Tensor, osie: Macierz3): Macierz3 {
 
   return najblizsze;
 }
+
+export interface CzysteScinanie {
+  osie: readonly [Os, Os];
+  tau: number;
+}
+
+export function dwaCzysteScinania(t: Tensor): [CzysteScinanie, CzysteScinanie] {
+  const { wartosci: [najwieksze, , najmniejsze] } = glowne(t);
+  const srednia = sredniaTensora(t);
+
+  return [{ osie: [0, 1], tau: najwieksze - srednia }, { osie: [2, 1], tau: najmniejsze - srednia }];
+}

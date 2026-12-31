@@ -89,7 +89,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       <>
         <h1 className={css.zdanie} data-zle>{nazwany('Belka pęknie. Gdzie?')}</h1>
         <Ogloszenie tekst={nazwany('Belka pęknie. Wskaż miejsce na belce.')} />
-        <div className={css.krok} data-pytanie=""><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
+        <div className={css.krok} data-pytanie="" data-miejsce="belka"><Przycisk znak={SkipForward} onClick={() => odpowiedzNaPytanie(null)}>Pokaż od razu</Przycisk></div>
       </>
     );
   }
@@ -99,7 +99,7 @@ function Wynik({ wynik }: { wynik: Policzone }) {
         <Zwijane.Naglowek>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek>
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
-      <div className={css.krok} data-krok="">
+      <div className={css.krok} data-krok="" data-miejsce="belka">
         {przekroczony ? <Powod s={przekroczony} projekt={projekt} /> : null}
         <Przyciski>
           {przekroczony ? <><Popraw s={przekroczony} projekt={projekt} analiza={analiza} wariant="glowny" />{pret?.analizuj ? null : <PrzyciskPropozycji />}</>

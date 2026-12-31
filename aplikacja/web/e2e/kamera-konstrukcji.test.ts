@@ -138,3 +138,49 @@ for (const { karta, calosc, uchwyt, punkt } of DO_CHWYCENIA) {
     await expect(page.getByRole('button', { name: /^Cofnij/ }), 'konstrukcja jest nietknięta').toBeDisabled();
   });
 }
+
+test('Belka: dopóki obraz wraca do całości, ręka chwyta obraz, a nie obciążenie, które pod nią przelatuje', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Palec idzie tą samą drogą co mysz.');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Belka', exact: true }).click();
+  await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
+
+  const zUkosa = page.getByRole('group', { name: 'Patrz' }).getByRole('button', { name: 'Z ukosa' });
+  const etykieta = page.getByRole('slider', { name: /położenie$/ }).first();
+
+  const srodek = () => etykieta.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+
+    return [r.x + r.width / 2, r.y + r.height / 2].map(Math.round).join();
+  });
+
+
+  await page.keyboard.press('0');
+  await expect(zUkosa).toHaveAttribute('aria-pressed', 'true');
+
+  const [x, y] = (await ustoi(page, srodek)).split(',').map(Number) as [number, number];
+
+  await page.mouse.move(x, y);
+
+  for (let i = 0; i < 6; i++) await page.mouse.wheel(0, -120);
+
+  await expect(page.getByRole('button', { name: 'Cała belka' })).toBeVisible();
+  await ustoi(page, srodek);
+  await expect(page.getByRole('button', { name: /^Cofnij/ })).toBeDisabled();
+
+  await etykieta.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const obraz = document.querySelector('canvas')!;
+    const wskaznik = (typ: string, dx: number) => obraz.dispatchEvent(new PointerEvent(typ, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'mouse', isPrimary: true, button: typ === 'pointermove' ? -1 : 0, buttons: typ === 'pointerup' ? 0 : 1, clientX: r.x + r.width / 2 + dx, clientY: r.y + r.height / 2 }));
+
+    [...document.querySelectorAll('button')].find((b) => b.textContent === 'Cała belka')!.click();
+    wskaznik('pointerdown', 0);
+
+    for (let i = 1; i <= 6; i++) wskaznik('pointermove', 20 * i);
+
+    wskaznik('pointerup', 120);
+  });
+
+  await expect(zUkosa).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByRole('button', { name: /^Cofnij/ }), 'belka jest nietknięta').toBeDisabled();
+});

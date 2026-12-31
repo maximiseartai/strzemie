@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
+import { jestObok } from './lista.ts';
 import { wytrzyma, zSila } from './silnik.ts';
 import { sluchajZdarzen } from './zdarzenia.ts';
 
@@ -88,18 +89,13 @@ interface Zaplecze {
   drugieOkno: Page;
 }
 
-const POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI = 'ResizeObserver loop completed with undelivered notifications.';
-
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
 async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => {
     const { message, stack } = e.error();
-
-    if (message !== POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI) {
-      bledy.push(stack || message);
-    }
+    bledy.push(stack || message);
   });
   await okno.addInitScript(pilnujSzerokosci);
 
@@ -169,7 +165,7 @@ export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
 /** Na telefonie wydruki są w menu belki. */
 export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów' | 'Opis obliczeń' | 'Rysunek zbrojenia'): Promise<void> {
   const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
-  await ((await drukuj.count()) > 0 ? drukuj : menuBelki(page)).click();
+  await ((await jestObok(menuBelki(page), drukuj)) ? drukuj : menuBelki(page)).click();
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 
@@ -244,8 +240,10 @@ export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a
 
       requestAnimationFrame(nastepna);
     }));
+
+    const bryla = await brylaMaKadrSwojegoMiejsca(page);
     const teraz = await odczyt();
-    const stoi = takiSam(teraz, poprzedni);
+    const stoi = bryla && takiSam(teraz, poprzedni);
     poprzedni = teraz;
 
     return stoi;
@@ -253,6 +251,13 @@ export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a
 
   return poprzedni;
 }
+
+const brylaMaKadrSwojegoMiejsca = (page: Page): Promise<boolean> => page.locator('canvas[data-kadr]').evaluateAll((obrazy) => obrazy.every((o) => {
+  const [szer, wys] = o.dataset.kadr!.split(' ').map(Number);
+  const { clientWidth, clientHeight } = o.parentElement!;
+
+  return clientWidth === 0 || (Math.abs(szer! - clientWidth) < 1 && Math.abs(wys! - clientHeight) < 1);
+}));
 
 /** Miejsce rzeczy, gdy już stoi. Uchwyt na bryle ustawia się dopiero w narysowanej klatce. */
 export const poRuchu = (page: Page, co: Locator) => ustoi(page, async () => (await co.boundingBox())!, (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);

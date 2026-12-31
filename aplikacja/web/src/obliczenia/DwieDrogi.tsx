@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { Calculator } from 'lucide-react';
 import { dwieDrogi, type DwieDrogi as Drogi } from '@strzemie/silnik';
-import { liczba, zapis, zJednostka } from '../format.ts';
+import { zJednostka } from '../format.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Odnosnik } from '../ui/przejscia.tsx';
@@ -10,23 +10,8 @@ import { Pojecie } from './Pojecie.tsx';
 import { Tok } from './Slad.tsx';
 import { KrokPoKroku, type Props } from './Studia.tsx';
 import studia from './studia.module.css';
-import { zapiszPare } from './zapis.ts';
+import { dokladnie, NAZWA_DROGI, uproszczenie } from './drogi.ts';
 import css from './wymiarowanie.module.css';
-
-const NAZWA = { rysa: 'Rysy', ugiecie: 'Ugięcie' } as const;
-/** Granicę zaokrągla się w dół, żeby 25,04 nie wyglądało jak zgoda na 25,1. */
-const wDol = (v: number): string => zapis(Math.floor(v * 10 + 1e-9) / 10, 1);
-
-function uproszczenie({ rodzaj, uproszczona: u }: Drogi): string {
-  if (!u) return '–';
-  const znak = u.wystarcza ? '≤' : '>';
-  return rodzaj === 'rysa' ? `⌀${zapis(u.wartosc, 0)} ${znak} ⌀${wDol(u.granica)}` : `${liczba(u.wartosc, 'sila')} ${znak} ${wDol(u.granica)}`;
-}
-
-function dokladnie({ dokladna: s }: Drogi): string {
-  const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
-  return `${para.wartosc} ${s.wartosc <= s.granica ? '≤' : '>'} ${para.granica}`;
-}
 
 export function DwieDrogi({ wynik, nauka, onNauka }: Props) {
   const drogi = useMemo(() => dwieDrogi(wynik), [wynik]);
@@ -47,7 +32,7 @@ export function DwieDrogi({ wynik, nauka, onNauka }: Props) {
         <tbody>
           {drogi.map((q, i) => (
             <tr key={q.dokladna.id} data-wybrany={q === wybrana || undefined} onClick={() => wybierz(i)}>
-              <th scope="row"><Odnosnik aria-pressed={q === wybrana}>{NAZWA[q.rodzaj]}, {q.gdzie}</Odnosnik></th>
+              <th scope="row"><Odnosnik aria-pressed={q === wybrana}>{NAZWA_DROGI[q.rodzaj]}, {q.gdzie}</Odnosnik></th>
               <td>{nauka ? '?' : uproszczenie(q)}</td>
               <td data-zle={q.dokladna.status === 'przekroczone' || undefined}>{nauka ? '?' : dokladnie(q)}</td>
             </tr>
@@ -55,7 +40,7 @@ export function DwieDrogi({ wynik, nauka, onNauka }: Props) {
         </tbody>
       </table>
       <div className={studia.gora}>
-        <h4>{NAZWA[rodzaj]}, {gdzie}</h4>
+        <h4>{NAZWA_DROGI[rodzaj]}, {gdzie}</h4>
         <Przyciski>
           <Przycisk znak={Calculator} onClick={() => pokazObliczenia(dokladna.id)}>Dokładny rachunek</Przycisk>
           {uproszczona ? <KrokPoKroku nauka={nauka} onNauka={onNauka} /> : null}

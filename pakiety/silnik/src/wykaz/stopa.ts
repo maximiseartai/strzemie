@@ -7,8 +7,8 @@ import { pl } from '../zapis.ts';
 import { wyciagnieta, type CzescRysunku, type RysunekZbrojenia } from './arkusz.ts';
 import type { ElementRysunku, Punkt2 } from './dxf.ts';
 import { lamana, lancuch, linia, napis, numer, okrag, opisZNumerem, wymiar, type NazwaWarstwy } from './kreski.ts';
-import { prosty, ramieKotwiace, wDol10, type Ksztalt } from './ksztalt.ts';
-import { zakotwieniePelne } from './zaklad.ts';
+import { prosty, wDol10, type Ksztalt } from './ksztalt.ts';
+import { zakotwienieStartowe, type ZakotwienieStartowe } from './startowe.ts';
 import { numerSztuki, zlozSpis, type SpisStali, type Sztuka } from './spis.ts';
 
 export interface SlupNaStopie {
@@ -49,15 +49,22 @@ function dolnePrety(dane: DaneStopy, k: KierunekStopy): WykazStopy['dolne'][Kier
   };
 }
 
+const zakotwienieWStopie = (dane: DaneStopy, { dane: { beton, stal, parametry } }: SlupNaStopie, srednica: number, naSiatce: number): ZakotwienieStartowe =>
+  zakotwienieStartowe({ betonStopy: dane.beton, betonSlupa: beton, stal, parametry, srednica, naProsto: wysokoscMm(dane) - naSiatce });
+
+export function zakotwieniePretowSlupa(dane: DaneStopy, slup: SlupNaStopie): ZakotwienieStartowe[] {
+  const { naSiatce, startowe } = wykazStopy(dane, slup);
+
+  return [...new Set(startowe.map((p) => p.srednica))].toSorted((a, b) => b - a).map((srednica) => zakotwienieWStopie(dane, slup, srednica, naSiatce));
+}
+
 function pretyStartowe(dane: DaneStopy, slup: SlupNaStopie, naSiatce: number): (Omit<PretStartowy, 'nr'> & { readonly sztuka: Sztuka; readonly zaklad: number })[] {
   const { h, prety } = geometriaSlupa(slup.dane);
   const wysokosc = wysokoscMm(dane);
 
   return prety.map(({ y, z, srednica }) => {
-    const { zaklad } = zakotwieniePelne(slup.dane, srednica);
-    const { lbd } = zakotwieniePelne({ ...slup.dane, beton: dane.beton }, srednica);
+    const { zaklad, ramie } = zakotwienieWStopie(dane, slup, srednica, naSiatce);
     const pion = wDol10(wysokosc + zaklad - naSiatce);
-    const ramie = ramieKotwiace(srednica, lbd, wysokosc - naSiatce);
     const [wzdluzH, wzdluzB] = [h / 2 - y, z];
 
     return {

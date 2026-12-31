@@ -4,6 +4,7 @@
  */
 import type { Locator, Page } from '@playwright/test';
 import { RODZAJE_PODPOR, type IdRodzajuPodpory, type RodzajPodpory } from '@strzemie/silnik';
+import { jestObok } from './lista.ts';
 import { jestCienki, miejsce, pionowy, punkt, type Gdzie, type Schemat } from './schematy.ts';
 import { ustoi } from './zaplecze.ts';
 
@@ -165,8 +166,8 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
         r.mysl();
         const [ox, oy] = await E(W(i - 1));
         await page.mouse.move(ox + 40, oy - 30, { steps: 2 });
-        const d = [W(i).x - W(i - 1).x, W(i).y - W(i - 1).y, W(i - 1).z - W(i).z];
-        await r.pisz(d.slice(0, przestrzen ? 3 : 2).map(pl).join(' '));
+        const [prawo, gora, glab] = [W(i).x - W(i - 1).x, W(i).y - W(i - 1).y, W(i - 1).z - W(i).z];
+        await r.pisz((przestrzen ? [prawo, glab, gora] : [prawo, gora]).map(pl).join(' '));
         await r.klawisz('Enter');
       }
       if (i === c.length - 1 && !stoi.has(c[i]!)) await r.klawisz('Escape');
@@ -193,7 +194,7 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
       if (nowy !== 'przegubowaNieprzesuwna' || rodzaj) {
         const { nazwa, inaczej }: RodzajPodpory = RODZAJE_PODPOR[nowy];
         const kafelek = page.getByRole('group', { name: 'Rodzaj podpory' }).getByRole('button', { name: inaczej ? `${nazwa}, ${inaczej}` : nazwa, exact: true });
-        if ((await kafelek.count()) === 0) await r.przycisk(page.getByRole('button', { name: 'Rzadsze podpory' }));
+        if (!(await jestObok(page.getByRole('group', { name: 'Rodzaj podpory' }), kafelek))) await r.przycisk(page.getByRole('button', { name: 'Rzadsze podpory' }));
         await r.przycisk(kafelek);
       }
       rodzaj = nowy;

@@ -6,6 +6,7 @@ import { slupNaEkranie, stopaNaEkranie, useUklad } from '../../stan/uklad.ts';
 import { BEZ_NORMY, OpisDokumentu, type CzescDokumentu, type DokumentOpisu } from '../Dokument.tsx';
 import { tytulPozycji } from '../kartka.ts';
 import { sekcjePozycji } from '../pozycja.tsx';
+import { czescZestawienia } from '../zestawienie.tsx';
 import { doDopisaniaRamy } from './brakuje.ts';
 import { kartkaRamy } from './pozycje.tsx';
 import { sekcjeRamy } from './Rama.tsx';
@@ -15,7 +16,7 @@ import { ZalozeniaRamy } from './Zalozenia.tsx';
 const RAMA = 'rama';
 
 function dokumentRamy(o: OpisRamy): DokumentOpisu {
-  const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: ({ pelne }) => sekcjeRamy(o, pelne, SZER_TRESCI) };
+  const calosc: CzescDokumentu = { id: RAMA, nazwa: tytulPozycji({ nr: NR_RAMY, nazwa: o.nazwa }), sekcje: (wybor) => sekcjeRamy(o, wybor, SZER_TRESCI) };
 
   return {
     nazwa: o.u.nazwa,
@@ -24,6 +25,7 @@ function dokumentRamy(o: OpisRamy): DokumentOpisu {
     czesci: [
       ...(o.samodzielny ? [] : [calosc]),
       ...o.pozycje.map((p) => ({ id: p.element.id, nazwa: tytulPozycji(p), sekcje: ({ pelne, zapisLiter }) => sekcjePozycji({ p: kartkaRamy(o, p, pelne), pelne, zapisLiter, szerokosc: SZER_TRESCI }, !o.samodzielny) } satisfies CzescDokumentu)),
+      ...czescZestawienia(o.pozycje.map((p) => ({ ...p, id: p.element.id, sztuk: 1 }))),
     ],
     brakuje: (wybrane) => doDopisaniaRamy(o, wybrane),
   };

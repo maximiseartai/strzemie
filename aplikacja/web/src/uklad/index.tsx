@@ -10,6 +10,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
 import { jestKratownica } from './model.ts';
+import { wspolnyProfil } from './profil.ts';
 import { Kolumna } from './Narzedzia.tsx';
 import NormaRamy from './Norma.tsx';
 import { ObliczeniaRamy } from './Obliczenia.tsx';
@@ -42,7 +43,7 @@ export default function EkranKonstrukcji() {
     sesja = teraz;
     // Ekran startowy ustawił już narzędzie i pola tej konstrukcji.
     if (rysowanie().zaczatek?.uklad === uklad) return;
-    odNowa({ ...(uklad.prety.length === 0 && { narzedzie: 'pret' }), ...(uklad.obwiednia && Z_OBWIEDNIA), ...(jestKratownica(uklad) && { kolory: 'N', kratownica: true }), ...(uklad.wezly.some((w) => Math.abs(w.z - uklad.wezly[0]!.z) > 1e-3) && { widok: 'start' }) });
+    odNowa({ ...(uklad.prety.length === 0 && { narzedzie: 'pret' }), ...(uklad.obwiednia && Z_OBWIEDNIA), ...(jestKratownica(uklad) && { kolory: 'N', kratownica: true }), profil: wspolnyProfil(uklad), ...(uklad.wezly.some((w) => Math.abs(w.z - uklad.wezly[0]!.z) > 1e-3) && { widok: 'start' }) });
     pokazCalosc(true);
   }, [teraz, uklad]);
   // Zamykany ekran rysuje się jeszcze raz, zanim zniknie, a dokumentu już wtedy nie ma.

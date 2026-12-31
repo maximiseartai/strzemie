@@ -7,29 +7,35 @@ import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, zJednostka } from '../format.ts';
-import type { IdWidoku } from '../scena/kadr.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '../powierzchnia/wzory.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
+import { Wiecej } from '../dane/pola.tsx';
+import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
+import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import {
-  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
+  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
+import { oddajFokusRysunkowi } from './fokus.ts';
 import { polozObciazenie } from './gesty.ts';
 import { MaterialPretow } from './Material.tsx';
+import { jestWlasny, materialPreta } from './material.ts';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
-  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
-  przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
+  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, materialNowego, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
+  przesunWezel, rola, RYGIEL, SLUP, jestRura, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
 import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
 import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
+import { PolaOsi } from './Osie.tsx';
+import { jestProfilem } from './profil.ts';
+import { WyborProfilu } from './WyborProfilu.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
 import { RuchyWezla, UgieciePreta } from './Ruchy.tsx';
 import { znakWokolZera } from './rozmieszczenie.ts';
@@ -65,7 +71,7 @@ export function Kolumna({ telefon }: { telefon: boolean }) {
       <Odpowiedz telefon={telefon} />
       <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
         {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
-        {telefon && rysuje ? <><Narzedzia /><OpcjeNarzedzia /><Zaznaczone zwiezle /><NastepnyKrok /></>
+        {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
           : telefon && jestZaznaczenie ? <Zaznaczone />
             // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
               : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
@@ -80,22 +86,28 @@ function klawiszPola(e: KeyboardEvent): void {
   if (!(e.target instanceof HTMLInputElement) || e.target.type === 'checkbox' || (e.key !== 'Enter' && e.key !== 'Escape')) return;
   e.preventDefault();
   e.target.blur();
-  document.querySelector<HTMLElement>('[data-rysunek]')?.focus({ preventScroll: true });
+  oddajFokusRysunkowi();
 }
 
 function Narzedzia() {
   const wybrane = useRysowanie((s) => s.narzedzie);
-  const zGory = useRysowanie((s) => s.widok === 'gora');
+  const telefon = useUkladOkna() === 'telefon';
   const pusta = useUklad((s) => s.uklad!.prety.length === 0);
+
   return (
     <div className={css.narzedzia} role="group" aria-label="Narzędzia">
       {NARZEDZIA.map(({ id, nazwa, znak }) => (
         <Przycisk key={id} znak={znak} aria-pressed={wybrane === id} title={KLAWISZ[id] ? `Klawisz ${KLAWISZ[id]}` : undefined} aria-keyshortcuts={KLAWISZ[id]} onClick={() => wybierzNarzedzie(wybrane === id ? null : id)}>{nazwa}</Przycisk>
       ))}
-      {/* Na pustej kartce tym samym piórem powstaje też ściana, a gdy patrzy się z góry, płyta. */}
-      {pusta ? <Przycisk znak={ZnakObrysu} title="Dwa rogi albo róg po rogu" onClick={() => void nowaPowierzchnia(pustaPowierzchnia(zGory ? 'plyta' : 'tarcza'))}>{zGory ? 'Płyta' : 'Ściana'}</Przycisk> : null}
+      {pusta && !telefon ? <ScianaAlboPlyta /> : null}
     </div>
   );
+}
+
+function ScianaAlboPlyta() {
+  const zGory = useRysowanie((s) => s.widok === 'gora');
+
+  return <Przycisk znak={ZnakObrysu} title="Dwa rogi albo róg po rogu" onClick={() => void nowaPowierzchnia(pustaPowierzchnia(zGory ? 'plyta' : 'tarcza'))}>{zGory ? 'Płyta' : 'Ściana'}</Przycisk>;
 }
 
 // ---------------------------------------------------------------- zaczątek
@@ -125,13 +137,10 @@ function PolaZaczatku() {
 
 // ---------------------------------------------------------------- narzędzie w ręku
 
-const KAMERY: readonly { wartosc: IdWidoku; nazwa: string; Znak: Znak }[] = [
-  { wartosc: 'bok', nazwa: 'Z boku', Znak: ZnakZBoku }, { wartosc: 'start', nazwa: 'Z ukosa', Znak: ZnakZUkosa }, { wartosc: 'przod', nazwa: 'Z przodu', Znak: ZnakZPrzodu }, { wartosc: 'gora', nazwa: 'Z góry', Znak: ZnakZGory },
-];
 const zeZnakiem = <T extends string>(lista: readonly { wartosc: T; nazwa: string; Znak: Znak }[]) =>
   lista.map(({ wartosc, nazwa, Znak: Z }) => ({ wartosc, nazwa, podpis: nazwa, rysunek: <Z className={css.kafelek} strokeWidth={KRESKA} aria-hidden /> }));
 
-const PLASZCZYZNY: readonly { wartosc: Os | 'sama'; nazwa: string }[] = [{ wartosc: 'sama', nazwa: 'Sama' }, { wartosc: 'y', nazwa: 'Strop' }, { wartosc: 'z', nazwa: 'Ściana' }, { wartosc: 'x', nazwa: 'Bok' }];
+const PLASZCZYZNY: readonly { wartosc: Os | 'sama'; nazwa: string }[] = [{ wartosc: 'sama', nazwa: 'Dobrana' }, { wartosc: 'y', nazwa: 'Pozioma' }, { wartosc: 'z', nazwa: 'Przednia' }, { wartosc: 'x', nazwa: 'Boczna' }];
 const POLOZENIE_PLASZCZYZNY: Record<Os, string> = { y: 'Wysokość', z: 'W głąb', x: 'W prawo' };
 
 function OpcjeNarzedzia() {
@@ -148,18 +157,27 @@ function OpcjeNarzedzia() {
   }
 }
 
+const NIC: readonly string[] = [];
+
+const JAK_RYSUJESZ = [{ wartosc: 'plasko', etykieta: 'Na płasko' }, { wartosc: 'przestrzen', etykieta: 'W przestrzeni' }] as const;
+
 function OpcjePreta() {
-  const { widok, plaszczyzna, poziom, kratownica, od } = useRysowanie();
+  const telefon = useUkladOkna() === 'telefon';
+  const { plaszczyzna, poziom, kratownica, od, profil, materialJakRama, osie } = useRysowanie();
   const ukosem = useKamera((k) => zUkosa(k));
   const u = useUklad((s) => s.uklad)!;
   const krata = u.prety.length > 0 ? jestKratownica(u) : kratownica;
+  const idMaterialu = materialJakRama ? materialNowego(u, krata, profil) : undefined;
+  const jakRama = u.materialy.find((m) => m.id === idMaterialu);
+  const rzadsze = <><PolaOsi telefon={telefon} /><WyborProfilu profil={profil} kratownica={krata} wlasnyMaterial={jakRama !== undefined && jestWlasny(jakRama)} onZwykly={(p) => ustaw({ profil: p, materialJakRama: false })} onProfil={(p) => ustaw({ profil: p })} /></>;
+
   return (
     <div className={css.pola}>
-      <WyborZRysunku nazwa="Skąd patrzę" wartosc={widok} odRazu={4} opcje={zeZnakiem(KAMERY)} onZmiana={patrz} />
+      {u.prety.length === 0 ? <Segmenty nazwa="Jak rysujesz" wartosc={ukosem ? 'przestrzen' : 'plasko'} opcje={JAK_RYSUJESZ} onZmiana={(jak) => patrz(jak === 'przestrzen' ? 'start' : 'bok')} /> : null}
       {/* Z boku i z góry płaszczyzna wynika z tego, skąd się patrzy. */}
-      {ukosem ? (
+      {ukosem && (u.prety.length > 0 || plaszczyzna) ? (
         <>
-          <div className={css.slowa} role="group" aria-label="Na czym rysuję">
+          <div className={css.slowa} role="group" aria-label="Płaszczyzna rysowania">
             {PLASZCZYZNY.map(({ wartosc, nazwa }) => (
               <button
                 key={wartosc} type="button" aria-pressed={(plaszczyzna ?? 'sama') === wartosc}
@@ -173,9 +191,10 @@ function OpcjePreta() {
         </>
       ) : null}
       <WyborZRysunku
-        nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={4} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
+        nazwa="Węzły" wartosc={krata ? 'krata' : 'sztywne'} odRazu={2} opcje={zeZnakiem([{ wartosc: 'sztywne', nazwa: 'Sztywne węzły', Znak: ZnakWezla }, { wartosc: 'krata', nazwa: 'Kratownica', Znak: ZnakKraty }])}
         onZmiana={(v) => { ustaw({ kratownica: v === 'krata', kolory: v === 'krata' ? 'N' : 'M' }); if (u.prety.length > 0) zmienUklad((q) => ustawKratownice(q, v === 'krata')); }}
       />
+      {telefon ? <Wiecej nazwa="Więcej o pręcie" pola={NIC} zmienione={osie !== null || profil !== null} obok={u.prety.length === 0 ? <ScianaAlboPlyta /> : null}>{rzadsze}</Wiecej> : rzadsze}
     </div>
   );
 }
@@ -318,6 +337,8 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const rygiel = ciagPreta(u, p.id);
   const ocena = oceny.find((o) => o.pret === rygiel[0]);
   const s = u.przekroje.find((q) => q.id === p.przekroj)!;
+  const swoj = materialPreta(u, p);
+  const maWlasny = swoj !== undefined && jestWlasny(swoj);
   const opcje = new Map([...CZESTE.map((k): PrzekrojUkladu => ({ id: '', rodzaj: 'ksztalt', ksztalt: k })), ...typyPretow(u).filter((t) => t.rodzaj === 'ksztalt')].map((t) => [JSON.stringify('ksztalt' in t ? t.ksztalt : ''), nazwaKsztaltuPreta(t)]));
   const sily = jeden && jestObliczona(wynik) ? silyPreta(wynik, u.prety.indexOf(p)) : null;
   const schemat = naKtorySchemat(u);
@@ -326,6 +347,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
     <Grupa nazwa={jeden ? nazwaPreta(u, p) : `Pręty, ${prety.length}`}>
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
+      {s.rodzaj === 'ksztalt' || jestProfilem(s) || jestRura(s) ? <WyborProfilu profil={jestProfilem(s) ? s.nazwa : null} kratownica={p.praca !== undefined} wlasnyMaterial={maWlasny} onZwykly={(n) => { zmienUklad((q) => ustawProfil(q, ids, n)); ustaw({ profil: n, materialJakRama: false }); }} onProfil={(n) => { zmienUklad((q) => ustawProfil(q, ids, n, maWlasny)); ustaw({ profil: n }); }} /> : null}
       {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
       <MaterialPretow key={`material ${p.id}`} u={u} prety={[p, ...prety.slice(1)]} ids={ids} />
       {sily ? (

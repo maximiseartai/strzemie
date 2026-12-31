@@ -7,6 +7,7 @@ import { osiePreta, wiersz, type Pret, type PrzekrojUkladu, type Uklad } from '@
 import { naHex } from '../ui/kolor.ts';
 import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import { gabaryt, jestPionowy, konce, maPrzegub, wWezle } from './model.ts';
+import { obrysProfilu } from './profil.ts';
 import { jestSciana, wiezyZnaku } from './podpory.ts';
 
 /** Na ile części dzieli się pręt, żeby jego ugięcie było gładkie. */
@@ -32,6 +33,11 @@ const BOKI_KOLA = 24;
 function obrys(s: PrzekrojUkladu): [number, number][] {
   if (s.rodzaj === 'ksztalt') return obrysKsztaltu(s.ksztalt);
   if (s.rodzaj === 'kolo') return Array.from({ length: BOKI_KOLA }, (_, i) => [Math.sin((-2 * Math.PI * i) / BOKI_KOLA) * (s.srednica / 2000), Math.cos((-2 * Math.PI * i) / BOKI_KOLA) * (s.srednica / 2000)]);
+
+  const zTablic = obrysProfilu(s);
+
+  if (zTablic) return zTablic;
+
   const [h, b] = [gabaryt(s).h / 2000, gabaryt(s).b / 2000];
   return [[-b, -h], [b, -h], [b, h], [-b, h]];
 }

@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ramaWKombinacjach, wczytajDokument, zestawienieRygli, zestawienieStop, type RamaWKombinacjach } from '@strzemie/uklady';
+import { ile } from './lista.ts';
 import { kartki, pozaKartka } from './papier.ts';
 import { pl } from './silnik.ts';
 import { expect, menuBelki, odpowiedz, otworzWidok, test, zMenu, type Serwer } from './zaplecze.ts';
@@ -55,7 +56,7 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
   const strony = kartkiOpisu(page);
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Rama z projektu', 'Poz. 1. Rama', 'Poz. 2. Stopa pod słupem A']);
 
-  for (const [i, tytul] of ['Przekroje', 'Schematy obciążeń', 'Kombinacje', 'Siły w prętach'].entries()) {
+  for (const [i, tytul] of ['Przekroje', 'Obciążenia ze stropów', 'Wymiary wstępne', 'Schematy obciążeń', 'Kombinacje', 'Siły w prętach'].entries()) {
     await expect(strony.getByRole('heading', { level: 2, name: `1.${i + 1}. ${tytul}` }).first()).toBeAttached();
   }
 
@@ -70,7 +71,7 @@ test('opis ramy: tabele mają siły z obwiedni, każda kombinacja jest rozpisana
   await expect(strony.filter({ hasText: 'Poz. 2. Stopa pod słupem A' }).filter({ hasText: pl(V, 1) }).first()).toBeAttached();
   expect(await pozaKartka(strony)).toEqual([]);
 
-  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await strony.count() }, () => A4));
+  if (browserName === 'chromium') expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => A4));
 
   await pokazPelneKroki(page);
   expect(await pozaKartka(strony)).toEqual([]);
@@ -92,4 +93,25 @@ test('kratownica drukuje siły bez zapowiedzi normy betonu, a pusta kartka nie m
   await menuBelki(page).click();
   await expect(page.getByRole('menuitem', { name: 'Projekty' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: 'Opis obliczeń' })).toHaveCount(0);
+});
+
+test('siatka, osie i znacznik z ekranu nie trafiają na kartkę, a litera węzła stoi na niej raz', async ({ page, isMobile }) => {
+  await otworz(page, 'Rama w 3D');
+  await page.keyboard.press('r');
+
+  if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
+
+  await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
+  await expect(page.locator('[data-siatka]')).toBeAttached();
+  await expect(page.locator('[data-osie]')).toBeAttached();
+  await expect(page.locator('[data-nazwa]').first()).toBeAttached();
+  await otworzOpis(page, isMobile);
+
+  const strony = kartkiOpisu(page);
+
+  await expect(strony.locator('[data-siatka], [data-osie], [data-nazwa], [data-znacznik-osi], [data-zapowiedz], [data-wskazowka]')).toHaveCount(0);
+
+  const litery = await strony.locator('svg[role="img"]').first().locator('text').allTextContents();
+
+  expect(litery.filter((t) => /^[A-H]$/.test(t)).toSorted()).toEqual(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']);
 });

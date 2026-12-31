@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cechyMaterialu, ruchWezla, zUklad, type Uklad } from '@strzemie/uklady';
-import { STAL, dodajMoment, dodajPret, dodajSile, pret, pustyUklad, ustawMaterial, zCiezarem } from '../src/uklad/model.ts';
+import { STAL, dodajMoment, dodajPret, dodajSile, pret, pustyUklad, ustawMaterial, ustawProfil, zCiezarem } from '../src/uklad/model.ts';
 import { jestWlasny, materialPreta, opisMaterialu, POLA_MATERIALU, zmienMaterial, zZwyklegoMaterialu } from '../src/uklad/material.ts';
 import { ustawPodpore } from '../src/uklad/podpory.ts';
 import { dodajTemperature } from '../src/uklad/wymuszenia.ts';
@@ -107,6 +107,43 @@ describe('materiał na ekranie ramy', () => {
     const jeden = zmienMaterial(rama, new Set(['CD']), (c) => ({ ...c, eMPa: 11_000 }));
 
     expect(materialPreta(zRyglemObok(jeden), pret(zRyglemObok(jeden), 'DE'))).toMatchObject({ rodzaj: 'beton' });
+  });
+
+  it('wspólny materiał ramy ma pierwszeństwo, dopóki ktoś w piórze nie wybierze czegoś innego', () => {
+    const [od, dokad] = [{ x: 6, y: 4, z: 0 }, { x: 10, y: 4, z: 0 }];
+
+    const nowy = (u: Uklad, profil: string | null, jakRama = true) => {
+      const po = dodajPret(u, od, dokad, false, profil, jakRama).u;
+      const p = pret(po, 'DE');
+
+      return [materialPreta(po, p)!.id, po.przekroje.find((s) => s.id === p.przekroj)!.rodzaj];
+    };
+
+    const rama = zbudujZaczatek('rama');
+    const slabszy = ustawMaterial(rama, wszystkie(rama), { rodzaj: 'beton', beton: 'C20/25', kruszywo: 16, ciezar: 25 });
+    const drewno = wlasny(rama, 'Moduł E', 11);
+    const stalowa = ustawProfil(rama, wszystkie(rama), 'IPE 300');
+    const lepszaStal = wlasny(stalowa, 'Ciężar', 80);
+    const [idBetonu, idDrewna, idStali] = [slabszy, drewno, lepszaStal].map((u) => u.materialy[0]!.id);
+
+    expect(nowy(slabszy, null)).toEqual([idBetonu, 'ksztalt']);
+    expect(nowy(slabszy, null, false)).toEqual([idBetonu, 'ksztalt']);
+    expect(nowy(slabszy, 'HEB 200')).toEqual(['stal', 'wlasny']);
+    expect(nowy(drewno, null)).toEqual([idDrewna, 'ksztalt']);
+    expect(nowy(drewno, null, false)).toEqual(['beton', 'ksztalt']);
+    expect(nowy(stalowa, 'IPE 300')).toEqual(['stal', 'wlasny']);
+    expect(nowy(stalowa, null)).toEqual(['beton', 'ksztalt']);
+    expect(nowy(lepszaStal, 'HEB 200')).toEqual([idStali, 'wlasny']);
+    expect(nowy(lepszaStal, 'HEB 200', false)).toEqual(['stal', 'wlasny']);
+  });
+
+  it('inny profil w pręcie z własną stalą zostawia ją, a „Stal” oddaje zwykłą', () => {
+    const rama = zbudujZaczatek('rama');
+    const u = wlasny(ustawProfil(rama, wszystkie(rama), 'IPE 300'), 'Ciężar', 80);
+    const id = u.materialy[0]!.id;
+
+    expect(ustawProfil(u, wszystkie(u), 'HEB 200', true).materialy.map((m) => m.id)).toEqual([id]);
+    expect(ustawProfil(u, wszystkie(u), 'HEB 200').materialy.map((m) => m.id)).toEqual(['stal']);
   });
 
   it('ten sam materiał wpisany w dwóch prętach jest jeden, a wydruk podaje wszystkie cztery liczby', () => {

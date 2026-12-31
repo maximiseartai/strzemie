@@ -6,6 +6,7 @@
  */
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
+import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil.ts';
 import {
   ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
@@ -48,6 +49,8 @@ export const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 
 /** Rura kwadratowa 80 × 80 × 4. */
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
 
+export const jestRura = (s: PrzekrojUkladu): boolean => s.id === RURA.id;
+
 export const SLUP: Przekroj = { ksztalt: 'prostokat', b: 300, h: 300 };
 
 export const RYGIEL: Przekroj = { ksztalt: 'prostokat', b: 300, h: 500 };
@@ -65,6 +68,51 @@ function zPrzekrojem(u: Uklad, ksztalt: Przekroj): { u: Uklad; id: string } {
   const id = nowyId(u.przekroje, 'typ');
 
   return { u: { ...u, przekroje: [...u.przekroje, { id, rodzaj: 'ksztalt', ksztalt }] }, id };
+}
+
+interface ZPrzekrojem {
+  u: Uklad;
+  id: string;
+}
+
+function zProfilem(u: Uklad, nazwa: string): ZPrzekrojem {
+  const jest = u.przekroje.find((s) => s.rodzaj === 'wlasny' && s.nazwa === nazwa);
+
+  if (jest) return { u, id: jest.id };
+
+  const nowy = przekrojProfilu(nazwa);
+
+  return { u: { ...u, przekroje: [...u.przekroje, nowy] }, id: nowy.id };
+}
+
+const zRura = (u: Uklad): Uklad => (u.przekroje.some((s) => s.id === RURA.id) ? zMaterialem(u, STAL) : zMaterialem({ ...u, przekroje: [...u.przekroje, RURA] }, STAL));
+
+export function ustawProfil(u: Uklad, prety: ReadonlySet<string>, nazwa: string | null, zostawMaterial = false): Uklad {
+  if (nazwa !== null) {
+    const s = zProfilem(zMaterialem(u, STAL), nazwa);
+
+    return uporzadkuj({ ...s.u, prety: s.u.prety.map((p) => (prety.has(p.id) ? { ...p, przekroj: s.id, ...(!zostawMaterial && { material: STAL.id }) } : p)) });
+  }
+
+  let nowy = zMaterialem(u, BETON);
+
+  const zmienione = nowy.prety.map((p): Pret => {
+    if (!prety.has(p.id)) return p;
+
+    if (p.praca) {
+      nowy = zRura(nowy);
+
+      return { ...p, przekroj: RURA.id, material: STAL.id };
+    }
+
+    const s = zPrzekrojem(nowy, jestPionowy(...konce(nowy, p)) ? SLUP : RYGIEL);
+
+    nowy = s.u;
+
+    return { ...p, przekroj: s.id, material: BETON.id };
+  });
+
+  return uporzadkuj({ ...nowy, prety: zmienione });
 }
 
 function zMaterialem(u: Uklad, m: Material): Uklad {
@@ -383,17 +431,25 @@ export interface NowyPret {
 }
 
 /** Pręt między dwoma miejscami. Gdy po drodze stoją węzły, łączy się z każdym z nich. */
-function wspolnyMaterial(u: Uklad, kratownica: boolean): string | undefined {
-  const [pierwszy, ...inne] = new Set(u.prety.map((p) => p.material));
+export const jestWlasnymMaterialem = (m: Material): boolean => m.rodzaj === 'wlasny' && !tenSamMaterial(m, STAL);
 
-  return inne.length === 0 && jestKratownica(u) === kratownica ? pierwszy : undefined;
+export function materialNowego(u: Uklad, kratownica: boolean, profil: string | null): string | undefined {
+  const [pierwszy, ...inne] = new Set(u.prety.map((p) => p.material));
+  const stalowy = kratownica || profil !== null;
+  const tegoSamegoRodzaju = u.prety.every((p) => zKsztaltemBetonu(u, p) !== stalowy);
+
+  return inne.length === 0 && tegoSamegoRodzaju && jestKratownica(u) === kratownica ? pierwszy : undefined;
 }
 
-export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0)): NowyPret {
+const zKsztaltemBetonu = (u: Uklad, p: Pret): boolean => ['ksztalt', 'kolo'].includes(u.przekroje.find((s) => s.id === p.przekroj)!.rodzaj);
+
+export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0), profil = wspolnyProfil(u0), jakRama = true): NowyPret {
   const a = wezelW(u0, od);
   const b = wezelW(a.u, dokad);
-  const material = wspolnyMaterial(u0, kratownica) ?? (kratownica ? STAL.id : BETON.id);
-  let u = zMaterialem(b.u, kratownica ? STAL : BETON);
+  const zwykly = kratownica || profil !== null ? STAL : BETON;
+  const wspolny = b.u.materialy.find((m) => m.id === materialNowego(u0, kratownica, profil));
+  const material = wspolny && (jakRama || !jestWlasnymMaterialem(wspolny)) ? wspolny.id : zwykly.id;
+  let u = zMaterialem(b.u, zwykly);
   const [A, B] = [wezel(u, a.id), wezel(u, b.id)];
 
   if (A === B) return { u: uporzadkuj(u), koniec: b.id, pret: null };
@@ -416,14 +472,26 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
     const id = nowyId(u.prety, '\0p');
     let przekroj = RURA.id;
 
-    if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
+    if (profil !== null) ({ u, id: przekroj } = zProfilem(u, profil));
+    else if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
     else ({ u, id: przekroj } = zPrzekrojem(u, jestPionowy(p, q) ? SLUP : RYGIEL));
     u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material, ...(kratownica && { praca: 'osiowa' }) }] };
     ostatni = `${p.id}${q.id}`;
   }
 
-  return { u: uporzadkuj(u), koniec: b.id, pret: ostatni };
+  return { u: uporzadkuj(kratownica && (u0.prety.length === 0 || jestKratownica(u0)) ? zPodzielonymiOsiowo(u) : u), koniec: b.id, pret: ostatni };
 }
+
+const zPodzielonymiOsiowo = (u: Uklad): Uklad => ({
+  ...u,
+  prety: u.prety.map((p) => {
+    if (p.praca) return p;
+
+    const { koniecOd: _, koniecDo: __, ...reszta } = p;
+
+    return { ...reszta, praca: 'osiowa' };
+  }),
+});
 
 /** Usuwa pręty, węzły, obciążenia i podpory po nazwach. Obciążenie, które leżało też na innych prętach, zostaje na nich. */
 export function usun(u: Uklad, ids: ReadonlySet<string>): Uklad {
@@ -711,6 +779,9 @@ export function ustawKratownice(u: Uklad, tak: boolean): Uklad {
   const prety = nowy.prety.map((p): Pret => {
     if (tak === (p.praca === 'osiowa')) return p;
     const { praca: _, koniecOd: __, koniecDo: ___, ...reszta } = p;
+    const stalowy = jestProfilem(nowy.przekroje.find((q) => q.id === p.przekroj));
+
+    if (stalowy) return tak ? { ...reszta, praca: 'osiowa' } : reszta;
 
     if (tak) return { ...reszta, praca: 'osiowa', przekroj: RURA.id, material: STAL.id };
     const s = zPrzekrojem(nowy, jestPionowy(...konce(nowy, p)) ? SLUP : RYGIEL);

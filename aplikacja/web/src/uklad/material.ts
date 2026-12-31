@@ -1,6 +1,6 @@
 import { cechyMaterialu, type CechyMaterialu, type Material, type Pret, type Uklad } from '@strzemie/uklady';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
-import { BETON, STAL, tenSamMaterial, ustawMaterial } from './model.ts';
+import { BETON, jestWlasnymMaterialem, STAL, ustawMaterial } from './model.ts';
 
 type Wlasny = Extract<Material, { rodzaj: 'wlasny' }>;
 
@@ -12,7 +12,7 @@ export function zwyklyMaterial(u: Uklad, p: Pret): Material {
   return maKsztaltBetonu(u, p) ? (u.materialy.find((m) => m.rodzaj === 'beton') ?? BETON) : STAL;
 }
 
-export const jestWlasny = (m: Material): m is Wlasny => m.rodzaj === 'wlasny' && !tenSamMaterial(m, STAL);
+export const jestWlasny = (m: Material): m is Wlasny => jestWlasnymMaterialem(m);
 
 const GPA = 1000;
 

@@ -1,5 +1,6 @@
 /** Naprężenia w wybranym punkcie przekroju oraz faza I i II: punkt się chwyta, a kostka, linia rysy, koło Mohra i liczby idą za nim. */
 import type { Page } from '@playwright/test';
+import { teksty } from './lista.ts';
 import { dane, expect, KLATKA, otworzGrupe, pokazWPrzekroju, przeciagnij, test, wpisz, zamknijGrupe } from './zaplecze.ts';
 
 async function otworz(page: Page, co: 'Naprężenia w punkcie' | 'Faza I i II', x: string): Promise<void> {
@@ -93,7 +94,7 @@ test('skręcanie: punkt przesuwa się też w bok, a na górze belki kostkę wida
 test('faza I i II: ten sam moment, a rysa zmniejsza strefę ściskaną i przekazuje rozciąganie stali', async ({ page }) => {
   await otworz(page, 'Faza I i II', '2,6');
   const tabela = page.getByRole('table', { name: 'Przekrój w fazie I i II' });
-  const wiersz = async (nazwa: string) => (await tabela.getByRole('row', { name: nazwa }).getByRole('cell').allTextContents()).map((t) => Number(t.replace(/\s/g, '').replace(',', '.').replace('−', '-')));
+  const wiersz = async (nazwa: string) => (await teksty(tabela.getByRole('row', { name: nazwa }).getByRole('cell'))).map((t) => Number(t.replace(/\s/g, '').replace(',', '.').replace('−', '-')));
   // Prostokąt 300 × 500, 4⌀20 na dole i 2⌀12 na górze, α_e = 200/32,8.
   const [x1, x2] = await wiersz('Strefa ściskana');
   expect([x1, x2]).toEqual([25.7, 12.7]);

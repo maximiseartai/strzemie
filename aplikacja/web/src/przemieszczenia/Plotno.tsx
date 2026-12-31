@@ -31,14 +31,14 @@ interface Props {
 }
 
 export function Plotno({ uklad, margines, najwyzej, opis, children, nad, svg, ref, poczatkowa = 640 }: Props) {
-  const [ramka, szer] = useSzerokosc(poczatkowa);
+  const [podlacz, szer, ramka] = useSzerokosc(poczatkowa);
   const { gora, prawo, dol, lewo } = margines;
   useEffect(() => gestWBok(ramka.current), [ramka]);
   useLayoutEffect(() => rozsunNapisy(ramka.current!));
   const wys = wysokoscRysunku(uklad, szer, margines, najwyzej);
   const rzut = useMemo(() => dopasuj(uklad.wezly, { szer, wys, margines: { gora, prawo, dol, lewo } }), [uklad.wezly, szer, wys, gora, prawo, dol, lewo]);
   return (
-    <div ref={ramka} className={css.plotno} data-rysunek="">
+    <div ref={podlacz} className={css.plotno} data-rysunek="">
       <svg ref={ref} width={szer} height={wys} role="group" aria-label={opis} {...svg}>{children(rzut, { szer, wys })}</svg>
       {nad?.(rzut, { szer, wys })}
     </div>

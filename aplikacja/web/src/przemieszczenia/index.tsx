@@ -11,6 +11,7 @@ import { jestUkladem } from '../stan/dokument.ts';
 import { useOkno } from '../ui/kursor.tsx';
 import { Arkusz, type PropsMetody } from './Arkusz.tsx';
 import { Drgania } from './Drgania.tsx';
+import { LiniaUgiecia } from './LiniaUgiecia.tsx';
 import { LinieWplywu } from './LinieWplywu.tsx';
 import { KrokiPunktu } from './KrokiPunktu.tsx';
 import { KrokiSil } from './KrokiSil.tsx';
@@ -25,6 +26,7 @@ import { SilyWewnetrzne } from './SilyWewnetrzne.tsx';
 import { Statecznosc } from './Statecznosc.tsx';
 import { cofnijZadanie, otworzZadanie, ponowZadanie, usePrzemieszczenia, wybierzMetode, type Metoda, type Zrodlo } from './stan.ts';
 import { TwierdzeniaOWzajemnosci } from './Wzajemnosc.tsx';
+import { ZLinii } from './ZLinii.tsx';
 import { ID_PRZYKLADOW, PRZYKLADY, zginaSieUkosnie } from './zadania.ts';
 import css from './przemieszczenia.module.css';
 
@@ -32,6 +34,7 @@ import css from './przemieszczenia.module.css';
 const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNode; rysunek: number }> = {
   wewnetrzne: { nazwa: 'Reakcje i siły wewnętrzne', Ekran: SilyWewnetrzne, rysunek: 0.54 },
   punkt: { nazwa: 'Przemieszczenie punktu', Ekran: Punkt, rysunek: 0.5 },
+  ugiecie: { nazwa: 'Linia ugięcia', Ekran: LiniaUgiecia, rysunek: 0.46 },
   // X potrzebuje pod konstrukcją miejsca na szczelinę i strzałkę.
   sily: { nazwa: 'Metoda sił', Ekran: Sily, rysunek: 0.57 },
   przemieszczenia: { nazwa: 'Metoda przemieszczeń', Ekran: Przemieszczen, rysunek: 0.54 },
@@ -47,7 +50,7 @@ const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ war
 
 export default function Przemieszczenia() {
   const podstawa = usePodstawa();
-  const { metoda, zrodlo } = usePrzemieszczenia();
+  const { metoda, zrodlo, ugiecie } = usePrzemieszczenia();
   const konstrukcja = jestUkladem(useMoje());
   const { Ekran, rysunek } = METODY[metoda];
   const najwyzej = useWysokosc(rysunek);
@@ -59,6 +62,9 @@ export default function Przemieszczenia() {
       <WyborPrzyczyny podstawa={podstawa} />
     </section>
   );
+
+  if (metoda === 'ugiecie' && ugiecie.znam === 'linia') return <ZLinii gora={<section className={css.pytanie} aria-label="Zadanie"><Wybor nazwa="Metoda" wartosc={metoda} opcje={NAZWY_METOD} onZmiana={wybierzMetode} /></section>} />;
+
   const powod = !podstawa.wynik.ok ? podstawa.wynik.uwagi[0]?.tresc ?? 'Tego układu nie da się policzyć.'
     : !jestPlaski(podstawa.uklad) ? 'Ta konstrukcja jest przestrzenna, a zadania na tym ekranie są płaskie.' : zginaSieUkosnie(podstawa.uklad) ? 'Ta belka jest obrócona i zgina się w dwóch płaszczyznach naraz, a zadania na tym ekranie są płaskie.' : null;
   if (!podstawa.wynik.ok || powod !== null) {

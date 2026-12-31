@@ -53,6 +53,10 @@ export interface InnaGrupa {
   Tresc?: ComponentType;
 }
 
+export interface SlupNadStopa extends SlupNaStopie {
+  readonly przyklad: boolean;
+}
+
 /** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
 export interface ZeStropu {
   /** Na przykład „Słup 2”. */
@@ -62,7 +66,7 @@ export interface ZeStropu {
   /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
   naStope: (() => void) | null;
   rygielNadSlupem?: () => RygielPrzySlupie | null;
-  slupNaStopie?: () => SlupNaStopie | null;
+  slupNaStopie?: () => SlupNadStopa | null;
   /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
   przyklad(uklad: Uklad): boolean;
   /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
