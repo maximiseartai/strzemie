@@ -2,7 +2,7 @@ import { defineRule, type ESTree } from '@oxlint/plugins';
 
 import type { Przyklad } from '../przyklad.ts';
 
-const LICZY_UKLAD = 'policzUklad';
+const LICZY_UKLAD: ReadonlySet<string> = new Set(['policzUklad', 'policzKonstrukcje']);
 
 const POKAZUJE = 'ostrzezenia';
 
@@ -17,7 +17,7 @@ export const regula = defineRule({
       description: 'Kto liczy układ, oddaje też ostrzeżenia rachunku, żeby żaden ekran nie pokazał wyniku bez alarmu.',
     },
     messages: {
-      zgubione: 'Ten plik liczy układ i gubi ostrzeżenia. Oddaj je z wynikiem przez ostrzezenia(...), a gdy pokaże je inny rachunek, użyj policzBezOstrzezen.',
+      zgubione: 'Ten plik liczy układ i gubi ostrzeżenia. Oddaj je z wynikiem przez ostrzezenia(...), a gdy pokaże je inny rachunek, użyj policzBezOstrzezen albo policzKonstrukcjeBezOstrzezen.',
     },
   },
   createOnce(context) {
@@ -32,7 +32,7 @@ export const regula = defineRule({
       ImportDeclaration({ source, specifiers }) {
         if (!SILNIK_UKLADOW.test(source.value) || !ZRODLA.test(context.filename)) return;
 
-        importy.push(...specifiers.filter((s) => s.type === 'ImportSpecifier' && s.imported.type === 'Identifier' && s.imported.name === LICZY_UKLAD));
+        importy.push(...specifiers.filter((s) => s.type === 'ImportSpecifier' && s.imported.type === 'Identifier' && LICZY_UKLAD.has(s.imported.name)));
       },
       CallExpression(wezel) {
         oddaje ||= wezel.callee.type === 'Identifier' && wezel.callee.name === POKAZUJE;
@@ -48,4 +48,5 @@ export const regula = defineRule({
 
 export const zle: readonly Przyklad[] = [
   { nazwa: 'ekran, który gubi ostrzeżenia rachunku', plik: 'aplikacja/web/src/nowy.ts', tresc: "import { policzUklad, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzUklad(u).ok;\n" },
+  { nazwa: 'ekran, który gubi ostrzeżenia konstrukcji z elementami', plik: 'aplikacja/web/src/nowy.ts', tresc: "import { policzKonstrukcje, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzKonstrukcje(u).ok;\n" },
 ];

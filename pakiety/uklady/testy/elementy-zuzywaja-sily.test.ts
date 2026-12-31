@@ -201,6 +201,16 @@ it('każda z sześciu sił dojeżdża z ramy do słupa osobno, więc żadna nie 
   expect([...widziane].toSorted()).toEqual(SILY.toSorted());
 });
 
+const wytezenia = (u: Uklad): number[] => {
+  const w = policzStopeUkladu(u, 'S');
+
+  if (!w.ok) throw new Error(w.uwagi.map((q) => q.tresc).join(' '));
+
+  return w.wynik.sprawdzenia.map((s) => s.wytezenie);
+};
+
+const zeSwobodnaGora = (u: Uklad): Uklad => ({ ...u, wezly: u.wezly.map(({ podpora, ...w }) => (w.id === 'B' || !podpora ? w : { ...w, podpora })) });
+
 describe('stopa pod słupem', () => {
   const [stopa] = nowaStopa({
     slup: { ksztalt: 'prostokat', L: 500, B: 400 }, grunt: { rodzaj: 'parametry', ciezar: 19, fi: 28, c: 0 }, sily: [{ id: 'z', nazwa: 'Z', sytuacja: 'trwala', sily: { rodzaj: 'obliczeniowe', razem: SILY_ZEROWE } }],
@@ -223,11 +233,17 @@ describe('stopa pod słupem', () => {
     expect(w.wynik.sprawdzenia.find((s) => s.id === 'przesuwStopy')?.wytezenie).toBeGreaterThan(0);
   });
 
-  it('w ramie płaskiej nie mówi „spełnione”, gdy rama pominęła siłę w bok', () => {
-    const w = policzStopeUkladu(zeStopa('plaska', { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 500, kat: 90 }), 'S');
+  const wBokUGory = { ...wNastepnym, rodzaj: 'silaWezla', wezel: 'B', P: 500, kat: 90 };
 
-    expect(policzStopeUkladu(zeStopa('plaska'), 'S').ok).toBe(true);
-    expect(w.ok ? '' : w.uwagi.map((q) => q.tresc).join(' ')).toMatch(/w którym ten układ się nie rusza.*nie wie, czy stopa wytrzyma/);
+  it('w ramie płaskiej siła w bok w podpartej górze słupa idzie w tamtą podporę, a stopa ma tyle, co bez niej', () => {
+    const [bez, z] = [wytezenia(zeStopa('plaska')), wytezenia(zeStopa('plaska', wBokUGory))];
+
+    expect(Math.max(...z.map((v, i) => Math.abs(v - (bez[i] ?? NaN))))).toBeLessThan(1e-9);
+  });
+
+  it('w ramie płaskiej siła w bok w swobodnej górze słupa dochodzi do stopy i ją przewraca, zamiast zniknąć', () => {
+    expect(Math.max(...wytezenia(zeSwobodnaGora(zeStopa('plaska'))))).toBeLessThan(1);
+    expect(Math.max(...wytezenia(zeSwobodnaGora(zeStopa('plaska', wBokUGory))))).toBeGreaterThan(1);
   });
 });
 

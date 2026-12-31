@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { krawedzieKsztaltu, zakresNaKrawedzi, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
+import { krawedzieKsztaltu, srodowiskoPlyty, zakresNaKrawedzi, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { PARAMETRY_PL, TABELA_ODDZIALYWAN } from '@strzemie/silnik';
 import { plKrotko } from '@strzemie/silnik/zapis';
 import { liczba, zapis, zJednostka } from '../../format.ts';
@@ -133,12 +133,16 @@ export function DanePowierzchni({ p }: { p: Powierzchnia }) {
   return <Lista wiersze={[...wymiaryPowierzchni(p), ['Otulina', zJednostka(z.otulina, 'wymiar')], [p.praca === 'tarcza' ? 'Pręty ściągów' : 'Średnica prętów', `⌀${liczba(z.srednica, 'wymiar')}`]]} />;
 }
 
-export function MaterialyPowierzchni({ p: { materialy: m, parametry: g, praca } }: { p: Powierzchnia }) {
+export function MaterialyPowierzchni({ p }: { p: Powierzchnia }) {
+  const { materialy: m, parametry: g, praca } = p;
+  const { ekspozycja, wilgotnosc } = srodowiskoPlyty(p);
+
   return (
     <Lista
       wiersze={[
         ['Beton', <TekstNaKartce key="b">{opisBetonu(m.beton, { ...PARAMETRY_PL, ...g })}</TekstNaKartce>],
         ['Stal', <TekstNaKartce key="s">{opisStali(m.stal, g)}</TekstNaKartce>],
+        ...(praca === 'plyta' ? [['Środowisko', `klasa ${ekspozycja}, wilgotność ${zJednostka(wilgotnosc, 'procent')}${p.srodowisko ? '' : ', przyjęte przez program'}`] as const] : []),
         ['Metoda', `elementy skończone, sprężyście i bez rys, ν = ${zapis(m.poisson ?? 0.2, 2)}. ${praca === 'tarcza' ? 'Pręty z modelu kratownicowego, 6.5.' : 'Pręty z momentów i momentu skręcającego.'}`],
         ['Zaokrąglenia', 'dopiero w zapisie, więc iloczyn liczb z kartki może się różnić na ostatnim miejscu'],
       ]}

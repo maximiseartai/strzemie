@@ -1,7 +1,10 @@
 import { UZYTKOWALNOSC_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import type { ReactNode } from 'react';
+import { coZPrzebiciem, idPrzebicia, miejscePrzebicia, nazwaPrzebicia, przyjetePole, wgWykorzystania } from '@strzemie/edycja/przebicie-plyty';
+import { coZRysa, NAZWA_RYSY, rysyWgWykorzystania } from '@strzemie/edycja/rysy-plyty';
+import { coZeScinaniem, nazwaScinania, scinanieWgWykorzystania } from '@strzemie/edycja/scinanie-plyty';
+import { krokiPrzebicia, krokiRysy, krokiScinania, pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import type { Krok } from '@strzemie/silnik';
-import { pretyNaMetr, WARSTWY, woodArmer, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../../format.ts';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import type { WynikPlyty, WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
@@ -125,12 +128,77 @@ const NAZWA_WARSTWY: Record<Warstwa, string> = { dolX: 'Dołem wzdłuż x', dolY
 
 const potrzebne = (w: WynikPlyty): Warstwa[] => (w.zbrojenie ? WARSTWY.filter((k) => w.zbrojenie!.prety[k] !== null) : []);
 
+const KOLUMNY_PRZEBICIA = ['V', 'u', 'v', 'vRd'] as const;
+
+function przebicieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
+  const miejsca = wgWykorzystania(zbrojenie?.przebicie ?? []);
+
+  if (miejsca.length === 0) return [];
+
+  return [
+    <TabelaNaKartki
+      key="przebicie" nazwa="Przebicie przy słupach i pod siłami"
+      naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">V<sub>Ed</sub>, kN</th><th scope="col">u<sub>1</sub>, m</th><th scope="col">v<sub>Ed</sub>, MPa</th><th scope="col">v<sub>Rd,c</sub>, MPa</th><th scope="col">Wykorzystanie</th></tr>}
+      wiersze={miejsca.map((m) => {
+        const { x, y } = miejscePrzebicia(m);
+        const kolumny = m.rodzaj === 'docisk' ? [liczba(Math.abs(m.V), 'sila'), 'docisk', zapis(m.sigma, 3), zapis(m.fcd, 3)] : [liczba(Math.abs(m.wynik.dane.sila.VEd), 'sila'), zapis(m.wynik.obwod.u, 2), zapis(m.wynik.vEd, 3), zapis(m.wynik.nosnosc.vRdc, 3)];
+
+        return (
+          <tr key={idPrzebicia(m)} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+            <th scope="row">{nazwaPrzebicia(dokument, m)}</th><td>{zapis(x, 2)}; {zapis(y, 2)}</td>{kolumny.map((v, i) => <td key={KOLUMNY_PRZEBICIA[i]}>{v}</td>)}<td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+          </tr>
+        );
+      })}
+    />,
+    <Lista key="coZPrzebiciem" wiersze={miejsca.map((m) => [nazwaPrzebicia(dokument, m), [coZPrzebiciem(m), przyjetePole(m)].filter((s) => s !== null).join(' ')])} />,
+  ];
+}
+
+function scinanieNaKartce({ dokument, zbrojenie }: WynikPlyty): ReactNode[] {
+  const miejsca = scinanieWgWykorzystania(zbrojenie?.scinanie ?? []);
+
+  if (miejsca.length === 0) return [];
+
+  return [
+    <TabelaNaKartki
+      key="scinanie" nazwa="Ścinanie przy podpartych krawędziach i ścianach"
+      naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">v<sub>Ed</sub>, kN/m</th><th scope="col">v<sub>Rd,c</sub>, kN/m</th><th scope="col">Wykorzystanie</th></tr>}
+      wiersze={miejsca.map((m) => (
+        <tr key={m.podpora.id} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+          <th scope="row">{nazwaScinania(dokument, m)}</th><td>{zapis(m.miejsce.x, 2)}; {zapis(m.miejsce.y, 2)}</td><td>{liczba(Math.abs(m.wynik.dane.v), 'liniowe')}</td><td>{liczba(m.wynik.nosnoscBetonu, 'liniowe')}</td><td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+        </tr>
+      ))}
+    />,
+    <Lista key="coZeScinaniem" wiersze={miejsca.map((m) => [nazwaScinania(dokument, m), coZeScinaniem(m)])} />,
+  ];
+}
+
+function uzytkowalnoscPlyty({ zbrojenie }: WynikPlyty): ReactNode[] {
+  const rysy = rysyWgWykorzystania(zbrojenie?.rysy ?? []);
+
+  return [
+    ...(rysy.length > 0 ? [
+      <TabelaNaKartki
+        key="rysy" nazwa="Szerokość rys pod obciążeniem, które działa stale"
+        naglowek={<tr><th scope="col">Gdzie</th><th scope="col">x; y, m</th><th scope="col">m<sub>qp</sub>, kNm/m</th><th scope="col">σ<sub>s</sub>, MPa</th><th scope="col">w<sub>k</sub>, mm</th><th scope="col">w<sub>max</sub>, mm</th><th scope="col">Wykorzystanie</th></tr>}
+        wiersze={rysy.map((m) => (
+          <tr key={m.warstwa} data-status={m.wykorzystanie > 1 ? 'przekroczone' : undefined}>
+            <th scope="row">{NAZWA_RYSY[m.warstwa]}</th><td>{zapis(m.miejsce.x, 2)}; {zapis(m.miejsce.y, 2)}</td><td>{zapis(m.M.prawieStaly, 2)}</td><td>{m.wynik.zarysowane ? liczba(m.wynik.sigmaS, 'sigmaStali') : 'bez rys'}</td><td>{zapis(m.wynik.w, 2)}</td><td>{zapis(m.granica, 1)}</td><td><b>{wykorzystanie(m.wykorzystanie)}</b></td>
+          </tr>
+        ))}
+      />,
+      <Lista key="coZRysa" wiersze={rysy.map((m) => [NAZWA_RYSY[m.warstwa], coZRysa(m)])} />,
+    ] : []),
+    <p key="ugiecie">{UZYTKOWALNOSC_POWIERZCHNI.plyta}</p>,
+  ];
+}
+
 function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
   const z = w.zbrojenie;
 
   if (!z) return [<p key="liczy">Program jeszcze liczy.</p>];
 
-  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>];
+  if (potrzebne(w).length === 0) return [<p key="nic">Bez obciążenia płyta nie potrzebuje prętów.</p>, ...przebicieNaKartce(w), ...scinanieNaKartce(w)];
 
   return [
     <TabelaNaKartki
@@ -149,6 +217,7 @@ function nosnoscPlyty(w: WynikPlyty): ReactNode[] {
       })}
       dopisek="Miejsce to x i y od lewego dolnego rogu, w metrach. Moment skręcający jest już doliczony do obu kierunków, więc decydować może naroże."
     />,
+    ...przebicieNaKartce(w), ...scinanieNaKartce(w),
   ];
 }
 
@@ -174,14 +243,36 @@ function przyjetePlyty(p: Powierzchnia, w: WynikPlyty, szerokosc: number): React
 
 const najmocniejsza = ({ zbrojenie: z }: WynikPlyty, warstwy: readonly Warstwa[]): Warstwa[] => (z ? warstwy.toSorted((a, b) => z.najwieksze[b].As - z.najwieksze[a].As).slice(0, 1) : []);
 
+interface SprawdzoneMiejsce {
+  readonly klucz: string;
+  readonly nazwa: string;
+  readonly wykorzystanie: number;
+  readonly kroki: () => readonly Krok[];
+}
+
+const sprawdzoneWPlycie = (p: WynikPlyty['dokument'], { przebicie, scinanie, rysy }: NonNullable<WynikPlyty['zbrojenie']>): SprawdzoneMiejsce[] => [
+  ...wgWykorzystania(przebicie).map((m) => ({ klucz: `przebicie-${idPrzebicia(m)}`, nazwa: `Przebicie, ${nazwaPrzebicia(p, m)}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiPrzebicia(p, m) })),
+  ...scinanieWgWykorzystania(scinanie).map((m) => ({ klucz: `scinanie-${m.podpora.id}`, nazwa: `Ścinanie, ${zMalej(nazwaScinania(p, m))}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiScinania(p, m) })),
+  ...rysyWgWykorzystania(rysy).map((m) => ({ klucz: `rysa-${m.warstwa}`, nazwa: `Rysy ${zMalej(NAZWA_RYSY[m.warstwa])}`, wykorzystanie: m.wykorzystanie, kroki: () => krokiRysy(p, m) })),
+];
+
 function krokiPowierzchni(s: StanPowierzchni, pelne: boolean): ReactNode[] {
   const nowe = bezPowtorzen();
 
   if (s.stan === 'plyta') {
-    const warstwy = potrzebne(s.w);
-    const kroki = (k: Warstwa): readonly Krok[] => nowe(s.w.zbrojenie?.kroki[k] ?? []);
+    const { zbrojenie: z, dokument } = s.w;
 
-    return pelne ? warstwy.flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, kroki(k))) : najmocniejsza(s.w, warstwy).flatMap((k) => krokiZNaglowkiem(k, <h3>Decyduje: {zMalej(NAZWA_WARSTWY[k])}</h3>, kroki(k)));
+    if (!z) return [];
+    const warstwy = potrzebne(s.w);
+    const kroki = (k: Warstwa): readonly Krok[] => nowe(z.kroki[k]);
+    const sprawdzone = sprawdzoneWPlycie(dokument, z);
+
+    if (pelne) return [...warstwy.flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, kroki(k))), ...sprawdzone.flatMap((q) => krokiZNaglowkiem(q.klucz, <h3>{q.nazwa}</h3>, nowe(q.kroki())))];
+
+    return [
+      ...najmocniejsza(s.w, warstwy).flatMap((k) => krokiZNaglowkiem(k, <h3>Decyduje: {zMalej(NAZWA_WARSTWY[k])}</h3>, kroki(k))),
+      ...sprawdzone.toSorted((a, b) => b.wykorzystanie - a.wykorzystanie).slice(0, 1).flatMap((q) => krokiZNaglowkiem(q.klucz, <h3>Decyduje: {zMalej(q.nazwa)}</h3>, nowe(q.kroki()))),
+    ];
   }
 
   return s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
@@ -202,7 +293,7 @@ function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number):
     }
 
     case 'plyta': return {
-      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: zdanie(UZYTKOWALNOSC_POWIERZCHNI.plyta), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
+      statyka: wCzesciach('statyka', statykaPlyty(p, s.w, szerokosc)), nosnosc: wCzesciach('nosnosc', nosnoscPlyty(s.w)), uzytkowalnosc: wCzesciach('uzytkowalnosc', uzytkowalnoscPlyty(s.w)), przyjete: wCzesciach('przyjete', przyjetePlyty(p, s.w, szerokosc)),
     };
     default: return s satisfies never;
   }

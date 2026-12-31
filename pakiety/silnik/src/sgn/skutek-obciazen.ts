@@ -22,6 +22,10 @@ export const MOMENT: Wielkosc = { nazwa: 'Moment', jednostka: 'kNm', zaimek: 'go
 
 export const REAKCJA: Wielkosc = { nazwa: 'Reakcja', jednostka: 'kN', zaimek: 'ją' };
 
+export const MOMENT_W_BOK: Wielkosc = { nazwa: 'Moment w bok', jednostka: 'kNm', zaimek: 'go' };
+
+export const SILA_PODLUZNA: Wielkosc = { nazwa: 'Siła podłużna', jednostka: 'kN', zaimek: 'ją' };
+
 export interface Skutek {
   readonly wielkosc: Wielkosc;
   readonly przekroj: { readonly gdzie: Kotwica; readonly x: number } | null;
@@ -139,7 +143,7 @@ function zrodlaObciazenia({ model, przypadki }: ObciazonaBelka, id: string, skla
   return zalezyOdSztywnosci(projekt) ? [...znalezione, Wybor.zPola(Liczba.dane(projekt).materialy, 'beton')] : znalezione;
 }
 
-function wartoscCzesci(belka: ObciazonaBelka, skutek: Skutek, { dzialanie, wgObciazen }: Czesc): Liczba {
+function wartoscCzesci(belka: ObciazonaBelka, { skutek, razem: calosc }: Rozlozony, { dzialanie, wgObciazen }: Czesc): Liczba {
   const { nazwa, jednostka, zaimek } = skutek.wielkosc;
 
   const obciazenia = [...wgObciazen].map(([id, skladniki]) => {
@@ -153,14 +157,16 @@ function wartoscCzesci(belka: ObciazonaBelka, skutek: Skutek, { dzialanie, wgObc
   if (jedno && wiecej.length === 0) return jedno;
 
   const razem = obciazenia.reduce((suma, l) => suma + l.wartosc, 0);
-  const czego = dzialanie === 'G' ? `obciążeń stałych, które ${zaimek} ${razem < 0 ? 'zmniejszają' : 'zwiększają'}` : `obciążeń: ${TABELA_ODDZIALYWAN[dzialanie].nazwa}`;
+  const czego = dzialanie === 'G' ? `obciążeń stałych, które ${zaimek} ${razem * calosc < 0 ? 'zmniejszają' : 'zwiększają'}` : `obciążeń: ${TABELA_ODDZIALYWAN[dzialanie].nazwa}`;
 
   return Liczba.zRachunku(`${nazwa} od ${czego}`, razem, jednostka, obciazenia);
 }
 
-export function rozpisz(belka: ObciazonaBelka, { skutek, skladniki }: Rozlozony): Czlon | null {
+export function rozpisz(belka: ObciazonaBelka, rozlozony: Rozlozony): Czlon | null {
+  const { skutek, skladniki } = rozlozony;
+
   const [pierwszy, ...reszta] = czesci(skladniki).map((czesc) => {
-    const wartosc = wartoscCzesci(belka, skutek, czesc);
+    const wartosc = wartoscCzesci(belka, rozlozony, czesc);
 
     return wartosc.wartosc < 0 ? czlon`${mnoznikZNormy(belka.model, czesc)} \cdot (${wpisz(wartosc, 2)})` : czlon`${mnoznikZNormy(belka.model, czesc)} \cdot ${wpisz(wartosc, 2)}`;
   });

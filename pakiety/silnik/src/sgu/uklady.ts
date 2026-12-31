@@ -20,7 +20,7 @@ import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
 import type { Obwiednia, PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { krzywiznaTemperatury, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
-import { BETA } from './krzywizna.ts';
+import { momentyPoRysach, warunkiPoRysach } from './po-rysach.ts';
 import { odCieciwy } from './ugiecia.ts';
 import { przygotujPrzestrzenne } from './uklady-przestrzenne.ts';
 
@@ -100,7 +100,7 @@ export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek
     const gotowy = policzone.get(klucz);
     if (gotowy) return gotowy;
     const policz = (historia: readonly Tablica[], o: Opcje): UkladUgiecia =>
-      ({ mnozniki, Mrys: historia, pola: quasi(zlozStan(przypadki, mnozniki).sily, { Mrys: historia, wymuszona: wymuszona(mnozniki), ...o }) });
+      ({ mnozniki, Mrys: historia, pola: quasi(momentyPoRysach(przypadki, mnozniki, 'poLatach', zlozStan(przypadki, mnozniki).sily), { Mrys: historia, wymuszona: wymuszona(mnozniki), ...o }) });
     const poWszystkich = policz(Mrys, opcje);
     policzone.set(klucz, poWszystkich);
     // Te same obciążenia z pełną wartością: tyle belka musiała unieść, zanim zostało działanie prawie stałe.
@@ -135,8 +135,7 @@ export function przygotujUzytkowanie(model: Model, przypadki: readonly Przypadek
     },
     ugiecieStalych() {
       const stale = Float64Array.from(przypadki, (p) => (czyZmienne(p) ? 0 : 1));
-      const { phi: _, ...bezPelzania } = warunkiStanu(model, 'charakterystyczna');
-      return polaWarunkow(model, { ...bezPelzania, beta: BETA.krotkotrwale })(zlozStan(przypadki, stale).sily, { zakres: 'ugiecie' }).ugiecie;
+      return polaWarunkow(model, warunkiPoRysach(model, 'zarazPoObciazeniu'))(momentyPoRysach(przypadki, stale, 'zarazPoObciazeniu', zlozStan(przypadki, stale).sily), { zakres: 'ugiecie' }).ugiecie;
     },
   };
 }

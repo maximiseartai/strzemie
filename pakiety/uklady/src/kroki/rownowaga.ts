@@ -30,7 +30,7 @@ const suma = (n: number, forma1: string, forma2: string, forma5: string): string
 export const jestKratownica = ({ model: { prety } }: Policzony): boolean => prety.every((p) => [4, 5, 10, 11].every((k) => p.konce[k] === 0 || !(k % 2 ? p.dziala.pion : p.dziala.bok)));
 
 export function rozdzialWyznaczalnosci(wynik: Policzony): Rozdzial {
-  const { model, wyznaczalnosc: { sily, reakcje, rownania, stopien } } = wynik;
+  const { model: policzony, modelWPlaszczyznie: model = policzony, wyznaczalnosc: { sily, reakcje, rownania, stopien } } = wynik;
   const p = model.prety.length;
   const w = new Set([...model.prety.flatMap((q) => [q.od, q.do]), ...model.laczniki.flatMap((l) => [l.a, l.b])]).size;
   const laczniki = model.laczniki.reduce((s, l) => s + l.sztywnosci.filter((k, i) => k > 0 && model.ruchy[i]).length, 0);

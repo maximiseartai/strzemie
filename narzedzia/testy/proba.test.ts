@@ -60,7 +60,7 @@ function pusc(powtorzen: readonly number[], proby: readonly JednaProba[]): Promi
     `#!/usr/bin/env node
 const { mkdirSync, readFileSync, writeFileSync } = require('node:fs');
 const a = process.argv.slice(2);
-if (a[0] === 'api') console.log(JSON.stringify({ workflow_runs: [{ id: 7, status: 'completed', path: '.github/workflows/proba.yml', html_url: 'https://example.com/7' }] }));
+if (a[0] === 'api') console.log('HTTP/2.0 200 OK\\r\\nEtag: "a"\\r\\n\\r\\n' + JSON.stringify({ workflow_runs: [{ id: 7, status: 'completed', path: '.github/workflows/proba.yml', html_url: 'https://example.com/7' }] }));
 if (a[1] === 'download') for (const w of JSON.parse(readFileSync(${JSON.stringify(join(katalog, 'wynik.json'))}, 'utf8'))) {
 const gdzie = a[a.indexOf('--dir') + 1] + '/wynik-' + w.nr;
 mkdirSync(gdzie, { recursive: true });
@@ -79,6 +79,7 @@ writeFileSync(gdzie + '/wynik-proby.json', JSON.stringify(w));
         env: {
           ...process.env,
           PATH: `${join(katalog, 'bin')}:${process.env['PATH']}`,
+          XDG_CACHE_HOME: join(katalog, 'pamiec'),
           GIT_CONFIG_COUNT: '3',
           GIT_CONFIG_KEY_0: 'remote.origin.pushurl',
           GIT_CONFIG_VALUE_0: zdalne,

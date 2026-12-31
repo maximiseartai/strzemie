@@ -14,9 +14,11 @@ export { STAL, jestZBetonu, maBeton, materialyPretow, pekaniePreta, rodzajMateri
 
 export { obrotWPlaszczyznie, przegubNaKoncu, zbudujModel, type Model, type PretModelu } from './model.ts';
 
-export { policzBezOstrzezen, policzUklad } from './policz.ts';
+export { policzBezOstrzezen, policzKonstrukcje, policzKonstrukcjeBezOstrzezen, policzUklad } from './policz.ts';
 
 export * from './wyniki.ts';
+
+export { ramaPoRysach, wPlaszczyznie, type MomentyKoncow, type PretPoRysach, type PunktPreta, type RamaPoRysach } from './po-rysach.ts';
 
 export { bezResztek, bezResztekRazem, najwiekszyModul, skalaRuchu, skalaSil, ZNIKOME, type SkalaRuchu } from './zero.ts';
 

@@ -1,6 +1,8 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 
+import { pytajCierpliwie } from './pytaj.ts';
+
 export interface Krok {
   readonly name: string;
   readonly started_at: string | null;
@@ -44,22 +46,16 @@ export interface GitHub {
   readonly dziennik: (idPrzebiegu: number) => Promise<string>;
 }
 
-async function gh(sciezka: string): Promise<string> {
-  const { stdout } = await promisify(execFile)('gh', ['api', `repos/{owner}/{repo}/actions/${sciezka}`], { maxBuffer: 2 ** 28 });
-
-  return stdout;
-}
-
 export const GITHUB: GitHub = {
   przebiegi: async (filtr) => {
     const { workflow_runs: przebiegi }: { readonly workflow_runs: readonly Przebieg[] } = JSON.parse(
-      await gh(`workflows/sprawdz.yml/runs?event=push&per_page=100&${filtr}`),
+      await pytajCierpliwie(`workflows/sprawdz.yml/runs?event=push&per_page=100&${filtr}`),
     );
 
     return przebiegi;
   },
   zadania: async (idPrzebiegu) => {
-    const { jobs }: { readonly jobs: readonly Zadanie[] } = JSON.parse(await gh(`runs/${idPrzebiegu}/jobs?filter=latest&per_page=100`));
+    const { jobs }: { readonly jobs: readonly Zadanie[] } = JSON.parse(await pytajCierpliwie(`runs/${idPrzebiegu}/jobs?filter=latest&per_page=100`));
 
     return jobs;
   },
@@ -67,7 +63,7 @@ export const GITHUB: GitHub = {
 };
 
 export async function przebiegProby(sha: string): Promise<Przebieg | undefined> {
-  const { workflow_runs: przebiegi }: { readonly workflow_runs: readonly Przebieg[] } = JSON.parse(await gh(`runs?head_sha=${sha}&event=push`));
+  const { workflow_runs: przebiegi }: { readonly workflow_runs: readonly Przebieg[] } = JSON.parse(await pytajCierpliwie(`runs?head_sha=${sha}&event=push`));
 
   return przebiegi.find(({ path }) => path.startsWith('.github/workflows/proba.yml'));
 }

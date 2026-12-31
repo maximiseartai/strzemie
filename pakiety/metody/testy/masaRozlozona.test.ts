@@ -3,7 +3,7 @@ import type { Uklad } from '@strzemie/uklady';
 import { describe, expect, it } from 'vitest';
 import { losowe } from '../../silnik/testy/pomoc.ts';
 import { HAK, p, PRZEGUB, uklad, UTWIERDZENIE, w, WALEK } from '../../uklady/testy/pomoc.ts';
-import { iloczynSkalarny } from '../src/macierze.ts';
+import { iloczynSkalarny } from '@strzemie/uklady/macierze';
 import { ramaZZajec } from './losowe-ramy.ts';
 import { drganiaZMasa, podzielPrety, pretCalosci, ruchElementu, type DrganiaZMasa } from '../src/index.ts';
 

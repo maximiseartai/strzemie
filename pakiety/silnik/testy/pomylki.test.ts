@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { trescPliku } from '../../../weryfikacja/laboratorium/rozrzut.ts';
 import { dwaPrzeslaZPythona, odchylka, porownajPomylki, projektZPythona, wczytajPomylki } from '../../../weryfikacja/pomylki.ts';
-import { nosnoscProby, POMYLKI, probaModelu, skutekPomylki, zbudujModel, zdanieLiczby, zdanieSkutku, type IdPomylki, type Projekt, type SkutekPomylki, type Werdykt } from '../src/index.ts';
+import { nosnoscProby, POMYLKI, probaModelu, skutekPomylki, skutkiPomylek, zbudujModel, zdanieLiczby, zdanieSkutku, type IdPomylki, type Projekt, type SkutekPomylki, type Werdykt } from '../src/index.ts';
 import { nosnosciOsobno } from '../src/nieliniowa/osobno.ts';
 import { drogaDoZawalenia, fazyBelki, mnoznikZawalenia, type FazaBelki } from '../src/nieliniowa/po-peknieciu.ts';
 import { kwantylNormalny, rozkladZawalenia } from '../src/pomylka/rozklad.ts';
+import { losowyUklad } from './losowe-podpory.ts';
 import { liniowe, swobodna, wspornik } from './pomoc.ts';
 
 const { belki, dwaPrzesla } = wczytajPomylki();
@@ -270,6 +271,21 @@ describe('co mówi program', () => {
 
     for (const pomylka of POMYLKI) {
       for (const werdykt of Object.keys(werdykty) as Werdykt[]) expect(zdanieSkutku({ ...wzor, pomylka, werdykt })).toMatch(/^[A-ZŚ][^!?]+\.$/);
+    }
+  });
+});
+
+describe('belka, której zniszczenie przy tym samym obciążeniu raz widać, a raz nie', () => {
+  it('nośność na ścinanie bierze miejsce, które znalazła, i nie liczy go drugi raz', () => {
+    const projekt = losowyUklad(50_180);
+    const skutki = skutkiPomylek(projekt);
+
+    expect(skutki.length).toBeGreaterThan(0);
+
+    for (const { osobno: { scinanie } } of fazy(projekt)) {
+      expect(scinanie.mnoznik).toBeGreaterThan(0);
+      expect(scinanie.x).toBeGreaterThanOrEqual(0);
+      expect(scinanie.x).toBeLessThanOrEqual(projekt.belka.dlugosc);
     }
   });
 });

@@ -10,8 +10,8 @@ import type { Przypadek } from '../statyka/belka.ts';
 import { najgorszeWarianty, obwiedniaMomentow, wyszukiwarka, zlozStan } from '../statyka/kombinacje.ts';
 import { podzialZginania, type Odcinek } from '../statyka/uklad.ts';
 import type { PolaStanu, SilyWewnetrzne, Tablica } from '../wyniki.ts';
-import { BETA } from './krzywizna.ts';
 import { krzywiznaTemperatury, krzywiznaTemperaturyWBok, polaWarunkow, warunkiStanu, type Opcje } from './pola.ts';
+import { momentyPoRysach, rysowanieZRamy, warunkiPoRysach } from './po-rysach.ts';
 import { wplywyNaNaroza } from './przekroj-ukosny.ts';
 import { odCieciwy, odcinekWBok } from './ugiecia.ts';
 import { stacjaPorownania, zBliska, type StanUzytkowy, type UkladUgiecia, type Uzytkowanie } from './uklady.ts';
@@ -100,18 +100,20 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
     quasiStala: zeStanu.quasiStala.map(({ sily }) => quasi(sily, { zakres: 'przekroje', rysowanie: historia })),
   };
 
+  const zRama = rysowanieZRamy(przypadki);
   const udzial = (c: ArrayLike<number>) => (id: string) => c[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
   const policzone = new Map<string, UkladUgiecia>();
   const dolicz = (c: Float64Array, opcje: Opcje): UkladUgiecia => {
     const klucz = kluczUkladu(c);
     const gotowy = policzone.get(klucz);
     if (gotowy) return gotowy;
-    const { sily } = zlozStan(przypadki, c);
+    const sprezyste = zlozStan(przypadki, c).sily;
+    const sily = momentyPoRysach(przypadki, c, 'poLatach', sprezyste);
     const policz = (dawne: Tablica, o: Opcje): UkladUgiecia => ({
       mnozniki: c, Mrys: [], rysowanie: dawne,
       pola: quasi(sily, { rysowanie: dawne, wymuszona: krzywiznaTemperatury(model, udzial(c)), wymuszonaBok: krzywiznaTemperaturyWBok(model, udzial(c)), ...o }),
     });
-    const poWszystkich = policz(historia, opcje);
+    const poWszystkich = policz(zRama ? historia.map((v, i) => Math.max(v, zRama[i] ?? 0)) : historia, opcje);
     policzone.set(klucz, poWszystkich);
     // Te same obciążenia z pełną wartością: tyle belka musiała unieść, zanim zostało działanie prawie stałe.
     const wlasna = rysowanie(zlozStan(przypadki, c.map((v, k) => (v > 0 && czyZmienne(przypadki[k]!) ? 1 : v))).sily);
@@ -119,15 +121,24 @@ export function przygotujPrzestrzenne(model: Model, przypadki: readonly Przypade
     return poWszystkich;
   };
   const stale = (): PolaStanu => {
-    const { phi: _, ...bezPelzania } = warunkiStanu(model, 'charakterystyczna');
     const c = Float64Array.from(przypadki, (p) => (czyZmienne(p) ? 0 : 1));
-    return polaWarunkow(model, { ...bezPelzania, beta: BETA.krotkotrwale })(zlozStan(przypadki, c).sily, { zakres: 'ugiecie' });
+    return polaWarunkow(model, warunkiPoRysach(model, 'zarazPoObciazeniu'))(momentyPoRysach(przypadki, c, 'zarazPoObciazeniu', zlozStan(przypadki, c).sily), { zakres: 'ugiecie' });
   };
   let policzoneStale: PolaStanu | undefined;
 
+  const doPokazania = (c: Float64Array, ukosne: Uint8Array): PolaStanu => {
+    const { pola } = dolicz(c, { ukosne });
+
+    if (!przypadki.some((p) => p.poRysach)) return pola;
+
+    const sprezyste = quasi(zlozStan(przypadki, c).sily, { rysowanie: historia, ukosne });
+
+    return { ...sprezyste, ugiecie: pola.ugiecie, krzywizna: pola.krzywizna, ...(pola.bok && { bok: pola.bok }) };
+  };
+
   return {
     model, przypadki, momenty, skrajne, polaCharakterystyczne: char,
-    pokazUklad: (c, ukosne) => dolicz(c, { ukosne }).pola,
+    pokazUklad: (c, ukosne) => doPokazania(c, ukosne),
     ukladyUgiecia() {
       for (const skutkiUgiecia of kandydaci(model, przypadki)) {
         const c = new Float64Array(przypadki.length);
