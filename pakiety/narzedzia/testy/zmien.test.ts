@@ -105,10 +105,9 @@ describe('dobór i zadanie', () => {
     expect((await k.wolaj('stan', { element: 'stopa-B' })).dane.L).toBe(4);
     expect((await k.wolaj('stan', { element: 'stopa-A' })).dane.L).toBe(bokA);
     expect((await k.wolaj('stan')).rodzaj).toBe('konstrukcja');
-    const { propozycje: [p] } = await k.wolaj('dobierz', { czego: 'wymiary', element: 'stopa-A' });
-    const po = await k.zmien({ co: 'przyjmij', propozycja: p.propozycja });
-    expect(po.zmieniono).toBe(true);
-    expect((await k.wolaj('stan', { element: 'stopa-A' })).werdykt.spelnione).toBe(true);
+    const obie = await Promise.all(['stopa-A', 'stopa-B'].map(async (element) => ({ co: 'przyjmij', propozycja: (await k.wolaj('dobierz', { czego: 'wymiary', element })).propozycje[0].propozycja as string })));
+    await k.zmien(...obie);
+    for (const element of ['stopa-A', 'stopa-B']) expect((await k.wolaj('stan', { element })).werdykt.spelnione, element).toBe(true);
     expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', element: 'stopa-A', rodzaj: 'zestaw', dane: {} }] })).toMatch(/przychodzą z ramy/);
     expect(await k.blad('zmien', { wersja: await k.wersja(), dzialania: [{ co: 'dodaj', rodzaj: 'stopa', dane: { wezel: 'C' } }] })).toMatch(/Takie są: A, B/);
     expect((await k.zmien({ co: 'usun', id: 'stopa-A' })).zmieniono).toBe(true);

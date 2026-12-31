@@ -91,9 +91,10 @@ function stopa(u: Uklad, czego: CoDobrac, wezel: string | null): Propozycja[] {
   const w = prety ? { ok: true as const, stopa: prety.stopa } : dobierzStope(dane);
   if (!w.ok) throw new BladNarzedzia(w.powod);
   const { slup: _, ...bryla } = w.stopa;
-  const po = zmienElement(u, { stopa: { ...stopaZ(u).stopa, ...bryla } });
+  const wstaw = (t: Uklad): Uklad => zmienElement(t, { stopa: { ...stopaZ(t).stopa, ...bryla } });
+  const po = wstaw(u);
   const [podstawa] = bryla.stopnie;
-  return [{ tresc: po, opis: `${podstawa!.L} × ${podstawa!.B} m, wysokość ${wysokosc(stopaZ(po).stopa)} m`, zmiany: [`Zbrojenie ${JSON.stringify(bryla.zbrojenie)}.`], liczby: [] }];
+  return [{ tresc: po, ...(wezel !== null && { doInnej: (t: Tresc) => (jestUkladem(t) ? wstaw(t) : t) }), opis: `${podstawa!.L} × ${podstawa!.B} m, wysokość ${wysokosc(stopaZ(po).stopa)} m`, zmiany: [`Zbrojenie ${JSON.stringify(bryla.zbrojenie)}.`], liczby: [] }];
 }
 
 export function policzPropozycje(t: Tresc, element: string | undefined, czego: CoDobrac, granice: GraniceSzukania): Propozycja[] {
