@@ -47,3 +47,10 @@ for (const karta of KARTY) {
     }
   });
 }
+
+test('ekran startowy mieści się cały na małym laptopie, razem z pytaniem i ostatnią kartą', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Co chcesz policzyć?' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Narysuj sam' })).toBeInViewport({ ratio: 1 });
+  expect((await coWidac(page)).bledy).toEqual([]);
+});
