@@ -3,7 +3,8 @@ import { join } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { czasCzesci, podzielE2e, type CzasyE2e, type TestE2e } from '../ci/podzial-e2e.ts';
+import playwright from '../../playwright.config.ts';
+import { czasCzesci, podzielE2e, PROJEKTY_E2E, type CzasyE2e, type TestE2e } from '../ci/podzial-e2e.ts';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
@@ -20,6 +21,10 @@ function testy(...nazwy: readonly string[]): TestE2e[] {
 }
 
 describe('podział e2e na części', () => {
+  it('bramka puszcza każdy projekt, który jest w konfiguracji Playwrighta', () => {
+    expect(playwright.projects?.map(({ name }) => name)).toEqual(PROJEKTY_E2E);
+  });
+
   it.each([1, 2, 5, 14, 40])('przy %i częściach każdy test trafia do dokładnie jednej', (ileCzesci) => {
     const nowy = { projekt: 'chromium', nazwa: 'nowy.test.ts › jeszcze bez czasu' };
 

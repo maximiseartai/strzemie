@@ -12,7 +12,7 @@ interface TestZCzasem extends TestE2e {
 
 export const PRZEGLADAREK_NARAZ = 2;
 
-export const PROJEKTY_E2E: readonly string[] = ['chromium'];
+export const PROJEKTY_E2E: readonly string[] = ['chromium', 'maly-laptop'];
 
 const ROZRUCH_POMINIETEGO_TESTU_S = 0.3;
 

@@ -13,7 +13,7 @@ const KARTY = ['Belka', 'Słup', 'Stopa', 'Strop', 'Ściana', 'Płyta', 'Rama z 
 
 const NAJMNIEJ_NA_RYSUNEK = 0.4;
 
-test.use({ pierwszyRaz: true, viewport: LAPTOP });
+test.use({ pierwszyRaz: true });
 
 const stoi = (page: Page) => ustoi(page, () => page.evaluate(() => [...document.querySelectorAll('main h1, main svg text, main button')].map((e) => {
   const { x, y } = e.getBoundingClientRect();
