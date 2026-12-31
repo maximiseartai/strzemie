@@ -82,11 +82,3 @@ svg.rysunek {
     grid-template-rows: 26rem;
   }
 }
-@media (max-width: 37.49em) {
-  .wykresy,
-  .wykresy[data-ile='1'] {
-    grid-auto-rows: 22rem;
-    grid-template-rows: none;
-    overflow: auto;
-  }
-}

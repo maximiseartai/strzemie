@@ -38,12 +38,6 @@
   fill: var(--chwyt);
   font-weight: 600;
 }
-
-@media (pointer: coarse) {
-  .pole {
-    r: 22px;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .uchwyt:hover .kolo {
     r: 8px;

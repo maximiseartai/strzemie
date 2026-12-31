@@ -11,10 +11,10 @@ const WOKOL_M = 1;
 
 export const plaszczyznaKsztaltu = (praca: Powierzchnia['praca']): Plaszczyzna => ({ os: praca === 'tarcza' ? 'z' : 'y', wartosc: 0 });
 
-export function Tlo({ p, k, okno, telefon }: { p: Powierzchnia; k: Kamera; okno: Okno; telefon: boolean }) {
+export function Tlo({ p, k, okno, waski }: { p: Powierzchnia; k: Kamera; okno: Okno; waski: boolean }) {
   const rysuje = useEkran((s) => s.narzedzie === 'obrys');
   const rogi = useMemo(() => rogiBryly(p), [p]);
   const podloga = Math.min(...rogi.map((q) => q.y));
 
-  return <Siatka k={k} okno={okno} zakres={zakresWokol(rogi, WOKOL_M)} podloga={podloga} telefon={telefon} rysowana={rysuje ? plaszczyznaKsztaltu(p.praca) : null} domyslnie={rysuje || p.obrys.length === 0} />;
+  return <Siatka k={k} okno={okno} zakres={zakresWokol(rogi, WOKOL_M)} podloga={podloga} waski={waski} rysowana={rysuje ? plaszczyznaKsztaltu(p.praca) : null} domyslnie={rysuje || p.obrys.length === 0} />;
 }

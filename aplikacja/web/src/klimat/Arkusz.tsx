@@ -8,7 +8,6 @@ import cssObliczen from '../obliczenia/obliczenia.module.css';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Dymek, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
 import { jestPoprawiony, wrocDoPoliczonego } from '@strzemie/edycja/schematy';
-import { PolaKlimatu } from './Kolumna.tsx';
 import { NazwaUkladu } from './NazwaUkladu.tsx';
 import { PrzekrojHali } from './Rysunek.tsx';
 import { miastoUstawien, useKlimat, useUstawienia } from './stan.ts';
@@ -22,7 +21,7 @@ const PIERWSZY: Record<Co, string> = { snieg: 'SN1', wiatr: 'WIATR1' };
 
 const wybierz = (wybrany: string): void => useKlimat.setState({ wybrany });
 
-export function ArkuszKlimatu({ telefon }: { telefon: boolean }) {
+export function ArkuszKlimatu() {
   const u = useUklad((s) => s.uklad)!;
   const ustawienia = useUstawienia(u);
   const wybrany = useKlimat((s) => s.wybrany) ?? PIERWSZY.snieg;
@@ -33,13 +32,12 @@ export function ArkuszKlimatu({ telefon }: { telefon: boolean }) {
   const miasto = miastoUstawien(ustawienia);
 
   return (
-    <div className={css.arkusz} {...(telefon && { tabIndex: 0, role: 'region', 'aria-label': 'Śnieg i wiatr' })}>
+    <div className={css.arkusz}>
       <div className={css.gora}>
         <Segmenty nazwa="Śnieg albo wiatr" wartosc={co} opcje={CZESCI} onZmiana={(v) => wybierz(PIERWSZY[v])} />
         <Uklady czesc={k[co]} wybrany={wybrany} />
       </div>
-      <Obciazenie u={u} k={k} czesc={k[co]} wybrany={wybrany} telefon={telefon} />
-      {telefon ? <div className={css.pola}><PolaKlimatu u={u} ustawienia={ustawienia} /></div> : null}
+      <Obciazenie u={u} k={k} czesc={k[co]} wybrany={wybrany} />
       <Rachunek czesc={k[co]} wybrany={wybrany} />
       <p className={css.norma}>
         Liczone z PN-EN 1991-1-3:2005 i PN-EN 1991-1-4:2008 z polskimi załącznikami z tych wydań. Osobnych załączników z 2010 r. nie sprawdziliśmy u źródła. Jeżeli masz je pod ręką, porównaj strefę, śnieg na gruncie i ciśnienie wiatru, a inne wartości wpisz pod „Attyka, dach i własne wartości”.
@@ -63,7 +61,7 @@ function Uklady({ czesc, wybrany }: { czesc: Czesc; wybrany: string }) {
   );
 }
 
-function Obciazenie({ u, k, czesc, wybrany, telefon }: { u: Uklad; k: KlimatNaRamie; czesc: Czesc; wybrany: string; telefon: boolean }) {
+function Obciazenie({ u, k, czesc, wybrany }: { u: Uklad; k: KlimatNaRamie; czesc: Czesc; wybrany: string }) {
   const s = schematCzesci(czesc, wybrany);
   const obciazenia = useMemo(() => k.obciazenia.filter((o) => o.przypadek === s?.id), [k, s?.id]);
 
@@ -76,7 +74,7 @@ function Obciazenie({ u, k, czesc, wybrany, telefon }: { u: Uklad; k: KlimatNaRa
         <b>{s.id}, kN/m</b><span><NazwaUkladu>{s.nazwa}</NazwaUkladu></span>
         {naRamie && jestPoprawiony(u, naRamie) ? <Przycisk znak={RotateCcw} onClick={() => zmienUklad((q) => wrocDoPoliczonego(q, s.id))}>Na ramie masz własny. Wróć do policzonego</Przycisk> : null}
       </figcaption>
-      <PrzekrojHali u={u} przypadki={k.przypadki} obciazenia={obciazenia} telefon={telefon} opis={`${s.id}, ${s.nazwa}`} />
+      <PrzekrojHali u={u} przypadki={k.przypadki} obciazenia={obciazenia} opis={`${s.id}, ${s.nazwa}`} />
     </figure>
   );
 }

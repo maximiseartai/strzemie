@@ -54,7 +54,7 @@ describe('zestawy przykładów', () => {
 
   it('nie liczy drugi raz tego samego zlecenia, nawet wysłanego dwa razy naraz', async () => {
     const [a, b] = await Promise.all([zlec(ZLECENIE), zlec(ZLECENIE)]);
-    expect([a.status, b.status].sort()).toEqual([200, 201]);
+    expect([a.status, b.status].toSorted((x, y) => x - y)).toEqual([200, 201]);
     expect(await a.json()).toEqual(await b.json());
     expect(magazyn.zestawy()).toHaveLength(1);
   });

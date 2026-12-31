@@ -2,7 +2,7 @@
  * Co i gdzie stoi na rysunku: podpory, obciążenia, wymiary i ich podpisy, w pikselach. Z jednego rozmieszczenia korzysta rysunek i chwytanie,
  * więc trafia się zawsze w to, co widać.
  */
-import { krawedzieKsztaltu, kierunek, naKrawedzi, zakresNaKrawedzi, type Krawedz, type Otwor, type PodporaTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
+import { krawedzieKsztaltu, kierunek, naKrawedzi, zakresNaKrawedzi, type Krawedz, type Otwor, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { grot } from '../schemat/ksztalty.ts';
 import { znakPodpory, type Znak } from '../schemat/symbole.ts';
 import { PISMO, poleTekstu, szerokoscTekstu, type PodpisWMiejscu, type PoleTekstu } from '../ui/etykiety.ts';
@@ -41,12 +41,12 @@ function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kot
 }
 
 /** @param wysokosc o ile płyta w tym miejscu jest wygięta na obrazie, m */
-export function rozmiesc(p: Powierzchnia, k: Kamera, telefon: boolean, pokazany: string | null, wysokosc: (q: Punkt) => number = () => 0): Rozmieszczenie {
+export function rozmiesc(p: Powierzchnia, k: Kamera, waski: boolean, pokazany: string | null, wysokosc: (q: Punkt) => number = () => 0): Rozmieszczenie {
   if (p.obrys.length === 0) return { podpory: [], obciazenia: [], wymiary: { linie: [], kreski: [] }, podpisy: [] };
   const E = naEkran(p, k);
-  const podpory = p.podpory.flatMap((v) => podpora(p, k, E, v, telefon));
+  const podpory = p.podpory.flatMap((v) => podpora(p, k, E, v, waski));
   const { rysunki, podpisy } = obciazenia(p, k, E, wysokosc);
-  const wym = wymiary(p, k, E, telefon, podpisy);
+  const wym = wymiary(p, k, E, waski, podpisy);
   const otwor = pokazany ? p.otwory.find((o) => o.id === pokazany) : undefined;
   const wOtworze = otwor ? wymiaryOtworu(p, E, otwor) : null;
   return {
@@ -59,17 +59,17 @@ export const POL_REAKCJI = 40;
 
 const POL_REAKCJI_W_BOK = 54;
 
-export const WIERSZE_REAKCJI = { pierwszy: 4, nastepnaSila: 22, nitki: { duzy: 17, telefon: 15 } } as const;
+export const WIERSZE_REAKCJI = { pierwszy: 4, nastepnaSila: 22, nitki: { duzy: 17, waski: 15 } } as const;
 
-function poleReakcji({ podpis: [x, y] }: RysunekPodpory, telefon: boolean, takzeWBok: boolean): PoleTekstu {
+function poleReakcji({ podpis: [x, y] }: RysunekPodpory, waski: boolean, takzeWBok: boolean): PoleTekstu {
   const { pierwszy, nastepnaSila, nitki } = WIERSZE_REAKCJI;
-  const nizej = nitki[telefon ? 'telefon' : 'duzy'];
+  const nizej = nitki[waski ? 'waski' : 'duzy'];
   const pol = takzeWBok ? POL_REAKCJI_W_BOK : POL_REAKCJI;
 
   return { x0: x - pol, x1: x + pol, y0: y + pierwszy - PISMO, y1: y + pierwszy + nizej + (takzeWBok ? nastepnaSila + nizej : 0) + 3 };
 }
 
-export const silaWNarozuOpisana = (k: Kamera, telefon: boolean): boolean => !(telefon && zUkosa(k));
+export const silaWNarozuOpisana = (k: Kamera, waski: boolean): boolean => !(waski && zUkosa(k));
 
 export function podpisSilyWNarozu(p: Powierzchnia, k: Kamera, [x, y]: Px, naroze: Punkt, tekst: string): PodpisWMiejscu {
   const { x0, y0 } = obszar(p.obrys);
@@ -81,28 +81,28 @@ export function podpisSilyWNarozu(p: Powierzchnia, k: Kamera, [x, y]: Px, naroze
 
 const NAJDLUZSZA_SILA_W_NAROZU = '000,0\u202fkN';
 
-export function napisyPowierzchni(p: Powierzchnia, k: Kamera, telefon: boolean): PoleTekstu[] {
-  const { podpisy, podpory } = rozmiesc(p, k, telefon, null);
+export function napisyPowierzchni(p: Powierzchnia, k: Kamera, waski: boolean): PoleTekstu[] {
+  const { podpisy, podpory } = rozmiesc(p, k, waski, null);
   const E = naEkran(p, k);
   const takzeWBok = p.praca === 'tarcza' && p.obciazenia.some((o) => jestPozioma(p, o.id));
 
   const wyniki = p.praca === 'tarcza'
-    ? podpory.map((v) => poleReakcji(v, telefon, takzeWBok))
-    : silaWNarozuOpisana(k, telefon) ? p.obrys.map((q) => poleTekstu(podpisSilyWNarozu(p, k, E(q, p.grubosc / 2000), q, NAJDLUZSZA_SILA_W_NAROZU))) : [];
+    ? podpory.map((v) => poleReakcji(v, waski, takzeWBok))
+    : silaWNarozuOpisana(k, waski) ? p.obrys.map((q) => poleTekstu(podpisSilyWNarozu(p, k, E(q, p.grubosc / 2000), q, NAJDLUZSZA_SILA_W_NAROZU))) : [];
 
   return [...podpisy.map(poleTekstu), ...wyniki];
 }
 
 // ---------------------------------------------------------------- podpory
 
-const skalaZnaku = (telefon: boolean): number => (telefon ? 1.15 : 1.35);
+const skalaZnaku = (waski: boolean): number => (waski ? 1.15 : 1.35);
 
-function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, telefon: boolean): RysunekPodpory[] {
+function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, waski: boolean): RysunekPodpory[] {
   if (!('krawedz' in v)) {
     if (v.rodzaj === 'linia') { const q = [E(v.a), E(v.b)]; return [{ id: v.id, kreski: M(q[0]!) + L(q[1]!), cienkie: '', znak: null, podpis: q[1]!, pole: wokol(q, 8) }]; }
     // Słup pod płytą: jego przekrój z przekątnymi, tak jak na rzucie stropu.
-    const [a, b] = ['a' in v ? (v.a as number) / 2000 : 0.2, 'b' in v ? (v.b as number) / 2000 : 0.2];
-    const [x, y] = [v.x as number, v.y as number];
+    const [a, b] = ['a' in v ? v.a / 2000 : 0.2, 'b' in v ? v.b / 2000 : 0.2];
+    const [x, y] = [v.x, v.y];
     const q = [E({ x: x - a, y: y - b }), E({ x: x + a, y: y - b }), E({ x: x + a, y: y + b }), E({ x: x - a, y: y + b })] as const;
     return [{ id: v.id, kreski: `${M(q[0])}${L(q[1])}${L(q[2])}${L(q[3])}Z`, cienkie: M(q[0]) + L(q[2]) + M(q[1]) + L(q[3]), znak: null, podpis: [Math.max(...q.map((r) => r[0])) + 8, q[0][1] + 4], pole: wokol(q, 8) }];
   }
@@ -127,7 +127,7 @@ function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, telefon: bo
     else for (let t = 0; t < dl - 3; t += 14) { const [c, d] = [Math.min(t, dl), Math.min(t + 8, dl)]; cienkie += M(odsun([a[0] + ux * c, a[1] + uy * c], 6)) + L(odsun([a[0] + ux * d, a[1] + uy * d], 6)); }
     return [{ id: v.id, kreski: utwierdzona ? M(a1) + L(b1) : '', cienkie, znak: null, podpis: odsun(s, 26), pole: wokol([a1, b1, odsun(a, 14), odsun(b, 14)], 4) }];
   }
-  const slup = v as Extract<PodporaTarczy, { rodzaj: 'slup' }>;
+  const slup = v;
   // Znak stoi pod krawędzią, więc na boku ściany obraca się razem z nią. Więzi są w osiach ściany, a nie krawędzi.
   const poziomo = Math.abs(z.x) > Math.abs(z.y);
   const znak = znakPodpory({ wiezy: { pion: poziomo ? slup.x : slup.y, wzdluz: poziomo ? slup.y : slup.x, obrot: 'wolny' } }, { x: 0, yGora: 0, yDol: 0, strona: 0 });
@@ -135,10 +135,10 @@ function podpora(p: Powierzchnia, k: Kamera, E: NaEkran, v: Podpora, telefon: bo
   const f = (q: number) => Math.round(q * 1e4) / 1e4;
   const plaszczyzna = zUkosa(k) ? `matrix(${f(prawo.x)} ${f(-gora.x)} ${f(-prawo.y)} ${f(gora.y)} ${f(s[0])} ${f(s[1])})` : `translate(${f(s[0])} ${f(s[1])})`;
   const kat = (Math.atan2(-z.y, z.x) * 180) / Math.PI - 90;
-  const wielkosc = 24 * skalaZnaku(telefon);
+  const wielkosc = 24 * skalaZnaku(waski);
   const koniec: Px = [s[0] + (zx / zl) * wielkosc, s[1] + (zy / zl) * wielkosc];
   return [{
-    id: v.id, kreski: M(a) + L(b), cienkie: '', znak: { transform: `${plaszczyzna} rotate(${f(kat)}) scale(${skalaZnaku(telefon)})`, znak },
+    id: v.id, kreski: M(a) + L(b), cienkie: '', znak: { transform: `${plaszczyzna} rotate(${f(kat)}) scale(${skalaZnaku(waski)})`, znak },
     podpis: [s[0] + (zx / zl) * (wielkosc + 16), s[1] + (zy / zl) * (wielkosc + 16)], pole: wokol([a, b, koniec, [koniec[0] - 14, koniec[1]], [koniec[0] + 14, koniec[1]]], 4),
   }];
 }
@@ -276,7 +276,7 @@ function naKrawedziSciany(p: Powierzchnia, k: Kamera, E: NaEkran, o: Extract<Obc
 // ---------------------------------------------------------------- wymiary
 
 /** Wymiary całości: pod rysunkiem i z lewej, tak jak na kartce. */
-function wymiary(p: Powierzchnia, k: Kamera, E: NaEkran, telefon: boolean, zajete: readonly Podpis[]): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
+function wymiary(p: Powierzchnia, k: Kamera, E: NaEkran, waski: boolean, zajete: readonly Podpis[]): { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } {
   const wynik: { linie: Odcinek[]; kreski: Odcinek[]; podpisy: Podpis[] } = { linie: [], kreski: [], podpisy: [] };
   const c = obszar(p.obrys);
   const ukosem = zUkosa(k);
@@ -294,10 +294,10 @@ function wymiary(p: Powierzchnia, k: Kamera, E: NaEkran, telefon: boolean, zajet
       const prawy = E({ x: c.x1, y: c.y0 })[1] > E({ x: c.x0, y: c.y0 })[1] ? c.x1 + poza : c.x0 - poza;
       punkt = (v) => E(os === 'x' ? { x: v, y: bliski } : { x: prawy, y: v });
     } else if (os === 'x') {
-      const pod = p.praca === 'tarcza' ? (telefon ? 74 : 98) : telefon ? 30 : 46;
+      const pod = p.praca === 'tarcza' ? (waski ? 74 : 98) : waski ? 30 : 46;
       punkt = (v) => [E({ x: v, y: c.y0 })[0], rogi.y1 + pod];
     } else {
-      const lewo = Math.min(rogi.x0 - (telefon ? 14 : 40), ...zajete.filter((q) => q.pole.y1 > rogi.y0 && q.pole.x1 < rogi.x0 + 20).map((q) => q.pole.x0 - 12));
+      const lewo = Math.min(rogi.x0 - (waski ? 14 : 40), ...zajete.filter((q) => q.pole.y1 > rogi.y0 && q.pole.x1 < rogi.x0 + 20).map((q) => q.pole.x0 - 12));
       punkt = (v) => [lewo, E({ x: c.x0, y: v })[1]];
     }
     const px = l.map(punkt);

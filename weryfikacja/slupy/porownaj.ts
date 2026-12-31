@@ -22,8 +22,14 @@ type Punkt = [N: number, M: number, Mbok: number];
 interface Slup { id: string; beton: KlasaBetonu; otulina: number; strzemie: number; przekroj: PrzekrojSlupa; prety: PretySlupa; katy: number[]; sc: Punkt[][]; cp: Punkt[]; wlokna?: Punkt[] }
 interface Rama { id: string; uklad: unknown; krytyczny: number; mnoznik: number; ruch: number[][]; momenty: [number[], number[]][] }
 
-const wczytaj = <T>(plik: string) => JSON.parse(readFileSync(new URL(plik, import.meta.url), 'utf8')) as { biblioteki: Record<string, string>; dane: T[] };
-const [slupy, ramy] = [wczytaj<Slup>('./slupy.json'), wczytaj<Rama>('./ramy.json')];
+interface Odniesienie<Wiersz> { biblioteki: Record<string, string>; dane: Wiersz[] }
+
+const tresc = (plik: string): string => readFileSync(new URL(plik, import.meta.url), 'utf8');
+
+const slupy: Odniesienie<Slup> = JSON.parse(tresc('./slupy.json'));
+
+const ramy: Odniesienie<Rama> = JSON.parse(tresc('./ramy.json'));
+
 const wybrany = process.argv.includes('--id') ? process.argv[process.argv.indexOf('--id') + 1] : undefined;
 const pasuje = (q: { id: string }) => !wybrany || q.id === wybrany;
 const wpisy: { wielkosc: Wielkosc; id: string; miejsce: string; silnik: number; odniesienie: number; odchylka: number }[] = [];

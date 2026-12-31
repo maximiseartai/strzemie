@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { krokiSlupa, policzSlup, type DaneSlupa, type Krok } from '../src/index.ts';
 import { boki, slup, zbrojenie, zestaw } from './slup-pomoc.ts';
 
@@ -9,16 +9,23 @@ const zSila = (N: number): DaneSlupa => slup({ przekroj: { ksztalt: 'prostokat',
 function samaSila(N: number): Krok[] {
   const d = zSila(N);
 
-  return krokiSlupa(d, policzSlup(d)).find((r) => r.id === 'nosnosc')!.czesci.at(-1)!.kroki;
+  return krokiSlupa(d, policzSlup(d)).find((r) => r.id === 'nosnosc')?.czesci.at(-1)?.kroki ?? [];
+}
+
+function nosnosc(N: number): number {
+  const [krok] = samaSila(N);
+  assert(krok);
+
+  return krok.wynik;
 }
 
 describe('nośność słupa na samą siłę, 6.1(5)', () => {
-  it('ściskanie: beton bez miejsca po prętach i stal przy skróceniu 2‰', () => {
-    expect(samaSila(900)[0]!.wynik).toBeCloseTo(((25 / 1.4) * (300 * 300 - AS) + 200e3 * 0.002 * AS) / 1e3, 3);
+  it('ściskanie: beton bez miejsca po prętach i stal przy skróceniu 2‰, z E_s = 200 GPa z 3.2.7(4)', () => {
+    expect(nosnosc(900)).toBeCloseTo(((25 / 1.4) * (300 * 300 - AS) + 200e3 * 0.002 * AS) / 1e3, 3);
   });
 
   it('rozciąganie: same pręty', () => {
-    expect(samaSila(-50)[0]!.wynik).toBeCloseTo(((500 / 1.15) * AS) / 1e3, 3);
+    expect(nosnosc(-50)).toBeCloseTo(((500 / 1.15) * AS) / 1e3, 3);
   });
 
   it('bez siły nie ma o czym mówić', () => {

@@ -101,7 +101,7 @@ export function Wplyw({ projekt, model, miejsce, zamiast }: { projekt: Projekt; 
   return (
     <div className={wspolne.zestaw}>
       <header className={css.naglowek}>
-        <h3 className={css.tytul}>Linia wpływu</h3>
+        <h3>Linia wpływu</h3>
         <div className={css.wybor}><Wybor nazwa="Linia wpływu" wartosc={opis.klucz} opcje={opisy.map((o) => ({ wartosc: o.klucz, etykieta: o.etykieta }))} onZmiana={(k) => useWplyw.setState({ klucz: k, rozlozone: null })} /></div>
         {zamiast}
         <p className={css.legenda}>

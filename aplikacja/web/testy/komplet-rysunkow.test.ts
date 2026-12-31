@@ -48,10 +48,11 @@ describe('komplet rysunków stropu', () => {
 
   it('masa ze spisu to suma mas z wykazów razy sztuki', () => {
     const razem = STROP.elementy.reduce((s, e) => s + e.sztuk * spisElementu(e).masa, 0);
-    const [wierszSumy] = strony(STROP, 'A3')[0]!.split('Masa stali').slice(1);
-    const zeSpisu = [...wierszSumy!.split('</tr>')[0]!.matchAll(/<td>([\d\s]+,\d)<\/td>/g)].map(([, v]) => Number(v!.replaceAll(/\s/g, '').replace(',', '.')));
-    expect(Math.abs(zeSpisu.at(-1)! / razem - 1)).toBeLessThan(0.002);
-    expect(zeSpisu.slice(0, -1).reduce((s, v) => s + v, 0)).toBeCloseTo(zeSpisu.at(-1)!, 6);
+    const [, sumy = ''] = /Masa stali(.*?)<\/tr>/su.exec(strony(STROP, 'A3').join('')) ?? [];
+    const zeSpisu = [...sumy.matchAll(/<td>([\d\s]+,\d)<\/td>/g)].map(([, v = '']) => Number(v.replaceAll(/\s/g, '').replace(',', '.')));
+    const calosc = zeSpisu.at(-1) ?? 0;
+    expect(Math.abs(calosc / razem - 1)).toBeLessThan(0.002);
+    expect(zeSpisu.slice(0, -1).reduce((s, v) => s + v, 0)).toBeCloseTo(calosc, 6);
   });
 
   it('przekrój nie maleje tylko dlatego, że jego podpis jest długi', () => {
@@ -65,7 +66,7 @@ describe('komplet rysunków stropu', () => {
   it('element bez prętów nie ma kartki, a spis mówi dlaczego', () => {
     const k = kompletStropu(bezPretowSlupa(stropHali()), OPCJE);
     expect(k.elementy.map((e) => e.nazwa)).not.toContain('Słup');
-    expect(napis(strony(k, 'A3')[0]!)).toContain('Słup, bez rysunku: Nikt nie dobrał jeszcze prętów.');
+    expect(napis(strony(k, 'A3')[0] ?? '')).toContain('Słup, bez rysunku: Nikt nie dobrał jeszcze prętów.');
   });
 
   it('nad słupem jest podciąg z obu stron, a pod podciągiem słup', () => {

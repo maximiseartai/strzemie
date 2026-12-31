@@ -6,7 +6,7 @@ import {
 } from '../src/przekroj/rdzen.ts';
 
 const przekroje = KSZTALTY.map((k): Przekroj => tenSamBeton(nowyProjekt().przekroj, k).przekroj);
-/** Od najwęższego do najszerszego panelu bocznego, bez marginesów, i telefon. */
+/** Od najwęższego do najszerszego panelu bocznego, bez marginesów, i waski. */
 const SZEROKOSCI = [232, 312, 358, 512];
 
 describe('rdzeń na rysunku', () => {

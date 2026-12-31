@@ -40,12 +40,26 @@ test('opis stropu: pięć pozycji z tym samym układem, siły z góry równe si�
   expect(await kartki(page)).toEqual(Array.from({ length: await ile(strony) }, () => ({ szerokosc: 210, wysokosc: 297 })));
 });
 
-test('w opisie zostają wybrane pozycje, od razu z rachunkiem, który decyduje, a wszystkie kroki dokładają resztę', async ({ page }) => {
+async function samoZebro(page: Page) {
   await otworzOpis(page);
   const strony = okno(page).getByRole('article');
   await page.getByRole('button', { name: 'Pozycje' }).click();
   for (const nazwa of ['Założenia', 'Poz. 1. Płyta stropu', 'Poz. 3. Podciąg', 'Poz. 4. Słup', 'Poz. 5. Stopa']) await page.getByRole('checkbox', { name: nazwa }).uncheck();
   await expect(strony.getByRole('heading', { level: 1 })).toHaveText(['Poz. 2. Żebro']);
+
+  return strony;
+}
+
+test('w opisie zostają tylko wybrane pozycje, a okno się zamyka', async ({ page }) => {
+  const strony = await samoZebro(page);
+  expect(await pozaKartka(strony)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+  await expect(okno(page)).toHaveCount(0);
+});
+
+test('wybrana pozycja ma od razu rachunek, który decyduje, a wszystkie kroki dokładają resztę', async ({ page }) => {
+  const strony = await samoZebro(page);
   await expect(strony.getByRole('heading', { name: 'Decyduje: połączenie półki ze środnikiem' })).toBeAttached();
   const wSkrocie = await ile(strony);
   const kroki = strony.locator('[data-krok]');
@@ -58,9 +72,6 @@ test('w opisie zostają wybrane pozycje, od razu z rachunkiem, który decyduje, 
   await expect(strony.filter({ hasText: 'Poz. 2. Żebro' })).toHaveCount(kartek);
   await expect(strony.getByRole('columnheader', { name: 'μeff' })).toHaveCount(1);
   expect(await pozaKartka(strony)).toEqual([]);
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Zamknij opis' }).click();
-  await expect(okno(page)).toHaveCount(0);
 });
 
 test('klasa odporności ogniowej: wybrana raz dla stropu, trafia do otuliny każdej pozycji, a za cienka płyta mówi, czego brakuje', async ({ page }) => {
@@ -95,7 +106,7 @@ test('płyta po wyrównaniu momentów: obie liczby na ekranie, większy zapas i 
   await expect(odpowiedz(page)).toHaveText('Płyta stropu wytrzyma, zapas 91%');
   await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
   await otworzZeStropu(page);
-  await expect(podpory(okno(page).getByRole('article')).getByRole('cell')).toHaveText(['6,19', '5,16', `${'\u2212'}17%`]);
+  await expect(podpory(okno(page).getByRole('article')).getByRole('cell')).toHaveText(['6,19', '5,16', `\u221217%`]);
 });
 
 test('opis ma te litery, które wybrano w obliczeniach', async ({ page }) => {

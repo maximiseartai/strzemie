@@ -7,6 +7,7 @@ import type { Przyklad } from './przyklad.ts';
 interface PlikReguly {
   readonly regula: Rule;
   readonly zle: readonly Przyklad[];
+  readonly dobre?: readonly Przyklad[];
 }
 
 const KATALOG = new URL('reguly/', import.meta.url);

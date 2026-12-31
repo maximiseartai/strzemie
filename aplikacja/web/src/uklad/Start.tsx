@@ -4,6 +4,7 @@ import { projektStartowy } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
 import { nowaBelka, nowaKonstrukcja, nowaPowierzchnia, nowyStrop } from '../api/zapis.ts';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
+import { belkaStalowaNaStart } from '@strzemie/edycja/belka-stalowa';
 import { slupStartowy } from '@strzemie/edycja/slup';
 import { dokument } from '../stan/dokument.ts';
 import { startowaStopa } from '../stopa/model.ts';
@@ -17,9 +18,9 @@ import { pokazCalosc } from './widok.ts';
 import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import css from './start.module.css';
 
-type Karta = 'belka' | 'slup' | 'stopa' | 'strop' | 'sciana' | 'plyta' | IdZaczatku | 'nic';
+type Karta = 'belka' | 'belkaStalowa' | 'slup' | 'stopa' | 'strop' | 'sciana' | 'plyta' | IdZaczatku | 'nic';
 const KARTY: readonly { id: Karta; nazwa: string }[] = [
-  { id: 'belka', nazwa: 'Belka' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, { id: 'sciana', nazwa: 'Ściana' }, { id: 'plyta', nazwa: 'Płyta' },
+  { id: 'belka', nazwa: 'Belka' }, { id: 'belkaStalowa', nazwa: 'Belka stalowa' }, { id: 'slup', nazwa: 'Słup' }, { id: 'stopa', nazwa: 'Stopa' }, { id: 'strop', nazwa: 'Strop' }, { id: 'sciana', nazwa: 'Ściana' }, { id: 'plyta', nazwa: 'Płyta' },
   ...(['projekt', 'rama', 'pietra', 'kratownica', 'luk', 'rama3d', 'ruszt'] as const).map((id) => ({ id, nazwa: ZACZATKI[id].nazwa })), { id: 'nic', nazwa: 'Narysuj sam' },
 ];
 
@@ -31,6 +32,8 @@ async function wybierz(id: Karta): Promise<void> {
     else await nowaBelka();
     return;
   }
+  if (id === 'belkaStalowa') return nowaKonstrukcja(belkaStalowaNaStart());
+
   if (id === 'slup') return nowaKonstrukcja(slupStartowy());
   if (id === 'stopa') return nowaKonstrukcja(startowaStopa());
   if (id === 'strop') return nowyStrop(stropHali());
@@ -94,6 +97,15 @@ function Obrazek({ id }: { id: Karta }) {
       </svg>
     );
   }
+  if (id === 'belkaStalowa') {
+    return (
+      <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>
+        <path className={css.podpora} d="M60 74 136 52V57L60 79M124 55.5V35" />
+        <path className={css.kreska} d="M24 40H60V45H45V74H60V79H24V74H39V45H24ZM24 40Q82 42 100 18H136Q118 42 60 40M60 45Q118 47 136 23V18" />
+      </svg>
+    );
+  }
+
   if (id === 'stopa') {
     return (
       <svg viewBox={`0 0 ${SZER} ${WYS}`} aria-hidden>

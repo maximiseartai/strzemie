@@ -45,7 +45,7 @@ function podzialka(granica: number, koniec: number): { naOs: (k: number) => numb
   };
 }
 
-function Stanowisko({ w, nr, sam, telefon, granica }: PropsWidoku & { granica: number }) {
+function Stanowisko({ w, nr, sam, granica }: PropsWidoku & { granica: number }) {
   const kierunek = useKierunek(w, nr);
   const { krytyczny } = useMemo(() => ksztalt(w.s, nr), [w.s, nr]);
   // Bardzo smukły słup wybacza się, zanim skończy się jego przekrój.
@@ -85,7 +85,7 @@ function Stanowisko({ w, nr, sam, telefon, granica }: PropsWidoku & { granica: n
   return (
     <div className={cssProby.proba}>
       <div className={css.trojwymiar}>
-        <Slup3D w={w} nr={nr} sam={sam} telefon={telefon} proba={{ k: mnoznik, z: teraz }} />
+        <Slup3D w={w} nr={nr} sam={sam} proba={{ k: mnoznik, z: teraz }} />
         <section className={`${css.wykres} ${cssProby.wykres}`} aria-label="Droga na krzywej nośności">
           <div className={css.naglowek}><h2>Nośność</h2><WyborKierunku w={w} nr={nr} kierunek={kierunek} /></div>
           <div ref={refW} className={css.poleWykresu}>

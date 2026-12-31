@@ -97,7 +97,12 @@ function zeStropu(t: Teczka, p: PozycjaOpisu, { slupyIdaWyzej }: OpcjeKompletu):
 
 function zRamy(u: Uklad, { element: e, rachunek: r, nazwa, przyklad }: PozycjaRamy): Narysowany {
   switch (r.rodzaj) {
-    case 'belka': return e.rodzaj === 'belka' ? belka(r, rygielRamy(u, e.prety[0]!).slupy) : { powod: NIE_DA_SIE_POLICZYC };
+    case 'belka': {
+      const [pret] = e.rodzaj === 'belka' ? e.prety : [];
+
+      return pret === undefined ? { powod: NIE_DA_SIE_POLICZYC } : belka(r, rygielRamy(u, pret).slupy);
+    }
+
     case 'slup': return e.rodzaj === 'slup' ? slup(r, otoczenieWRamie(u, e, nazwa), przyklad) : { powod: NIE_DA_SIE_POLICZYC };
     case 'stopa': return stopa(r, e.rodzaj === 'stopa' ? slupNaWezle(u, e.wezel) : null, nazwa);
     case 'plyta': return { powod: NIE_DA_SIE_POLICZYC };

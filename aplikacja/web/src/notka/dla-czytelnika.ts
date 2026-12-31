@@ -19,9 +19,9 @@ function bezRady(zdanie: string): string[] {
   const rozkaz = ROZKAZ.exec(zdanie);
 
   if (!rozkaz) return [zdanie];
-  const brak = PO_DWUKROPKU.exec(zdanie);
+  const [, litera = '', brak = ''] = PO_DWUKROPKU.exec(zdanie) ?? [];
 
-  if (brak && !maRozkaz(brak[2]!)) return [`${brak[1]!.toUpperCase()}${brak[2]!}`];
+  if (brak !== '' && !maRozkaz(brak)) return [`${litera.toUpperCase()}${brak}`];
   const stan = PRZED_WNIOSKIEM.exec(zdanie.slice(0, rozkaz.index).trim())?.[1];
 
   return stan === undefined ? [] : [`${stan}.`];

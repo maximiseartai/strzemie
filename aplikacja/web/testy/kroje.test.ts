@@ -16,7 +16,7 @@ describe('kroje przed pierwszym ekranem', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
   it('na liście jest każdy krój z tokenów', () => {
-    expect([...TOKENY.matchAll(/(--kroj[\w-]*):/g)].map(([, nazwa]) => nazwa).toSorted()).toEqual(KROJE_EKRANU.toSorted());
+    expect([...TOKENY.matchAll(/(--kroj[\w-]*):/g)].flatMap(([, nazwa]) => nazwa ?? []).toSorted()).toEqual(KROJE_EKRANU.toSorted());
   });
 
   it('czeka na wszystkie kroje, a brak jednego nie zatrzymuje programu', async () => {
@@ -35,10 +35,10 @@ describe('kroje przed pierwszym ekranem', () => {
   it('znaki do wczytania sięgają do każdego pliku kroju, którego używa polski ekran', () => {
     const plikiKroju = zPliku('../../../node_modules/@fontsource-variable/sofia-sans-semi-condensed/index.css').split('@font-face').slice(1);
 
-    const potrzebne = plikiKroju.filter((plik) => [...'aąłγσφ²₁⁴≤'].some((znak) => maZnak(plik, znak)));
+    const potrzebne = plikiKroju.filter((plik) => Array.from('aąłγσφ²₁⁴≤').some((znak) => maZnak(plik, znak)));
 
     expect(potrzebne).toHaveLength(4);
-    expect(potrzebne.every((plik) => [...zPliku('../src/styl/kroje.ts').match(/= '(.+)';/)![1]!].some((znak) => maZnak(plik, znak)))).toBe(true);
+    expect(potrzebne.every((plik) => Array.from(zPliku('../src/styl/kroje.ts').match(/= '(.+)';/)![1]!).some((znak) => maZnak(plik, znak)))).toBe(true);
   });
 
   it('program rysuje się dopiero z krojami', () => {

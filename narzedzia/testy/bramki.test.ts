@@ -93,6 +93,20 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
   }
 });
 
+describe('dobry kod nie dostaje uwag tej reguły', () => {
+  const dobre = Object.entries(REGULY).flatMap(([id, { dobre: przyklady = [] }]) => przyklady.map((przyklad) => ({ ...przyklad, regula: `repo/${id}` })));
+
+  for (const partia of partieBezPowtorzonychPlikow(dobre.map(({ regula, ...przyklad }) => ({ ...przyklad, powod: regula })))) {
+    const sprawdzona = sprawdzRazem(partia);
+
+    for (const { nazwa, plik, powod } of partia) {
+      it(`${powod}: ${nazwa}`, async ({ expect }) => {
+        expect((await sprawdzona()).lint.wyjscie).not.toContain(`${plik}: ${powod}`);
+      });
+    }
+  }
+});
+
 describe('każda reguła z narzedzia/oxlint/repo/reguly', () => {
   for (const [nazwa, { zle }] of Object.entries(REGULY)) {
     it(`${nazwa} jest włączona i ma przykład złego kodu`, async ({ expect }) => {

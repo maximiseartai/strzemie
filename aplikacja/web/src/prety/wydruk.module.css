@@ -140,26 +140,6 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 37.49em) {
-  .stol {
-    padding: var(--odstep-kontrolki);
-  }
-  .pasek {
-    position: relative;
-    padding-left: var(--odstep-grupy);
-  }
-  .tytul {
-    flex-basis: 100%;
-    line-height: var(--cel);
-  }
-  /* Zamknięcie stoi obok tytułu, bo w rzędzie z drukowaniem już się nie mieści. */
-  .pasek > button:last-child {
-    position: absolute;
-    top: var(--odstep-kontrolki);
-    right: var(--odstep-kontrolki);
-  }
-}
-
 @media print {
   /* Na papier idą same kartki. Aplikacja pod nimi i dymki znikają. */
   :global(html):has(.okno),

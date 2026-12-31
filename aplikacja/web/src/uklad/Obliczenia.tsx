@@ -106,7 +106,7 @@ function Slupy({ u, slupy, opis }: { u: Uklad; slupy: readonly ZestawienieSlupa[
       <tbody>
         {wiersze.map((w) => {
           const nazwa = nazwaPreta(u, pret(u, w.pret));
-          const strona = 'strona' in w ? (w.strona as KombinacjaRamy['strona']) : null;
+          const strona = 'strona' in w ? w.strona : null;
           const otworz = daSieOtworzycSlup(u, pret(u, w.pret));
           return (
             <tr key={`${w.pret}${strona ?? ''}`}>

@@ -41,7 +41,7 @@ function oStalych(u: Uklad): Luka[] {
   return [autor(bezWarstw.length === u.obciazenia.filter((o) => stale.has(o.przypadek)).length ? 'Skąd są obciążenia stałe w kN/m: warstwy, ich ciężar i rozstaw ram.' : `Skąd są te obciążenia stałe: ${wymien([...new Set(bezWarstw.flatMap((o) => (o.nazwa ? [o.nazwa] : [])))])}. Pozostałe mają warstwy w opisie.`)];
 }
 
-const jestPlaska = ({ wezly }: Uklad): boolean => wezly.every((w) => Math.abs(w.z - wezly[0]!.z) < 1e-6);
+const jestPlaska = ({ wezly: [pierwszy, ...reszta] }: Uklad): boolean => pierwszy === undefined || reszta.every((w) => Math.abs(w.z - pierwszy.z) < 1e-6);
 
 function oRamie({ u, bezPretow, zestawienia, powod, pozycje }: OpisRamy): Luka[] {
   return [

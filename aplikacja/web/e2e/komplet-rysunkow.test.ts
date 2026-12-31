@@ -42,7 +42,8 @@ test('od gotowego stropu do kompletu rysunków w jednym PDF jest najwyżej pię�
   expect(await page.evaluate(() => window.klikniecia) + W_OKNIE_SYSTEMU).toBeLessThanOrEqual(NAJWIECEJ_KLIKNIEC);
 
   const [tytul, drukuj] = await Promise.all([okno(page).getByRole('heading', { name: 'Rysunki zbrojenia', exact: true }), okno(page).getByRole('button', { name: 'Drukuj' })].map((q) => q.boundingBox()));
-  expect(Math.abs(tytul!.y + tytul!.height / 2 - drukuj!.y - drukuj!.height / 2), 'pasek w jednym wierszu').toBeLessThan(6);
+  const srodek = (q: typeof tytul): number => (q ? q.y + q.height / 2 : Number.NaN);
+  expect(Math.abs(srodek(tytul) - srodek(drukuj)), 'pasek w jednym wierszu').toBeLessThan(6);
 
   const arkusze = okno(page).getByRole('article');
   const ileArkuszy = await ile(arkusze, 6);

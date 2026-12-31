@@ -69,7 +69,7 @@ export function uporzadkuj<P extends Powierzchnia>(p: P): P {
 
   const [podpory, obciazenia] = [(p.podpory as Podpora[]).flatMap(popraw), (p.obciazenia as Obciazenie[]).flatMap(popraw)];
 
-  return { ...p, podpory, obciazenia } as P;
+  return { ...p, podpory, obciazenia };
 }
 
 export function najblizszaKrawedz(p: Pick<Powierzchnia, 'obrys' | 'otwory'>, q: Punkt, tylko: (k: Krawedz) => boolean = () => true, dalej: (k: Krawedz) => number = () => 0): { k: Krawedz; s: number; d: number } | null {
@@ -250,7 +250,7 @@ export function wytnijDrzwi<P extends Powierzchnia>(p: P, [a, b]: readonly [Punk
       if (!('krawedz' in v) || v.krawedz !== od.id) return [v];
 
       if ('s' in v) {
-        const s = v.s as number;
+        const s = v.s;
 
         return [s > (s1 + s2) / 2 ? { ...v, krawedz: nowe[3]!.id, s: Math.max(s - s2, 0) } : { ...v, s: Math.min(s, s1) }];
       }
@@ -387,7 +387,7 @@ export function przesunPoKrawedzi<P extends Powierzchnia>(p: P, id: string, q: P
     return naj ? { ...v, krawedz: naj.k.id, s: wPodkladce(naj.s, naj.k.dlugosc, 'szerokosc' in v ? (v.szerokosc as number) : 0) } : v;
   };
 
-  return { ...p, podpory: (p.podpory as Podpora[]).map(przesun), obciazenia: (p.obciazenia as Obciazenie[]).map(przesun) } as P;
+  return { ...p, podpory: (p.podpory as Podpora[]).map(przesun), obciazenia: (p.obciazenia as Obciazenie[]).map(przesun) };
 }
 
 interface PowierzchniaZId<P> {

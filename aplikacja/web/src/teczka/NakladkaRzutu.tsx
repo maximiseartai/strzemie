@@ -22,14 +22,14 @@ interface Props {
   r: RzutTeczki;
   b: Bryly;
   k: Kamera;
-  telefon: boolean;
+  waski: boolean;
 }
 
 /** Odległości od hali, px: łańcuch bliższy, dalszy i kółko osi. Z boku liczby stoją obok kreski, więc potrzebują więcej miejsca. */
-const ODSUNIECIE = { komputer: { gora: { blisko: 22, daleko: 46, kolko: 76 }, bok: { blisko: 22, daleko: 64, kolko: 118 } }, telefon: { gora: { blisko: 12, daleko: 32, kolko: 58 }, bok: { blisko: 10, daleko: 42, kolko: 88 } } } as const;
+const ODSUNIECIE = { komputer: { gora: { blisko: 22, daleko: 46, kolko: 76 }, bok: { blisko: 22, daleko: 64, kolko: 118 } }, waski: { gora: { blisko: 12, daleko: 32, kolko: 58 }, bok: { blisko: 10, daleko: 42, kolko: 88 } } } as const;
 const PROMIEN = 13;
 
-export function NakladkaRzutu({ r: { rzut }, b, k, telefon }: Props) {
+export function NakladkaRzutu({ r: { rzut }, b, k, waski }: Props) {
   const E = rzutKamery(k);
   const { x0, x1, z0, z1 } = b.rzut;
   const P = (x: number, z: number): Px => E({ x, y: 0, z });
@@ -39,7 +39,7 @@ export function NakladkaRzutu({ r: { rzut }, b, k, telefon }: Props) {
   const [zGora, xLewo] = [z0, wzdluz ? x0 : x1];
   const nadX = jednostkowy(P(x0, z0), P(x0, z1));
   const nadZ = wzdluz ? jednostkowy(P(x0, z0), P(x1, z0)) : jednostkowy(P(x1, z0), P(x0, z0));
-  const { gora, bok } = ODSUNIECIE[telefon ? 'telefon' : 'komputer'];
+  const { gora, bok } = ODSUNIECIE[waski ? 'waski' : 'komputer'];
   const [oX, oZ] = wzdluz ? [gora, bok] : [bok, gora];
   const obok = (p: Px, w: Px, d: number): Px => [p[0] + w[0] * d, p[1] + w[1] * d];
   const linieX = (co: 'slupy' | 'zebra') => rzut[co === 'slupy' ? 'osieSlupow' : 'osieZeber'].map((x, nr) => ({ co, nr, x }));
@@ -59,8 +59,8 @@ export function NakladkaRzutu({ r: { rzut }, b, k, telefon }: Props) {
       {linieX('slupy').map(({ co, nr, x }) => (
         <LiniaRzutu key={`s${nr}`} rzut={rzut} linia={{ co, nr }} od={P(x, z0)} do={P(x, z1)} uchwyt={obok(P(x, zGora), nadX, oX.kolko)} litera={String(nr + 1)} nazwa={`Oś słupów ${nr + 1}`} />
       ))}
-      {/* W środku pola, tuż przy krawędzi, którą przesuwają, więc nie zasłania ich żadna linia. Na telefonie jest na to za ciasno i zostają pola pod rzutem. */}
-      {telefon ? null : (
+      {/* W środku pola, tuż przy krawędzi, którą przesuwają, więc nie zasłania ich żadna linia. W wąskim rysunku jest na to za ciasno i zostają pola pod rzutem. */}
+      {waski ? null : (
         <>
           <Krawedz rzut={rzut} os="x" punkt={obok(P(x1, srodekOstatniego(rzut.osiePodciagow, z1)), wzdluz ? nadZ : [-nadZ[0], -nadZ[1]], 24)} kierunek={jednostkowy(P(x1, z0), P(x0, z0))} />
           <Krawedz rzut={rzut} os="z" punkt={obok(P(srodekOstatniego(rzut.osieZeber, x1), z1), nadX, 24)} kierunek={jednostkowy(P(x0, z1), P(x0, z0))} />

@@ -16,7 +16,7 @@ afterEach(() => {
 });
 
 function podOdpowiedzia(p: Powierzchnia) {
-  const html = renderToStaticMarkup(createElement(Odpowiedz, { p, telefon: false }));
+  const html = renderToStaticMarkup(createElement(Odpowiedz, { p }));
 
   return { miejsceNa: /data-miejsce-na="(?<tekst>[^"]*)"/u.exec(html)?.groups?.tekst, dopisek: /<\/h1><p[^>]*>(?<tekst>[^<]*)<\/p>/u.exec(html)?.groups?.tekst };
 }

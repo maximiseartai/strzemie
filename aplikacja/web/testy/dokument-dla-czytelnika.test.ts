@@ -4,12 +4,15 @@ import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { analizuj, projektStartowy, type Projekt } from '@strzemie/silnik';
+import { stropHali } from '@strzemie/strop';
 import { dlaCzytelnika, maRozkaz, uwagiDlaCzytelnika } from '../src/notka/dla-czytelnika.ts';
 import { zlozSekcje as sekcjeNotki } from '../src/notka/index.tsx';
 import { Podsumowanie, ZWIEZLOSC } from '../src/notka/Podsumowanie.tsx';
 import type { Sekcja } from '../src/notka/Strony.tsx';
 import { zlozSekcje, type DokumentOpisu } from '../src/opis/Dokument.tsx';
+import { dokumentStropu } from '../src/opis/index.tsx';
 import { doDopisania } from '../src/opis/koniec.tsx';
+import { opisStropu } from '../src/opis/tresc.ts';
 import { OPISY } from './opisy.ts';
 
 const wszystkieSekcje = (d: DokumentOpisu): Sekcja[] => zlozSekcje(d, { wybrane: new Set(['zalozenia', ...d.czesci.map((c) => c.id)]), pelne: true, zapisLiter: 'mi' });
@@ -21,7 +24,7 @@ const NOTKI: readonly Projekt[] = [projektStartowy(), { ...projektStartowy(), be
 function notka(projekt: Projekt): Sekcja[] {
   const wynik = analizuj(projekt);
 
-  return sekcjeNotki(projekt, wynik, 'obliczenia', wynik.ok ? wynik.analiza.sprawdzenia.map((s) => s.id) : [], createElement(Podsumowanie, { projekt, wynik, szerokosc: 657, zwiezlosc: ZWIEZLOSC[0]! }));
+  return sekcjeNotki(projekt, wynik, 'obliczenia', wynik.ok ? wynik.analiza.sprawdzenia.map((s) => s.id) : [], createElement(Podsumowanie, { projekt, wynik, szerokosc: 657, zwiezlosc: ZWIEZLOSC[0] }));
 }
 
 const DOKUMENTY: readonly (readonly [string, readonly string[]])[] = [...OPISY.map(([nazwa, d]) => [nazwa, napisy(wszystkieSekcje(d))] as const), ...NOTKI.map((p, i) => [`notka ${i + 1}`, napisy(notka(p))] as const)];
@@ -30,7 +33,7 @@ const SRC = join(import.meta.dirname, '../src');
 
 const ZRODLA = globSync('**/*.tsx', { cwd: SRC }).map((plik) => readFileSync(join(SRC, plik), 'utf8')).join('\n');
 
-const NAZWY_PRZYCISKOW = [...new Set([...ZRODLA.matchAll(/<(?:Przycisk|Pozycja)\b[^>]*>([^<{]+)<\//g), ...ZRODLA.matchAll(/ikona="([^"]+)"/g)].flatMap(([, napis]) => (/\S\s+\S/.test(napis!) ? [napis!.trim()] : [])))];
+const NAZWY_PRZYCISKOW = [...new Set([...ZRODLA.matchAll(/<(?:Przycisk|Pozycja)\b[^>]*>([^<{]+)<\//g), ...ZRODLA.matchAll(/ikona="([^"]+)"/g)].flatMap(([, napis = '']) => (/\S\s+\S/.test(napis) ? [napis.trim()] : [])))];
 
 describe('dokument dla prowadzącego', () => {
   it.each(DOKUMENTY)('%s: żadne zdanie nie każe nic zrobić użytkownikowi programu', (_, zdania) => {
@@ -44,7 +47,7 @@ describe('dokument dla prowadzącego', () => {
   });
 
   it('to, czego trzeba dopisać, stoi w oknie: przy stropie jest opis obiektu, warstwy i rysunki', () => {
-    const [, strop] = OPISY[0]!;
+    const strop = dokumentStropu(opisStropu(stropHali()));
     const lista = doDopisania(strop.luki(new Set(strop.czesci.map((c) => c.id)))).flatMap((d) => d.punkty);
     expect(lista).toEqual(expect.arrayContaining([expect.stringMatching(/^Opis obiektu/), expect.stringMatching(/^Warstwy podłogi/), expect.stringMatching(/^Rysunki zbrojenia/)]));
   });

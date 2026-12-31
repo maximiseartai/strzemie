@@ -20,7 +20,7 @@ interface Props {
   b: Bryly;
   k: Kamera;
   strumien: Strumien | null;
-  telefon: boolean;
+  waski: boolean;
   /** Wolne miejsce, px. Liczby nie wchodzą pod paski. */
   pole: { lewo: number; prawo: number; dol: number };
 }
@@ -89,7 +89,7 @@ interface Tabliczka {
 
 const WIERSZ = 16;
 
-const GLOWNE = { komputer: 16, telefon: PISMO } as const;
+const GLOWNE = { komputer: 16, waski: PISMO } as const;
 
 /** Zmiana wobec stropu sprzed ostatniego ruchu, wszystkie obciążenia razem. */
 function roznica(przed: Ok | null, s: StykDrogi, skladanie: Teczka['ustawienia']['skladanie']): string {
@@ -99,7 +99,7 @@ function roznica(przed: Ok | null, s: StykDrogi, skladanie: Teczka['ustawienia']
   return stary ? oIle(suma(s.razem), suma(skrajneStyku(stary.sila[skladanie]))) : '';
 }
 
-function Liczby({ t, s, E, telefon, pole }: Props & { s: Strumien; E: (p: Punkt) => Px }) {
+function Liczby({ t, s, E, waski, pole }: Props & { s: Strumien; E: (p: Punkt) => Px }) {
   const przed = useTeczka((q) => q.przed);
   const silyPrzed = przed ? silyStropu(przed) : null;
 
@@ -123,7 +123,7 @@ function Liczby({ t, s, E, telefon, pole }: Props & { s: Strumien; E: (p: Punkt)
   });
 
   const boczne = s.droga.styki.filter((q) => q.do === null && !s.droga.glowna.includes(q) && Math.abs(q.udzial) >= 0.045);
-  const pismo = GLOWNE[telefon ? 'telefon' : 'komputer'];
+  const pismo = GLOWNE[waski ? 'waski' : 'komputer'];
   const ulozone = uloz(glowne, pismo, pole);
 
   return (
@@ -142,7 +142,7 @@ function Liczby({ t, s, E, telefon, pole }: Props & { s: Strumien; E: (p: Punkt)
           <path className={css.odnosnik} d={kreska(q.px, [x, y + wys / 2])} />
           <rect className={css.tabliczka} x={n(x)} y={n(y)} width={n(szer)} height={n(wys)} rx={6} />
           {q.nad ? <text className={css.dopisek} x={n(x + 8)} y={n(y + 14)}>{q.nad}</text> : null}
-          <text className={css.sila} style={telefon ? { fontSize: 'var(--t-1)' } : undefined} x={n(x + 8)} y={n(y + (q.nad ? WIERSZ : 0) + 4 + pismo * 0.86)}>{q.glowna}</text>
+          <text className={css.sila} style={waski ? { fontSize: 'var(--t-1)' } : undefined} x={n(x + 8)} y={n(y + (q.nad ? WIERSZ : 0) + 4 + pismo * 0.86)}>{q.glowna}</text>
           {q.pod ? <text className={css.dopisek} x={n(x + 8)} y={n(y + wys - 6)}>{q.pod}</text> : null}
         </g>
       ))}

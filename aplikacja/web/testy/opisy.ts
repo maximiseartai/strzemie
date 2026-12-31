@@ -1,7 +1,7 @@
 import { licz, podpowiedz } from '@strzemie/edycja/powierzchnia-wynik';
 import { plytaKwadratowa, scianaZOknem } from '@strzemie/edycja/powierzchnia-wzory';
 import { slupStartowy, zmienZbrojenie } from '@strzemie/edycja/slup';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
+import { ID_ZACZATKOW, ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { stropHali, type Teczka } from '@strzemie/strop';
 import type { Powierzchnia } from '@strzemie/powierzchnie';
 import type { Uklad } from '@strzemie/uklady';
@@ -35,6 +35,6 @@ function opisZWynikiem(p: Powierzchnia): DokumentOpisu {
 
 export const OPISY: readonly (readonly [string, DokumentOpisu])[] = [
   ['strop', dokumentStropu(opisStropu(stropHali()))], ['strop za cienki', dokumentStropu(opisStropu(cienkiStrop()))], ['rama z ryglem', dokumentRamy(opisRamy(zRyglem()))], ['słup', dokumentRamy(opisRamy(slupStartowy()))],
-  ...(Object.keys(ZACZATKI) as IdZaczatku[]).map((id) => [ZACZATKI[id].nazwa, dokumentRamy(opisRamy(zbudujZaczatek(id)))] as const),
+  ...ID_ZACZATKOW.map((id) => [ZACZATKI[id].nazwa, dokumentRamy(opisRamy(zbudujZaczatek(id)))] as const),
   ...[scianaZOknem(), plytaKwadratowa()].map((p) => [p.nazwa, opisZWynikiem(p)] as const),
 ];

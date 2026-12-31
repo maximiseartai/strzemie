@@ -124,7 +124,7 @@
 
 /* ---- Krawędź ---- */
 
-/* Linia ma 1 px, a trafia się w 9 px, na dotyku w 25. Różowy uchwyt mówi, że da się ją złapać, tak jak każda różowa rzecz na belce. */
+/* Linia ma 1 px, a trafia się w 9 px. Różowy uchwyt mówi, że da się ją złapać, tak jak każda różowa rzecz na belce. */
 .krawedz {
   --pole: 9px;
   position: absolute;
@@ -180,12 +180,6 @@
   height: 5px;
 }
 
-@media (pointer: coarse) {
-  .krawedz {
-    --pole: 25px;
-  }
-}
-
 @media (max-width: 68.74em) {
   .srodek {
     --brzeg: var(--odstep-grupy);
@@ -196,84 +190,6 @@
   }
   .prawy[data-schowany] {
     transform: translateY(calc(100% + var(--odstep-grupy)));
-  }
-}
-
-/* Na telefonie: odpowiedź, bryła, a pod nią jedno miejsce na dane albo na szczegóły. */
-@media (max-width: 37.49em) {
-  .uklad {
-    display: flex;
-    flex-direction: column;
-  }
-  .uklad[data-strona] > .tresc {
-    position: relative;
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    min-height: 0;
-    overflow: auto;
-  }
-  .lewy,
-  .przewin {
-    display: contents;
-  }
-  .przewin > :first-child {
-    padding-top: var(--odstep-rzeczy);
-  }
-  .srodek {
-    position: relative;
-    inset: auto;
-    flex: 1;
-    order: 1;
-    min-height: 11rem;
-  }
-  .uklad[data-strona] .srodek {
-    flex: none;
-    min-height: 0;
-  }
-  /* Rysunek, na którym widać skutek każdego pola pod nim, zostaje na górze. Gdy ktoś pisze, klawiatura zajmuje pół ekranu, więc wtedy odjeżdża. */
-  .uklad[data-strona]:not(:has(input:focus)) .srodek:has([data-przyklejony]) {
-    position: sticky;
-    z-index: 1;
-    top: 0;
-    background: var(--tlo);
-  }
-  .przewin > :nth-child(n + 2),
-  .prawy {
-    flex-shrink: 0;
-    order: 2;
-    max-height: 48dvh;
-  }
-  .uklad[data-strona] .przewin > * {
-    max-height: none;
-  }
-  .prawy {
-    position: relative;
-    inset: auto;
-    flex-shrink: 1;
-    height: 46dvh;
-    min-height: 9rem;
-    border-top: var(--linia);
-    transition:
-      transform var(--czas-okno) var(--ease-drawer),
-      opacity var(--czas-okno) var(--ease-out);
-  }
-  /* Kto otworzył szczegóły, ogląda je razem z bryłą. Następny krok oddaje im miejsce, a zdanie zostaje. */
-  .uklad:has(> .prawy) :is([data-krok], .przewin > :nth-child(n + 2)) {
-    display: none;
-  }
-  /* Długa odpowiedź zabiera miejsce bryle i szczegółom, a nie widokom na dole: bez nich nie da się stąd wyjść. */
-  .uklad:has(> .prawy) .srodek {
-    min-height: 7rem;
-  }
-  .zakladki {
-    padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
-  }
-  @starting-style {
-    .prawy {
-      opacity: 0;
-      transform: translateY(2rem);
-    }
   }
 }
 

@@ -15,12 +15,6 @@
 .uchwyt[data-chwycony] .kolo {
   r: 9.5px;
 }
-
-@media (pointer: coarse) {
-  .pole {
-    r: 22px;
-  }
-}
 @media (hover: hover) and (pointer: fine) {
   .uchwyt:hover .kolo {
     r: 9.5px;

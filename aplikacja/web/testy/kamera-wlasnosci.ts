@@ -3,7 +3,7 @@ import { kadrCalosci, RuchKamery, type Katy, type Ogladane, type Okno, type P3 }
 import { kameraKadru, type OgladaneRownolegle } from '../src/kamera/rownolegla.ts';
 import { KIERUNKI_KAMERY, katyKamery, rzut } from '../src/kamera/rzut.ts';
 
-type Utworz = (telefon: boolean) => OgladaneRownolegle;
+type Utworz = (waski: boolean) => OgladaneRownolegle;
 
 type Rogi = readonly (readonly P3[])[];
 

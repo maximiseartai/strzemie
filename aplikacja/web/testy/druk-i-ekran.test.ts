@@ -3,7 +3,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { dwieDrogi, miejscaWymiarowania, pretyGorneWPrzesle, wymiarujPlyte, wymiarujZginanie, type Krok } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
-import type { Uklad } from '@strzemie/uklady';
+import type { ElementUkladu, Uklad } from '@strzemie/uklady';
+import { belkaStalowaNaStart, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { KLIMAT_NA_POCZATEK } from '@strzemie/edycja/klimat';
 import { zmienZbrojenie } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '@strzemie/edycja/stopa';
@@ -26,6 +27,7 @@ import { opisStropu } from '../src/opis/tresc.ts';
 import { ObliczeniaPowierzchni } from '../src/powierzchnia/Obliczenia.tsx';
 import { useWynik } from '../src/powierzchnia/wynik.ts';
 import ObliczeniaSlupa from '../src/slup/Obliczenia.tsx';
+import { Obliczenia as ObliczeniaStali } from '../src/stal/Obliczenia.tsx';
 import { analizaProjektu, jestPlyta } from '../src/stan/analiza.ts';
 import { otworzPowierzchnie } from '../src/stan/powierzchnia.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
@@ -112,6 +114,35 @@ function ekranBelki(id: string | null): ReadonlySet<string> {
   return new Set([...liczby(ekran), ...poWybraniu(ekran, [...miejsca, ...gora, ...drogi])]);
 }
 
+function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
+  switch (e.rodzaj) {
+    case 'stopa':
+      pokazStope(e.wezel ?? null);
+
+      return liczby(narysuj(ObliczeniaStopy));
+    case 'slup':
+      pokazSlup(e.prety[0]!);
+
+      return liczby(narysuj(ObliczeniaSlupa));
+    case 'belka': {
+      otworzPret(otwartyPret(u, e.prety[0]!));
+      const ekran = ekranBelki(e.prety[0]!);
+      zamknijPret();
+
+      return ekran;
+    }
+
+    case 'belkaStalowa': {
+      const b = wynikBelkiStalowej(u, e.id);
+
+      return b.ok ? liczby(narysuj(() => createElement(ObliczeniaStali, { b }))) : new Set();
+    }
+
+    default:
+      return e satisfies never;
+  }
+}
+
 const brakuje = (druk: string | undefined, ekran: ReadonlySet<string>): string[] => [...liczby(druk ?? '')].filter((liczba) => !ekran.has(liczba));
 
 describe('każda liczba z druku stoi też na ekranie', () => {
@@ -121,25 +152,7 @@ describe('każda liczba z druku stoi też na ekranie', () => {
     const druk = wydrukuj(dokumentRamy(opisRamy(u)));
     const elementy = u.elementy ?? [];
 
-    const ekrany = new Map(elementy.map((e) => {
-      if (e.rodzaj === 'stopa') {
-        pokazStope(e.wezel ?? null);
-
-        return [e.id, liczby(narysuj(ObliczeniaStopy))];
-      }
-
-      if (e.rodzaj === 'slup') {
-        pokazSlup(e.prety[0]!);
-
-        return [e.id, liczby(narysuj(ObliczeniaSlupa))];
-      }
-
-      otworzPret(otwartyPret(u, e.prety[0]!));
-      const ekran = ekranBelki(e.prety[0]!);
-      zamknijPret();
-
-      return [e.id, ekran];
-    }));
+    const ekrany = new Map(elementy.map((e) => [e.id, ekranElementu(u, e)]));
 
     expect(elementy.map((e) => e.rodzaj).toSorted()).toEqual(['belka', 'slup', 'stopa']);
 
@@ -158,6 +171,17 @@ describe('każda liczba z druku stoi też na ekranie', () => {
 
     expect(uklady.length).toBeGreaterThan(5);
     expect(brakuje(druk.get('rama'), new Set([...liczby(klimat), ...[...ekrany.values()].flatMap((e) => [...e])]))).toEqual([]);
+  });
+
+  it('belka stalowa', () => {
+    const u = belkaStalowaNaStart();
+    otworzUklad(u);
+    const druk = [...wydrukuj(dokumentRamy(opisRamy(u))).values()].join('');
+    const [e] = u.elementy ?? [];
+
+    expect(e?.rodzaj).toBe('belkaStalowa');
+    expect(liczby(druk).size).toBeGreaterThan(20);
+    expect(brakuje(druk, ekranElementu(u, e!))).toEqual([]);
   });
 
   it('strop hali: płyta, żebro, podciąg, słup i stopa', () => {

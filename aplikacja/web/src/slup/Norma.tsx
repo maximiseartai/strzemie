@@ -36,7 +36,7 @@ export function Norma() {
   const zmienParametry = (u: Uklad, po: Parametry): Uklad => zParametrami(zmienElement(u, id, (x) => ({ ...x, parametry: po })), parametry, po);
   const zmien = (z: Partial<ElementSlup>) => zmienUklad((u) => zmienElement(u, id, (x) => ({ ...x, ...z })));
   const parametr = (klucz: Liczbowy, tresc: ReactNode) => (
-    <ZPowrotem key={klucz} zmienione={parametry[klucz] !== PARAMETRY_PL[klucz]} domyslna={zapis(PARAMETRY_PL[klucz], 2)} onPowrot={() => zmienUklad((u) => zmienParametry(u, { ...parametry, [klucz]: PARAMETRY_PL[klucz] } as Parametry))}>{tresc}</ZPowrotem>
+    <ZPowrotem key={klucz} zmienione={parametry[klucz] !== PARAMETRY_PL[klucz]} domyslna={zapis(PARAMETRY_PL[klucz], 2)} onPowrot={() => zmienUklad((u) => zmienParametry(u, { ...parametry, [klucz]: PARAMETRY_PL[klucz] }))}>{tresc}</ZPowrotem>
   );
   const warunki = w.s.wynik.sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = warunki.filter((s) => s.status === 'przekroczone');

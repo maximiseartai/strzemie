@@ -124,7 +124,7 @@ export const momentWPrecie = (s: Skladowe): Wektor => [s[3]! + 0, s[5]! + 0, -s[
 /** Siła w osiach układu, gdy leży na jednej z nich, bo tak ją czyta człowiek. Inaczej w osiach pręta. */
 export function naOsie(p: Pret, wezly: ReadonlyMap<string, Wezel>, s1: Skladowe, s2: Skladowe): { lokalnie: boolean; v1: Wektor; v2: Wektor } {
   const { osie } = osiePreta(wezly.get(p.od)!, wezly.get(p.do)!, p.obrot);
-  const wUkladzie = (s: Skladowe): Wektor => naZwPionie(plus(plus(razy(os(osie, 0), s[0]!), os(osie, 1), -s[1]!), os(osie, 2), s[2]!));
+  const wUkladzie = (s: Skladowe): Wektor => naZwPionie(plus(plus(razy(os(osie, 0), s[0]!), os(osie, 1), -s[1]!), os(osie, 2), s[2]));
   const [g1, g2] = [wUkladzie(s1), wUkladzie(s2)];
   const skala = 1e-9 * Math.max(dlugosc(g1), dlugosc(g2));
   const osieSily = ([0, 1, 2] as const).filter((k) => Math.abs(g1[k]) > skala || Math.abs(g2[k]) > skala);

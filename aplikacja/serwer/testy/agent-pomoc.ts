@@ -26,8 +26,8 @@ export interface Program {
   zamknij(): Promise<void>;
 }
 
-export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(join(tmpdir(), 'strzemie-agent-'))): Promise<Program> {
-  const agent = utworzAgenta({ katalogDanych: katalog, polecenie: [process.execPath, STDIO, katalog], wersja });
+export async function program(wersja = WERSJA_PROGRAMU, katalog = mkdtempSync(join(tmpdir(), 'strzemie-agent-')), strona?: string): Promise<Program> {
+  const agent = utworzAgenta({ katalogDanych: katalog, polecenie: [process.execPath, STDIO, katalog], wersja, ...(strona !== undefined && { strona }) });
   const app = new Hono().route('/', agent.dlaAgenta).route('/api/agent', agent.dlaStrony);
   const serwer = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' });
   await new Promise<void>((ok) => { serwer.once('listening', ok); });
@@ -113,7 +113,7 @@ export const KLIENCI = {
   'stary pakiet 1.32': {
     HTTP: async (p: Program) => {
       const k = new KlientV1(JA);
-      await k.connect(new HttpV1(adresMcp(p), naglowki(p)) as never);
+      await k.connect(new HttpV1(adresMcp(p), naglowki(p)));
 
       return k;
     },

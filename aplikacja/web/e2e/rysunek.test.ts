@@ -42,10 +42,10 @@ for (const { karta, rysunki } of ELEMENTY) {
     }
 
     const [plik] = await Promise.all([page.waitForEvent('download'), okno(page).getByRole('button', { name: 'DXF, pobierz plik' }).click()]);
-    const dxf = await readFile((await plik.path())!, 'utf8');
+    const dxf = await readFile((await plik.path()), 'utf8');
     expect(dxf).toContain('AC1009');
     expect(dxf).toContain(`Wykaz stali: `);
-    expect(dxf).toContain(String(razem[0]!.toFixed(1)).replace('.', ','));
+    expect(dxf).toContain(razem[0]!.toFixed(1).replace('.', ','));
   });
 }
 

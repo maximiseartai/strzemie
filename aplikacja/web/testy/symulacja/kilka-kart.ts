@@ -44,7 +44,7 @@ async function przebieg(skrypt: vm.Script, ziarno: number, siec: Siec): Promise<
 
   const naWysokosc = (okno: Okno): void => {
     const h = jeden(WYSOKOSCI);
-    zmien(okno, (q) => (q.przekroj.h === h ? q : { ...q, przekroj: { ...q.przekroj, h } as Projekt['przekroj'] }));
+    zmien(okno, (q) => (q.przekroj.h === h ? q : { ...q, przekroj: { ...q.przekroj, h } }));
   };
 
   const naNazwe = (okno: Okno): void => {

@@ -12,17 +12,17 @@ const zSztukami = ({ nazwa, sztuk }: ElementKompletu): string => (sztuk > 1 ? `$
 
 export function kartkiKompletu(komplet: Komplet, format: Format): TrescKartki[] {
   const { obiekt, elementy } = komplet;
-  const rysunki = elementy.map((e) => kartkiElementu(e, format).map((k) => ({ ...k, obiekt, nazwa: zSztukami(e) })));
+  const rysunki = elementy.map((element) => ({ element, kartki: kartkiElementu(element, format).map((k) => ({ ...k, obiekt, nazwa: zSztukami(element) })) }));
   let nastepna = ileKartekZbiorczych(elementy.length, uwagiKompletu(komplet), format) + 1;
 
-  const naArkuszach = elementy.map((element, i): NaArkuszach => {
+  const naArkuszach = rysunki.map(({ element, kartki: { length: ile } }): NaArkuszach => {
     const od = nastepna;
-    nastepna += rysunki[i]!.length;
+    nastepna += ile;
 
-    return { element, od, ile: rysunki[i]!.length };
+    return { element, od, ile };
   });
 
-  return [...kartkiZbiorcze(komplet, naArkuszach, format), ...rysunki.flat()];
+  return [...kartkiZbiorcze(komplet, naArkuszach, format), ...rysunki.flatMap(({ kartki }) => kartki)];
 }
 
 export const dxfElementu = ({ rysunek: r }: ElementKompletu): string => (r.rodzaj === 'belka' ? rysunekDxf(r.belka.wynik.model.projekt, r.belka.wynik, r.belka.slupy) : arkuszDxf(r.rysunek));

@@ -27,7 +27,7 @@ export const dialektAtrapy: Dialekt = {
     for (const { obciazenie: o, pret, x1, x2, s1, s2 } of r.obciazenia) {
       const p = u.prety.find((q) => q.id === pret)!;
       const { osie } = osiePreta(wezel.get(p.od)!, wezel.get(p.do)!, p.obrot);
-      const F = (s: readonly number[]) => `(${[0, 1].map((k) => 1000 * (os(osie, 0)[k as 0]! * s[0]! - os(osie, 1)[k as 0]! * s[1]!)).join(', ')})`;
+      const F = (s: readonly number[]) => `(${[0, 1].map((k) => 1000 * (os(osie, 0)[k as 0] * s[0]! - os(osie, 1)[k as 0] * s[1]!)).join(', ')})`;
       wiersze.push(x1 === x2 ? `sila(${tekst(pret)}, ${tekst(o.przypadek)}, ${x1}, ${F(s1)})` : `liniowe(${tekst(pret)}, ${tekst(o.przypadek)}, ${x1}, ${x2}, ${F(s1)}, ${F(s2)})`);
     }
     return [...wiersze, 'policz()'].join('\n');

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ilePrzykrywa, wolneMiejsce, type Ramka } from '../src/api/wolne-miejsce.ts';
 
-const TELEFON = { szer: 390, wys: 844 };
+const OKNO = { szer: 390, wys: 844 };
 
 const POWIADOMIENIE = { szer: 358, wys: 60 };
 
@@ -20,25 +20,25 @@ describe('miejsce powiadomienia', () => {
 
   it('nad listą wierszy staje w pierwszej przerwie, w której się mieści', () => {
     const zajete = [...wiersze(0, 5), ...wiersze(320, 11)];
-    const miejsce = wolneMiejsce(POWIADOMIENIE, TELEFON, zajete);
+    const miejsce = wolneMiejsce(POWIADOMIENIE, OKNO, zajete);
 
-    expect(ilePrzykrywa(miejsce, POWIADOMIENIE, TELEFON, zajete)).toBe(0);
-    expect(TELEFON.wys - miejsce.bottom).toBeLessThan(320);
+    expect(ilePrzykrywa(miejsce, POWIADOMIENIE, OKNO, zajete)).toBe(0);
+    expect(OKNO.wys - miejsce.bottom).toBeLessThan(320);
   });
 
   it('gdy przerwy nie ma, przykrywa najmniej rzeczy i nie wychodzi z okna', () => {
     const zajete = [...wiersze(0, 10, 20), ...wiersze(200, 15)];
-    const { left, bottom } = wolneMiejsce(POWIADOMIENIE, TELEFON, zajete);
+    const { left, bottom } = wolneMiejsce(POWIADOMIENIE, OKNO, zajete);
 
-    expect(ilePrzykrywa({ left, bottom }, POWIADOMIENIE, TELEFON, zajete)).toBe(2);
+    expect(ilePrzykrywa({ left, bottom }, POWIADOMIENIE, OKNO, zajete)).toBe(2);
     expect(left).toBeGreaterThanOrEqual(0);
-    expect(bottom + POWIADOMIENIE.wys).toBeLessThanOrEqual(TELEFON.wys);
+    expect(bottom + POWIADOMIENIE.wys).toBeLessThanOrEqual(OKNO.wys);
   });
 
   it.each([5, 10, 20, 40])('przy %i rozrzuconych przyciskach żadne miejsce z siatki nie jest lepsze', (ile) => {
     const zajete = przyciski(ile);
-    const wybrane = ilePrzykrywa(wolneMiejsce(POWIADOMIENIE, TELEFON, zajete), POWIADOMIENIE, TELEFON, zajete);
+    const wybrane = ilePrzykrywa(wolneMiejsce(POWIADOMIENIE, OKNO, zajete), POWIADOMIENIE, OKNO, zajete);
 
-    for (let bottom = 56; bottom <= 760; bottom += 8) expect(ilePrzykrywa({ left: 16, bottom }, POWIADOMIENIE, TELEFON, zajete)).toBeGreaterThanOrEqual(wybrane);
+    for (let bottom = 56; bottom <= 760; bottom += 8) expect(ilePrzykrywa({ left: 16, bottom }, POWIADOMIENIE, OKNO, zajete)).toBeGreaterThanOrEqual(wybrane);
   });
 });

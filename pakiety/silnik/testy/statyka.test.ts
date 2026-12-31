@@ -18,7 +18,7 @@ function belka(dlugosc: number, podpory: Podpora[], obciazenia: BezOpisu<Obciaze
   const p = nowyProjekt();
   p.belka = { dlugosc, podpory };
   p.ciezarWlasny = false;
-  p.obciazenia = obciazenia.map((o, i) => ({ id: `o${i}`, nazwa: `Obciążenie ${i}`, dzialanie: 'A', ...o }) as Obciazenie);
+  p.obciazenia = obciazenia.map((o, i) => ({ id: `o${i}`, nazwa: `Obciążenie ${i}`, dzialanie: 'A', ...o }));
   return p;
 }
 

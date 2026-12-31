@@ -51,6 +51,13 @@ function czesciZestawienia(ile: number, uwagi: readonly string[], format: Format
 export function kartkiZbiorcze(komplet: Komplet, naArkuszach: readonly NaArkuszach[], format: Format): TrescKartki[] {
   const uwagi = uwagiKompletu(komplet);
   const { kolumny, wiersze, masa } = zestawienieZbiorcze(naArkuszach.map(({ element: e }) => ({ sztuk: e.sztuk, spis: spisElementu(e) })));
+
+  const zMasa = naArkuszach.flatMap((q, i) => {
+    const w = wiersze[i];
+
+    return w ? [{ ...q, w }] : [];
+  });
+
   const jednaStal = new Set(kolumny.map((k) => k.gatunek)).size === 1;
 
   return czesciZestawienia(naArkuszach.length, uwagi, format).map(({ od, do: dokad, koniec }) => ({
@@ -63,10 +70,10 @@ export function kartkiZbiorcze(komplet: Komplet, naArkuszach: readonly NaArkusza
             <tr style={{ height: WYS_WIERSZA }}>{kolumny.map((k) => <th key={`${k.gatunek}/${k.srednica}`} className={prety.srednica}>⌀{k.srednica}{jednaStal ? '' : ` ${k.gatunek}`}</th>)}</tr>
           </thead>
           <tbody>
-            {naArkuszach.slice(od, dokad).map((q, i) => (
+            {zMasa.slice(od, dokad).map(({ w, ...q }) => (
               <tr key={q.element.id} style={{ height: WYS_WIERSZA }}>
                 <td>{q.element.nr}</td><td>{q.element.nazwa}</td><td>{arkusze(q)}</td><td>{q.element.sztuk}</td>
-                {wiersze[od + i]!.wKolumnach.map((v, k) => <Fragment key={k}><td>{kg(v)}</td></Fragment>)}<td>{kg(wiersze[od + i]!.masa)}</td>
+                {w.wKolumnach.map((v, k) => <Fragment key={k}><td>{kg(v)}</td></Fragment>)}<td>{kg(w.masa)}</td>
               </tr>
             ))}
             {koniec ? <tr className={prety.razem} style={{ height: WYS_WIERSZA }}><td /><td colSpan={3}>Masa stali{jednaStal && kolumny[0] ? ` ${kolumny[0].gatunek}` : ''}, kg</td>{kolumny.map((k) => <td key={`${k.gatunek}/${k.srednica}`}>{kg(k.masa)}</td>)}<td>{kg(masa)}</td></tr> : null}

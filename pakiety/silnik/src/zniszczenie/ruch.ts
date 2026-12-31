@@ -118,6 +118,8 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     return { k, m, c, start, u: start, v: 0, lekkosc: 1 / (m + dt * c + dt * dt * k) };
   });
 
+  const czesciOsobno = polaczenia.length === 0 && sprezynujace.every((q) => q === null);
+
   const odbicia = u.odbicia.map((q) => ({ ...q, uniesienie: 0, start: opuszczenie(s, q.cialo, q.x, 0) }));
   const naPretach = u.naPretach && { ...u.naPretach, trwale: 0, start: opuszczenie(s, u.naPretach.cialo, u.naPretach.x, u.naPretach.y) };
   const startSily = u.ciala.map((c, i) => c.sily.map((q) => opuszczenie(s, i, q.x, q.y)));
@@ -531,7 +533,8 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
       klt[k] = trwaly(poprzednie[nr + 1]!, wczesniejsze[nr + 1]!);
       popchnij(k, kln[k]!, klt[k]!);
     }
-    for (let it = 0; it < iteracje; it++) {
+    if (czesciOsobno) uzgodnijKazdaOsobno({ ile, cialo: kcialo, nx: knx, ny: kny, rn: krn, rt: krt, wn: kwn, wt: kwt, cel: kcel, mi: kmi, obustronny: kobustronny, ln: kln, lt: klt }, s, lekkosc);
+    else for (let it = 0; it < iteracje; it++) {
       let brakuje = polaczenia.length === 0 ? Infinity : 0;
       for (const p of polaczenia) brakuje = Math.max(brakuje, rozwiazPolaczenie(p, s, lekkosc));
       for (let k = 0; k < ile; k++) {
@@ -588,6 +591,72 @@ export function calkuj(u: UkladRuchu, o: OpcjeCalkowania): Zapis {
     }
   }
   return zapis;
+}
+
+interface KontaktyKroku {
+  readonly ile: number;
+  readonly cialo: Uint8Array;
+  readonly nx: Float64Array;
+  readonly ny: Float64Array;
+  readonly rn: Float64Array;
+  readonly rt: Float64Array;
+  readonly wn: Float64Array;
+  readonly wt: Float64Array;
+  readonly cel: Float64Array;
+  readonly mi: Float64Array;
+  readonly obustronny: Uint8Array;
+  readonly ln: Float64Array;
+  readonly lt: Float64Array;
+}
+
+function uzgodnijKazdaOsobno({ ile, cialo, nx, ny, rn, rt, wn, wt, cel, mi, obustronny, ln, lt }: KontaktyKroku, s: Stan, lekkosc: Lekkosc): void {
+  for (let od = 0, za = 0; od < ile; od = za) {
+    const i = cialo[od]!;
+
+    while (za < ile && cialo[za] === i) za++;
+
+    const [lx, ly, lj] = [lekkosc.x[i]!, lekkosc.y[i]!, lekkosc.j[i]!];
+
+    let [vx, vy, om] = [s.vx[i]!, s.vy[i]!, s.om[i]!];
+
+    for (let it = 0; it < ITERACJE; it++) {
+      for (let k = od; k < za; k++) {
+        const x = nx[k]!;
+
+        const y = ny[k]!;
+
+        const przedtemN = ln[k]!;
+
+        const przedtemT = lt[k]!;
+
+        const zmianaN = (cel[k]! - (vx * x + vy * y + om * rn[k]!)) / wn[k]!;
+
+        const n = obustronny[k] ? przedtemN + zmianaN : Math.max(0, przedtemN + zmianaN);
+
+        const dn = obustronny[k] ? zmianaN : n - przedtemN;
+
+        ln[k] = n;
+        vx += dn * x * lx;
+        vy += dn * y * ly;
+        om += dn * rn[k]! * lj;
+
+        const granica = mi[k]! * Math.abs(n);
+
+        const t = wt[k]! > 0 ? Math.min(Math.max(przedtemT - (vx * y - vy * x - om * rt[k]!) / wt[k]!, -granica), granica) : 0;
+
+        const dt = t - przedtemT;
+
+        lt[k] = t;
+        vx += dt * y * lx;
+        vy -= dt * x * ly;
+        om -= dt * rt[k]! * lj;
+      }
+    }
+
+    s.vx[i] = vx;
+    s.vy[i] = vy;
+    s.om[i] = om;
+  }
 }
 
 /**

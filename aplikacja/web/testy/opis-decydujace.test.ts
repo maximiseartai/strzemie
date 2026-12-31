@@ -1,10 +1,10 @@
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { decydujacy, type Sprawdzenie } from '@strzemie/silnik';
 import { krokiWarunkuSlupa, krokiWarunkuStopy } from '@strzemie/edycja/kroki-warunku';
 import { slupStartowy } from '@strzemie/edycja/slup';
-import { ZACZATKI, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { ID_ZACZATKOW, zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { stropHali } from '@strzemie/strop';
 import { wykorzystanie } from '../src/format.ts';
 import type { DokumentOpisu } from '../src/opis/Dokument.tsx';
@@ -18,7 +18,7 @@ import { cienkiStrop, OPISY, zRyglem } from './opisy.ts';
 
 const [strop, cienki] = [opisStropu(stropHali()), opisStropu(cienkiStrop())];
 
-const RAMY = [zRyglem(), slupStartowy(), ...Object.keys(ZACZATKI).map((id) => zbudujZaczatek(id as keyof typeof ZACZATKI))].map((u) => opisRamy(u));
+const RAMY = [zRyglem(), slupStartowy(), ...ID_ZACZATKOW.map((id) => zbudujZaczatek(id))].map((u) => opisRamy(u));
 
 interface Przypadek {
   readonly nazwa: string;
@@ -37,7 +37,7 @@ function kartki({ dokument, pozycja }: Przypadek, pelne: boolean): string {
   return (czesc?.sekcje({ pelne, zapisLiter: 'mi', wybrane: new Set([pozycja.element.id]) }) ?? []).map((s) => renderToStaticMarkup(createElement(Fragment, null, s.tresc))).join('');
 }
 
-const TABELA = /<table[^>]*data-warunki.*?<\/table>/gsu;
+const TABELA = /<table[^>]*>\s*<thead><tr><th scope="col">Warunek<.*?<\/table>/gsu;
 
 const WIERSZ = /<th scope="row">(.*?) <i>(.*?)<\/i><\/th>.*?<b>(.*?)<\/b>/gsu;
 
@@ -96,11 +96,12 @@ describe('kroki jednego warunku', () => {
     expect(slupy.length).toBeGreaterThan(2);
 
     for (const s of slupy) {
-      const sila = s.wynik.sprawdzenia.find((q) => q.id === 'silaSlupa')!;
-      const kroki = krokiWarunkuSlupa(s, 'silaSlupa')?.kroki ?? [];
+      const sila = s.wynik.sprawdzenia.find((q) => q.id === 'silaSlupa');
+      const ostatni = krokiWarunkuSlupa(s, 'silaSlupa')?.kroki.at(-1);
+      assert(sila && ostatni);
 
-      expect(kroki.at(-1)).toMatchObject({ symbol: 'N_{Rd}' });
-      expect(kroki.at(-1)!.wynik).toBeCloseTo(sila.granica, 6);
+      expect(ostatni.symbol).toBe('N_{Rd}');
+      expect(ostatni.wynik).toBeCloseTo(sila.granica, 6);
     }
   });
 });

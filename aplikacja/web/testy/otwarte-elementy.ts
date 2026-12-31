@@ -1,6 +1,5 @@
 import { ustawPrzekroj } from '@strzemie/edycja/slup';
 import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
-import type { Projekt } from '@strzemie/silnik';
 import { stropHali } from '@strzemie/strop';
 import { ID_SLUPA } from '@strzemie/uklady';
 import { useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
@@ -31,7 +30,7 @@ export const ELEMENTY = {
   'żebro stropu': {
     id: 'zebro', tresc: () => otworzTeczke(stropHali()), szerokosc: 'przekroj.bw', naEkranie: wymiaryBelki,
     czlowiek: (h) => {
-      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } as Projekt['przekroj'] }));
+      zmienProjekt((p) => ({ ...p, przekroj: { ...p.przekroj, h } }));
       zakonczGest();
     },
   },

@@ -30,11 +30,9 @@
   white-space: nowrap;
 }
 /* W kolumnie obok bryły liczba ma zawsze własny wiersz, więc zdania pod nią stoją w miejscu, gdy przybywa jej cyfr. */
-@media (min-width: 37.5em) {
-  .liczba::before {
-    content: '\A';
-    white-space: pre;
-  }
+.liczba::before {
+  content: '\A';
+  white-space: pre;
 }
 .zdanie svg {
   margin-left: var(--odstep-rzeczy);
@@ -118,28 +116,6 @@
   }
   .odnosnik:hover {
     text-decoration-color: currentColor;
-  }
-}
-
-/* Na telefonie belka stoi między odpowiedzią a pytaniem, a cała strona przewija się razem. */
-@media (max-width: 37.49em) {
-  /* Zdania pod liczbą mają raz dwa, a raz pięć wierszy. Miejsce na nie jest stałe, więc belka i pytanie pod spodem nie skaczą. */
-  .odpowiedz {
-    min-height: 12rem;
-    padding-block: 0 var(--odstep-kontrolki);
-  }
-  /* Bryła zostawia pod belką stałe miejsce na legendę, więc w niższym oknie belka byłaby malutka. */
-  .scena {
-    height: 19rem;
-  }
-  .pytanie {
-    padding-bottom: var(--odstep-grupy);
-  }
-}
-@media (max-width: 20em) {
-  .pole {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

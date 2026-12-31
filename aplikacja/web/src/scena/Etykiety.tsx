@@ -8,7 +8,7 @@ import type { Zaslonieta } from './kadr.ts';
 import type { Most, PoleEtykiety } from './most.ts';
 import type { MiejsceEtykiety } from './obciazenia.ts';
 import css from './scena.module.css';
-import { naEkran } from './wskazanie.ts';
+import { naEkran, punktNaObrazie } from './wskazanie.ts';
 import type { PodpisWykresu } from './wykres.ts';
 import { zKropka } from '@strzemie/silnik/zapis';
 
@@ -79,7 +79,7 @@ export function Etykiety({ most, etykiety, L, onFokus, onOtworz, onPrzesun, onOb
       const [kx, ky, kz] = [8, 9, 10].map((i) => kamera.matrixWorld.elements[i]!) as [number, number, number];
       const zBoku = Math.abs(kz) >= 0.3;
       const widac = (ku: Vector3 | undefined) => (ku ? Math.abs(ku.x * kx + ku.y * ky + ku.z * kz) < NA_WPROST * ku.length() && Math.abs(kx) < NA_WPROST : zBoku);
-      const naObrazie = (miejsca: readonly MiejsceEtykiety[]) => miejsca.map(({ punkt, strona }) => ({ ...naEkran(punkt, kamera, szer, wys), strona }));
+      const naObrazie = (miejsca: readonly MiejsceEtykiety[]) => miejsca.map(({ punkt, strona }) => ({ ...punktNaObrazie(punkt, kamera, szer, wys), strona }));
       const szerokosc = (tekst: string) => Math.ceil(szerokoscTekstu(tekst, pismo)) + 8;
       const pod = biezace.current.wyniki.length > 0 ? biezace.current.uchwyt() : null;
       const u = pod && naEkran(pod, kamera, szer, wys);

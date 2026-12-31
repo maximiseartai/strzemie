@@ -170,7 +170,7 @@ export const wymiar = (k: KsztaltKlocka, klucz: KluczWymiaru): number => (k as u
 /** Szerszy trójkąt zostaje równoramienny albo prostokątny, jeżeli taki był. */
 export function zWymiarem(k: KsztaltKlocka, klucz: KluczWymiaru, wartosc: number): KsztaltKlocka {
   if (k.rodzaj === 'trojkat' && klucz === 'b') return { ...k, b: wartosc, wierzcholek: (k.wierzcholek / k.b) * wartosc };
-  return { ...k, [klucz]: wartosc } as KsztaltKlocka;
+  return { ...k, [klucz]: wartosc };
 }
 
 // ---------------------------------------------------------------- przyklejanie
@@ -240,7 +240,7 @@ export function przyklej(klocek: Klocek, inne: readonly Klocek[], dx: number, dy
 }
 
 function prowadnice(k: Klocek, inne: readonly Klocek[], os: 'x' | 'y'): Prowadnica[] {
-  const zasieg = (r: Ramka) => (os === 'x' ? [r.y0, r.y1] : [r.x0, r.x1]) as [number, number];
+  const zasieg = (r: Ramka): [number, number] => (os === 'x' ? [r.y0, r.y1] : [r.x0, r.x1]);
   const moje = linie(k, os);
   const wynik = new Map<number, Prowadnica>();
   for (const q of inne) {

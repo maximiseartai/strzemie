@@ -17,9 +17,3 @@
   font-size: var(--t-2);
   font-weight: 600;
 }
-@media (max-width: 37.49em) {
-  .przewin {
-    height: auto;
-    overflow: visible;
-  }
-}

@@ -49,7 +49,7 @@
 }
 .rysunek {
   position: relative;
-  height: clamp(18rem, 52dvh, 32rem);
+  height: clamp(18rem, 52vh, 32rem);
 }
 .bezRysunku {
   position: relative;
@@ -82,13 +82,5 @@
 @media (hover: hover) and (pointer: fine) {
   .wybor button:hover:not([aria-pressed='true']) {
     background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
-  }
-}
-@media (max-width: 37.49em) {
-  .rysunek {
-    height: 15rem;
-  }
-  .pola {
-    margin: 0 calc(-1 * var(--brzeg));
   }
 }

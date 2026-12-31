@@ -1,9 +1,9 @@
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { blokiSekcji } from '../src/docx/z-tresci.ts';
 import { zeStronaTytulowa } from '../src/druk/StronaTytulowa.tsx';
-import { odczytajTytulowa, wierszeTytulowej, zTematem, type DaneTytulowe } from '../src/druk/tytulowa.ts';
+import { pamietane, wierszeTytulowej, zTematem, type DaneTytulowe } from '../src/druk/tytulowa.ts';
 import type { Sekcja } from '../src/notka/Strony.tsx';
 import { drzewoHtml } from './html-do-drzewa.ts';
 
@@ -11,7 +11,7 @@ const PUSTE: DaneTytulowe = { temat: '', autor: '', grupa: '', prowadzacy: '' };
 
 const TRESC: readonly Sekcja[] = [{ klucz: 'zalozenia', tytul: '0. Założenia', tresc: 'tekst' }];
 
-const napis = (sekcje: readonly Sekcja[]): string => renderToStaticMarkup(createElement(Fragment, null, sekcje[0]!.tresc)).replaceAll(/<[^>]+>/g, '|').replaceAll(/\|+/g, '|');
+const napis = (sekcje: readonly Sekcja[]): string => renderToStaticMarkup(createElement(Fragment, null, sekcje[0]?.tresc)).replaceAll(/<[^>]+>/g, '|').replaceAll(/\|+/g, '|');
 
 describe('strona tytułowa', () => {
   it('ma to, co wpisano, a puste pole nie zostawia ani podpisu, ani linii', () => {
@@ -26,9 +26,15 @@ describe('strona tytułowa', () => {
 
   it('w Wordzie tytuł jest nagłówkiem, a dane tabelą', () => {
     const [strona] = zeStronaTytulowa(TRESC, 'Strop hali', { ...PUSTE, temat: 'Projekt stropu', prowadzacy: 'dr Próbna' }, '');
-    expect(blokiSekcji(drzewoHtml(renderToStaticMarkup(createElement(Fragment, null, strona!.tresc))), false).map((b) => b.rodzaj)).toEqual(['naglowek', 'akapit', 'tabela']);
+    expect(blokiSekcji(drzewoHtml(renderToStaticMarkup(createElement(Fragment, null, strona?.tresc))), false).map((b) => b.rodzaj)).toEqual(['naglowek', 'akapit', 'tabela']);
   });
 });
+
+const zPamieciPrzegladarki = (zapis: string | null) => {
+  vi.stubGlobal('localStorage', { getItem: () => zapis });
+
+  return pamietane();
+};
 
 describe('pamięć na tym komputerze', () => {
   it('temat jest osobny dla każdego projektu, a wyczyszczony znika', () => {
@@ -37,7 +43,11 @@ describe('pamięć na tym komputerze', () => {
     expect(zTematem(dwa, 'Rama', '')).toEqual([['Strop', 'Projekt nr 1']]);
   });
 
-  it.each([null, '', 'to nie jest JSON', '{"autor":1}', '[]'])('uszkodzony zapis „%s” to puste pola', (zapis) => { expect(odczytajTytulowa(zapis)).toEqual({ autor: '', grupa: '', prowadzacy: '', tematy: [] }); });
+  afterEach(() => { vi.unstubAllGlobals(); });
+
+  it('wraca to, co było zapisane', () => { expect(zPamieciPrzegladarki('{"autor":"Jan Próbny","grupa":"","prowadzacy":"","tematy":[["Strop","Projekt"]]}')).toMatchObject({ autor: 'Jan Próbny', tematy: [['Strop', 'Projekt']] }); });
+
+  it.each([null, '', 'to nie jest JSON', '{"autor":1}', '[]'])('uszkodzony zapis „%s” to puste pola', (zapis) => { expect(zPamieciPrzegladarki(zapis)).toEqual({ autor: '', grupa: '', prowadzacy: '', tematy: [] }); });
 
   it('wiersze idą w stałej kolejności', () => { expect(wierszeTytulowej({ temat: 'x', autor: 'A', grupa: 'B', prowadzacy: 'C' }, 'D').map(([p]) => p)).toEqual(['Autor', 'Grupa', 'Prowadzący', 'Data']); });
 });

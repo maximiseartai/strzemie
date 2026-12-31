@@ -7,7 +7,7 @@ async function ileJest(lista: Locator, najmniej: number): Promise<number> {
     jest = await lista.count();
 
     return jest;
-  }, `czekam, aż na ekranie będzie co najmniej ${najmniej}: ${lista}`).toBeGreaterThanOrEqual(najmniej);
+  }, `czekam, aż na ekranie będzie co najmniej ${najmniej}: ${lista.toString()}`).toBeGreaterThanOrEqual(najmniej);
 
   return jest;
 }

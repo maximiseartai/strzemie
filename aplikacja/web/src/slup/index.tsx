@@ -13,7 +13,7 @@ import { Norma } from './Norma.tsx';
 import { Odpowiedz } from './Odpowiedz.tsx';
 import { Slup3D } from './Slup3D.tsx';
 import { NosnoscSlupa } from './Nosnosc.tsx';
-import { odNowa, otworzGrupe, useStanSlupa } from './stan.ts';
+import { odNowa, useStanSlupa } from './stan.ts';
 import { useSlup } from './useSlup.ts';
 import { WidokSlupa } from './Widok.tsx';
 import css from './slup.module.css';
@@ -29,7 +29,6 @@ export default function EkranSlupa() {
   const widok = useWidok((s) => s.widok);
   const panel = useWidok((s) => s.panel);
   const otwarte = useStanSlupa((s) => s.otwarte);
-  const telefon = slup?.telefon ?? false;
   const klucz = `${sesja}/${slup?.idPreta}`;
   if (slup && otwarty !== klucz) {
     otwarty = klucz;
@@ -38,15 +37,13 @@ export default function EkranSlupa() {
   useKlawisze();
   // Przekrój stoi na środku, obok krzywej, więc jego zakładki tu nie ma.
   useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
-  // Na telefonie pod słupem jest jedno miejsce: otwarta grupa albo szczegóły.
-  useEffect(() => { if (telefon && otwarte !== null) useWidok.setState({ panel: null }); }, [otwarte, telefon]);
-  // Wykresy i obliczenia potrzebują na telefonie całego ekranu, a grupa danych wróci razem ze słupem.
-  useEffect(() => { if (telefon && widok !== '3d') otworzGrupe(null); }, [widok, telefon]);
+  useEffect(() => {  }, [otwarte, false]);
+  useEffect(() => {  }, [widok, false]);
   if (!slup) return null;
   const { idPreta, wynik: w, nr, widok: wspolne } = slup;
   const Inny = widok === '3d' || widok === 'rzut' || widok === 'klimat' ? null : WIDOKI_SLUPA[widok];
   return (
-    <ZPaskami srodek="dokument" szczegoly={SZCZEGOLY} otwarte={otwarte} odpowiedz={<Odpowiedz w={w} idPreta={idPreta} />} dane={<Dane w={w} idPreta={idPreta} nr={nr} telefon={telefon} />}>
+    <ZPaskami srodek="dokument" szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz w={w} idPreta={idPreta} />} dane={<Dane w={w} idPreta={idPreta} nr={nr} />}>
       <Granica>
         <div className={css.obszar}>
           {!wspolne ? <Pusto>Najpierw popraw słup.</Pusto> : Inny ? <Suspense fallback={null}><Inny /></Suspense> : <div className={css.trojwymiar}><Slup3D {...wspolne} /><NosnoscSlupa {...wspolne} /></div>}

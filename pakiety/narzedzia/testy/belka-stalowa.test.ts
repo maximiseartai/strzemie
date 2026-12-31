@@ -61,6 +61,25 @@ describe('belka stalowa', () => {
   });
 });
 
+const zSila = (P: number, pochylenie: number): Uklad => {
+  const u = belkaStalowaNaStart();
+
+  return { ...u, obciazenia: [...u.obciazenia, { id: 'n', przypadek: u.obciazenia.at(-1)!.przypadek, rodzaj: 'silaWezla', wezel: u.wezly.at(-1)!.id, P, pochylenie }] };
+};
+
+describe('belka stalowa, której nie da się ocenić', () => {
+  it.each([3000, -3000, 1.5e6])('siła %i kN w osi: werdykt nie mówi „spełnione”, tylko nazywa tę siłę, i nie podaje nośności', async (P) => {
+    const { werdykt, liczby } = await rozmowa(zSila(P, 90)).wolaj('stan');
+
+    expect(werdykt).toMatchObject({ spelnione: null, przekroczone: [], niePoliczono: [expect.stringMatching(/siła podłużna około .*nie wie, czy belka wytrzyma/)] });
+    expect(liczby.filter((l) => l.co.includes('Rd'))).toEqual([]);
+  });
+
+  it('granicy ugięcia, której nie ma na ekranie, agent też nie ustawi', async () => {
+    for (const zla of [1, 10, 5000]) await expect(belka(9).zmien(ustaw('ugiecieGraniczne', zla))).rejects.toThrow('od L/100 do L/1000');
+  });
+});
+
 it('sposób użytkowania stropu zmienia też obciążenie, na belce stalowej i na ryglu ramy tak samo jak w oknie', async () => {
   const stal = belka(6);
   await stal.zmien(ustaw('strop.uzytkowanie', 'C5'));

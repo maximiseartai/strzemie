@@ -28,7 +28,7 @@ export function gotoweBledy(wzor: Projekt, dane: Readonly<Record<string, Wartosc
     ...obciazenia.flatMap((o, i): TypowyBlad[] => {
       if (o.rodzaj === 'liniowe' && (o.q1 === 0) !== (o.q2 === 0)) {
         const [zero, pelne, q] = o.q1 === 0 ? ['q1', 'q2', o.q2] : ['q2', 'q1', o.q1];
-        return [{ nazwa: `${o.nazwa || 'trójkąt'}: trójkąt policzony jak obciążenie równomierne`, zmiana: { [`obciazenia.${i}.${zero}`]: `=${zapis(`obciazenia.${i}.${pelne}`, q as number)}` } }];
+        return [{ nazwa: `${o.nazwa || 'trójkąt'}: trójkąt policzony jak obciążenie równomierne`, zmiana: { [`obciazenia.${i}.${zero}`]: `=${zapis(`obciazenia.${i}.${pelne}`, q)}` } }];
       }
       const odKonca = belka.dlugosc - ('x' in o ? o.x : 0);
       if (o.rodzaj !== 'sila' || Math.abs(odKonca - o.x) < 1e-6 || odKonca < 1e-6 || o.x < 1e-6) return [];

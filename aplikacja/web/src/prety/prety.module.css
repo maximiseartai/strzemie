@@ -260,26 +260,3 @@
 .wykazNaKartce .srednica:nth-child(2) {
   text-align: right;
 }
-
-@media (max-width: 37.49em) {
-  .kolumna {
-    padding: 0 var(--brzeg) var(--odstep-grupy);
-  }
-  .arkusz {
-    height: auto;
-    padding: 0 var(--brzeg) var(--odstep-konca);
-    overflow: visible;
-  }
-}
-/* Kształt i cztery liczby mieszczą się obok siebie, gdy nagłówki się łamią. */
-@media (max-width: 30em) {
-  .wykaz :is(th, td) {
-    padding-left: var(--odstep-rzeczy);
-  }
-  .wykaz thead span {
-    display: block;
-  }
-  .wykaz :is(th, td):first-child {
-    width: auto;
-  }
-}

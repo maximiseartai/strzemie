@@ -7,7 +7,7 @@ import { brylaNosnosci, krzywaNosnosci, poziomySily, wytezeniePunktu } from '../
 import { materialyGraniczne, przekrojUkosny } from '../src/sgn/ukosnie.ts';
 import { mimosrodySciskania, smukloscW } from '../src/sgn/sciskanie.ts';
 import { policz, sila, swobodna } from './pomoc.ts';
-import { badania, materialy, max, min, modelZ, przyklad, wKierunku, zgodne, zPretami } from './przestrzen-pomoc.ts';
+import { badania, materialy, max, min, modelZ, przyklad, wKierunku, zgodne, zLiczbaAlboZero, zPretami, zPrety, zPretyWTrojkach, zPunkty, zUkladPretow } from './przestrzen-pomoc.ts';
 
 interface Pret { y: number; z: number; A_s: number }
 const RAD = Math.PI / 180;
@@ -19,8 +19,8 @@ const wytezenie = (p: PrzekrojUkosny, m: MaterialyGraniczne, N: number, M: numbe
 
 describe('zginanie z siłą podłużną', () => {
   it('ECP 6.1: cztery punkty obwiedni przekroju 500 × 1000', () => {
-    const { d, w } = przyklad('NM-ECP-6.1-obwiednia');
-    const p = prostokat(500, 1000, d('prety'));
+    const { zlozone, w } = przyklad('NM-ECP-6.1-obwiednia');
+    const p = prostokat(500, 1000, zlozone('prety', zPrety));
     const m = materialy(30, 391 * 1.15, 1.5 / 0.85);
     // Źródło nie odejmuje betonu zajętego przez ściskane pręty: 5000·17 = 85 kN na rząd, na ramieniu 0,45 m. Dodajemy je z powrotem.
     // Zostaje różnica bloku prostokątnego i wykresu paraboliczno-prostokątnego, 3.1.7(1) i (3).
@@ -35,15 +35,15 @@ describe('zginanie z siłą podłużną', () => {
   });
 
   it.each([['NM-CSI-002', 2374], ['NM-CSI-WALL-001', 4340]])('%s: przykłady programu ETABS', (id, N) => {
-    const { d, w } = przyklad(id);
-    zgodne(MRd(prostokat(d('b'), d('h'), d('prety')), materialy(30, 460), N), Object.values(w)[0]!, 2);
+    const { d, zlozone, w } = przyklad(id);
+    zgodne(MRd(prostokat(d('b'), d('h'), zlozone('prety', zPrety)), materialy(30, 460), N), Object.values(w)[0]!, 2);
   });
 
   it('nomogram Charalampakisa: 16 punktów od rozciągania po prawie osiowe ściskanie', () => {
-    const { d, w } = przyklad('NM-CHA-nomogram');
+    const { zlozone, w } = przyklad('NM-CHA-nomogram');
     const m = materialy(20, 500, 1.5 / 0.85);
     const fcd = 20 / 1.5;
-    const odchylki = (d<[number, number][]>('punkty')).map(([omega, ni]) => {
+    const odchylki = zlozone('punkty', zPunkty).map(([omega, ni]) => {
       const As = (omega * 500 * 1000 * fcd) / m.fyd / 2;
       const p = prostokat(500, 1000, As > 0 ? [{ y: 100, z: 0, A_s: As }, { y: 900, z: 0, A_s: As }] : [{ y: 100, z: 0, A_s: 1e-3 }]);
       return Math.abs(MRd(p, m, (ni * 5e5 * fcd) / 1e3) / ((w[`mu_omega${omega}_ni${ni}`]! * 5e5 * 1000 * fcd) / 1e6) - 1) * 100;
@@ -55,9 +55,9 @@ describe('zginanie z siłą podłużną', () => {
 
 describe('zginanie w dwóch kierunkach', () => {
   it('Mark: płaszczyzna odkształceń teownika pod N = -100 kN, M = 600 i M_bok = -150 kNm', () => {
-    const { d, w } = przyklad('ZB-MARK-T');
+    const { d, zlozone, w } = przyklad('ZB-MARK-T');
     const model = modelZ({ ksztalt: 'teowy', bw: 200, h: 600, bf: 600, hf: 160, polka: 'gora' });
-    const p = zPretami(model, (d<[number, number, number][]>('prety_y_z_As')).map(([y, z, A_s]) => ({ y, z, A_s })));
+    const p = zPretami(model, zlozone('prety_y_z_As', zPretyWTrojkach).map(([y, z, A_s]) => ({ y, z, A_s })));
     const fyd = d('f_yd');
     const o = szukajRownowagi(p, { rodzaj: 'parabola', fcd: d('f_cd'), epsC2: 0.002, n: 2 }, stalDwuliniowa(200_000, fyd, fyd, 1, 1), false);
     // Stal płynie, więc dochodzimy do obciążenia krokami.
@@ -73,23 +73,23 @@ describe('zginanie w dwóch kierunkach', () => {
   });
 
   it('SOFiSTiK 5: słup 400 × 500 z prętami na obwodzie, N = 1600 kN, M = 500 i 450 kNm', () => {
-    const { d, w } = przyklad('UK-SOF-5');
-    const p = prostokat(400, 500, (d<{ y: number; z: number; udzial: number }[]>('prety_uklad')).map((q) => ({ ...q, A_s: q.udzial * w['A_s_tot']! })));
+    const { zlozone, w } = przyklad('UK-SOF-5');
+    const p = prostokat(400, 500, zlozone('prety_uklad', zUkladPretow).map((q) => ({ ...q, A_s: q.udzial * w['A_s_tot']! })));
     // Zbrojenie ze źródła ma być wykorzystane dokładnie w całości. Źródło liczy stal ze wzmocnieniem (k = 1,05) i nie odejmuje betonu
     // zajętego przez pręty, stąd u nas o 4% więcej.
     zgodne(wytezenie(p, materialy(35, 500, 1.5 / 0.85), -1600, 500, 450), 1, 4.5);
   });
 
   it('Chiorean: skrzynka 610 × 610 pod N = 2542 kN i momentami w dwóch kierunkach', () => {
-    const { d, w } = przyklad('UK-CHI-skrzynka');
-    const p = zPretami(modelZ({ ksztalt: 'skrzynkowy', b: 609.6, h: 609.6, tw: 127, tg: 127, td: 127, wspornik: 0 }), (d<{ y: number; z: number; udzial: number }[]>('prety_uklad')).map((q) => ({ ...q, A_s: q.udzial * w['A_s_tot']! })));
+    const { zlozone, w } = przyklad('UK-CHI-skrzynka');
+    const p = zPretami(modelZ({ ksztalt: 'skrzynkowy', b: 609.6, h: 609.6, tw: 127, tg: 127, td: 127, wspornik: 0 }), zlozone('prety_uklad', zUkladPretow).map((q) => ({ ...q, A_s: q.udzial * w['A_s_tot']! })));
     // Źródło ma gałąź betonu opadającą o 15%, my poziomą, stąd 2% mniej.
     zgodne(wytezenie(p, { fcd: 23.443, epsC2: 0.002, epsCu2: 0.0038, n: 2, fyd: 413.69, Es: 200_000 }, -2541.7, 645.6, 322.8), 1, 3);
   });
 
   it.each([['UK-TCC-5.1', 30], ['UK-TCC-5.3', 50], ['UK-TCC-5.4', 30]])('%s: słupy z The Concrete Centre, które źródło uznaje za wystarczające, też u nas się mieszczą', (id, fck) => {
-    const { d } = przyklad(id);
-    const p = prostokat(d('b'), d('h'), d('prety'));
+    const { d, zlozone } = przyklad(id);
+    const p = prostokat(d('b'), d('h'), zlozone('prety', zPrety));
     const m = materialy(fck, 500, 1.5 / 0.85);
     const [N, My, Mz] = [-d('N_Ed'), d('M_Edy'), d('M_Edz')];
     const u = wytezenie(p, m, N, My, Mz);
@@ -192,16 +192,16 @@ describe('krzywe i bryła nośności', () => {
 
 describe('ściskanie: mimośrody i drugi rząd', () => {
   it.each(['UK-TCC-5.1', 'UK-TCC-5.4'])('%s: smukłość, granica smukłości i mimośród drugiego rzędu', (id) => {
-    const { d, w } = przyklad(id);
+    const { d, zlozone, w } = przyklad(id);
     const [N, L] = [d('N_Ed'), d('l_0') / 1000];
-    const prety = d<Pret[]>('prety');
+    const prety = zlozone('prety', zPrety);
     const model = zbudujModel(swobodna(L, [], (p) => {
       p.przekroj = { ksztalt: 'prostokat', b: d('b'), h: d('h') };
       p.parametry = { ...p.parametry, gammaC: 1.5, alfaCC: 0.85 };
       p.zbrojenie.prety = (['dol', 'bok', 'gora'] as const).map((polozenie) => ({ id: polozenie, polozenie, warstwa: 1, liczba: 2, srednica: 32, odX: 0, doX: L }));
     }));
     const sekcje = model.sekcje.map((s) => ({ ...s, prety: prety.map((q, nr) => ({ indeksGrupy: 1 + Math.sign(q.y - d('h') / 2), nr, y: q.y, z: q.z, srednica: 32, As: q.A_s })) }));
-    const s = smukloscW(mimosrodySciskania({ ...model, sekcje }, model.x.map(() => -N), d<number | undefined>('fi_ef') ?? 0)!.pion, 10);
+    const s = smukloscW(mimosrodySciskania({ ...model, sekcje }, model.x.map(() => -N), zlozone('fi_ef', zLiczbaAlboZero))!.pion, 10);
     zgodne(s.lambda, w['lambda']!, 0.5);
     // Źródło zna momenty na końcach słupa i bierze C = 1,7 - r_m. Belka ma największy moment w przęśle, więc C = 0,7, 5.8.3.1(1).
     zgodne((s.granica * (1.7 - d('r_m'))) / 0.7, w['lambda_lim']!, 0.5);

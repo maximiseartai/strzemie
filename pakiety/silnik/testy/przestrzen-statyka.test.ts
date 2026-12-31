@@ -4,7 +4,7 @@ import {
   analizuj, geometriaPrzekroju, obwiedniaReakcji, obwiedniaSgn, przypadkiPodstawowe, wspolczynnikiStanu, zbudujModel, zlozStan, type Model, type Obciazenie, type Projekt, type Przypadek,
 } from '../src/index.ts';
 import { belkaNaPodporach, liniowe, sila, swobodna, wspornik } from './pomoc.ts';
-import { max, min, przyklad, wKierunku, zgodne } from './przestrzen-pomoc.ts';
+import { max, min, przyklad, wKierunku, zgodne, zPunkty } from './przestrzen-pomoc.ts';
 
 function rozwiaz(p: Projekt): { model: Model; przypadki: Przypadek[] } {
   const model = zbudujModel(p);
@@ -21,10 +21,10 @@ const w = (t: ArrayLike<number>, model: Model, x: number, zPrawej = false) => t[
 
 describe('wały i belki w dwóch płaszczyznach z podręczników', () => {
   it.each(['DP-KH-14.9', 'DP-KH-14.10', 'DP-KH-14.11', 'DP-KH-14.17', 'DP-IIT', 'DP-CAL', 'DP-SPECBUD'])('%s: reakcje i momenty w obu płaszczyznach', (id) => {
-    const { d, w: zrodlo } = przyklad(id);
+    const { d, zlozone, w: zrodlo } = przyklad(id);
     const L = d('L_m');
-    const pion = d<[number, number][]>('sily_pion_x_kN');
-    const bok = d<[number, number][]>('sily_bok_x_kN');
+    const pion = zlozone('sily_pion_x_kN', zPunkty);
+    const bok = zlozone('sily_bok_x_kN', zPunkty);
     const { model, sily, reakcje } = razem(swobodna(L, [
       ...pion.map(([x, P], i) => sila(`p${i}`, 'G', x, P)), ...bok.map(([x, P], i) => wKierunku(sila(`b${i}`, 'G', x, P), { kat: 90 })),
     ]));

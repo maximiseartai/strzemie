@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { z } from 'zod';
 import { create } from 'zustand';
+import { odczytajJson } from '@strzemie/silnik/granica';
 
 const zPamieci = z.object({ autor: z.string(), grupa: z.string(), prowadzacy: z.string(), tematy: z.array(z.tuple([z.string(), z.string()])) });
 
@@ -21,17 +22,11 @@ const PUSTE: Pamietane = { autor: '', grupa: '', prowadzacy: '', tematy: [] };
 
 const NAJWIECEJ_TEMATOW = 50;
 
-export function odczytajTytulowa(zapis: string | null | undefined): Pamietane {
+export function pamietane(): Pamietane {
   try {
-    return zPamieci.parse(JSON.parse(zapis ?? ''));
-  } catch {
-    return PUSTE;
-  }
-}
+    const odczytane = odczytajJson(zPamieci, globalThis.localStorage.getItem(KLUCZ) ?? '');
 
-function zPrzegladarki(): Pamietane {
-  try {
-    return odczytajTytulowa(globalThis.localStorage?.getItem(KLUCZ));
+    return odczytane.ok ? odczytane.dane : PUSTE;
   } catch {
     return PUSTE;
   }
@@ -39,7 +34,7 @@ function zPrzegladarki(): Pamietane {
 
 function zapamietaj(dane: Pamietane): void {
   try {
-    globalThis.localStorage?.setItem(KLUCZ, JSON.stringify(dane));
+    globalThis.localStorage.setItem(KLUCZ, JSON.stringify(dane));
   } catch {
     return;
   }
@@ -49,12 +44,14 @@ interface StanTytulowej extends Pamietane {
   readonly data: string | null;
 }
 
-const usePamietane = create<StanTytulowej>(() => ({ ...zPrzegladarki(), data: null }));
+const usePamietane = create<StanTytulowej>(() => ({ ...pamietane(), data: null }));
 
 export function zTematem(tematy: Pamietane['tematy'], projekt: string, temat: string): Pamietane['tematy'] {
   const inne = tematy.filter(([nazwa]) => nazwa !== projekt);
 
-  return temat === '' ? inne : [[projekt, temat] as [string, string], ...inne].slice(0, NAJWIECEJ_TEMATOW);
+  const ten: Pamietane['tematy'] = temat === '' ? [] : [[projekt, temat]];
+
+  return [...ten, ...inne].slice(0, NAJWIECEJ_TEMATOW);
 }
 
 export function ustawPole(projekt: string, pole: PoleTytulowe, wartosc: string): void {
@@ -82,7 +79,7 @@ export function useTytulowa(projekt: string, dzisiaj: string): TytulowaProjektu 
 
 const PODPISY = [['autor', 'Autor'], ['grupa', 'Grupa'], ['prowadzacy', 'Prowadzący']] as const satisfies readonly (readonly [PoleTytulowe, string])[];
 
-export const jestTytulowa = (dane: DaneTytulowe): boolean => Object.values(dane).some((v) => v.trim() !== '');
+export const jestTytulowa = ({ temat, autor, grupa, prowadzacy }: DaneTytulowe): boolean => [temat, autor, grupa, prowadzacy].some((v) => v.trim() !== '');
 
 export function wierszeTytulowej(dane: DaneTytulowe, data: string): (readonly [podpis: string, wartosc: string])[] {
   return [...PODPISY.map(([pole, podpis]) => [podpis, dane[pole].trim()] as const), ['Data', data.trim()] as const].filter(([, wartosc]) => wartosc !== '');

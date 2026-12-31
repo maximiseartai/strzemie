@@ -2,7 +2,7 @@
 
 /** Pozycje menu aplikacji, które wykonuje strona. */
 export type Polecenie =
-  | 'nowaBelka' | 'nowaKonstrukcja' | 'projekty' | 'przyklady' | 'zapiszDoPliku' | 'skopiujLink' | 'notka' | 'drukuj' | 'zapiszPdf' | 'cofnij' | 'ponow' | 'dokladnosc';
+  | 'nowaBelka' | 'nowaKonstrukcja' | 'projekty' | 'przyklady' | 'zapiszDoPliku' | 'skopiujLink' | 'notka' | 'drukuj' | 'zapiszPdf' | 'cofnij' | 'ponow' | 'dokladnosc' | 'agent';
 
 export type Wiadomosc =
   | { polecenie: Polecenie }

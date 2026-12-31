@@ -21,6 +21,7 @@ import { TabelaOsiadania } from './TabelaOsiadania.tsx';
 import { TabelaParametrow } from './TabelaParametrow.tsx';
 import { TabelaWarstw } from './TabelaWarstw.tsx';
 import { ListaZwijanych } from '../ui/Zwijane.tsx';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssStopy from './obliczenia.module.css';
 
@@ -42,7 +43,7 @@ export function Obliczenia() {
     if (wskazane === null) return;
     const id = rozdzialWarunku(wskazane);
     ustawOtwarte((o) => (o.includes(id) ? o : [...o, id]));
-    lista.current?.querySelector(`[data-rozdzial="${id}"]`)?.scrollIntoView({ block: 'start' });
+    void przewinPoRozwinieciu(() => lista.current?.querySelector(`[data-rozdzial="${id}"]`), { block: 'start' });
   }, [wskazane]);
   if (!r.ok) return <Pusto>{r.uwagi[0]?.tresc ?? 'Najpierw popraw stopę.'}</Pusto>;
   return (

@@ -22,6 +22,7 @@ import { ustawStan } from './stan.ts';
 import { useSlup, type PropsWidoku } from './useSlup.ts';
 import type { PoliczonySlup } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
+import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import cssSlupa from './obliczenia.module.css';
 
 export default function Obliczenia() {
@@ -34,7 +35,7 @@ function Arkusz({ w, nr }: PropsWidoku) {
   const [nauka, ustawNauke] = useState(false);
   const wskazane = useWidok((s) => s.sprawdzenie);
   const lista = useRef<HTMLDivElement>(null);
-  useEffect(() => { if (wskazane) lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`)?.scrollIntoView({ block: 'start' }); }, [wskazane]);
+  useEffect(() => { if (wskazane) void przewinPoRozwinieciu(() => lista.current?.querySelector(`[data-sprawdzenie="${CSS.escape(wskazane)}"]`), { block: 'start' }); }, [wskazane]);
   const nosnosc = sprawdzenia.filter((s) => s.grupa === 'nosnosc');
   const konstrukcja = sprawdzenia.filter((s) => s.grupa === 'konstrukcja');
   const zle = konstrukcja.filter((s) => s.status === 'przekroczone').length;

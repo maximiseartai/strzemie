@@ -16,13 +16,13 @@ function nazwaFunkcji(wezel: ESTree.Node | null): string | null {
 }
 
 function nowyPrzyKazdymOdswiezeniu(wartosc: ESTree.Node): boolean {
-  switch (wartosc.type) {
-    case 'ObjectExpression': return wartosc.properties.length > 0;
-    case 'ArrayExpression': return wartosc.elements.length > 0;
-    case 'LogicalExpression': return nowyPrzyKazdymOdswiezeniu(wartosc.right);
-    case 'ConditionalExpression': return nowyPrzyKazdymOdswiezeniu(wartosc.consequent) || nowyPrzyKazdymOdswiezeniu(wartosc.alternate);
-    default: return false;
-  }
+  if (wartosc.type === 'ObjectExpression') return wartosc.properties.length > 0;
+
+  if (wartosc.type === 'ArrayExpression') return wartosc.elements.length > 0;
+
+  if (wartosc.type === 'LogicalExpression') return nowyPrzyKazdymOdswiezeniu(wartosc.right);
+
+  return wartosc.type === 'ConditionalExpression' && [wartosc.consequent, wartosc.alternate].some(nowyPrzyKazdymOdswiezeniu);
 }
 
 const nowePola = (wynik: ESTree.Node | null): ESTree.Node[] => (wynik?.type === 'ObjectExpression' ? wynik.properties.flatMap((p) => (p.type === 'Property' && nowyPrzyKazdymOdswiezeniu(p.value) ? [p] : [])) : []);

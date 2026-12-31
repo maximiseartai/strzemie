@@ -13,7 +13,7 @@ export interface Badanie {
 }
 
 /**
- * Tyle czekamy na sam ruch, ms. Zwykle trwa do 0,2 s, na wolnym telefonie sekundę. Tylko bardzo cienkie belki, na przykład 14 cm na 24 mm,
+ * Tyle czekamy na sam ruch, ms. Zwykle trwa do 0,2 s, na wolnym komputerze sekundę. Tylko bardzo cienkie belki, na przykład 14 cm na 24 mm,
  * wymagają tak drobnych kroków czasu, że liczyłyby się pół minuty, a w tym czasie nie dałoby się zbadać żadnej następnej.
  */
 export const NAJDLUZEJ_MS = 5000;

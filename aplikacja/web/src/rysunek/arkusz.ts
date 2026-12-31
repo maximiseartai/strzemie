@@ -22,6 +22,8 @@ export interface Arkusz {
 
 const SKALE = [10, 20, 25, 50, 100, 200, 500] as const;
 
+const NAJMNIEJSZA_SKALA = Math.max(...SKALE);
+
 const NAJWIEKSZY_PRZEKROJ_MM = { szerokosc: 95, wysokosc: 85 };
 
 const NAJMNIEJSZA_CZYTELNA = 50;
@@ -164,11 +166,13 @@ function skaleDoWyboru(pasujace: readonly number[], podzielone: ReadonlySet<numb
 }
 
 function wspolnaSkala(przekrojeW: (skala: number) => readonly Klocek[], kartka: RozmiarKresek): number {
-  const samePodpisy = przekrojeW(SKALE.at(-1)!);
+  const samePodpisy = przekrojeW(NAJMNIEJSZA_SKALA);
   const [szerokosc, wysokosc] = [Math.min(NAJWIEKSZY_PRZEKROJ_MM.szerokosc * MM, kartka.szerokosc), Math.min(NAJWIEKSZY_PRZEKROJ_MM.wysokosc * MM, kartka.wysokosc)];
   const miejsce = samePodpisy.map((k): RozmiarKresek => ({ szerokosc: Math.max(szerokosc, k.szerokosc), wysokosc: Math.max(wysokosc, k.wysokosc) }));
 
-  return SKALE.find((s) => przekrojeW(s).every((k, i) => miesciSie(k, miejsce[i]!))) ?? SKALE.at(-1)!;
+  return SKALE.find((s) => przekrojeW(s).every((k, i) => { const m = miejsce[i];
+
+    return m !== undefined && miesciSie(k, m); })) ?? NAJMNIEJSZA_SKALA;
 }
 
 export function zlozArkusz(r: RysunekZbrojenia, format: Format, wybrana: number | null): Arkusz {

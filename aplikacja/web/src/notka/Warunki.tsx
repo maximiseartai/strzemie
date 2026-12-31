@@ -51,14 +51,14 @@ interface PropsWarunkow {
 export function WszystkieWarunki({ sprawdzenia, calosc = 'cała belka', tytul = '' }: PropsWarunkow) {
   return (
     <Kawalki>
-      <TabelaNaKartki warunki nazwa={tytul} naglowek={NAGLOWEK} wiersze={sprawdzenia.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)} />
+      <TabelaNaKartki klasa={css.warunki} nazwa={tytul} naglowek={NAGLOWEK} wiersze={sprawdzenia.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)} />
     </Kawalki>
   );
 }
 
 function Tabela({ gesto, children }: { gesto: boolean; children: ReactNode }) {
   return (
-    <table className={css.tabela} data-warunki="" data-gesto={gesto || undefined}>
+    <table className={`${css.tabela} ${css.warunki}`} data-gesto={gesto || undefined}>
       <thead>{NAGLOWEK}</thead>
       <tbody>{children}</tbody>
     </table>

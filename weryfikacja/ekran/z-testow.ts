@@ -3,6 +3,7 @@
  * a nie ich kopię, wczytujemy same pliki testów: `vitest` zastępuje tu pusta atrapa, a potrzebne stałe dopisujemy do eksportu.
  * Zmiana nazwy stałej w teście kończy się błędem przy wczytaniu, a nie brakiem danych.
  */
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 
 const ATRAPA = 'data:text/javascript,const f=new Proxy(()=>f,{get:()=>f});export{f as describe,f as it,f as expect}';
@@ -15,7 +16,7 @@ export async function zTestu<T>(plik: string, nazwy: readonly (keyof T & string)
     resolve: (nazwa, kontekst, dalej) => (nazwa === 'vitest' ? { url: ATRAPA, shortCircuit: true } : dalej(nazwa, kontekst)),
     load(url, kontekst, dalej) {
       const wynik = dalej(url, kontekst);
-      return url.split('?')[0] === adres ? { ...wynik, source: `${String(wynik.source)}\nexport { ${nazwy.join(', ')} };` } : wynik;
+      return url.split('?')[0] === adres ? { ...wynik, source: `${readFileSync(new URL(url), 'utf8')}\nexport { ${nazwy.join(', ')} };` } : wynik;
     },
   });
   try {
