@@ -1,3 +1,4 @@
+import * as obrona from '@strzemie/obrona';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { dalej, NIEZACZETA, odpowiedz, zadane, type Rozmowa } from '../src/obrona/rozmowa.ts';
@@ -10,6 +11,24 @@ import { WERSJE } from './symulacja/okno-zadania.ts';
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 import { naEkraniePoObietnicach, zamontuj, type Zamontowany } from './zamontowany-hak.ts';
 
+const { czesciPytan } = obrona;
+
+function liczonaRaz<T>(policz: () => T): () => T {
+  let wynik: { readonly gotowy: T } | null = null;
+
+  return () => (wynik ??= { gotowy: policz() }).gotowy;
+}
+
+const policzoneCzesci = new Map<string, ReturnType<typeof czesciPytan>>();
+
+const czesciPytanLiczoneRaz: typeof czesciPytan = (rama, bronione) => {
+  const klucz = JSON.stringify([rama, bronione]);
+  const czesci = policzoneCzesci.get(klucz) ?? czesciPytan(rama, bronione).map(liczonaRaz);
+  policzoneCzesci.set(klucz, czesci);
+
+  return czesci;
+};
+
 const zLiczenie = z.object({ belka: z.literal(['nie szuka', 'szuka', 'jest', 'nie udalo sie']) });
 
 const zObrona = z.object({ rama: z.literal(['stoi', 'nie stoi']), element: z.literal([1, 2]), saPytania: z.boolean(), rozmowa: z.literal(['nie zaczeta', 'bez pytan', 'pyta', 'skonczona']) });
@@ -18,10 +37,14 @@ const drogi = (zakres: string) => drogiModelu().drogi.filter((d) => d.zakres ===
 
 const nieznany = (krok: string): never => { throw new Error(`Test nie zna kroku ${krok}.`); };
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); });
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  vi.spyOn(obrona, 'czesciPytan').mockImplementation(czesciPytanLiczoneRaz);
+});
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
