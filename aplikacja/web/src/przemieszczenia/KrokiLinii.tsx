@@ -6,6 +6,7 @@ import {
   reakcjePodpor,
   rownaniaReakcji,
   stanOdJedynki,
+  sztywnoscPorownawcza,
   symbolStopnia,
   symbolWiezi,
   tex4,
@@ -27,6 +28,7 @@ import { macierzTex, Szeroki } from './KrokiMacierzy.tsx';
 import { dana, W4 } from './liczby.ts';
 import type { MiejsceNaPrecie } from './Przesuwka.tsx';
 import { useSymbole } from './stan.ts';
+import { Wykresy } from './Wykresy.tsx';
 import { Tabela } from './Skladniki.tsx';
 
 const PUNKTOW_NA_PRECIE = 4;
@@ -141,6 +143,39 @@ function krokRittera(linia: LiniaUkladu, sila: MiejsceNaPrecie): KrokMetody[] {
       </>
     ),
   }];
+}
+
+function krokiUgieciaDrogi(linia: LiniaUkladu, litery: LiterySztywnosci): KrokMetody[] {
+  const { wielkosc: w } = linia;
+  const jednostkowy = w.co === 'przemieszczenie' ? stanOdJedynki(linia, w.pret, w.x, w.kierunek) : null;
+
+  if (!jednostkowy) return [];
+
+  const EI = sztywnoscPorownawcza(linia.uklad);
+
+  return [
+    {
+      id: 'jedynkaWMiejscu',
+      tytul: 'Siła 1 tam, gdzie szuka się przemieszczenia',
+      tresc: (
+        <>
+          <Wzor tex="\delta_\alpha(x) = \delta_x(\alpha)" />
+          <p>Z twierdzenia Maxwella przemieszczenie w α od siły 1 w x jest takie samo jak przemieszczenie w x od siły 1 w α. Wystarcza więc jeden stan: siła 1 stoi w α, w szukanym kierunku.</p>
+          <Wykresy uklad={linia.uklad} puste stany={[{ klucz: 'jedynka', nazwa: `\\bar ${linia.kratownica ? 'N' : 'M'}`, opis: 'Wykres od siły 1 w miejscu szukanego przemieszczenia', rachunek: jednostkowy, wielkosc: linia.kratownica ? 'N' : 'M' }]} />
+        </>
+      ),
+    },
+    {
+      id: 'ugiecieDrogi',
+      tytul: 'Ugięcie drogi w tym stanie',
+      tresc: (
+        <>
+          <p>Linia wpływu to ugięcie prętów, po których jedzie siła. {linia.kratownica ? 'Węzły przesuwają się od wydłużeń prętów, a między węzłami droga jest prosta.' : `Wykres od siły 1 całkuje się dwa razy, bo ${litery} v″ = −M̄, a stałe wychodzą z podpór.`}</p>
+          {linia.odcinki.map((o) => <Szeroki key={`${o.id} ${o.od}`} opis={`Ugięcie na pręcie ${o.id}`} tex={`${zakres(o)} ${litery}\\,\\delta_\\alpha = ${wzor(o, linia.odcinki, EI)}`} />)}
+        </>
+      ),
+    },
+  ];
 }
 
 function krokiMetodySil(linia: LiniaUkladu, droga: DrogaMetodaSil, litery: LiterySztywnosci, stopien: string): KrokMetody[] {
@@ -265,5 +300,5 @@ export const KrokiLinii = memo(function KrokiLinii({ linia, sila, nazwa, obciaze
   const metodaSil = useMemo(() => drogaMetodaSil(linia), [linia]);
   const wPrzekroju = rownowaga ? [krokReakcji(linia, rownowaga, sila), ...(linia.kratownica ? krokRittera(linia, sila) : krokCzesci(linia, rownowaga))] : [];
 
-  return <Kroki kroki={[krokOpisu(linia, nazwa), ...wPrzekroju, ...(metodaSil ? krokiMetodySil(linia, metodaSil, litery, symbolStopnia(stopien)) : []), krokTablicy(linia, metodaSil), ...krokObciazenia(linia, obciazenia)]} />;
+  return <Kroki kroki={[krokOpisu(linia, nazwa), ...wPrzekroju, ...(metodaSil ? krokiMetodySil(linia, metodaSil, litery, symbolStopnia(stopien)) : []), ...krokiUgieciaDrogi(linia, litery), krokTablicy(linia, metodaSil), ...krokObciazenia(linia, obciazenia)]} />;
 });

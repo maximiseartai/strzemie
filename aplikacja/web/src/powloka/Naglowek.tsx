@@ -125,7 +125,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>Na studiach</Menu.GroupLabel>
-            <PozycjaStrony id="przemieszczenia" /><PozycjaStrony id="tensor" /><PozycjaStrony id="zadania" />
+            <PozycjaStrony id="przemieszczenia" /><PozycjaStrony id="tensor" /><PozycjaStrony id="nacisk" /><PozycjaStrony id="zadania" />
           </Menu.Group>
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
