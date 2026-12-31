@@ -20,7 +20,7 @@ export default function Pomylka() {
   const gotowe = usePraca('pomylki', projekt);
   const lista = gotowe?.zadanie === projekt ? (gotowe.wynik ?? []) : [];
   const czynna = czynnaPomylka(lista, wybrana);
-  const powod = wspolnyPowod(lista);
+  const powod = gotowe?.zadanie === projekt && gotowe.nieudane ? 'Nie udało się policzyć pomyłek. Każda zmiana belki liczy je od nowa.' : wspolnyPowod(lista);
   const stan = useWspolnyPokaz(projekt, czynna);
   const pytanie = usePomylka((s) => czekaNaOdpowiedz(s, czynna));
   const zadanoPytanie = usePomylka((s) => s.bezPytan || s.odpowiedzi.size > 0);

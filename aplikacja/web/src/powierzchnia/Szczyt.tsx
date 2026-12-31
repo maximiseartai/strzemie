@@ -13,6 +13,8 @@ import css from './powierzchnia.module.css';
 const SLAD = 200;
 const NAZWY = ['Rzadka', 'Zwykła', 'Gęsta'] as const;
 
+const DLACZEGO_BEZ_MOMENTU = { nieStoi: 'Policzy się, gdy płyta będzie się trzymać.', pozaBetonem: 'Ta siła stoi poza płytą, więc jej nie zgina.' } as const;
+
 export function Szczyt({ p }: { p: Powierzchnia }) {
   const wReku = useEkran((s) => s.ciagnie !== null);
   const zaznaczone = useEkran((s) => s.zaznaczone);
@@ -20,21 +22,27 @@ export function Szczyt({ p }: { p: Powierzchnia }) {
   // Ta, o której mówi zaznaczenie, a bez niego pierwsza bez pola.
   const sila = sily.find((o) => zaznaczone?.co === 'obciazenie' && o.id === zaznaczone.id) ?? sily.find((o) => !o.slad);
   const miejsce = useMemo((): Punkt | null => (sila && !wReku ? { x: sila.x, y: sila.y } : null), [sila?.x, sila?.y, wReku]);
-  const wartosci = useSzczyt(p, miejsce);
+  const { wartosci, nieudane } = useSzczyt(p, miejsce);
   if (!sila) return null;
   const { slad } = sila;
-  const wszystkie = wartosci.length === SIATKI.length && wartosci.every((v) => v !== null);
+  const wszystkie = wartosci.length === SIATKI.length;
+
+  for (const { stan } of wartosci) {
+    if (stan !== 'policzona') return <section className={css.blok} aria-label="Szczyt pod siłą"><h2>Moment pod siłą</h2><p className={css.podSiatkami}>{DLACZEGO_BEZ_MOMENTU[stan]}</p></section>;
+  }
+
   return (
     <section className={css.blok} aria-label="Szczyt pod siłą">
       <h2>{slad ? 'Moment pod siłą ma teraz wartość' : 'Szczyt pod siłą nic nie znaczy'}</h2>
       <dl className={css.siatki}>
         {NAZWY.map((nazwa, i) => {
-          const v = wartosci[i];
+          const w = wartosci[i];
+          const v = w?.stan === 'policzona' ? w.wartosc : null;
           return (
             <div key={nazwa}>
               <Wycinek siatka={v?.siatka ?? null} srodek={{ x: sila.x, y: sila.y }} />
               <dt>{nazwa} siatka</dt>
-              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : 'liczę'}</dd>
+              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : nieudane ? 'nie udało się policzyć' : 'liczę'}</dd>
             </div>
           );
         })}

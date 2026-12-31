@@ -23,11 +23,11 @@ interface Props {
 }
 
 /** Stoi zawsze w tym samym miejscu, nad liczbami. @param aktualne podczas liczenia stare zdanie zostaje, a czytnik go nie powtarza */
-export function Zdanie({ rozpoznanie: r, aktualne }: { rozpoznanie: Rozpoznanie | null; aktualne: boolean }) {
-  const tekst = r ? tytul(r) : 'Wpisz wynik z innego programu albo z kartki';
+export function Zdanie({ rozpoznanie: r, aktualne, nieudane }: { rozpoznanie: Rozpoznanie | null; aktualne: boolean; nieudane: boolean }) {
+  const tekst = nieudane ? 'Nie udało się porównać tych liczb' : r ? tytul(r) : 'Wpisz wynik z innego programu albo z kartki';
   return (
     <section className={css.naGorze} aria-label="Odpowiedź">
-      <Ogloszenie tekst={aktualne && r ? tekst : null} />
+      <Ogloszenie tekst={aktualne && (r || nieudane) ? tekst : null} />
       <h1 className={css.zdanie}>{tekst}</h1>
     </section>
   );

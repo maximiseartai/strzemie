@@ -16,10 +16,10 @@ import { Rozdane } from '../src/zadania/Ukladanie.tsx';
 import { najwazniejszyKlopot } from '../src/zadania/pamiec.ts';
 import type { Rozwiazywane } from '../src/zadania/stan.ts';
 import * as warianty from '../src/zadania/useWarianty.ts';
-import { uruchomHak } from './symulacja/hak.ts';
 import { belkaNumeru, chwila, coWidziAgent, klopot, NA_CISZE_MS, naKartce, noweOkno, nowaKarta, TYTUL, WERSJE, wersjaDlaAgenta, wpiszLiczbe, zapisane, type Okno } from './symulacja/okno-zadania.ts';
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
 import { PamiecPrzegladarki } from './symulacja/pamiec-przegladarki.ts';
+import { naEkraniePoObietnicach, zamontuj } from './zamontowany-hak.ts';
 
 interface Dotrzymana {
   readonly jest: unknown;
@@ -429,17 +429,19 @@ obietnica('PorazkeLiczeniaWidac', 'wątek liczący pada, a ekran to mówi i daje
   return { jest: { zdanie: /role="status"><p>([^<]+)<\/p>/u.exec(html)?.[1], przyciski: przyciski(html) }, powinno: { zdanie: 'Nie udało się policzyć tej belki.', przyciski: ['Zamknij zadanie', 'Spróbuj jeszcze raz'] } };
 });
 
+const uloz = (): Promise<void> => naEkraniePoObietnicach(() => void vi.advanceTimersByTime(1000));
+
 obietnica('ObronaZadajePytania', 'student wchodzi na obronę z ramą, która nie stoi, naprawia ją i wraca', async () => {
   const ramy = noweRamyNaObrone();
   useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: NIEZACZETA });
-  const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: ramy['nie stoi'] });
-  const uloz = (): Promise<void> => hak.zrob(() => void vi.advanceTimersByTime(1000));
+  const hak = zamontuj((rama: Uklad) => usePytania(rama, 1));
+  await hak.zmienPoObietnicach(ramy['nie stoi']);
   await uloz();
   const przedNaprawa = useObrona.getState().rozmowa.rozmowy.length;
-  await hak.podaj({ rama: ramy.stoi });
+  await hak.zmienPoObietnicach(ramy.stoi);
   await uloz();
-  const zadano = zadane(useObrona.getState().rozmowa, hak.wynik().pytania ?? []).length;
-  await hak.zniknij();
+  const zadano = zadane(useObrona.getState().rozmowa, hak.widac()?.pytania ?? []).length;
+  hak.odmontuj();
 
   return { jest: { przedNaprawa, zadano }, powinno: { przedNaprawa: 0, zadano: 9 } };
 });
@@ -455,10 +457,12 @@ obietnica('ChwaliDopieroPoPytaniach', 'pytania są gotowe, ale żadnego jeszcze 
 obietnica('ObronaZadajePytania', 'z ramy znika wszystko, o co program pytał: zaczyna się nowa rozmowa, a nie pochwała', async () => {
   const { stoi } = noweRamyNaObrone();
   useObrona.setState({ sesja: 1, wybrane: {}, rozmowa: { ...NIEZACZETA, rozmowy: [['pytanie o słup, którego już nie ma']], nr: 1 } });
-  const hak = await uruchomHak(({ rama }: { readonly rama: Uklad }) => usePytania(rama, 1), { rama: stoi });
-  await hak.zrob(() => void vi.advanceTimersByTime(1000));
+  const hak = zamontuj((rama: Uklad) => usePytania(rama, 1));
+  await hak.zmienPoObietnicach(stoi);
+  await uloz();
   const { rozmowa } = useObrona.getState();
-  await hak.zniknij();
+  const zadano = zadane(rozmowa, hak.widac()?.pytania ?? []).length;
+  hak.odmontuj();
 
-  return { jest: { nr: rozmowa.nr, zadano: zadane(rozmowa, hak.wynik().pytania ?? []).length }, powinno: { nr: 0, zadano: 9 } };
+  return { jest: { nr: rozmowa.nr, zadano }, powinno: { nr: 0, zadano: 9 } };
 });

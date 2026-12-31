@@ -8,7 +8,7 @@ export { lukiKsztaltu, momentWSrodkuKola, podporyNaLukach, trzymaSrednio, type L
 
 export { szukacz, type Szukacz } from './siatka/miejsce.ts';
 export { krawedzieKsztaltu, naKrawedzi, poleKsztaltu, wBetonie, zakresNaKrawedzi, type Bok, type Krawedz, type Siatka } from './siatka/index.ts';
-export { mnoznikiKombinacji, mnoznikiTeraz, policz, zaleznoscOdSiatki, type WartoscNaSiatce } from './policz.ts';
+export { mnoznikiKombinacji, mnoznikiTeraz, policz, wartoscNaSiatce, zaleznoscOdSiatki, type NaSiatce, type WartoscNaSiatce } from './policz.ts';
 export { kierunek, stanTarczy, type NiePoliczona, type OpcjeObliczen, type PoliczonaTarcza, type ReakcjaTarczy, type StanTarczy } from './tarcza.ts';
 export { stanPlyty, type PoliczonaPlyta, type ReakcjaPlyty, type SilaWNarozu, type StanPlyty } from './plyta.ts';
 export type { RozkladReakcji } from './mes/wspolne.ts';

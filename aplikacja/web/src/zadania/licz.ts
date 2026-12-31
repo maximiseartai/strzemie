@@ -32,7 +32,7 @@ const NA_BLEDY = 16;
 const wyznaczaNumery = ({ element, wzor, parametry, dane, dopuszczalne, ziarno }: Zadanie): string => JSON.stringify([element, wzor, parametry, dane, dopuszczalne, ziarno]);
 let ostatnia: { klucz: string; kolejka: Kolejka } | null = null;
 
-export function* licz({ zadanie, od, ile, podglad }: Zlecenie): Generator<Postep> {
+export function* licz({ zadanie, od, ile, podglad }: Zlecenie): Generator<Postep, undefined> {
   const klucz = wyznaczaNumery(zadanie);
   if (ostatnia?.klucz !== klucz) ostatnia = { klucz, kolejka: kolejka(zadanie) };
   const k = ostatnia.kolejka;
@@ -58,4 +58,6 @@ export function* licz({ zadanie, od, ile, podglad }: Zlecenie): Generator<Postep
     k.doNumeru(k.kombinacji);
     yield Object.assign(postep, zProbka());
   }
+
+  return undefined;
 }

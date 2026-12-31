@@ -67,7 +67,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Zadania.tla` i 
 | `zadania/Rozwiazywanie.tsx` | „Zamknij zadanie” jest zawsze, a przy liczbie do innej belki stoi, że jest do poprzednich danych. |
 | `zadania/Ukladanie.tsx` | Ostrzeżenie po rozdaniu ma dwa zdania: nikt nie ma tych danych albo część osób ma inne. |
 | `zadania/Klucz.tsx` | Podgląd „tak jak student” niczego nie zapisuje, więc nie miesza się z pracą studenta. |
-| `zadania/usePonawiane.ts`, `zadania/useWarianty.ts` | Pusty wynik z wątku znaczy porażkę, a ekran o niej mówi. „Spróbuj jeszcze raz” zleca to samo nowym obiektem. Sam wątek i jego kolejka mają własny model, `verify-obliczenia`. |
+| `zadania/usePonawiane.ts`, `zadania/useWarianty.ts` | Kolejka sama próbuje drugi raz. Pusty wynik po obu próbach znaczy porażkę, a ekran o niej mówi. „Spróbuj jeszcze raz” zleca to samo nowym obiektem. Sam wątek i jego kolejka mają własny model, `verify-obliczenia`. |
 | `agent/okno.ts` `zakazZadania`, `wykonaj`, `agent/ekran.ts` `ustawEkran` | Zakaz jest sprawdzany na początku i jeszcze raz po każdym czekaniu, tuż przed zmianą ekranu. Patrzy na stan okna i na pole `zadanieOdProwadzacego` w dokumencie. |
 | `obrona/stan.ts` `usePytania`, `wybierzElement` | Program pamięta ostatnio ułożone pytania i dla której ramy i elementu są. Gdy pasują, rozmowa rusza od razu, zanim ktoś zdąży kliknąć. Zaczyna się, gdy są pytania i żadne z nich nie było zadane. |
 | `obrona/rozmowa.ts` `zadane`, `obrona/index.tsx` `Tresc` | Zadane jest tylko to pytanie, które dzisiejsza rama dalej daje. Bez takiego pytania ekran końcowy się nie pokaże. |

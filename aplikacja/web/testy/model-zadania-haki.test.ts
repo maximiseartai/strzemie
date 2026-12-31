@@ -4,10 +4,11 @@ import { dalej, NIEZACZETA, odpowiedz, zadane, type Rozmowa } from '../src/obron
 import { useObrona, usePytania, wybierzElement, zmienRozmowe } from '../src/obrona/stan.ts';
 import { licz, type Postep, type Zlecenie } from '../src/zadania/licz.ts';
 import { usePonawiane } from '../src/zadania/usePonawiane.ts';
+import { reczneWatki } from './reczny-watek.ts';
 import { drogiModelu } from './symulacja/drogi-modelu.ts';
-import { uruchomHak } from './symulacja/hak.ts';
 import { WERSJE } from './symulacja/okno-zadania.ts';
 import { noweRamyNaObrone } from './symulacja/ramy-na-obrone.ts';
+import { naEkraniePoObietnicach, zamontuj, type Zamontowany } from './zamontowany-hak.ts';
 
 const zLiczenie = z.object({ belka: z.literal(['nie szuka', 'szuka', 'jest', 'nie udalo sie']) });
 
@@ -24,20 +25,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-class PracownikNaProbe {
-  static ostatni: PracownikNaProbe | null = null;
-  static dostal: { readonly nr: number; readonly zlecenie: Zlecenie } | null = null;
-  onmessage: ((e: { data: { nr: number; postep: Postep } }) => void) | null = null;
-  onerror: (() => void) | null = null;
+const ostatniPostep = (zlecenie: Zlecenie): Postep => [...licz(zlecenie)].at(-1) ?? expect.fail('liczenie nic nie oddało');
 
-  constructor() {
-    PracownikNaProbe.ostatni = this;
-  }
-
-  postMessage(zlecenie: { readonly nr: number; readonly zlecenie: Zlecenie }): void {
-    PracownikNaProbe.dostal = zlecenie;
-  }
-}
+const widac = <P, W>(hak: Zamontowany<P, W>): W => hak.widac() ?? expect.fail('hak jeszcze nic nie oddał');
 
 function belka(zlecenie: Zlecenie | null, { aktualne, nieudane }: ReturnType<typeof usePonawiane>): z.infer<typeof zLiczenie>['belka'] {
   if (zlecenie === null) return 'nie szuka';
@@ -48,30 +38,31 @@ function belka(zlecenie: Zlecenie | null, { aktualne, nieudane }: ReturnType<typ
 }
 
 it.each(drogi('liczenie'))('zakres „liczenie”, droga %i: %s', async (_nr, _kroki, { poczatek, kroki }) => {
-  vi.stubGlobal('Worker', PracownikNaProbe);
+  const watki = reczneWatki<Zlecenie, Postep>();
   let zlecenie: Zlecenie | null = null;
   let numer = 6;
   let stan = zLiczenie.parse(poczatek);
-  const hak = await uruchomHak<Zlecenie | null, ReturnType<typeof usePonawiane>>(usePonawiane, zlecenie);
+  const hak = zamontuj<Zlecenie | null, ReturnType<typeof usePonawiane>>(usePonawiane);
+  await hak.zmienPoObietnicach(zlecenie);
 
   for (const { krok, zmiana } of kroki) {
     stan = zLiczenie.parse({ ...stan, ...zmiana });
-    const { ostatni, dostal } = PracownikNaProbe;
 
-    if (krok === 'LiczydloSzuka' && hak.wynik().nieudane) await hak.zrob(hak.wynik().ponow);
+    if (krok === 'LiczydloSzuka' && widac(hak).nieudane) await naEkraniePoObietnicach(widac(hak).ponow);
     else if (krok === 'LiczydloSzuka') {
       zlecenie = { zadanie: WERSJE[1], od: ++numer, ile: 1, podglad: false };
-      await hak.podaj(zlecenie);
-    } else if (krok === 'LiczydloOddaje' && dostal) {
-      const [postep] = [...licz(dostal.zlecenie)].slice(-1);
-      await hak.zrob(() => { if (postep) ostatni?.onmessage?.({ data: { nr: dostal.nr, postep } }); });
-    } else if (krok === 'LiczydloPada') await hak.zrob(() => ostatni?.onerror?.());
-    else nieznany(krok);
+      await hak.zmienPoObietnicach(zlecenie);
+    } else if (krok === 'LiczydloOddaje') await naEkraniePoObietnicach(() => watki.liczacy().oddaj(ostatniPostep));
+    else if (krok === 'LiczydloPada') {
+      await naEkraniePoObietnicach(() => watki.liczacy().wywrocSie());
+      expect(belka(zlecenie, widac(hak)), 'kolejka próbuje drugi raz sama').toBe('szuka');
+      await naEkraniePoObietnicach(() => watki.liczacy().wywrocSie());
+    } else nieznany(krok);
 
-    expect(belka(zlecenie, hak.wynik()), krok).toBe(stan.belka);
+    expect(belka(zlecenie, widac(hak)), krok).toBe(stan.belka);
   }
 
-  await hak.zniknij();
+  hak.odmontuj();
 });
 
 const RYGLE = { 1: 'DE', 2: 'EF' } as const;
@@ -79,6 +70,8 @@ const RYGLE = { 1: 'DE', 2: 'EF' } as const;
 const SESJA = 5;
 
 const DO_KONCA_UKLADANIA_MS = 1000;
+
+const ulozone = (): Promise<void> => naEkraniePoObietnicach(() => void vi.advanceTimersByTime(DO_KONCA_UKLADANIA_MS));
 
 function etap(r: Rozmowa): z.infer<typeof zObrona>['rozmowa'] {
   const [ostatnia] = r.rozmowy.slice(-1);
@@ -94,26 +87,26 @@ it.each(drogi('obrona'))('zakres „obrona”, droga %i: %s', async (_nr, _kroki
   let stan = zObrona.parse(poczatek);
   const ramy = noweRamyNaObrone();
   useObrona.setState({ sesja: SESJA, wybrane: { rygiel: RYGLE[1] }, rozmowa: NIEZACZETA });
-  const hak = await uruchomHak(({ rama }: { readonly rama: keyof typeof ramy }) => usePytania(ramy[rama], SESJA), { rama: stan.rama });
-  const ulozone = (): Promise<void> => hak.zrob(() => void vi.advanceTimersByTime(DO_KONCA_UKLADANIA_MS));
+  const hak = zamontuj((rama: keyof typeof ramy) => usePytania(ramy[rama], SESJA));
+  await hak.zmienPoObietnicach(stan.rama);
 
   for (const { krok, zmiana } of kroki) {
     stan = zObrona.parse({ ...stan, ...zmiana });
 
     if (krok === 'UkladaPytania') await ulozone();
-    else if (krok === 'ZmieniaRame') await hak.podaj({ rama: stan.rama });
-    else if (krok === 'WybieraElement') await hak.zrob(() => wybierzElement('rygiel', RYGLE[stan.element]));
+    else if (krok === 'ZmieniaRame') await hak.zmienPoObietnicach(stan.rama);
+    else if (krok === 'WybieraElement') await naEkraniePoObietnicach(() => wybierzElement('rygiel', RYGLE[stan.element]));
     else if (krok === 'OdpowiadaDobrze') {
-      const pytania = hak.wynik().pytania ?? [];
+      const pytania = widac(hak).pytania ?? [];
       const lista = zadane(useObrona.getState().rozmowa, pytania);
-      await hak.zrob(() => { for (const p of lista) zmienRozmowe((r) => dalej(odpowiedz(r, p, { rodzaj: 'nieWiem' }), lista.length)); });
+      await naEkraniePoObietnicach(() => { for (const p of lista) zmienRozmowe((r) => dalej(odpowiedz(r, p, { rodzaj: 'nieWiem' }), lista.length)); });
     } else nieznany(krok);
 
-    const { pytania } = hak.wynik();
+    const { pytania } = widac(hak);
     const ruszyJeszczeWTejChwili = stan.saPytania && stan.rama === 'stoi' && stan.rozmowa === 'nie zaczeta';
     expect(etap(useObrona.getState().rozmowa), krok).toBe(ruszyJeszczeWTejChwili ? 'pyta' : stan.rozmowa);
     expect(pytania && pytania.length > 0, `pytania po ${krok}`).toBe(stan.saPytania ? stan.rama === 'stoi' : null);
   }
 
-  await hak.zniknij();
+  hak.odmontuj();
 });

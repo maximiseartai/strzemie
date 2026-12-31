@@ -33,7 +33,7 @@ import { Wspolrzedne } from './Wspolrzedne.tsx';
 import { czytajLiczby, dalej, plaszczyznaWpisu, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
-import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
+import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type Widziany } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
 import { useSzerokoscRysunku } from '../powloka/uklad.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
@@ -173,7 +173,7 @@ function kolorObwiedni(o: Obwiednie, nr: number, co: Wielkosc, naj: number): Wyg
   };
 }
 
-function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: WynikRamy; szer: number; wys: number }) {
+function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: Widziany; szer: number; wys: number }) {
   const plotno = useRef<HTMLCanvasElement>(null);
   const bryla = useRef<Bryla | null>(null);
   const k = useKamera();
@@ -225,7 +225,7 @@ function Bryly({ u, wynik, szer, wys }: { u: Uklad; wynik: WynikRamy; szer: numb
 }
 
 /** Ruch, którego nic nie blokuje: końce prętów jadą tam, dokąd pojechałyby naprawdę, a pręty zostają proste. */
-function wychylony(u: Uklad, { mechanizm }: Extract<WynikRamy, { stan: 'nieStoi' }>, ile: number): (p: Pret) => WygladPreta {
+function wychylony(u: Uklad, { mechanizm }: Extract<Widziany, { stan: 'nieStoi' }>, ile: number): (p: Pret) => WygladPreta {
   const ruchy = new Map(mechanizm.ruch.prety.map((r) => [r.id, r]));
   return (p) => {
     const r = ruchy.get(p.id)!;
