@@ -11,7 +11,7 @@ type Bez<T, K extends string> = T extends unknown ? Omit<T, K> : never;
 type Migawka = Omit<Extract<Odpowiedz, { stan: 'migawka' }>, 'tresc'> & { tresc: Projekt };
 
 async function wlacz(page: Page): Promise<void> {
-  const podlaczone = page.waitForRequest(/\/api\/agent\/okna\/.+\/zdarzenia/);
+  const podlaczone = page.waitForResponse(/\/api\/agent\/okna\/.+\/zdarzenia/);
   expect(await page.evaluate(async () => (await fetch('/api/agent', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"wlaczony":true}' })).status)).toBe(200);
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
   await podlaczone;
