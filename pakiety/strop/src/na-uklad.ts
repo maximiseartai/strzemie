@@ -104,14 +104,14 @@ const SLUP_NA_NIBY: Pick<Slup, 'przekroj'> = { przekroj: { ksztalt: 'prostokat',
 
 /** Bryła, grunt i ciężar tak, jak czyta je silnik. Moment ze słupa działa wzdłuż B, bo w tej płaszczyźnie leży podciąg. */
 export function bryla(stopa: Stopa, slup: Slup | null) {
-  const { wyzszeStopnie = [], grunt, przesuniecie, glebokosc, zasypka, naziom } = stopa.ustawienia ?? {};
+  const { wyzszeStopnie = [], grunt, przesuniecie, glebokosc, zasypka, naziom, naziomZObuStron, przemarzanie } = stopa.ustawienia ?? {};
   const domyslne = stopaDomyslnie(stopa);
   const { przekroj: p } = slup ?? SLUP_NA_NIBY;
   const nadPodstawa = wyzszeStopnie.reduce((s, q) => s + q.h, 0);
   return {
     stopa: {
       rodzaj: 'stopa', stopnie: [{ L: stopa.L, B: stopa.B, h: zaokraglij(stopa.wysokosc - nadPodstawa) }, ...wyzszeStopnie], slup: p.ksztalt === 'kolo' ? { ksztalt: 'kolo', srednica: p.srednica } : { ksztalt: 'prostokat', L: p.b, B: p.h },
-      przesuniecie: przesuniecie ?? domyslne.przesuniecie, glebokosc: glebokosc ?? domyslne.glebokosc, zasypka: zasypka ?? domyslne.zasypka, ...(naziom !== undefined && { naziom }), zbrojenie: stopa.zbrojenie ?? domyslne.zbrojenie,
+      przesuniecie: przesuniecie ?? domyslne.przesuniecie, glebokosc: glebokosc ?? domyslne.glebokosc, zasypka: zasypka ?? domyslne.zasypka, ...bezPustych({ naziom, naziomZObuStron, przemarzanie }), zbrojenie: stopa.zbrojenie ?? domyslne.zbrojenie,
     } satisfies StopaSilnika as StopaSilnika,
     grunt: grunt ?? domyslne.grunt, ciezar: stopa.ciezar,
   };
@@ -147,7 +147,18 @@ function silyNaStope({ przekroje, sztuka }: SilySztuki, { ustawienia: { skladani
   });
 }
 
-const POLA_BRYLY = ['przesuniecie', 'glebokosc', 'zasypka', 'naziom'] as const;
+const POLA_BRYLY = ['przesuniecie', 'glebokosc', 'zasypka', 'naziom', 'naziomZObuStron', 'przemarzanie'] as const satisfies readonly PoleBryly[];
+
+const POLA_INNYM_MIEJSCEM = ['rodzaj', 'stopnie', 'zbrojenie'] as const satisfies readonly PoleBryly[];
+
+const POLA_KTORYCH_STROP_NIE_ZNA = ['poziomSil', 'naziomZmienny'] as const satisfies readonly PoleBryly[];
+
+type PoleBryly = keyof ElementStopa['stopa'];
+
+type Nic<T extends never> = T;
+
+export type PolaZgubioneWStropie = Nic<Exclude<PoleBryly, (typeof POLA_BRYLY)[number] | (typeof POLA_INNYM_MIEJSCEM)[number] | (typeof POLA_KTORYCH_STROP_NIE_ZNA)[number]>>;
+
 const POLA_STOPY = ['grunt', 'beton', 'stal', 'kruszywo', 'wspolczynniki', 'opcje'] as const satisfies readonly (keyof ElementStopa & keyof UstawieniaStopy)[];
 
 /** Stopa po zmianach zrobionych na jej ekranie. Pręty są na nim zawsze widoczne, więc kto cokolwiek zmienił, przyjął także je. */

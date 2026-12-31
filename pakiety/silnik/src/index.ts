@@ -172,3 +172,5 @@ export * from './slup/index.ts';
 export * from './plyta/index.ts';
 
 export * from './stopa/index.ts';
+
+export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
