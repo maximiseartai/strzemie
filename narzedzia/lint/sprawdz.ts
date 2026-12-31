@@ -1,0 +1,109 @@
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+
+import { przekroczenia, wczytajDlug, zapiszDlug, zliczUwagi, type Dlug, type Przekroczenie } from './dlug.ts';
+import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
+import { plikiRepo } from './pliki.ts';
+import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
+import { DYREKTYWA, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, WIEDZA, type Uwaga } from './reszta.ts';
+import { wiedzaWRepo } from './wiedza.ts';
+
+const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, NIECZYTELNY, NIEZNANY, WIEDZA];
+
+const NAJWYZEJ_WIERSZY = 8;
+
+function sprawdz(pliki: readonly string[]): Uwaga[] {
+  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pliki.flatMap((plik) => sprawdzReszte(plik, () => readFileSync(plik, 'utf8')))];
+}
+
+function wypisz(naglowek: string, wiersze: readonly string[]): void {
+  console.error(`\n${naglowek}`);
+
+  for (const wiersz of wiersze.slice(0, NAJWYZEJ_WIERSZY)) {
+    console.error(`  ${wiersz}`);
+  }
+
+  if (wiersze.length > NAJWYZEJ_WIERSZY) {
+    console.error(`  i jeszcze ${wiersze.length - NAJWYZEJ_WIERSZY}`);
+  }
+}
+
+function wypiszPrzekroczenia(lista: readonly Przekroczenie[], uwagi: readonly Uwaga[]): void {
+  for (const { plik, regula, jest, wolno } of lista) {
+    wypisz(
+      `${plik}: ${regula}, jest ${jest}, wolno ${wolno}`,
+      uwagi.flatMap((uwaga) => (uwaga.plik === plik && uwaga.regula === regula ? [`${plik}:${uwaga.linia} ${uwaga.powod}`] : [])),
+    );
+  }
+}
+
+function suma(dlug: Dlug): number {
+  return [...dlug.values()].flatMap((reguly) => [...reguly.values()]).reduce((razem, liczba) => razem + liczba, 0);
+}
+
+function zakoncz(bledy: number, pomyslnie: string): never {
+  if (bledy > 0) {
+    console.error(`\nLint: ${bledy} miejsc do poprawy. Gdzie wpisać powód zamiast komentarza: AGENTS.md.`);
+    process.exit(1);
+  }
+
+  console.log(pomyslnie);
+  process.exit(0);
+}
+
+const pliki = plikiRepo();
+
+const uwagi = sprawdz(pliki);
+
+const stan = zliczUwagi(uwagi);
+
+const bezwzgledne = zliczUwagi(uwagi.filter(({ regula }) => NIGDY_W_DLUGU.includes(regula)));
+
+const podstawa = wczytajPodstawe();
+
+if (process.argv.includes('--zapisz')) {
+  const nieDoZapisania = przekroczenia(bezwzgledne, new Map());
+
+  const wieksze = podstawa === undefined ? [] : podwyzszenia(stan, podstawa).filter(({ regula }) => !NIGDY_W_DLUGU.includes(regula));
+
+  wypiszPrzekroczenia([...nieDoZapisania, ...wieksze], uwagi);
+
+  if (nieDoZapisania.length + wieksze.length === 0) {
+    if (stan.size === 0) {
+      rmSync(PLIK_DLUGU, { force: true });
+    } else {
+      writeFileSync(PLIK_DLUGU, zapiszDlug(stan));
+    }
+  }
+
+  zakoncz(nieDoZapisania.length + wieksze.length, `Dług zapisany: ${uwagi.length} uwag w ${stan.size} plikach.`);
+}
+
+const zapisany: Dlug = existsSync(PLIK_DLUGU) ? wczytajDlug(readFileSync(PLIK_DLUGU, 'utf8')) : new Map();
+
+const dozwolony: Dlug = new Map(
+  [...zapisany].map(([plik, reguly]) => [plik, new Map([...reguly].filter(([regula]) => !NIGDY_W_DLUGU.includes(regula)))]),
+);
+
+const nadDlug = przekroczenia(stan, dozwolony);
+
+wypiszPrzekroczenia(nadDlug, uwagi);
+
+const podniesione = podstawa === undefined ? [] : podwyzszenia(zapisany, podstawa);
+
+for (const { plik, regula, jest, wolno } of podniesione) {
+  wypisz(`${PLIK_DLUGU}: dług może tylko maleć`, [`${plik}: ${regula}, zapisano ${jest}, a wcześniej było ${wolno}`]);
+}
+
+const obecne = new Set(pliki);
+
+const martwe = [...zapisany.keys()].filter((plik) => !obecne.has(plik));
+
+if (martwe.length > 0) {
+  wypisz(`${PLIK_DLUGU}: tych plików już nie ma. Uruchom npm run lint:dlug.`, martwe);
+}
+
+if (suma(stan) < suma(zapisany)) {
+  console.log(`Dług zmalał o ${suma(zapisany) - suma(stan)}. Zapisz to: npm run lint:dlug.`);
+}
+
+zakoncz(nadDlug.length + podniesione.length + martwe.length, `Lint: ${pliki.length} plików, dług ${uwagi.length} uwag w ${stan.size} plikach.`);

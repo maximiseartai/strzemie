@@ -305,67 +305,72 @@ it('siłownik z laboratorium przestaje pchać, więc belka bez strzemion nie spa
   expect(reszta(ciezar)).toBeLessThan(-0.15);
 });
 
-it('200 losowych belek: pęka tam, gdzie wskazał silnik, a przebieg jest skończony', () => {
+describe('200 losowych belek: pęka tam, gdzie wskazał silnik, a przebieg jest skończony', () => {
   const los = losowe(20261230);
   const miedzy = (a: number, b: number) => a + (b - a) * los();
   const zListy = <T>(lista: readonly T[]): T => lista[Math.floor(los() * lista.length)]!;
   const rodzaje = new Set<string>();
   let zbadane = 0;
-  for (let nr = 0; zbadane < 200 && nr < 400; nr++) {
-    const projekt = belka((p) => {
-      const L = miedzy(1.5, 9);
-      const h = Math.round(miedzy(L / 16, L / 6) * 100) * 10;
-      const b = Math.round(Math.max(150, h * miedzy(0.35, 0.9)) / 10) * 10;
-      const uklad = zListy(['swobodna', 'swobodna', 'wspornik', 'ciagla', 'utwierdzona', 'zWspornikiem'] as const);
-      p.belka.dlugosc = L;
-      const [A, B] = p.belka.podpory as [Projekt['belka']['podpory'][0], Projekt['belka']['podpory'][0]];
-      p.belka.podpory = uklad === 'wspornik' ? [utwierdzona(A)]
-        : uklad === 'ciagla' ? [A, { ...B, x: L * miedzy(0.4, 0.6) }, { ...B, id: 'C', x: L }]
-          : uklad === 'utwierdzona' ? [utwierdzona(A), utwierdzona({ ...B, x: L })]
-            : uklad === 'zWspornikiem' ? [A, { ...B, x: L * miedzy(0.65, 0.85) }] : [A, { ...B, x: L }];
-      const ksztalt = h < 400 ? 'prostokat' : zListy(['prostokat', 'teowy', 'dwuteowy', 'skrzynkowy'] as const);
-      p.przekroj = ksztalt === 'prostokat' ? { ksztalt, b, h }
-        : ksztalt === 'teowy' ? { ksztalt, h, bw: b, bf: 2 * b, hf: 120, polka: 'gora' }
-          : ksztalt === 'dwuteowy' ? { ksztalt, h, bw: b, bg: 2 * b, hg: 120, bd: 1.5 * b, hd: 140, skosG: 0, skosD: 40 }
-            : { ksztalt, h, b: b + 200, tw: Math.min(150, b / 2), tg: 120, td: 120, wspornik: 100 };
-      const prety = (id: string, polozenie: 'dol' | 'gora') => ({ id, polozenie, warstwa: 1, liczba: 2 + Math.floor(los() * 4), srednica: zListy([8, 12, 16, 20, 25]), odX: 0, doX: L });
-      p.zbrojenie.prety = los() < 0.06 ? [] : [prety('d', 'dol'), prety('g', 'gora')];
-      p.zbrojenie.strzemiona = los() < 0.25 ? [] : strzemiona(zListy([6, 8, 10]), zListy([80, 120, 200, 300]), L);
-      p.obciazenia = los() < 0.5 ? [sila(L * miedzy(0.15, 0.95), 50)]
-        : [{ id: 'q', nazwa: 'q', dzialanie: 'A', rodzaj: 'liniowe', x1: 0, x2: L, q1: 20, q2: 20, mimosrod: 0 }];
-      if (los() < 0.15) p.obciazenia.push({ id: 'T', nazwa: 'T', dzialanie: 'A', rodzaj: 'skrecajacy', x: L * miedzy(0.3, 0.9), T: 40 });
-    });
-    const model = zbudujModel(projekt);
-    const w = probaModelu(model, { materialy: 'srednie' });
-    if (!w.ok) continue;
-    zbadane++;
-    const { proba } = w;
-    const p = ruchZniszczenia(model, proba);
-    const h = model.geometria.h / 1000;
-    rodzaje.add(p.mechanizm);
-    const z = proba.zniszczenie;
-    expect(p.x).toBe(z.rodzaj === 'rysaUkosna' ? z.xSrodka : z.x);
-    const glowne = p.pekniecia.find((q) => q.t === 0)!;
-    // Przy podporze pośredniej beton kruszy się przy jej licu, a spirala ma środek tam, gdzie środek ma jej odcinek.
-    const luz = z.rodzaj === 'rysaSpiralna' ? (z.doX - z.odX) / 2 : 0.13;
-    expect(Math.abs(glowne.x - p.x)).toBeLessThanOrEqual(luz + 1e-9);
-    expect(Math.min(glowne.odX, glowne.doX) - luz).toBeLessThanOrEqual(p.x);
-    expect(Math.max(glowne.odX, glowne.doX) + luz).toBeGreaterThanOrEqual(p.x);
-    for (const c of p.czesci) {
-      expect(c.ruch.every(Number.isFinite)).toBe(true);
-      expect(c.ruch.at(-3)!).toBeGreaterThan(-p.podloga - 0.1 * h - c.srodek.y);
+  let nr = 0;
+
+  it.each([50, 100, 150, 200])('do belki %i', (doIlu) => {
+    for (; zbadane < doIlu && nr < 400; nr++) {
+      const projekt = belka((p) => {
+        const L = miedzy(1.5, 9);
+        const h = Math.round(miedzy(L / 16, L / 6) * 100) * 10;
+        const b = Math.round(Math.max(150, h * miedzy(0.35, 0.9)) / 10) * 10;
+        const uklad = zListy(['swobodna', 'swobodna', 'wspornik', 'ciagla', 'utwierdzona', 'zWspornikiem'] as const);
+        p.belka.dlugosc = L;
+        const [A, B] = p.belka.podpory as [Projekt['belka']['podpory'][0], Projekt['belka']['podpory'][0]];
+        p.belka.podpory = uklad === 'wspornik' ? [utwierdzona(A)]
+          : uklad === 'ciagla' ? [A, { ...B, x: L * miedzy(0.4, 0.6) }, { ...B, id: 'C', x: L }]
+            : uklad === 'utwierdzona' ? [utwierdzona(A), utwierdzona({ ...B, x: L })]
+              : uklad === 'zWspornikiem' ? [A, { ...B, x: L * miedzy(0.65, 0.85) }] : [A, { ...B, x: L }];
+        const ksztalt = h < 400 ? 'prostokat' : zListy(['prostokat', 'teowy', 'dwuteowy', 'skrzynkowy'] as const);
+        p.przekroj = ksztalt === 'prostokat' ? { ksztalt, b, h }
+          : ksztalt === 'teowy' ? { ksztalt, h, bw: b, bf: 2 * b, hf: 120, polka: 'gora' }
+            : ksztalt === 'dwuteowy' ? { ksztalt, h, bw: b, bg: 2 * b, hg: 120, bd: 1.5 * b, hd: 140, skosG: 0, skosD: 40 }
+              : { ksztalt, h, b: b + 200, tw: Math.min(150, b / 2), tg: 120, td: 120, wspornik: 100 };
+        const prety = (id: string, polozenie: 'dol' | 'gora') => ({ id, polozenie, warstwa: 1, liczba: 2 + Math.floor(los() * 4), srednica: zListy([8, 12, 16, 20, 25]), odX: 0, doX: L });
+        p.zbrojenie.prety = los() < 0.06 ? [] : [prety('d', 'dol'), prety('g', 'gora')];
+        p.zbrojenie.strzemiona = los() < 0.25 ? [] : strzemiona(zListy([6, 8, 10]), zListy([80, 120, 200, 300]), L);
+        p.obciazenia = los() < 0.5 ? [sila(L * miedzy(0.15, 0.95), 50)]
+          : [{ id: 'q', nazwa: 'q', dzialanie: 'A', rodzaj: 'liniowe', x1: 0, x2: L, q1: 20, q2: 20, mimosrod: 0 }];
+        if (los() < 0.15) p.obciazenia.push({ id: 'T', nazwa: 'T', dzialanie: 'A', rodzaj: 'skrecajacy', x: L * miedzy(0.3, 0.9), T: 40 });
+      });
+      const model = zbudujModel(projekt);
+      const w = probaModelu(model, { materialy: 'srednie' });
+      if (!w.ok) continue;
+      zbadane++;
+      const { proba } = w;
+      const p = ruchZniszczenia(model, proba);
+      const h = model.geometria.h / 1000;
+      rodzaje.add(p.mechanizm);
+      const z = proba.zniszczenie;
+      expect(p.x).toBe(z.rodzaj === 'rysaUkosna' ? z.xSrodka : z.x);
+      const glowne = p.pekniecia.find((q) => q.t === 0)!;
+      // Przy podporze pośredniej beton kruszy się przy jej licu, a spirala ma środek tam, gdzie środek ma jej odcinek.
+      const luz = z.rodzaj === 'rysaSpiralna' ? (z.doX - z.odX) / 2 : 0.13;
+      expect(Math.abs(glowne.x - p.x)).toBeLessThanOrEqual(luz + 1e-9);
+      expect(Math.min(glowne.odX, glowne.doX) - luz).toBeLessThanOrEqual(p.x);
+      expect(Math.max(glowne.odX, glowne.doX) + luz).toBeGreaterThanOrEqual(p.x);
+      for (const c of p.czesci) {
+        expect(c.ruch.every(Number.isFinite)).toBe(true);
+        expect(c.ruch.at(-3)!).toBeGreaterThan(-p.podloga - 0.1 * h - c.srodek.y);
+      }
+      const E = Array.from(p.energia.ruchu, (e, k) => e + p.energia.polozenia[k]! + p.energia.sprezysta[k]!);
+      // Belka, która tylko popękała, prawie się nie rusza, więc luzem jest wtedy energia podniesienia jej o pół milimetra.
+      const luzEnergii = 0.03 * Math.max(...p.energia.ruchu) + p.czesci.reduce((s, c) => s + c.masa + c.masaObciazenia, 0) * G * 5e-4;
+      E.reduce((min, e) => {
+        expect(e - min).toBeLessThan(luzEnergii);
+        return Math.min(min, e);
+      });
     }
-    const E = Array.from(p.energia.ruchu, (e, k) => e + p.energia.polozenia[k]! + p.energia.sprezysta[k]!);
-    // Belka, która tylko popękała, prawie się nie rusza, więc luzem jest wtedy energia podniesienia jej o pół milimetra.
-    const luzEnergii = 0.03 * Math.max(...p.energia.ruchu) + p.czesci.reduce((s, c) => s + c.masa + c.masaObciazenia, 0) * G * 5e-4;
-    E.reduce((min, e) => {
-      expect(e - min).toBeLessThan(luzEnergii);
-      return Math.min(min, e);
-    });
-  }
-  expect(zbadane).toBe(200);
-  expect(rodzaje.size).toBeGreaterThanOrEqual(6);
-}, 150_000);
+    expect(zbadane).toBe(doIlu);
+  });
+
+  it('trafia się co najmniej sześć mechanizmów', () => { expect(rodzaje.size).toBeGreaterThanOrEqual(6); });
+});
 
 describe('przekroje inne niż prostokąt', () => {
   const wielokat = (y: number, z: number, punkty: readonly { y: number; z: number }[]) => punkty.reduce((w, a, k) => {

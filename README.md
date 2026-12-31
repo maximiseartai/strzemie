@@ -53,6 +53,7 @@ Zmęczenie, sprężenie, otwory i podcięcia belki nie są liczone. W obliczenia
 | 1238 belek zniszczonych w laboratoriach | `npx tsx weryfikacja/laboratorium/licz.ts` |
 | czas obliczeń | `npm run szybkosc` |
 | droga użytkownika w przeglądarce, na komputerze i telefonie, w obu wersjach | `npm run test:e2e`, za pierwszym razem po `npx playwright install chromium webkit` |
+| wszystko naraz, na jednym zapisanym commicie | `npm run bramka` |
 
 ## Szybki algorytm
 

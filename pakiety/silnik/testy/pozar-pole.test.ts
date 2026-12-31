@@ -80,11 +80,11 @@ describe('zbieżność', () => {
     expect(bledy[1]).toBeLessThan(2);
     expect(bledy[0]).toBeGreaterThan(bledy[1]!);
     expect(bledy[1]).toBeGreaterThan(bledy[2]!);
-  }, 30_000);
+  });
 
   it('roboczy krok czasu zmienia temperaturę prętów o mniej niż 1°C wobec kroku 1 s', () => {
     expect(najwiekszaRoznica(policzPole(obrys, TRZY), policzPole(obrys, TRZY, { krokCzasu: 1 }))).toBeLessThan(1);
-  }, 30_000);
+  });
 });
 
 describe('bilans energii', () => {

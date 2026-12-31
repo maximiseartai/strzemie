@@ -249,7 +249,7 @@ it('losowe układy: liczby są skończone, połączenia trzymają, a energia nie
     expect(rozejscie(z), `ziarno ${ziarno}`).toBeLessThan(5e-3);
   }
   expect(zbadane).toBeGreaterThan(20);
-}, 150_000);
+});
 
 mierz('liczy ruch belki z połączeniami w mniej niż 50 ms', { retry: 2 }, () => {
   const limit = limitCzasu(50);

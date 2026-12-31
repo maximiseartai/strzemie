@@ -44,7 +44,7 @@ okno.on('message', ({ data }: { data: DoSerwera }) => {
       // Bez czekania na otwarte połączenia, bo okna już nie ma, a zapis w bazie jest natychmiastowy.
       magazyn?.zamknij();
       process.exit(0);
-    // eslint-disable-next-line no-fallthrough -- process.exit nie wraca.
+    // process.exit nie wraca.
     default:
       data satisfies never;
   }

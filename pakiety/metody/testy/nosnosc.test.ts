@@ -190,4 +190,4 @@ it('200 losowych belek i ram: najmniejszy mechanizm z równania pracy to najwię
   }
   expect(ruchome).toBeGreaterThan(50);
   expect(stopni).toBeGreaterThan(2);
-}, 60_000);
+});

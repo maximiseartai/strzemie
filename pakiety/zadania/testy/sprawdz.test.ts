@@ -88,9 +88,8 @@ describe('jeden błąd nie psuje reszty', () => {
 });
 
 /** Kartka studenta, który zrobił jeden błąd: wszystkie liczby z tym błędem, zaokrąglone do trzech cyfr. Liczy się nazwa przy pierwszej złej. */
-function skutecznosc(z: Zadanie): { nazwa: string; widoczny: number; nazwany: number }[] {
-  const wynik = z.typoweBledy.map((b) => ({ nazwa: b.nazwa, widoczny: 0, nazwany: 0 }));
-  for (const w of warianty(z, 60)) {
+function dopiszSkutecznosc(wynik: { nazwa: string; widoczny: number; nazwany: number }[], z: Zadanie, belki: ReturnType<typeof warianty>): void {
+  for (const w of belki) {
     const ocen = sprawdzarka(z, w);
     z.typoweBledy.forEach((b, i) => {
       const dane = zlozDane(z, w.parametry, b.zmiana);
@@ -103,12 +102,18 @@ function skutecznosc(z: Zadanie): { nazwa: string; widoczny: number; nazwany: nu
       if (pierwsza.rodzaj === 'blad' && pierwsza.nazwa === b.nazwa) wynik[i]!.nazwany++;
     });
   }
-  return wynik;
 }
 
-describe('typowe błędy na 60 belkach', () => {
-  it.each(['gerbera', 'teowa', 'zebro'] as const)('%s: co najmniej 95% widocznych błędów dostaje swoją nazwę', (nazwa) => {
-    const wynik = skutecznosc(temat(nazwa));
+describe.each(['gerbera', 'teowa', 'zebro'] as const)('typowe błędy na 60 belkach, %s', (nazwa) => {
+  const z = temat(nazwa);
+  const wynik = z.typoweBledy.map((b) => ({ nazwa: b.nazwa, widoczny: 0, nazwany: 0 }));
+
+  it.each([0, 20, 40])('kartki do 20 belek od numeru %i', (od) => {
+    dopiszSkutecznosc(wynik, z, warianty(z, 60).slice(od, od + 20));
+    expect(wynik.some((w) => w.widoczny > 0)).toBe(true);
+  });
+
+  it('co najmniej 95% widocznych błędów dostaje swoją nazwę', () => {
     // Liczby do dokumentacji: docs/ZADANIA.md.
     if (process.env.SKUTECZNOSC) writeFileSync(`${process.env.SKUTECZNOSC}/${nazwa}.json`, JSON.stringify(wynik, null, 1));
     const suma = (k: 'widoczny' | 'nazwany') => wynik.reduce((s, w) => s + w[k], 0);

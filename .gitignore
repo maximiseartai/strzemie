@@ -10,5 +10,6 @@ __pycache__/
 test-results/
 playwright-report/
 .tmp/
+.bramka/
 dane-uzytkownika/
 aplikacja/pulpit/paczki/

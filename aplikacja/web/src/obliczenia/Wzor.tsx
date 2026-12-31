@@ -18,6 +18,6 @@ function zloz(tex: string): string {
 }
 
 export const Wzor = memo(function Wzor({ tex, className }: { tex: string; className?: string | undefined }) {
-  // eslint-disable-next-line react/no-danger -- HTML tworzy KaTeX z LaTeX-a silnika, bez zaufanych poleceń.
+  // HTML tworzy KaTeX z LaTeX-a silnika, bez zaufanych poleceń.
   return <span className={className} dangerouslySetInnerHTML={{ __html: zloz(tex) }} />;
 });

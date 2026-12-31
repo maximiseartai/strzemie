@@ -45,7 +45,7 @@ export function RysunekBlokad({ podstawa, metoda: m, z, najwyzej }: { podstawa: 
   const belka = jestBelka(uklad);
   const telefon = useZapytanie(TELEFON);
   const boki = telefon ? 62 : belka ? 90 : 150;
-  const margines = { gora: (telefon ? 144 : 96) + wysokoscPieter(uklad.obciazenia), prawo: telefon || belka ? boki : 190, dol: belka ? 140 : 78, lewo: boki };
+  const margines = { gora: (telefon ? 144 : 96) + wysokoscPieter(uklad), prawo: telefon || belka ? boki : 190, dol: belka ? 140 : 78, lewo: boki };
   const cel = useMemo(() => rownaniaPrzemieszczen(m, przyczyny).z, [m, przyczyny]);
   const [naStart, naKoncu] = useMemo(() => [stanPrzy(m, przyczyny, cel.map(() => 0)), stanPrzy(m, przyczyny, cel)], [m, przyczyny, cel]);
   const teraz = useMemo(() => stanPrzy(m, przyczyny, z), [m, przyczyny, z]);

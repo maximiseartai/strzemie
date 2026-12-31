@@ -31,7 +31,7 @@ interface Zaplecze {
 }
 
 export const test = podstawa.extend<Zaplecze>({
-  // eslint-disable-next-line no-empty-pattern -- Playwright wymaga tu rozpakowania, nawet pustego.
+  // Playwright wymaga tu rozpakowania, nawet pustego.
   miejsce: async ({}, use) => {
     const dom = await mkdtemp(join(tmpdir(), 'strzemie-pulpit-'));
     const dane = join(dom, 'dane');

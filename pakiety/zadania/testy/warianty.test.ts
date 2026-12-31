@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { limitCzasu } from '../../silnik/testy/szybkosc.ts';
 import { ileRoznych, kolejka, zadanieZTekstu, zapiszZadanie, type Zadanie } from '../src/index.ts';
 import { NAZWY_TEMATOW, temat, warianty, zgodne } from './pomoc.ts';
 
@@ -40,7 +41,7 @@ describe.each(NAZWY_TEMATOW)('temat %s', (nazwa) => {
   it.runIf(JAK_SZYBKO)('liczy 240 wariantów w mniej niż 2000 ms', () => {
     const od = performance.now();
     kolejka(z).doNumeru(240);
-    expect(performance.now() - od).toBeLessThan(2000);
+    expect(performance.now() - od).toBeLessThan(limitCzasu(2000));
   });
 });
 

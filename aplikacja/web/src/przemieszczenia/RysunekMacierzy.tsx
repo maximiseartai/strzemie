@@ -37,7 +37,7 @@ function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa
   const { element, pole, etap, mnoznik } = { ...usePrzemieszczenia(), mnoznik: usePrzemieszczenia((s) => s.powiekszenie) };
   const belka = jestBelka(uklad);
   const telefon = useZapytanie(TELEFON);
-  const margines = { gora: 78 + wysokoscPieter(uklad.obciazenia), prawo: telefon ? 52 : 64, dol: belka ? 84 : 64, lewo: telefon ? 60 : 64 };
+  const margines = { gora: 78 + wysokoscPieter(uklad), prawo: telefon ? 52 : 64, dol: belka ? 84 : 64, lewo: telefon ? 60 : 64 };
   const wynik = useMemo(() => stanPrzyQ(m, przyczyny, wszystkiePrzemieszczenia(m, przyczyny, zredukowany(m, przyczyny).q)), [m, przyczyny]);
   const jednostkowy = useMemo(() => (pole ? stanPrzyQ(m, [], m.przemieszczenia.map((_, k) => Number(k === pole[1]))) : null), [m, pole]);
   const widoczny = jednostkowy ?? (etap === 'rozwiazana' ? wynik : null);

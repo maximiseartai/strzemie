@@ -26,7 +26,7 @@ const ZAPADKA = 7;
 const REAKCJA = { od: 30, dlugosc: 30 };
 
 const marginesy = (uklad: Uklad, telefon: boolean) => {
-  const [belka, pietra] = [jestBelka(uklad), wysokoscPieter(uklad.obciazenia)];
+  const [belka, pietra] = [jestBelka(uklad), wysokoscPieter(uklad)];
   return { gora: 72 + pietra, prawo: belka ? 72 : telefon ? 78 : 120, dol: belka ? 124 : 118, lewo: belka ? 72 : telefon ? 78 : 96 };
 };
 

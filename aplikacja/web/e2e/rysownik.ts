@@ -262,3 +262,57 @@ export async function narysuj(r: Reka, s: Schemat): Promise<void> {
     }
   }
 }
+
+export function gestySchematu(s: Schemat): string[] {
+  const stoi = new Set<number>();
+
+  const zamyka = ciagi(s, s.prety).some((c) => {
+    const stalo = c.length === 2 && c.every((w) => stoi.has(w));
+
+    c.forEach((w) => stoi.add(w));
+
+    return stalo;
+  });
+
+  const wymagane: readonly (readonly [boolean, string])[] = [
+    [zamyka, 'pręt pociągnięty między węzłami'],
+    [s.wezly.some((w) => w.some((v = 0) => v % 0.5 !== 0)), 'wymiar wpisany z klawiatury'],
+    [s.wezly.some(([, , z = 0]) => z !== 0), 'rysowanie w głąb'],
+    [s.kratownica ?? false, 'kratownica'],
+    [s.naSobie !== undefined, 'pręt położony na drugim'],
+    [Object.values(s.podpory).some(([, , wBok]) => wBok), 'podpora trzyma w bok'],
+    [Object.values(s.podpory).some(([, kat = 0]) => kat > 0), 'podpora obrócona'],
+    [s.przeguby !== undefined, 'przegub w węźle'],
+    [s.przegubyPreta?.some(([p, w]) => s.prety[p]?.[0] === w) ?? false, 'przegub na początku jednego pręta'],
+    [s.przegubyPreta?.some(([p, w]) => s.prety[p]?.[1] === w) ?? false, 'przegub na końcu jednego pręta'],
+    [s.momenty !== undefined, 'moment'],
+    [s.rozlozone !== undefined, 'obciążenie rozłożone'],
+    [s.sily?.some(([g]) => !(g instanceof Object)) ?? false, 'siła w węźle'],
+    [s.sily?.some(([g]) => g instanceof Object && g.t === 0.5) ?? false, 'siła w połowie pręta'],
+    [s.sily?.some(([g]) => g instanceof Object && g.t !== 0.5) ?? false, 'siła w podanym miejscu pręta'],
+    [!s.kratownica && s.prety.some((_, i) => jestCienki(s, i) !== pionowy(s, i)), 'inny przekrój pręta'],
+  ];
+
+  return [
+    ...wymagane.flatMap(([jest, nazwa]) => (jest ? [nazwa] : [])),
+    ...Object.values(s.podpory).map(([rodzaj]) => `podpora ${rodzaj}`),
+    ...[...(s.sily ?? []), ...(s.rozlozone ?? [])].map(([, kierunek]) => `kierunek ${kierunek.join(' ')}`),
+  ];
+}
+
+export function schematyNaKazdyGest(schematy: readonly Schemat[]): Schemat[] {
+  const brakuje = new Set(schematy.flatMap(gestySchematu));
+
+  const wybrane: Schemat[] = [];
+
+  while (brakuje.size > 0) {
+    const nowych = (s: Schemat) => new Set(gestySchematu(s).filter((gest) => brakuje.has(gest))).size;
+
+    const najlepszy = schematy.reduce((a, b) => (nowych(b) > nowych(a) ? b : a));
+
+    wybrane.push(najlepszy);
+    gestySchematu(najlepszy).forEach((gest) => brakuje.delete(gest));
+  }
+
+  return wybrane.toSorted((a, b) => a.nr - b.nr);
+}

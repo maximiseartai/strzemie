@@ -118,7 +118,6 @@ const ENCJE: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', a
 const zXml = (t: string): string => t.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (cale, e: string) => (
   e.startsWith('#') ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENCJE[e] ?? cale));
 // Znaków sterujących XML nie przyjmuje.
-// oxlint-disable-next-line no-control-regex
 const doXml = (t: string): string => t.replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, (z) => `&${{ '&': 'amp', '<': 'lt', '>': 'gt', '"': 'quot' }[z]!};`);
 
 /** Znaczniki jednej nazwy, z przedrostkiem przestrzeni nazw albo bez: raz [atrybuty, wnętrze]. */

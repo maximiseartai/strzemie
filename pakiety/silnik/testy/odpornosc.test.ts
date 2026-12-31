@@ -102,9 +102,17 @@ const grupa = (od: number, ile: number, wolne: Parameters<typeof obejdzSilnik>[1
   return policzone;
 };
 
-describe('losowe projekty: żadnego wyjątku i żadnej pustej liczby', () => {
-  it('analiza, ślady, zapas, wykaz, rysunek i próba', () => { expect(grupa(1, 50, {})).toBeGreaterThan(25); }, 150_000);
-  it('ile jeszcze uniesie', () => { expect(grupa(2001, 25, { uniesie: true })).toBeGreaterThan(12); }, 150_000);
-  it('dobór zbrojenia', () => { expect(grupa(4001, 8, { dobor: true })).toBeGreaterThan(3); }, 150_000);
-  it('ruch po pęknięciu', () => { expect(grupa(6001, 35, { pekniecie: true })).toBeGreaterThan(17); }, 150_000);
+describe.each([
+  { co: 'analiza, ślady, zapas, wykaz, rysunek i próba', wolne: {}, od: 1, ile: 50, porcja: 10, policzonych: 25 },
+  { co: 'ile jeszcze uniesie', wolne: { uniesie: true }, od: 2001, ile: 25, porcja: 25, policzonych: 12 },
+  { co: 'dobór zbrojenia', wolne: { dobor: true }, od: 4001, ile: 8, porcja: 1, policzonych: 3 },
+  { co: 'ruch po pęknięciu', wolne: { pekniecie: true }, od: 6001, ile: 35, porcja: 35, policzonych: 17 },
+])('losowe projekty, $co: żadnego wyjątku i żadnej pustej liczby', ({ wolne, od, ile, porcja, policzonych }) => {
+  let razem = 0;
+
+  it.each(Array.from({ length: Math.ceil(ile / porcja) }, (_, i) => od + i * porcja))('od ziarna %i', (ziarno) => {
+    razem += grupa(ziarno, Math.min(porcja, od + ile - ziarno), wolne);
+  });
+
+  it('większość projektów daje się policzyć', () => { expect(razem).toBeGreaterThan(policzonych); });
 });

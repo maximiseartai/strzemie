@@ -9,10 +9,10 @@ const KORZEN = join(import.meta.dirname, '../..');
 
 const zmierzone: CzasyE2e = JSON.parse(readFileSync(join(KORZEN, 'narzedzia/ci/czasy-e2e.json'), 'utf8'));
 
-const zmierzoneTesty = Object.entries(zmierzone).flatMap(([projekt, testy]) => Object.keys(testy).map((nazwa) => ({ projekt, nazwa })));
+const zmierzoneTesty = Object.entries(zmierzone).flatMap(([projekt, znane]) => Object.keys(znane).map((nazwa) => ({ projekt, nazwa })));
 
-function klucze(testy: readonly TestE2e[]): string[] {
-  return testy.map(({ projekt, nazwa }) => `${projekt} ${nazwa}`).toSorted();
+function klucze(lista: readonly TestE2e[]): string[] {
+  return lista.map(({ projekt, nazwa }) => `${projekt} ${nazwa}`).toSorted();
 }
 
 function testy(...nazwy: readonly string[]): TestE2e[] {

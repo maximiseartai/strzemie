@@ -261,7 +261,7 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
     }
   });
 
-  it.each([[1001, 20], [1021, 20], [1041, 20]])('cały silnik od ziarna %i: żadnego wyjątku i żadnej pustej liczby', (od, ile) => {
+  it.each([1001, 1011, 1021, 1031, 1041, 1051].map((od) => [od, 10] as const))('cały silnik od ziarna %i: żadnego wyjątku i żadnej pustej liczby', (od, ile) => {
     let policzone = 0;
     for (const z of ziarna(od, ile)) {
       const p = losowyUklad(z);
@@ -269,7 +269,7 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
       if (analizuj(p).ok) policzone++;
     }
     expect(policzone).toBeGreaterThan(ile / 4);
-  }, 150_000);
+  });
 });
 
 describe('próba do zniszczenia', () => {

@@ -5,17 +5,22 @@ import {
   dodajSile, magnesy, polozenie, przyciagnij, przyciaganieDla, punktyWymiarowania, punktyZaczepienia, ustawPolozenie, ustawWartosc,
   wartoscZRuchu, type Cel,
 } from '../src/schemat/gest.ts';
-import { policzUklad } from '../src/schemat/uklad.ts';
+import { zsumuj, type Rozlozone } from '../src/schemat/rzedy.ts';
+import { policzUklad, type Uklad } from '../src/schemat/uklad.ts';
+import { losowe } from '../../../pakiety/silnik/testy/pomoc.ts';
 import { rozsun } from '../src/ui/etykiety.ts';
 
 const sila = (id: string, x: number, P = 10): Obciazenie => ({ id, nazwa: id, dzialanie: 'A', rodzaj: 'sila', x, P, mimosrod: 0 });
+
 const liniowe = (id: string, x1: number, x2: number, q1 = 10, q2 = q1): Obciazenie =>
   ({ id, nazwa: id, dzialanie: 'G', rodzaj: 'liniowe', x1, x2, q1, q2, mimosrod: 0 });
+
 const calosc = (id: string): Cel => ({ co: 'obciazenie', id, czesc: 'calosc' });
 
 function projekt(obciazenia: Obciazenie[], L = 6, podpory = [0, L]): Projekt {
   const p = nowyProjekt();
   const wzor = p.belka.podpory[0]!;
+
   return { ...p, obciazenia, belka: { dlugosc: L, podpory: podpory.map((x, i) => ({ ...wzor, id: `p${i}`, x })) } };
 }
 
@@ -24,6 +29,7 @@ function przeciagnij(p: Projekt, cel: Cel, dx: number, pxNaMetr = 111, dotyk = f
   const { x } = przyciagnij(
     polozenie(p, cel)! + dx, punktyZaczepienia(p, cel), magnesy(p, cel), przyciaganieDla(pxNaMetr, dotyk, alt),
   );
+
   return ustawPolozenie(p, cel, x);
 }
 
@@ -43,6 +49,7 @@ describe('przyciąganie', () => {
 
   it('siłę da się postawić 50 mm od magnesu przy każdej gęstości ekranu', () => {
     const p = projekt([sila('P1', 1)]);
+
     for (const pxNaMetr of [12, 52, 111, 125, 250]) {
       expect(polozenie(przeciagnij(p, calosc('P1'), 1.95, pxNaMetr), calosc('P1'))).toBe(2.95);
     }
@@ -133,9 +140,11 @@ describe('rozsuwanie etykiet', () => {
   it('na belce z dziesięcioma bliskimi siłami podpisy na siebie nie nachodzą', () => {
     const sily = [2, 2.05, 2.1, 2.15, 2.2, 2.3, 2.4, 2.5, 5.95, 6].map((x, i) => sila(`P${i}`, x, 100 + i));
     const p = projekt([...sily, liniowe('q', 0, 6), liniowe('s', 1.5, 3, 0, 8)]);
+
     for (const szerokosc of [390, 740, 820]) {
-      const { podpisy } = policzUklad(p, utworzOsX(6, szerokosc), false, null);
+      const { podpisy } = policzUklad(p, utworzOsX(6, szerokosc), { wysokie: false });
       expect(podpisy).toHaveLength(13);
+
       for (const [i, a] of podpisy.entries()) {
         for (const b of podpisy.slice(i + 1)) {
           const obok = Math.abs(a.x - b.x) >= (a.szerokosc + b.szerokosc) / 2 - 0.01;
@@ -147,12 +156,115 @@ describe('rozsuwanie etykiet', () => {
 
   it('przy czterdziestu obciążeniach w oknie telefonu żaden podpis nie wychodzi poza rysunek, a przesuwane obciążenie ma swój', () => {
     const p = projekt(Array.from({ length: 40 }, (_, i) => sila(`P${i}`, 0.15 * i, 100 + i)));
-    const { podpisy } = policzUklad(p, utworzOsX(6, 390), false, { id: 'P7', ktora: 'cala', dopisek: '' });
+    const { podpisy } = policzUklad(p, utworzOsX(6, 390), { wysokie: false, aktywne: { id: 'P7', ktora: 'cala', dopisek: '' } });
     expect(podpisy.length).toBeGreaterThan(5);
     expect(podpisy.map((q) => q.id)).toContain('P7');
+
     for (const q of podpisy) {
       expect(q.x - q.szerokosc / 2, q.id).toBeGreaterThanOrEqual(0);
       expect(q.x + q.szerokosc / 2, q.id).toBeLessThanOrEqual(390);
     }
+  });
+});
+
+interface Pole { x1: number; x2: number; y1: number; y2: number }
+
+const poleNapisu = ({ x, y, szerokosc }: { x: number; y: number; szerokosc: number }): Pole => ({ x1: x - szerokosc / 2, x2: x + szerokosc / 2, y1: y - 9, y2: y + 9 });
+
+const zachodza = (a: Pole, b: Pole): boolean => Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 0.1 && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 0.1;
+
+const nieZachodza = (pola: readonly Pole[], inne: readonly Pole[]): boolean => pola.every((a) => inne.every((b) => a === b || !zachodza(a, b)));
+
+const napisy = (u: Uklad): Pole[] => [...u.podpisy, ...(u.razem ? [u.razem] : [])].map(poleNapisu);
+
+const pasma = (u: Uklad): Pole[] => [
+  ...u.pasma.map(({ x1, x2, yBaza, tor }) => ({ x1, x2, y1: yBaza - tor, y2: yBaza })),
+  ...(u.razem ? [{ x1: u.razem.odcinki[0]!.x1, x2: u.razem.odcinki.at(-1)!.x2, y1: u.razem.yBaza - u.razem.tor, y2: u.razem.yBaza }] : []),
+];
+
+describe('schemat z wieloma obciążeniami', () => {
+  const NAZWY = ['Użytkowe', 'Warstwy stropu', 'Ścianka działowa z bloczków', 'Słup drugiej kondygnacji w osi 4', 'q'];
+  const EKRANY = [[358, false], [560, false], [740, false], [1100, true], [1280, true]] as const;
+
+  function losowyProjekt(ziarno: number): Projekt {
+    const r = losowe(ziarno);
+    const L = r.miedzy(2, 18);
+    const ile = 1 + Math.floor(r.miedzy(0, 30));
+    const rodzaje = ['liniowe', 'liniowe', 'sila', 'sila', 'moment', 'temperatura', 'skrecajace_liniowe'] as const;
+
+    const obciazenia = Array.from({ length: ile }, (_, i): Obciazenie => {
+      const wspolne = { id: `o${i}`, nazwa: NAZWY[Math.floor(r.miedzy(0, NAZWY.length))]!, dzialanie: 'A' as const };
+      const x1 = r.miedzy(0, 0.9 * L);
+      const x2 = r.miedzy(x1 + 0.05 * L, L);
+      const x = r.miedzy(0, L);
+
+      switch (rodzaje[Math.floor(r.miedzy(0, rodzaje.length))]!) {
+        case 'liniowe': return { ...wspolne, rodzaj: 'liniowe', x1, x2, q1: r.miedzy(-5, 60), q2: r.miedzy(-5, 60), mimosrod: 0 };
+        case 'skrecajace_liniowe': return { ...wspolne, rodzaj: 'skrecajace_liniowe', x1, x2, t1: 3, t2: 3 };
+        case 'sila': return { ...wspolne, rodzaj: 'sila', x, P: r.miedzy(-50, 2000), mimosrod: 0, pochylenie: i % 4 === 0 ? r.miedzy(-80, 80) : 0 };
+        case 'moment': return { ...wspolne, rodzaj: 'moment', x, M: r.miedzy(-90, 90) };
+        case 'temperatura': return { ...wspolne, rodzaj: 'temperatura', roznica: 12 };
+      }
+    });
+
+    return projekt(obciazenia, L);
+  }
+
+  it.each(EKRANY)('na szerokości %i px podpisy nie leżą na sobie, na pasmach ani na belce, a pasma na sobie', (szerokosc, wysokie) => {
+    for (let ziarno = 1; ziarno <= 150; ziarno++) {
+      const p = losowyProjekt(ziarno);
+      const u = policzUklad(p, utworzOsX(p.belka.dlugosc, szerokosc), { wysokie });
+      const belka: Pole = { x1: -Infinity, x2: Infinity, y1: u.yGora, y2: u.yDol };
+      const [wszystkie, rzedy] = [napisy(u), pasma(u)];
+      expect(nieZachodza(wszystkie, [...wszystkie, ...rzedy, belka]), `podpisy, ziarno ${ziarno}`).toBe(true);
+      expect(nieZachodza(rzedy, [...rzedy, belka]), `pasma, ziarno ${ziarno}`).toBe(true);
+
+      for (const v of wszystkie) {
+        expect(v.x1, `ziarno ${ziarno}`).toBeGreaterThanOrEqual(0);
+        expect(v.x2, `ziarno ${ziarno}`).toBeLessThanOrEqual(szerokosc);
+        expect(v.y1, `ziarno ${ziarno}`).toBeGreaterThanOrEqual(4);
+      }
+    }
+  });
+
+  it('ponad granicą rzędów dalsze obciążenia pokazuje jedno pasmo z ich sumą, a zaznaczone zostaje osobno', () => {
+    const p = projekt(Array.from({ length: 25 }, (_, i) => liniowe(`q${i}`, 0, 6, 1 + i)));
+    const os = utworzOsX(6, 1040);
+    const u = policzUklad(p, os, { wysokie: true });
+    expect(u.pasma.map((v) => v.o.id)).toEqual(['q0', 'q1', 'q2']);
+    expect(u.razem).toMatchObject({ opis: 'Razem 22 inne', wartosc: '319,0\u202fkN/m' });
+    expect(policzUklad(p, utworzOsX(6, 358), { wysokie: false }).razem!.nazwa).toMatch(/^Razem 2\d/);
+    const zZaznaczonym = policzUklad(p, os, { wysokie: true, zaznaczone: 'q20' });
+    expect(zZaznaczonym.pasma.map((v) => v.o.id)).toContain('q20');
+    expect(zZaznaczonym.wysokosc).toBe(u.wysokosc);
+    expect(policzUklad(projekt([]), os, { wysokie: true }).wysokosc).toBeLessThan(u.wysokosc);
+  });
+
+  it('suma pasm ma w każdym miejscu tyle, ile obciążenia, które zastępuje', () => {
+    const r = losowe(5);
+
+    const czesci = Array.from({ length: 12 }, (_, i) => {
+      const x1 = r.miedzy(0, 5);
+
+      return liniowe(`q${i}`, x1, r.miedzy(x1 + 0.1, 6), r.miedzy(-10, 30), r.miedzy(-10, 30)) as Extract<Rozlozone, { rodzaj: 'liniowe' }>;
+    });
+
+    const suma = zsumuj(czesci);
+
+    for (let k = 0; k < 200; k++) {
+      const x = r.miedzy(0, 6);
+      const wprost = czesci.filter((o) => o.x1 < x && x < o.x2).reduce((s, o) => s + o.q1 + ((o.q2 - o.q1) * (x - o.x1)) / (o.x2 - o.x1), 0);
+      const o = suma.find((v) => v.x1 < x && x < v.x2);
+      expect(o ? o.q1 + ((o.q2 - o.q1) * (x - o.x1)) / (o.x2 - o.x1) : 0).toBeCloseTo(wprost, 9);
+    }
+  });
+
+  it('podczas przeciągania belka stoi, choć obciążenie wchodzi na sąsiednie, a nowy rząd dostaje po puszczeniu', () => {
+    const os = utworzOsX(6, 1040);
+    const przed = policzUklad(projekt([liniowe('a', 0, 3), liniowe('b', 3.2, 6)]), os, { wysokie: true });
+    const wRuchu = projekt([liniowe('a', 0, 3), liniowe('b', 1, 6)]);
+    const wReku = policzUklad(wRuchu, os, { wysokie: true, nieruchome: przed.nieruchome });
+    expect([wReku.yGora, wReku.wysokosc]).toEqual([przed.yGora, przed.wysokosc]);
+    expect(policzUklad(wRuchu, os, { wysokie: true }).yGora).toBeGreaterThan(przed.yGora);
   });
 });

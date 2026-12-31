@@ -1,16 +1,17 @@
 /** Rozmieszczenie rysunku w pikselach. Czysta funkcja projektu, osi i wysokości okna. */
 import { geometriaPrzekroju, type Obciazenie, type Projekt } from '@strzemie/silnik';
 import { bezPodpisu } from '../dane/edycja.ts';
+import { odmiana } from '../dane/opisy.ts';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
-import type { Rzut } from '@strzemie/edycja/kierunki';
-import { PISMO, PLYTKA, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
+import { pochylenieObciazenia, type Rzut } from '@strzemie/edycja/kierunki';
+import { PLYTKA } from '../ui/etykiety.ts';
 import { wartosc, type KtoraWartosc } from './gest.ts';
-
-const WYS_PODPISU = PLYTKA.wysokosc;
+import { drogaDoPodpisu, rozlozNadSilami, szerokoscPodpisu, wolneMiejsce, WYS_RZEDU_PODPISOW, type Napis, type Punkt } from './podpisy.ts';
+import { rozlozRzedy, wzdluzBelki, zsumuj, type Rozlozone, type Rzedy } from './rzedy.ts';
 
 export interface Pasmo {
-  o: Extract<Obciazenie, { x1: number }>;
+  o: Rozlozone;
   x1: number;
   x2: number;
   /** Dolna krawędź toru, na której stoją groty. */
@@ -22,6 +23,18 @@ export interface Pasmo {
   h2: number;
   /** W którą stronę obciążenie działa wzdłuż belki. 0 = w poprzek, jak zwykle. */
   wzdluz: -1 | 0 | 1;
+}
+
+export interface PasmoRazem {
+  odcinki: { x1: number; x2: number; h1: number; h2: number }[];
+  yBaza: number;
+  tor: number;
+  opis: string;
+  nazwa: string;
+  wartosc: string;
+  x: number;
+  y: number;
+  szerokosc: number;
 }
 
 export interface Strzalka {
@@ -52,8 +65,13 @@ export interface PodpisObciazenia {
   x: number;
   y: number;
   szerokosc: number;
-  /** Od podpisu do rysunku, gdy podpis stoi w rzędzie u góry. */
-  linia: { x: number; y: number } | null;
+  drogaOdRysunku: readonly Punkt[] | null;
+}
+
+export interface NieruchomePodczasRuchu {
+  rzedy: Rzedy;
+  rzedyPodpisow: number;
+  wachlarz: number;
 }
 
 export interface Uklad {
@@ -61,8 +79,10 @@ export interface Uklad {
   yGora: number;
   yDol: number;
   pasma: Pasmo[];
+  razem: PasmoRazem | null;
   punktowe: Punktowe[];
   podpisy: PodpisObciazenia[];
+  nieruchome: NieruchomePodczasRuchu;
 }
 
 export interface Aktywne {
@@ -83,228 +103,320 @@ const JEDNOSTKA: Record<Obciazenie['rodzaj'], (v: number) => string> = {
 
 export const tekstWartosci = (o: Obciazenie, ktora: KtoraWartosc): string => JEDNOSTKA[o.rodzaj](wartosc(o, ktora));
 
-const skroc = (nazwa: string): string => (nazwa.length > 20 ? `${nazwa.slice(0, 19).trimEnd()}…` : nazwa);
+const NAJDLUZSZA_NAZWA = 40;
 
-const szerokoscPodpisu = (nazwa: string | null, tekst: string, dopisek: string | null): number =>
-  Math.ceil([nazwa, tekst, dopisek].reduce((s, t) => (t ? s + szerokoscTekstu(t, PISMO) + 5 : s), 0) + 9);
+const KROTKA_NAZWA = 20;
 
-/** Wysokość całego schematu i jego części, px. Zależy tylko od okna, więc wykresy pod nim nie skaczą. */
-export function wymiarySchematu(szerokosc: number, wysokie: boolean) {
-  if (szerokosc < 560) return { wysokosc: 144, pod: 36, maxBelki: 40, strzalka: [24, 44], tor: 20, pasma: 36 } as const;
-  return wysokie
-    ? { wysokosc: 192, pod: 36, maxBelki: 64, strzalka: [28, 64], tor: 22, pasma: 54 } as const
-    : { wysokosc: 160, pod: 35, maxBelki: 52, strzalka: [24, 48], tor: 20, pasma: 40 } as const;
+const skroc = (nazwa: string, najwyzej: number): string => (nazwa.length > najwyzej ? `${nazwa.slice(0, najwyzej - 1).trimEnd()}…` : nazwa);
+
+const nazwyOdNajdluzszej = (o: Obciazenie): (string | null)[] => [...new Set([skroc(o.nazwa, NAJDLUZSZA_NAZWA), skroc(o.nazwa, KROTKA_NAZWA)]), null];
+
+interface Wymiary {
+  pod: number;
+  maxBelki: number;
+  nadBelka: number;
+  tor: number;
+  najwiecejRzedow: number;
+  strzalkaBezPasm: readonly [number, number];
+  nadPasmami: readonly [number, number];
 }
 
-/** Pochylenie strzałki w rzucie, stopnie. */
-const skos = (o: Obciazenie): number => ('pochylenie' in o ? o.pochylenie ?? 0 : 0);
+const OD_GORY = 8;
+
+const PODPIS_NAD_PASMEM = 2;
+
+const MIEDZY_RZEDAMI = 4;
+
+const WACHLARZ = { prosto: 6, rozsuniete: 14 } as const;
+
+function wymiarySchematu(szerokosc: number, wysokie: boolean): Wymiary {
+  if (szerokosc < 560) return { pod: 36, maxBelki: 40, nadBelka: 6, tor: 18, najwiecejRzedow: 3, strzalkaBezPasm: [24, 44], nadPasmami: [12, 20] };
+
+  return wysokie
+    ? { pod: 36, maxBelki: 64, nadBelka: 8, tor: 18, najwiecejRzedow: 4, strzalkaBezPasm: [28, 64], nadPasmami: [14, 28] }
+    : { pod: 35, maxBelki: 40, nadBelka: 6, tor: 14, najwiecejRzedow: 3, strzalkaBezPasm: [24, 48], nadPasmami: [10, 16] };
+}
+
 /** Najdłuższa strzałka wzdłuż belki. Przed początkiem belki jest miejsce tylko na taką. */
 const NAJDLUZSZA_WZDLUZ = 36;
 
+const NAJWIEKSZY_SKOS_NA_EKRANIE = 64;
+
+const OBOK_LINII = 6;
+
+const PODPIS_TRZYMA_SIE_PASMA = 16;
+
+const NAJDALEJ_OD_POCZATKU = 240;
+
+export interface OpcjeUkladu {
+  wysokie: boolean;
+  rzut?: Rzut;
+  aktywne?: Aktywne | null;
+  zaznaczone?: string | null;
+  nieruchome?: NieruchomePodczasRuchu | null;
+}
+
 /** @param p belka już widziana z tej strony, więc obciążenia mają swoje składowe */
-export function policzUklad(p: Projekt, os: OsX, wysokie: boolean, aktywne: Aktywne | null, rzut: Rzut = 'boku'): Uklad {
+export function policzUklad(p: Projekt, os: OsX, { wysokie, rzut = 'boku', aktywne = null, zaznaczone = null, nieruchome: trzymane = null }: OpcjeUkladu): Uklad {
   const wymiary = wymiarySchematu(os.szerokosc, wysokie);
+  const { tor } = wymiary;
   const pxNaMetr = os.doPx(1) - os.doPx(0);
   const { od: zOd, do: zDo } = geometriaPrzekroju(p.przekroj).szerokoscCalkowita;
   const hNaturalna = ((rzut === 'boku' ? p.przekroj.h : zDo - zOd) / 1000) * pxNaMetr;
   const hBelki = Math.min(Math.max(hNaturalna, 32), wymiary.maxBelki);
 
-  // Podpisy w rzędzie u góry: siły, momenty, pojazdy, temperatura i odcinki za krótkie na własny podpis.
-  const maxQ = Math.max(...p.obciazenia.map((o) => ('x1' in o ? Math.max(Math.abs(wartosc(o, 'poczatek')), Math.abs(wartosc(o, 'koniec'))) : 0)), 1e-9);
   const odcinki = p.obciazenia.filter((o) => 'x1' in o);
-  const tory = przydzielTory(odcinki);
-  const ileTorow = Math.max(...tory, -1) + 1;
-  const opisane = bezPodpisu(p.obciazenia);
-  const surowe = p.obciazenia.filter((o) => !opisane.has(o.id)).flatMap((o) => podpisyObciazenia(o, os, aktywne, rzut));
-  const rzedy = rozlozWRzedach(surowe.filter((s) => !s.wPasmie), os.szerokosc);
+  const rzedy = trzymane?.rzedy ?? rozlozRzedy(odcinki, wymiary.najwiecejRzedow, zaznaczone);
+  const wysRzedu = tor + PODPIS_NAD_PASMEM + PLYTKA.wysokosc + MIEDZY_RZEDAMI;
+  const nadRzedami = rzedy.ile ? wymiary.nadBelka + rzedy.ile * wysRzedu : 0;
+  const [minStrzalka, maxStrzalka] = rzedy.ile ? wymiary.nadPasmami.map((v) => nadRzedami + v) as [number, number] : wymiary.strzalkaBezPasm;
 
-  // Każdy dodatkowy rząd podpisów zabiera miejsce strzałkom i pasmom, a nie belce.
-  const maxStrzalka = wymiary.strzalka[1] - Math.max(rzedy.length - 1, 0) * WYS_PODPISU;
-  const tor = Math.min(wymiary.tor, Math.min(wymiary.pasma, maxStrzalka) / Math.max(ileTorow, 1));
-  // Położenie belki nie zależy od obciążeń, więc dodanie siły jej nie przesuwa.
-  const luz = Math.max(wymiary.wysokosc - (1 + WYS_PODPISU + 3 + wymiary.strzalka[1] + hBelki + wymiary.pod), 0);
-  const yDol = wymiary.wysokosc - wymiary.pod - luz / 2;
-  const yGora = yDol - hBelki;
-  const yRzedu = (r: number) => yGora - maxStrzalka - 3 - WYS_PODPISU / 2 - r * WYS_PODPISU;
+  const yBazy = (nr: number) => -wymiary.nadBelka - nr * wysRzedu;
+  const yPodpisu = (nr: number) => yBazy(nr) - tor - PODPIS_NAD_PASMEM - PLYTKA.wysokosc / 2;
+  const maxQ = Math.max(...odcinki.map((o) => Math.max(Math.abs(wartosc(o, 'poczatek')), Math.abs(wartosc(o, 'koniec')))), 1e-9);
 
-  const pasma: Pasmo[] = odcinki.map((o, i) => {
+  const pasma = odcinki.flatMap((o): Pasmo[] => {
+    const nr = rzedy.tor.get(o.id);
+
+    if (nr === undefined) return [];
     const [w1, w2] = [wartosc(o, 'poczatek'), wartosc(o, 'koniec')];
     const max = Math.max(Math.abs(w1), Math.abs(w2));
-    const h = (tor - 2) * (0.6 + 0.4 * (max / maxQ));
-    return {
+    const h = tor * (0.6 + 0.4 * (max / maxQ));
+
+    return [{
       o,
       x1: os.doPx(Math.min(o.x1, os.L)),
       x2: os.doPx(Math.min(o.x2, os.L)),
-      yBaza: yGora - tory[i]! * tor - 1,
+      yBaza: yBazy(nr),
       tor,
       h1: max === 0 ? 0 : (h * w1) / max,
       h2: max === 0 ? 0 : (h * w2) / max,
-      wzdluz: Math.abs(skos(o)) > 45 ? (skos(o) * (w1 + w2) < 0 ? -1 : 1) : 0,
-    };
+      wzdluz: wzdluzBelki(o) ? (pochylenieObciazenia(o) * (w1 + w2) < 0 ? -1 : 1) : 0,
+    }];
   });
 
-  const maxSila = Math.max(...p.obciazenia.flatMap((o) => (o.rodzaj === 'sila' ? [Math.abs(o.P)] : o.rodzaj === 'pojazd' ? o.osie.map((v) => v.P) : [])), 1e-9);
-  // Najkrótsza strzałka wystaje nad obciążenia rozłożone, żeby było za co chwycić.
-  const minStrzalka = Math.min(Math.max(wymiary.strzalka[0], ileTorow * tor + 8), maxStrzalka - 2);
-  const dlugosc = (P: number) => minStrzalka + (maxStrzalka - minStrzalka) * (Math.abs(P) / maxSila);
   const punktowe = p.obciazenia.flatMap((o): Punktowe[] => ('x1' in o ? [] : [rysunekPunktowy(o)]));
+
   function rysunekPunktowy(o: Punktowe['o']): Punktowe {
-    const yOsi = (yGora + yDol) / 2;
-    if (o.rodzaj === 'temperatura') return { o, strzalki: [], kotwica: { x: os.doPx(os.L), y: o.roznica < 0 ? yDol : yGora } };
+    const yOsi = hBelki / 2;
+
+    if (o.rodzaj === 'temperatura') return { o, strzalki: [], kotwica: { x: os.doPx(os.L), y: o.roznica < 0 ? hBelki : 0 } };
+
     if (o.rodzaj === 'moment') return { o, strzalki: [], kotwica: { x: os.doPx(o.x), y: yOsi - promienMomentu(hBelki) } };
-    if (o.rodzaj === 'skrecajacy') return { o, strzalki: [], kotwica: { x: os.doPx(o.x), y: yGora - 5 } };
+
+    if (o.rodzaj === 'skrecajacy') return { o, strzalki: [], kotwica: { x: os.doPx(o.x), y: -5 } };
+    const maxSila = Math.max(...p.obciazenia.flatMap((v) => (v.rodzaj === 'sila' ? [Math.abs(v.P)] : v.rodzaj === 'pojazd' ? v.osie.map((w) => w.P) : [])), 1e-9);
+    const dlugosc = (P: number) => minStrzalka + (maxStrzalka - minStrzalka) * (Math.abs(P) / maxSila);
+
     const strzalka = (x: number, P: number, d: number): Strzalka => ({
-      x: os.doPx(x), xOd: os.doPx(x), yOd: P < 0 ? yGora - 1 : yGora - d, yDo: P < 0 ? yGora - d : yGora - 1, polOd: 0, polDo: 0,
+      x: os.doPx(x), xOd: os.doPx(x), yOd: P < 0 ? -1 : -d, yDo: P < 0 ? -d : -1, polOd: 0, polDo: 0,
     });
-    if (o.rodzaj === 'sila' && Math.abs(skos(o)) > 85) {
+
+    const pochylenie = pochylenieObciazenia(o);
+
+    if (o.rodzaj === 'sila' && Math.abs(pochylenie) > 85) {
       // Siła wzdłuż belki leży w jej osi. Gdy przed nią nie ma miejsca, wychodzi z belki, zamiast w nią wchodzić.
-      const kier = skos(o) * o.P < 0 ? -1 : 1;
+      const kier = pochylenie * o.P < 0 ? -1 : 1;
       const d = Math.min(dlugosc(o.P), NAJDLUZSZA_WZDLUZ);
       const x = os.doPx(o.x);
       const ogon = x - kier * d;
       const zmiescisie = ogon > 2 && ogon < os.szerokosc - 2;
       const [xOd, xDo] = zmiescisie ? [ogon, x] : [x, x + kier * d];
+
       return { o, strzalki: [{ x: xDo, xOd, yOd: yOsi, yDo: yOsi, polOd: 0, polDo: 0 }], kotwica: { x: (xOd + xDo) / 2, y: yOsi - 6 } };
     }
-    if (o.rodzaj === 'sila' && skos(o) !== 0) {
+
+    if (o.rodzaj === 'sila' && pochylenie !== 0) {
       const d = dlugosc(o.P);
       const s = strzalka(o.x, o.P, d);
-      const dx = Math.min(d * Math.tan((Math.min(Math.abs(skos(o)), 60) * Math.PI) / 180), NAJDLUZSZA_WZDLUZ) * Math.sign(skos(o)) * (o.P < 0 ? -1 : 1);
+      const strona = Math.sign(pochylenie) * (o.P < 0 ? -1 : 1);
+      const doBrzegu = (strona * (o.P < 0 ? -1 : 1) > 0 ? s.x : os.szerokosc - s.x) - OBOK_LINII;
+      const dx = strona * Math.min(d * Math.tan((Math.min(Math.abs(pochylenie), 60) * Math.PI) / 180), NAJWIEKSZY_SKOS_NA_EKRANIE, doBrzegu);
       // Grot siły w górę jest daleko od belki, więc przesuwa się on, a nie miejsce na belce.
       const pochylona = o.P < 0 ? { ...s, x: s.x + dx, xOd: s.x } : { ...s, xOd: s.x - dx };
-      return { o, strzalki: [pochylona], kotwica: { x: o.P < 0 ? pochylona.x : pochylona.xOd, y: yGora - d } };
+
+      return { o, strzalki: [pochylona], kotwica: { x: o.P < 0 ? pochylona.x : pochylona.xOd, y: -d } };
     }
-    if (o.rodzaj === 'sila') return { o, strzalki: [strzalka(o.x, o.P, dlugosc(o.P))], kotwica: { x: os.doPx(o.x), y: yGora - dlugosc(o.P) } };
+
+    if (o.rodzaj === 'sila') return { o, strzalki: [strzalka(o.x, o.P, dlugosc(o.P))], kotwica: { x: os.doPx(o.x), y: -dlugosc(o.P) } };
     const d = dlugosc(Math.max(...o.osie.map((v) => v.P)));
     const strzalki = o.osie.map((v) => strzalka(o.x + v.dx, v.P, d));
-    return { o, strzalki, kotwica: { x: (strzalki[0]!.x + strzalki.at(-1)!.x) / 2, y: yGora - d } };
+
+    return { o, strzalki, kotwica: { x: (strzalki[0]!.x + strzalki.at(-1)!.x) / 2, y: -d } };
   }
+
   zwezPolaChwytania(punktowe.flatMap((s) => s.strzalki));
 
-  const podpisy: PodpisObciazenia[] = [];
-  rzedy.forEach((rzad, r) => {
-    const x = rozsun(
-      rzad.map((s) => ({ srodek: s.kotwica, rozmiar: s.szerokosc, waga: s.aktywny ? 1000 : 1 })),
-      2, os.szerokosc - 2, 4,
-    );
-    rzad.forEach((s, i) => {
-      const cel = punktowe.find((v) => v.o.id === s.id)?.kotwica;
-      const pasmo = pasma.find((v) => v.o.id === s.id);
-      podpisy.push({
-        ...s, x: x[i]!, y: yRzedu(r),
-        linia: { x: cel?.x ?? s.kotwica, y: cel?.y ?? pasmo!.yBaza - tor + 2 },
-      });
-    });
-  });
+  const opisane = bezPodpisu(p.obciazenia);
+  const najwieksza = new Map<Obciazenie['rodzaj'], number>();
 
-  // Podpis na paśmie omija strzałki, linie podpisów i podpisy innych pasm. Najpierw stają te, które mają najmniej miejsca.
-  const linieSil = punktowe
-    .flatMap((s) => (s.strzalki.length ? s.strzalki.map((v) => v.x) : [s.kotwica.x]))
-    .map((x) => ({ od: x - 6, do: x + 6 }));
-  const innePodpisy: { od: number; do: number; y: number }[] = [];
-  const naPasmach = surowe
-    .filter((v) => v.wPasmie)
-    // Na niskich torach nazwy nie mieszczą się obok siebie, zostają same wartości.
-    .map((s) => (tor >= 14 || !s.nazwa ? s : { ...s, nazwa: null, szerokosc: szerokoscPodpisu(null, s.wartosc, s.dopisek) }))
-    .map((s) => ({ s, pasmo: pasma.find((v) => v.o.id === s.id)! }))
-    .sort((a, b) => (a.pasmo.x2 - a.pasmo.x1 - a.s.szerokosc) - (b.pasmo.x2 - b.pasmo.x1 - b.s.szerokosc));
-  for (const { s, pasmo } of naPasmach) {
-    const y = pasmo.yBaza - tor / 2;
-    const obok = innePodpisy.filter((z) => Math.abs(z.y - y) < WYS_PODPISU);
-    const [od, doo] = [pasmo.x1 + 3, pasmo.x2 - 3];
-    // Gdy nie da się ominąć wszystkiego, podpis może przykryć strzałkę, ale nie inny podpis.
-    const x = wolneMiejsce(s.kotwica, s.szerokosc, od, doo, [...linieSil, ...obok])
-      ?? wolneMiejsce(s.kotwica, s.szerokosc, od, doo, obok)
-      ?? s.kotwica;
-    innePodpisy.push({ od: x - s.szerokosc / 2 - 3, do: x + s.szerokosc / 2 + 3, y });
-    podpisy.push({ ...s, x, y, linia: null });
+  for (const o of p.obciazenia) najwieksza.set(o.rodzaj, Math.max(najwieksza.get(o.rodzaj) ?? 1e-9, najwiekszaWartosc(o)));
+
+  const napis = (o: Obciazenie, ktora: KtoraWartosc, kotwica: number, nazwy: (string | null)[] = nazwyOdNajdluzszej(o)): Napis => {
+    const aktywny = aktywne?.id === o.id && aktywne.ktora === ktora;
+    const dopisek = aktywny && aktywne.dopisek ? aktywne.dopisek : null;
+
+    return {
+      id: o.id, ktora, nazwyOdNajdluzszej: dopisek ? [null] : nazwy, wartosc: tekstWartosci(o, ktora), dopisek, kotwica,
+      waznosc: o.id === zaznaczone ? 2 : najwiekszaWartosc(o) / najwieksza.get(o.rodzaj)!, aktywny,
+    };
+  };
+
+  const liniePrzezRzedy = (y: number) => punktowe.flatMap((s) => (s.strzalki.length
+    ? s.strzalki.filter((v) => Math.min(v.yOd, v.yDo) < y).map((v) => v.x + ((v.xOd - v.x) * (y - v.yDo)) / (v.yOd - v.yDo || 1))
+    : [s.kotwica.x]));
+
+  const naPasmach = pasma.filter(({ o }) => !opisane.has(o.id)).flatMap((pasmo) => {
+    const { o, x1, x2 } = pasmo;
+    const nr = rzedy.tor.get(o.id)!;
+    const wRzedzie = pasma.filter((v) => v !== pasmo && rzedy.tor.get(v.o.id) === nr);
+    const od = Math.max(2, x1 - 400, ...wRzedzie.filter((v) => v.x2 <= x1 + 0.5).map((v) => v.x2 + 4));
+    const doo = Math.min(os.szerokosc - 2, x2 + 400, ...wRzedzie.filter((v) => v.x1 >= x2 - 0.5).map((v) => v.x1 - 4));
+    const jedna = wartosc(o, 'poczatek') === wartosc(o, 'koniec');
+
+    const czesci = jedna
+      ? [{ n: napis(o, 'cala', (x1 + x2) / 2), odPoczatku: true }]
+      : [{ n: napis(o, 'koniec', x2, [null]), odPoczatku: false }, { n: napis(o, 'poczatek', x1), odPoczatku: true }];
+
+    return czesci.map((c) => ({ ...c, pasmo, nr, od, do: doo, y: yPodpisu(nr) }));
+  }).sort((a, b) => (a.do - a.od) - (b.do - b.od));
+
+  const doGory = new Set<Napis>();
+  const razem = rzedy.razem && pasmoRazem(odcinki.filter((o) => rzedy.razem!.ids.includes(o.id)), rzedy.razem.tor);
+  let podpisyPasm: PodpisObciazenia[] = [];
+
+  for (let wszystkieStoja = false; !wszystkieStoja;) {
+    wszystkieStoja = true;
+    podpisyPasm = [];
+    const zajete = razem ? [{ od: razem.x - razem.szerokosc / 2 - 4, do: razem.x + razem.szerokosc / 2 + 4, y: razem.y }] : [];
+
+    for (const c of naPasmach) {
+      if (doGory.has(c.n)) continue;
+      const inne = zajete.filter((z) => z.y === c.y);
+
+      const linie = [...liniePrzezRzedy(c.y), ...naPasmach.filter((v) => doGory.has(v.n) && v.nr < c.nr).map((v) => v.n.kotwica)]
+        .map((x) => ({ od: x - OBOK_LINII, do: x + OBOK_LINII }));
+
+      const { x1, x2 } = c.pasmo;
+
+      const ustaw = (nazwy: readonly (string | null)[], przeszkody: readonly { od: number; do: number }[], wystaje: boolean) => {
+        for (const nazwa of nazwy) {
+          const szerokosc = szerokoscPodpisu(nazwa, c.n.wartosc, c.n.dopisek);
+          const poza = szerokosc - PODPIS_TRZYMA_SIE_PASMA;
+          const przyKoncu = c.odPoczatku ? x1 + szerokosc / 2 : x2 - szerokosc / 2;
+
+          const x = wolneMiejsce(
+            przyKoncu, szerokosc,
+            Math.max(c.od, c.odPoczatku && !wystaje ? x1 : x1 - poza), Math.min(c.do, c.odPoczatku || wystaje ? x2 + poza : x2), przeszkody,
+          );
+
+          if (x !== null && Math.abs(x - przyKoncu) <= NAJDALEJ_OD_POCZATKU) return { nazwa, szerokosc, x };
+        }
+
+        return null;
+      };
+
+      const samaWartosc = c.n.nazwyOdNajdluzszej.slice(-1);
+
+      const miejsce = ustaw(c.n.nazwyOdNajdluzszej, [...linie, ...inne], false) ?? ustaw(c.n.nazwyOdNajdluzszej, [...linie, ...inne], true)
+        ?? ustaw(samaWartosc, inne, false) ?? ustaw(samaWartosc, inne, true);
+
+      if (!miejsce) {
+        doGory.add(c.n);
+        wszystkieStoja = false;
+        break;
+      }
+
+      zajete.push({ od: miejsce.x - miejsce.szerokosc / 2 - 4, do: miejsce.x + miejsce.szerokosc / 2 + 4, y: c.y });
+      podpisyPasm.push({ id: c.n.id, ktora: c.n.ktora, wartosc: c.n.wartosc, dopisek: c.n.dopisek, y: c.y, drogaOdRysunku: null, ...miejsce });
+    }
   }
 
+  const nadSilami = rozlozNadSilami([
+    ...punktowe.map(({ o, kotwica }) => (o.rodzaj === 'temperatura' ? napis(o, 'cala', kotwica.x - 40, [cieplejszaStrona(o, rzut)]) : napis(o, 'cala', kotwica.x))),
+    ...doGory,
+  ], os.szerokosc, trzymane?.rzedyPodpisow);
+
+  const rozsuniete = nadSilami.some((v) => v.rzad > 0 || Math.abs(v.x - v.napis.kotwica) > v.szerokosc / 2);
+
+  const nieruchome: NieruchomePodczasRuchu = trzymane ?? {
+    rzedy, rzedyPodpisow: Math.max(...nadSilami.map((v) => v.rzad), 0) + 1, wachlarz: rozsuniete ? WACHLARZ.rozsuniete : WACHLARZ.prosto,
+  };
+
+  const ySpoduRzedu = (rzad: number) => -maxStrzalka - nieruchome.wachlarz - rzad * WYS_RZEDU_PODPISOW;
+
+  const podpisyNadSilami = nadSilami.map((v): PodpisObciazenia => {
+    const { id, ktora } = v.napis;
+    const kotwica = punktowe.find((q) => q.o.id === id)?.kotwica;
+    const pasmo = pasma.find((q) => q.o.id === id);
+    const koniec = kotwica ?? { x: v.napis.kotwica, y: pasmo!.yBaza - Math.abs(ktora === 'koniec' ? pasmo!.h2 : pasmo!.h1) };
+
+    return {
+      id, ktora, nazwa: v.nazwa, wartosc: v.napis.wartosc, dopisek: v.napis.dopisek, x: v.x, y: ySpoduRzedu(v.rzad) - PLYTKA.wysokosc / 2, szerokosc: v.szerokosc,
+      drogaOdRysunku: drogaDoPodpisu(v, koniec, ySpoduRzedu, nieruchome.wachlarz),
+    };
+  });
+
+  const nadBelka = OD_GORY + PLYTKA.wysokosc - ySpoduRzedu(nieruchome.rzedyPodpisow - 1);
+  const kolejnosc = new Map(p.obciazenia.map((o, i) => [o.id, i]));
+
+  return przesunWDol({
+    wysokosc: Math.ceil(nadBelka + hBelki + wymiary.pod), yGora: 0, yDol: hBelki, pasma, razem, punktowe, nieruchome,
+    podpisy: [...podpisyPasm, ...podpisyNadSilami].sort((a, b) => kolejnosc.get(a.id)! - kolejnosc.get(b.id)! || Number(a.ktora === 'koniec') - Number(b.ktora === 'koniec')),
+  }, nadBelka);
+
+  function pasmoRazem(czesci: readonly Rozlozone[], nr: number): PasmoRazem {
+    const suma = zsumuj(czesci);
+    const naj = suma.flatMap((s) => [s.q1, s.q2]).reduce((a, b) => (Math.abs(b) > Math.abs(a) ? b : a), 0);
+    const stala = suma.every((s) => s.q1 === naj && s.q2 === naj);
+    const skala = naj === 0 ? 0 : tor / Math.abs(naj);
+    const opis = `Razem ${czesci.length} ${odmiana(czesci.length, 'inne', 'inne', 'innych')}`;
+    const tekst = `${stala ? '' : 'do '}${zJednostka(naj, 'liniowe')}`;
+    const x1 = os.doPx(suma[0]!.x1);
+    const y = yPodpisu(nr);
+    const linie = liniePrzezRzedy(y).map((x) => ({ od: x - OBOK_LINII, do: x + OBOK_LINII }));
+    const krotko = `Razem ${czesci.length}`;
+    const doPrawej = os.szerokosc - 2;
+
+    const omijaLinie = [opis, krotko].flatMap((nazwa) => {
+      const szerokosc = szerokoscPodpisu(nazwa, tekst, null);
+      const x = wolneMiejsce(x1 + szerokosc / 2, szerokosc, x1, doPrawej, linie);
+
+      return x === null || x - szerokosc / 2 - x1 > NAJDALEJ_OD_POCZATKU ? [] : [{ nazwa, szerokosc, x }];
+    })[0];
+
+    const szerokoscKrotkiego = szerokoscPodpisu(krotko, tekst, null);
+    const podpis = omijaLinie ?? { nazwa: krotko, szerokosc: szerokoscKrotkiego, x: Math.min(x1 + szerokoscKrotkiego / 2, doPrawej - szerokoscKrotkiego / 2) };
+
+    return {
+      odcinki: suma.map((s) => ({ x1: os.doPx(Math.min(s.x1, os.L)), x2: os.doPx(Math.min(s.x2, os.L)), h1: s.q1 * skala, h2: s.q2 * skala })),
+      yBaza: yBazy(nr), tor, opis, wartosc: tekst, y, ...podpis,
+    };
+  }
+}
+
+const cieplejszaStrona = (o: Extract<Obciazenie, { rodzaj: 'temperatura' }>, rzut: Rzut): string => (rzut === 'gory'
+  ? (o.roznica < 0 ? 'tył cieplejszy' : 'przód cieplejszy')
+  : o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza');
+
+const najwiekszaWartosc = (o: Obciazenie): number =>
+  ('x1' in o ? Math.max(Math.abs(wartosc(o, 'poczatek')), Math.abs(wartosc(o, 'koniec'))) : Math.abs(wartosc(o, 'cala')));
+
+function przesunWDol(u: Uklad, dy: number): Uklad {
+  const punkt = <T extends { y: number }>(v: T): T => ({ ...v, y: v.y + dy });
+
   return {
-    wysokosc: wymiary.wysokosc, yGora, yDol, pasma, punktowe,
-    podpisy: podpisy.sort((a, b) => kolejnosc(p, a) - kolejnosc(p, b)),
+    ...u,
+    yGora: u.yGora + dy,
+    yDol: u.yDol + dy,
+    pasma: u.pasma.map((v) => ({ ...v, yBaza: v.yBaza + dy })),
+    razem: u.razem && { ...punkt(u.razem), yBaza: u.razem.yBaza + dy },
+    punktowe: u.punktowe.map((v) => ({ ...v, kotwica: punkt(v.kotwica), strzalki: v.strzalki.map((s) => ({ ...s, yOd: s.yOd + dy, yDo: s.yDo + dy })) })),
+    podpisy: u.podpisy.map((v) => ({ ...punkt(v), drogaOdRysunku: v.drogaOdRysunku?.map(punkt) ?? null })),
   };
 }
 
 export const promienMomentu = (hBelki: number): number => Math.min(hBelki / 2 + 5, 22);
-
-const kolejnosc = (p: Projekt, s: PodpisObciazenia): number =>
-  p.obciazenia.findIndex((o) => o.id === s.id) * 2 + (s.ktora === 'koniec' ? 1 : 0);
-
-/** Każde obciążenie rozłożone dostaje najniższy tor, na którym z nikim się nie pokrywa. */
-function przydzielTory(odcinki: readonly { x1: number; x2: number }[]): number[] {
-  const tory: number[] = [];
-  odcinki.forEach((o, i) => {
-    const zajete = new Set(odcinki.slice(0, i).flatMap((v, k) => (v.x1 < o.x2 && o.x1 < v.x2 ? [tory[k]!] : [])));
-    let tor = 0;
-    while (zajete.has(tor)) tor++;
-    tory.push(tor);
-  });
-  return tory;
-}
-
-interface SurowyPodpis {
-  id: string;
-  ktora: KtoraWartosc;
-  nazwa: string | null;
-  wartosc: string;
-  dopisek: string | null;
-  kotwica: number;
-  szerokosc: number;
-  wPasmie: boolean;
-  aktywny: boolean;
-}
-
-function podpisyObciazenia(o: Obciazenie, os: OsX, aktywne: Aktywne | null, rzut: Rzut): SurowyPodpis[] {
-  const nazwa = skroc(o.nazwa);
-  const podpis = (ktora: KtoraWartosc, kotwica: number, zNazwa: boolean): SurowyPodpis => {
-    const aktywny = aktywne?.id === o.id && aktywne.ktora === ktora;
-    const dopisek = aktywny && aktywne.dopisek ? aktywne.dopisek : null;
-    const tekst = tekstWartosci(o, ktora);
-    const n = zNazwa && !dopisek ? nazwa : null;
-    return { id: o.id, ktora, nazwa: n, wartosc: tekst, dopisek, kotwica, szerokosc: szerokoscPodpisu(n, tekst, dopisek), wPasmie: false, aktywny };
-  };
-  if (!('x1' in o)) {
-    if (o.rodzaj === 'temperatura') {
-      const s = podpis('cala', os.doPx(os.L) - 40, false);
-      const strona = rzut === 'gory' ? (o.roznica < 0 ? 'tył cieplejszy' : 'przód cieplejszy') : o.roznica < 0 ? 'dół cieplejszy' : 'góra cieplejsza';
-      return [{ ...s, nazwa: strona, szerokosc: szerokoscPodpisu(strona, s.wartosc, null) }];
-    }
-    const x = o.rodzaj === 'pojazd' ? o.x + Math.max(...o.osie.map((v) => v.dx)) / 2 : o.x;
-    return [podpis('cala', os.doPx(x), true)];
-  }
-  const [x1, x2] = [os.doPx(Math.min(o.x1, os.L)), os.doPx(Math.min(o.x2, os.L))];
-  const miejsce = x2 - x1 - 6;
-  if (wartosc(o, 'poczatek') === wartosc(o, 'koniec')) {
-    const pelny = podpis('cala', (x1 + x2) / 2, true);
-    const s = pelny.szerokosc + 20 <= miejsce ? pelny : podpis('cala', (x1 + x2) / 2, false);
-    return [{ ...s, wPasmie: s.szerokosc <= miejsce }];
-  }
-  const [a, b] = [podpis('poczatek', x1, false), podpis('koniec', x2, false)];
-  const wPasmie = a.szerokosc + b.szerokosc + 8 <= miejsce;
-  return wPasmie
-    ? [{ ...a, kotwica: x1 + 3 + a.szerokosc / 2, wPasmie }, { ...b, kotwica: x2 - 3 - b.szerokosc / 2, wPasmie }]
-    : [a, b];
-}
-
-/**
- * Jeden rząd z nazwami, a gdy się nie mieszczą, bez nazw. Gdy i to za dużo, kilka rzędów na przemian. Czego nie zmieszczą trzy rzędy, tego nie
- * podpisujemy, bo podpis wyszedłby poza ekran. Zostają wtedy co drugi, co trzeci i tak dalej, a ten, który ktoś właśnie przesuwa, zawsze.
- */
-function rozlozWRzedach(podpisy: SurowyPodpis[], szerokosc: number): SurowyPodpis[][] {
-  if (podpisy.length === 0) return [];
-  const suma = (s: SurowyPodpis[]) => s.reduce((v, x) => v + x.szerokosc + 4, 0);
-  if (suma(podpisy) <= szerokosc * 0.8) return [podpisy];
-  const krotkie = podpisy.map((s) => ({ ...s, nazwa: null, szerokosc: szerokoscPodpisu(null, s.wartosc, s.dopisek) }));
-  const wszystkie = krotkie.sort((a, b) => a.kotwica - b.kotwica);
-  let odLewej = wszystkie;
-  // Rzędy dostają podpisy na przemian, więc jeden może być szerszy od drugiego.
-  for (let co = 2; suma(odLewej) > NAJWIECEJ_RZEDOW * (szerokosc - 8) * 0.9 && co <= wszystkie.length; co++) odLewej = wszystkie.filter((s, i) => i % co === 0 || s.aktywny);
-  const ile = Math.min(Math.ceil(suma(odLewej) / (szerokosc - 8)), NAJWIECEJ_RZEDOW);
-  return Array.from({ length: ile }, (_, r) => odLewej.filter((_s, i) => i % ile === r));
-}
-
-const NAJWIECEJ_RZEDOW = 3;
 
 /** Dwie bliskie siły dzielą się polem chwytania w połowie odległości. */
 function zwezPolaChwytania(strzalki: Strzalka[]): void {
@@ -315,18 +427,4 @@ function zwezPolaChwytania(strzalki: Strzalka[]): void {
     s.polOd = lewa && lewa.x < s.x ? (lewa.x + s.x) / 2 : -Infinity;
     s.polDo = prawa && prawa.x > s.x ? (prawa.x + s.x) / 2 : Infinity;
   });
-}
-
-/** Najbliższe pożądanemu miejsce, w którym podpis o tej szerokości na nic nie nachodzi. null, gdy takiego nie ma. */
-export function wolneMiejsce(
-  srodek: number, szerokosc: number, od: number, doo: number, zajete: readonly { od: number; do: number }[],
-): number | null {
-  const [min, max] = [od + szerokosc / 2, doo - szerokosc / 2];
-  if (min > max) return null;
-  const wZakresie = (x: number) => Math.min(Math.max(x, min), max);
-  const kandydaci = [srodek, ...zajete.flatMap((z) => [z.od - szerokosc / 2, z.do + szerokosc / 2])]
-    .map(wZakresie)
-    .sort((a, b) => Math.abs(a - srodek) - Math.abs(b - srodek));
-  const wolny = (x: number) => zajete.every((z) => x + szerokosc / 2 <= z.od + 0.01 || x - szerokosc / 2 >= z.do - 0.01);
-  return kandydaci.find(wolny) ?? null;
 }

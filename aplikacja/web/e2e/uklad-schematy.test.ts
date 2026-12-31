@@ -1,16 +1,16 @@
-/** Dwadzieścia układów z uczelni narysowanych prawdziwą myszą: te same siły co w dokumencie złożonym wprost, a reakcje jak w źródle. */
+/** Układy z uczelni narysowane prawdziwą myszą, po jednym na każdy rodzaj gestu. Wszystkie dwadzieścia, z reakcjami jak w źródle, sprawdza na modelu testy/uklad-model.test.ts. */
 import { appendFileSync } from 'node:fs';
 import type { Uklad } from '@strzemie/uklady';
 import { reakcjaWezla, stanTeraz } from '@strzemie/uklady';
 import { policzony, roznica } from '../testy/uklad-pomoc.ts';
-import { narysuj, Reka, rysunek } from './rysownik.ts';
+import { narysuj, Reka, rysunek, schematyNaKazdyGest } from './rysownik.ts';
 import { punkt, SCHEMATY, ukladZe } from './schematy.ts';
 import { expect, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 test.beforeEach(({ browserName }, info) => { test.skip(browserName !== 'chromium' || info.project.name === 'telefon', 'Ta sama mysz i ten sam kod w każdej przeglądarce. Palec ma własny test.'); });
 
-for (const s of SCHEMATY) {
+for (const s of schematyNaKazdyGest(SCHEMATY)) {
   test(`${s.nr}. ${s.nazwa}`, async ({ page, serwer }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/');

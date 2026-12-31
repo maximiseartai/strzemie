@@ -305,7 +305,9 @@ describe('belka, która nie unosi własnego ciężaru', () => {
     // 0,3·0,5·25 = 3,75 kN/m i 5 kN w x = 5 m. Lewa reakcja 22,5 + 5·7/12 = 25,42 kN, więc siła poprzeczna znika w (25,42 - 5)/3,75 = 5,44 m.
     const w = probaPodCiezarem(slaba(12, [sila(5, 5)]), 'srednie')!;
     expect(w.proba.mnoznikGraniczny).toBeLessThan(1);
-    expect(Math.abs(w.proba.zniszczenie.x - 5.44)).toBeLessThan(0.1);
+    const { zniszczenie } = w.proba;
+    if (!('x' in zniszczenie)) throw new Error(`Pękła inaczej: ${zniszczenie.rodzaj}.`);
+    expect(Math.abs(zniszczenie.x - 5.44)).toBeLessThan(0.1);
   });
   it('nie pęka, gdy się trzyma', () => {
     expect(probaPodCiezarem(slaba(6, []), 'srednie')).toBeNull();

@@ -104,7 +104,7 @@ describe('najgorszy układ obciążeń w użytkowalności', () => {
       }
     }
     expect(porownan).toBeGreaterThan(5000);
-  }, 30_000);
+  });
 });
 
 describe('przyrost ugięcia i strzałka odwrotna', () => {

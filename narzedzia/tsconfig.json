@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.baza.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["*.ts", "hooki", "lint", "szybko", "bramka", "ci", "oxlint/repo", "testy", "vitest", "../vitest.config.ts", "../vitest.szybkosc.config.ts"]
+}

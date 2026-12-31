@@ -20,22 +20,28 @@
     "pulpit:test": "npm test --prefix aplikacja/pulpit",
     "build": "npm run build -w @strzemie/web -w @strzemie/serwer",
     "build:strona": "npm run build -w @strzemie/web -- --mode strona",
-    "typy": "npm run typy --workspaces --if-present",
-    "lint": "oxlint --deny-warnings && node narzedzia/lint/wiedza.ts",
+    "typy": "node narzedzia/typy.ts",
+    "lint": "node narzedzia/lint/sprawdz.ts",
+    "lint:dlug": "node narzedzia/lint/sprawdz.ts --zapisz",
     "test": "vitest run",
     "szybkosc": "vitest run --config vitest.szybkosc.config.ts",
     "test:e2e": "playwright test",
     "czasy:e2e": "node narzedzia/ci/pobierz-czasy-e2e.ts",
-    "sprawdz": "npm run typy && npm run lint && npm run test && npm run szybkosc && npm run weryfikacja",
+    "czas:ci": "node narzedzia/ci/czas-ci.ts",
+    "szybko": "node narzedzia/szybko/szybko.ts",
+    "bramka": "node narzedzia/bramka/uruchom.ts",
+    "prepare": "node narzedzia/hooki/wlacz.ts",
     "weryfikacja": "node weryfikacja/wszystkie.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@oxlint/plugins": "1.100.0",
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.0.0",
     "oxlint": "^1.100.0",
     "tsx": "^4.23.18",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "yaml": "^2.9.1"
   }
 }
