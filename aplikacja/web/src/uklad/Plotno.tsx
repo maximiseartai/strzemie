@@ -35,6 +35,7 @@ import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
 import { jestObliczona, naRysunku, powiekszenie, WYCHYLENIE, type Obliczona, type Wielkosc, type WynikRamy } from './wynik.ts';
 import { otworzPretRamy } from './otworz.ts';
+import { useSzerokoscRysunku } from '../powloka/uklad.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './rysunek.module.css';
 import cssSceny from '../scena/scena.module.css';
@@ -72,7 +73,7 @@ export function Plotno({ waski, ...zaslonieta }: Zaslonieta & { waski: boolean }
     };
   }, [waski]);
 
-  const legendaPodZnacznikiem = szer - zaslonieteLewo - zaslonietePrawo < LEGENDA_OBOK_ZNACZNIKA_PX;
+  const legendaPodZnacznikiem = useSzerokoscRysunku() < LEGENDA_OBOK_ZNACZNIKA_PX;
   const dolRysunku = zaslonietyDol + (legendaPodZnacznikiem ? NA_LEGENDE_PX : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);

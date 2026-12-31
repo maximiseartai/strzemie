@@ -40,7 +40,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7, 8]
+        czesc: [1, 2, 3, 4, 5, 6, 7]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -83,7 +83,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3, 4, 5, 6, 7]
+        czesc: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -105,7 +105,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        czesc: [1, 2, 3]
+        czesc: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -143,7 +143,19 @@ jobs:
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - if: steps.przegladarka.outputs.cache-hit != 'true'
         run: npx playwright install --only-shell chromium
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .tmp/playwright
+          key: przetworzone-testy-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: przetworzone-testy-${{ hashFiles('package-lock.json') }}-
       - run: npm run bramka -- e2e --czesc=${{ matrix.czesc }}
+        env:
+          PLAYWRIGHT_TRANSFORM_CACHE_DIR: ${{ github.workspace }}/.tmp/playwright
+      - if: ${{ !cancelled() && matrix.czesc == 1 }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .tmp/playwright
+          key: przetworzone-testy-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -165,6 +177,7 @@ jobs:
           - { system: Linuksie, maszyna: ubuntu-latest, sprawdzenie: pulpit-linux }
     env:
       CSC_IDENTITY_AUTO_DISCOVERY: false
+      PLAYWRIGHT_TRANSFORM_CACHE_DIR: ${{ github.workspace }}/.tmp/playwright
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -172,10 +185,6 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: 24
-          cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            aplikacja/pulpit/package-lock.json
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: |
@@ -184,8 +193,25 @@ jobs:
             ~/AppData/Local/electron/Cache
             ~/AppData/Local/electron-builder/Cache
           key: electron-${{ runner.os }}-${{ hashFiles('aplikacja/pulpit/package-lock.json') }}
-      - run: npm ci
-      - run: npm ci --prefix aplikacja/pulpit
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .tmp/playwright
+          key: playwright-ts-${{ matrix.sprawdzenie }}-${{ hashFiles('pakiety/*/src/**', 'aplikacja/serwer/src/**', 'aplikacja/pulpit/e2e/**') }}
+          restore-keys: playwright-ts-${{ matrix.sprawdzenie }}-
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        id: biblioteki
+        with:
+          path: |
+            node_modules
+            aplikacja/pulpit/node_modules
+          key: biblioteki-${{ matrix.sprawdzenie }}-${{ hashFiles('package-lock.json', 'aplikacja/pulpit/package-lock.json') }}
+      - name: Obie instalacje naraz
+        if: steps.biblioteki.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund & glowna=$!
+          npm ci --no-audit --no-fund --ignore-scripts --prefix aplikacja/pulpit
+          wait $glowna
       - if: runner.os == 'Linux'
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - run: npm run bramka -- ${{ matrix.sprawdzenie }}

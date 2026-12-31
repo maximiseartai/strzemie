@@ -69,7 +69,7 @@ describe('zdania i liczby', () => {
 });
 
 describe('rysunek', () => {
-  it('podpisy nie nachodzą na siebie ani nie wychodzą poza rysunek, na komputerze i na telefonie', () => {
+  it('podpisy nie nachodzą na siebie ani nie wychodzą poza rysunek, na szerokim i na wąskim rysunku', () => {
     const p = projektStartowy();
     const belka: Projekt = { ...p, obciazenia: [...p.obciazenia, { id: 'P-2', nazwa: 'Druga siła', dzialanie: 'A', rodzaj: 'sila', x: 2.3, P: 15, mimosrod: 0 }, { id: 'M-1', nazwa: 'Moment', dzialanie: 'A', rodzaj: 'moment', x: 5.9, M: 20 }] };
     for (const [szerokosc, cel] of [[1000, 32], [330, 44]] as const) {

@@ -183,7 +183,7 @@ describe('temperatura na rysunku', () => {
     expect(Math.hypot((cx + zx) / 2 - sx, (cy + zy) / 2 - sy)).toBeLessThan(30);
   });
 
-  it.each(zaczatki.filter((id) => !ZACZATKI[id].zUkosa))('%s na telefonie: liczba temperatury nie leży na żadnej innej liczbie', (id) => {
+  it.each(zaczatki.filter((id) => !ZACZATKI[id].zUkosa))('%s na wąskim rysunku: liczba temperatury nie leży na żadnej innej liczbie', (id) => {
     const calosc = ustawiona(ogrzejWszystkie(zbudujZaczatek(id), ''), { roznica: 30, rownomierna: 10 });
     const u = calosc.obwiednia ? naRysunku(calosc, { schemat: temperatury(calosc)[0]!.przypadek }) : calosc;
     const { podpisy } = rozmiesc(u, kadruj(u, { szer: 390, wys: 330 }, KIERUNKI_KAMERY.bok, { waski: true, nalozone: 0, zWymiarami: true }), true);

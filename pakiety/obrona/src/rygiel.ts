@@ -107,7 +107,7 @@ export function pytaniaRygla(u: Uklad, id: string): Pytanie[] {
 
   wynik.push(nizszy && f && fPo && {
     ...wspolne, id: 'rygiel-ugiecie', rozumienie: true, zmiana: { widok: 'przekrojRygla', przed: u, warianty: [{ nazwa: Zdanie.z('wysokość ', nizszy.nowa), u: nizszy.u }] }, tresc: Zdanie.z('Rygiel ', nazwa, ' ma mieć tylko ', nizszy.nowa, ' wysokości. Co się stanie z ugięciem?'),
-    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('ugięcie'), przed: f, po: fPo }, krok: zRygla(nizszy?.u, 'sgu-ugiecie-1', String.raw`\kappa_{pion}`) ?? fPo,
+    odpowiedz: { rodzaj: 'zmiana', co: Zdanie.z('ugięcie'), przed: f, po: fPo }, krok: zRygla(nizszy?.u, 'sgu-smuklosc-1', 'l/d') ?? fPo,
   });
 
   return wynik.filter((p) => p !== null);

@@ -137,6 +137,8 @@ export function figury(widok: Rysowany, uklady: readonly Uklad[], id: string): r
   }
 }
 
+export const PODPIS_PX = 52;
+
 export interface Siatka {
   readonly kolumny: number;
   readonly wiersze: number;
@@ -149,13 +151,13 @@ const NAJWIEKSZA_SKALA = 0.42;
 
 export const MARGINES_FIGURY = { ...NA_WYMIARY, brzeg: 6 } as const;
 
-export function rozlozFigury(wszystkie: readonly Figura[], { szer, wys }: { readonly szer: number; readonly wys: number }, podpis: number, odstep: number): Siatka {
+export function rozlozFigury(wszystkie: readonly Figura[], { szer, wys }: { readonly szer: number; readonly wys: number }, odstep: number): Siatka {
   const [najszersza, najwyzsza] = [Math.max(...wszystkie.map((f) => f.szer)), Math.max(...wszystkie.map((f) => f.wys))];
   const { lewo, dol, brzeg } = MARGINES_FIGURY;
 
   const uklady = Array.from({ length: wszystkie.length }, (_, i) => i + 1).map((kolumny): Siatka => {
     const wiersze = Math.ceil(wszystkie.length / kolumny);
-    const pole = { szer: (szer - odstep * (kolumny - 1)) / kolumny - lewo - brzeg, wys: (wys - odstep * (wiersze - 1)) / wiersze - podpis - dol - brzeg };
+    const pole = { szer: (szer - odstep * (kolumny - 1)) / kolumny - lewo - brzeg, wys: (wys - odstep * (wiersze - 1)) / wiersze - PODPIS_PX - dol - brzeg };
 
     return { kolumny, wiersze, skala: Math.min(pole.szer / najszersza, pole.wys / najwyzsza, NAJWIEKSZA_SKALA) };
   });

@@ -447,7 +447,8 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Przetnij belkę | prawy, `Przekrój`, Naprężenia | `scissors` |
 | Siły i pręty | prawy, `Przekrój`, Naprężenia | `table-2` |
 | Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
-| Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
+| Rysunki: kopiuj, PNG, SVG albo wszystkie w jednym pliku | w oknie opisu, notki i rysunku zbrojenia obok `Drukuj`, a na ekranie nad wykresami | `images` |
+| Zapisz rysunek: kopiuj, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
 | Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela` | własny `wplyw`, wciśnięty wraca do wykresów |
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
@@ -605,6 +606,14 @@ W metodzie przemieszczeń w węźle stoi blokada z ramieniem. Ramię jest styczn
 W ujęciu macierzowym obok konstrukcji stoi mapa macierzy K. Klik w pręt zapala jego pola na mapie, w tablicy powiązań i w tabeli z liczbami, a wskazane pole przesuwa węzeł o 1 i pokazuje, z których prętów jest suma. Trzy ruchy prowadzą do końca: skreśl podpory, rozwiąż, pokaż siły.
 W nośności granicznej różowe kółko stoi tam, gdzie przekrój może się uplastycznić. Klik stawia przegub, drugi go zabiera, a w obciążonym przęśle przegub się przesuwa. Mechanizm rusza sam i da się go zatrzymać. Pod nim stoi wykres momentów z liniami M_pl, a w pasku przedział, w którym leży nośność: od dołu ze statyki, od góry z pracy. Gdy się zejdą, zdanie zmienia się z „Najwyżej” na „Nośność graniczna”.
 W twierdzeniach o wzajemności stoją obok siebie dwa stany z przyczyną równą 1 i dwie liczby, które muszą być równe albo różnić się znakiem. Przyczyną jest siła, moment albo ruch podpory.
+„Co mówi równanie” stoi w obu metodach zaraz za układem równań. Zdania powstają z tych samych więzi i blokad co liczby (`metody/src/znaczenie.ts`), a test sprawdza każde drugim rachunkiem: liczba przy zdaniu o przesuwie to przesuw węzła, a przy zdaniu o blokadzie jej reakcja. Wyraz równy zero mówi, dlaczego znika, i nie stoi w równaniu.
+
+Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: połowa iloczynu siły i jej przemieszczenia, a obok ta sama liczba z energii w prętach. Kąt skręcenia jest w klockach pod naprężeniami, gdy przekrój jest skręcany, i pyta tylko o długość pręta.
+
+„Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.
+
+„Skąd wzór” to te same kroki co rachunek: wzór, podstawienie i liczba w każdym wierszu, więc widać, że przekształcenie niczego nie zmienia. Są trzy: σ_kr od smukłości pod wyboczeniem, moment statyczny z całki pod wzorami przekroju i twierdzenie redukcyjne przy przemieszczeniu punktu.
+
 W liniach wpływu po konstrukcji jedzie siła 1, a pod drogą stoi linia z rzędną w miejscu siły. Plus rysuje się w dół. Układ wyznaczalny idzie drogą z równowagi części bez siły, niewyznaczalny z metody sił i twierdzenia Maxwella, a kratownica przekrojem Rittera w węźle, w którym siła akurat stoi. Na końcu linia liczy wynik od sił z zadania.
 W stateczności rama kołysze się w postaci wyboczenia, a pod nią stoi krzywa: ile razy większe jest wychylenie od tej samej małej siły z boku. Suwak przesuwa obciążenie aż do siły krytycznej. Liczby przy siłach to krotności P, a wynik ma postać P_kr = k·EI, jak na egzaminie. Wzory z funkcjami α′, β′, γ′ i α″ liczą siłę krytyczną osobno od silnika, a gdy nie obejmują konstrukcji, ekran to mówi.
 W drganiach masę się szarpie, a osobny suwak obok pręta przesuwa ją po konstrukcji. Po puszczeniu wyższe postacie gasną pierwsze. Pod konstrukcją stoi krzywa wzmocnienia z częstością siły do przesuwania i strefą rezonansu. Obok wyniku zawsze stoi p/ω najbliższej częstości i granice strefy, bo samo „tak” albo „nie” nie mówi, ile brakuje. Źródła podają różne granice i strefę wybiera się w kroku o rezonansie. Na początku stoi najszersza, a kto weźmie węższą, między nią a najszerszą i tak czyta „Blisko rezonansu”. Siła działa na masę albo obok niej i wtedy ma własny suwak. Naprężenia dochodzą, gdy pręty mają profile. Ekran podaje, ile razy wolniej niż naprawdę drga rysunek. Przy `prefers-reduced-motion` konstrukcja stoi wychylona w obie strony naraz.
@@ -692,7 +701,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, rozrysowanie prętów z obwiednią i propozycje zmian |
 | `pomylka/` | błąd na budowie: ta sama belka z jedną pomyłką obok belki z projektu. Pomyłki liczy silnik w tym samym wątku co `uniesie/` |
 | `docx/` | opis i notka jako plik Worda: `z-tresci.ts` zamienia treść na bloki, a sam plik składa `@strzemie/wymiana` |
-| `druk/` | `obraz.ts` zapisuje rysunek z ekranu do SVG i PNG. Poza tym podgląd kartek, przycisk `Drukuj` i czekanie, aż kartki są ułożone. Drukuje tylko ten katalog, pilnuje tego reguła `repo/jeden-druk` |
+| `druk/` | `Rysunki.tsx` to lista rysunków z tego, co już stoi na stronie. Zbiera je i nazywa `rysunki.ts`: pozycja z ostatniego `h1` i pierwsze zdanie opisu, na przykład „Rygiel DE, moment zginający.png”. `obraz.ts` robi z nich SVG i PNG w 384 dpi, a `data-naglowek` to tytuł, którego rysunek sam nie ma. Wykres z ekranu zapisuje się w wersji z kartki (`WykresyNaPapierze.tsx`), bo na ekranie jest szeroki na całe okno i ma kursor, a w Wordzie pismo wyszłoby za drobne. Poza tym podgląd kartek, przycisk `Drukuj` i czekanie, aż kartki są ułożone. Drukuje tylko ten katalog, pilnuje tego reguła `repo/jeden-druk` |
 | `rysunek/` | rysunek zbrojenia słupa, stopy i płyty. `zrodla.ts` bierze element z ekranu razem z sąsiadami, `arkusz.ts` układa części na kartkach. Okno i tabelka rysunkowa są z `prety/OknoKartek.tsx` |
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |

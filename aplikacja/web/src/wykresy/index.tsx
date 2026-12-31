@@ -9,6 +9,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
 import { useJestPlyta } from '../stan/uklad.ts';
 import { przelaczNaWykresach, useWidok, type NaWykresach, type WielkoscWykresu } from '../stan/widok.ts';
+import { Rysunki } from '../druk/Rysunki.tsx';
 import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
@@ -17,6 +18,7 @@ import { reakcjePodpor, stanReakcji } from './reakcje.ts';
 import { daneWykresu, najwiekszyBezwzglednie, NAZWA_SKUTKU, wartosciW, WIELKOSCI, wielkosciWykresow, type DaneWykresu } from './serie.ts';
 import { Tabela } from './Tabela.tsx';
 import { Wykres } from './Wykres.tsx';
+import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
@@ -26,7 +28,7 @@ import { useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
 
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
-const DWA_WIERSZE = 680;
+const DWA_WIERSZE = 740;
 
 const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
 
@@ -110,7 +112,7 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   }
 
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
-  const przyciski = <Przyciski>{doPretow}{zamiast}</Przyciski>;
+  const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()} onPointerMove={(e) => e.stopPropagation()}><Rysunki tresc={() => <WykresyNaPapierze projekt={projekt} dane={dane} stan={stan} />} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
 
   return (

@@ -87,6 +87,7 @@
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
+  white-space: nowrap;
 }
 .krok {
   position: relative;
@@ -125,11 +126,9 @@
   margin: 0;
 }
 .podpisany figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0 var(--odstep-kontrolki);
-  min-height: 1.75rem;
+  display: grid;
+  align-content: start;
+  white-space: nowrap;
 }
 .podpisany strong {
   font-family: var(--kroj-waski);

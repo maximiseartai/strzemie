@@ -1,6 +1,6 @@
 /** Zakładka „Norma” ramy: relacje między schematami, przechył i współczynniki. Wszystko ma wartości domyślne, więc zagląda tu tylko ten, kto chce coś zmienić. */
-import { PARAMETRY_PL, TABELA_ODDZIALYWAN, type Parametry, type StanKombinacji } from '@strzemie/silnik';
-import { parametryWRamie, PRZECHYL, przechylRamy, zbudujModel, type Uklad, type UstawieniaObwiedni } from '@strzemie/uklady';
+import { PARAMETRY_PL, TABELA_ODDZIALYWAN, ZDANIE_O_DACHU, type Parametry, type StanKombinacji } from '@strzemie/silnik';
+import { dachOsobno, parametryWRamie, PRZECHYL, przechylRamy, zbudujModel, type Uklad, type UstawieniaObwiedni } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
@@ -38,6 +38,7 @@ export default function NormaRamy() {
       {relacje(u).map((r) => (r.jak === 'zawsze' || r.jak === 'gdySzkodzi'
         ? <div key={r.jak} className={cssDanych.poleWyboru}><span className={cssDanych.etykieta}>{STALE[r.jak].nazwa}, {krotko(r.symbole)}</span><span>{STALE[r.jak].jak}</span></div>
         : <PoleWyboruUkladu key={r.dzialanie} nazwa={`${TABELA_ODDZIALYWAN[r.dzialanie].nazwa.split(/[:,]/)[0]!}, ${krotko(r.symbole)}`} wartosc={r.jak === 'jedenNaraz' ? 'jeden' : 'dowolnie'} opcje={[{ wartosc: 'jeden', etykieta: 'Jeden naraz', opis: 'albo' }, { wartosc: 'dowolnie', etykieta: 'Dowolnie', opis: 'lub' }]} onZmiana={(v) => zmienUklad((q) => ustawRelacje(q, r.dzialanie, v === 'jeden'))} />))}
+      {dachOsobno(u) ? <p className={cssPaska.dopisek}>{ZDANIE_O_DACHU}</p> : null}
       <ZaznacznikUkladu nazwa="Dowolne na wybranych prętach" wartosc={parametry.szachownica} onZmiana={(szachownica) => zmienUklad(zmien({ szachownica }))} />
       {przechyl ? (
         <>

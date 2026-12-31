@@ -78,7 +78,7 @@ describe('podpisy na wykresach ramy', () => {
     }
   });
 
-  it('pręt z największą siłą ma na telefonie litery na obu końcach, bo zdanie nazywa go od nich', () => {
+  it('pręt z największą siłą ma na wąskim rysunku litery na obu końcach, bo zdanie nazywa go od nich', () => {
     for (const id of ['kratownica', 'rama', 'rama3d'] as const) {
       const u = { ...zbudujZaczatek(id), obciazenia: [] };
       const w = wynikRamy(zbudujZaczatek(id)) as Obliczona;

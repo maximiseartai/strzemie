@@ -1,0 +1,40 @@
+.warstwa {
+  z-index: 60;
+}
+.okno {
+  width: min(26rem, calc(100vw - 2 * var(--odstep-kontrolki)));
+}
+.ukryte {
+  position: absolute;
+  overflow: hidden;
+  width: 0;
+  height: 0;
+}
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-rzeczy);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki) 0 var(--odstep-grupy);
+  line-height: 1.25;
+}
+.wiersz > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pozycja {
+  margin: var(--odstep-grupy) var(--odstep-grupy) 0;
+}
+.pusto {
+  margin: var(--odstep-kontrolki) var(--odstep-grupy);
+}
+@media print {
+  .warstwa {
+    display: none;
+  }
+}

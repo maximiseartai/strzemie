@@ -31,7 +31,7 @@ const POLE_CELU = {
 
 const klucz = (n: Niewiadoma): string => (n.co === 'dlugosc' || n.co === 'rozstaw' ? n.co : kluczSzukanej(n));
 
-function odSrodka(klocki: readonly Klocek[]): number | null {
+export function odSrodka(klocki: readonly Klocek[]): number | null {
   const [a, b, trzeci] = klocki;
 
   if (!a || !b || trzeci || a.odjety || b.odjety) return null;
@@ -41,7 +41,7 @@ function odSrodka(klocki: readonly Klocek[]): number | null {
   return pa && pb && Math.abs(pa.x - pb.x) > 1e-6 ? Math.abs(pa.x - pb.x) / 2 : null;
 }
 
-function rozsuniete(klocki: readonly Klocek[], d: number): Klocek[] | null {
+export function rozsuniete(klocki: readonly Klocek[], d: number): Klocek[] | null {
   const teraz = odSrodka(klocki);
   const [a, b] = klocki;
 

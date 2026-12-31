@@ -1,9 +1,9 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-interface Wynik {
+export interface Wynik {
   readonly kod: number;
   readonly wyjscie: string;
 }
@@ -48,11 +48,7 @@ export async function konfiguracja(reguly: Readonly<Record<string, string | read
   });
 }
 
-export async function probneRepo(pliki: Readonly<Record<string, string>>): Promise<ProbneRepo> {
-  const katalog = await mkdtemp(join(tmpdir(), 'strzemie-bramki-'));
-
-  katalogi.push(katalog);
-
+function repoWKatalogu(katalog: string): ProbneRepo {
   function uruchom(program: string, argumenty: readonly string[], podstawa = ''): Promise<Wynik> {
     return new Promise((gotowe) => {
       execFile(program, argumenty, { cwd: katalog, env: { ...process.env, DLUG_PODSTAWA: podstawa } }, (blad, stdout, stderr) => {
@@ -63,7 +59,7 @@ export async function probneRepo(pliki: Readonly<Record<string, string>>): Promi
 
   const git = (...argumenty: readonly string[]): Promise<Wynik> => uruchom('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...argumenty]);
 
-  const repo: ProbneRepo = {
+  return {
     git,
     zapisz: async (nowe) => {
       await Promise.all(
@@ -85,15 +81,33 @@ export async function probneRepo(pliki: Readonly<Record<string, string>>): Promi
     zapiszDlug: () => uruchom(process.execPath, [SPRAWDZ, '--zapisz']),
     typy: (...argumenty) => uruchom(process.execPath, [join(KORZEN, 'narzedzia/typy.ts'), ...argumenty]),
   };
+}
 
-  await git('init', '--quiet', '--initial-branch', 'main');
+async function nowyKatalog(): Promise<string> {
+  const katalog = await mkdtemp(join(tmpdir(), 'strzemie-bramki-'));
+
+  katalogi.push(katalog);
+
+  return katalog;
+}
+
+async function zalozRepo(katalog: string, pliki: Readonly<Record<string, string>>): Promise<ProbneRepo> {
+  const repo = repoWKatalogu(katalog);
+
+  await repo.git('init', '--quiet', '--initial-branch', 'main');
   await repo.zapisz({ '.oxlintrc.json': await konfiguracja(), 'narzedzia/lint/pusty.json': '{}', ...pliki });
 
   return repo;
 }
 
-export async function repoZDlugiem(pliki: Readonly<Record<string, string>>): Promise<ProbneRepo> {
-  const repo = await probneRepo(pliki);
+export async function probneRepo(pliki: Readonly<Record<string, string>>): Promise<ProbneRepo> {
+  return zalozRepo(await nowyKatalog(), pliki);
+}
+
+async function zalozWzorzecZDlugiem(pliki: Readonly<Record<string, string>>): Promise<string> {
+  const katalog = await nowyKatalog();
+
+  const repo = await zalozRepo(katalog, pliki);
 
   const { kod, wyjscie } = await repo.zapiszDlug();
 
@@ -104,5 +118,21 @@ export async function repoZDlugiem(pliki: Readonly<Record<string, string>>): Pro
   await repo.commit();
   await repo.git('switch', '--quiet', '--create', 'praca');
 
-  return repo;
+  return katalog;
+}
+
+const wzorceZDlugiem = new Map<string, Promise<string>>();
+
+export async function repoZDlugiem(pliki: Readonly<Record<string, string>>): Promise<ProbneRepo> {
+  const klucz = JSON.stringify(pliki);
+
+  const wzorzec = wzorceZDlugiem.get(klucz) ?? zalozWzorzecZDlugiem(pliki);
+
+  wzorceZDlugiem.set(klucz, wzorzec);
+
+  const kopia = await nowyKatalog();
+
+  await cp(await wzorzec, kopia, { recursive: true });
+
+  return repoWKatalogu(kopia);
 }

@@ -1,6 +1,6 @@
 /**
  * Skąd różnica. Cudze liczby są z kartki, z publikowanego przykładu z Wrocławia (research/22c, rozdział 4) albo ze sceny z podciągiem (research/23,
- * rozdział 7). Setki losowych belek sprawdza osobno `weryfikacja/porownaj-roznica.ts`.
+ * rozdział 7). Setki losowych belek sprawdza osobno `weryfikacja/roznica/`.
  */
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, przygotujRachunek, rozpoznaj, type CudzaLiczba, type MiejsceWyniku, type Projekt, type WielkoscWyniku } from '../src/index.ts';

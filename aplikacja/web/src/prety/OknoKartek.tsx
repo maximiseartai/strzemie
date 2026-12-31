@@ -3,6 +3,7 @@ import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
 import { PodgladDruku, PrzyciskDruku } from '../druk/Podglad.tsx';
+import { Rysunki } from '../druk/Rysunki.tsx';
 import { formatDaty } from '../notka/skala.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { useRozmiarTresci } from '../ui/rozmiar.ts';
@@ -25,9 +26,9 @@ export function OknoKartek({ onZamknij, children }: { onZamknij: () => void; chi
   );
 }
 
-export function PodgladKartek({ tytul, format, narzedzia, children }: { tytul: string; format: Format; narzedzia: ReactNode; children: ReactNode }) {
+export function PodgladKartek({ tytul, nazwa, format, narzedzia, children }: { tytul: string; nazwa: string; format: Format; narzedzia: ReactNode; children: ReactNode }) {
   const [naturalna, ustawNaturalna] = useState(false);
-  const [stol, { szer: miejsce }] = useRozmiarTresci(PRZED_POMIAREM);
+  const [stol, { szer: miejsce }, kartki] = useRozmiarTresci(PRZED_POMIAREM);
   const dopasowana = Math.min(miejsce / (KARTKA[format].szerokosc * MM), 1);
 
   return (
@@ -36,6 +37,7 @@ export function PodgladKartek({ tytul, format, narzedzia, children }: { tytul: s
         <Dialog.Title className={css.tytul}>{tytul}</Dialog.Title>
         {dopasowana < 1 ? <Przycisk znak={naturalna ? Minimize2 : Maximize2} onClick={() => ustawNaturalna(!naturalna)}>{naturalna ? 'Cała kartka' : 'Prawdziwy rozmiar'}</Przycisk> : null}
         {narzedzia}
+        <Rysunki zrodlo={() => kartki.current} nazwa={nazwa} />
         <PrzyciskDruku />
         <Dialog.Close render={<Przycisk znak={X} aria-label="Zamknij podgląd" />} />
       </header>

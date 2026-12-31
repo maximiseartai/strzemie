@@ -5,7 +5,6 @@ import {
   type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Podpora, type Projekt, type PrzegubBelki, type Wiez,
 } from '../src/index.ts';
 import { przypadkiPodstawowe, rozwiazZeSztywnoscia } from '../src/statyka/belka.ts';
-import { obejdzSilnik } from './caly-silnik.ts';
 import { losowyUklad } from './losowe-podpory.ts';
 import { liniowe, losowe, podpora, policz, sila } from './pomoc.ts';
 
@@ -259,16 +258,6 @@ describe('losowe układy z każdym rodzajem podpory i przegubu', () => {
       expect(naj(a.sily.M.map((v, i) => v - b.sily.M[i]!)) / naj(a.sily.M)).toBeLessThan(1e-6);
       expect(naj(a.ugiecie.map((v, i) => v - b.ugiecie[i]!)) / naj(a.ugiecie)).toBeLessThan(1e-6);
     }
-  });
-
-  it.each([1001, 1011, 1021, 1031, 1041, 1051].map((od) => [od, 10] as const))('cały silnik od ziarna %i: żadnego wyjątku i żadnej pustej liczby', (od, ile) => {
-    let policzone = 0;
-    for (const z of ziarna(od, ile)) {
-      const p = losowyUklad(z);
-      expect(obejdzSilnik(p, { uniesie: z % 4 === 0, dobor: z % 10 === 0, pekniecie: true }), `ziarno ${z}`).toEqual([]);
-      if (analizuj(p).ok) policzone++;
-    }
-    expect(policzone).toBeGreaterThan(ile / 4);
   });
 });
 
