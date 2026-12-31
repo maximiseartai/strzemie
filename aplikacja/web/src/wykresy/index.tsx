@@ -26,14 +26,19 @@ import { Wplyw } from './Wplyw.tsx';
 
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
 const DWA_WIERSZE = 680;
+
 /** Przełącznik i przyciski z odstępem nad nimi, tyle samo co w `wykresy.module.css`. Na telefonie są wyższe, bo trafia w nie palec. */
 const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
+
+const WYS_PRZYCISKOW_PRZY_TYTULE = 1.25 * REM;
 
 /** `miejsce` to wysokość okna pod schematem, px. */
 export default function Wykresy({ miejsce }: { miejsce: number }) {
   const wynik = useAnaliza();
   const projekt = useProjekt((s) => s.projekt);
+
   if (!wynik.ok) return <Pusto>Najpierw popraw belkę.</Pusto>;
+
   return <Zestaw projekt={projekt} model={wynik.model} analiza={wynik.analiza} miejsce={miejsce} />;
 }
 
@@ -44,12 +49,15 @@ const ZAJMUJE_LITERY = 'input, textarea, [contenteditable="true"], [role="dialog
 function useKlawiszWplywu(dziala: boolean, przelacz: () => void): void {
   useEffect(() => {
     if (!dziala) return undefined;
+
     const klawisz = (e: globalThis.KeyboardEvent) => {
       if (e.code !== 'KeyL' || e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest(ZAJMUJE_LITERY))) return;
       e.preventDefault();
       przelacz();
     };
+
     window.addEventListener('keydown', klawisz);
+
     return () => window.removeEventListener('keydown', klawisz);
   });
 }
@@ -66,12 +74,14 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   // W węższym oknie przełącznik i przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
   const osobno = os.szerokosc < 940;
-  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : 0), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
+  const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
   const [maWplyw, wplyw] = [useMaLinieWplywu(), useWidacWplyw()];
   /** Przycisk powrotu nazywa się „Wykresy”, więc wraca do nich także z tabeli. */
   const przelacz = () => { ustawTabele(false); przelaczWplyw(); };
+
   useKlawiszWplywu(maWplyw, przelacz);
+
   if (wplyw) {
     return <Wplyw projekt={projekt} model={model} miejsce={miejsce} powrot={<Dymek tresc="Klawisz L"><Przycisk znak={ZnakWykresow} onClick={przelacz}>Wykresy</Przycisk></Dymek>} />;
   }
@@ -79,6 +89,7 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   // Przycisk leży na polu kursora, które przechwytuje wskaźnik i zabrałoby mu kliknięcie.
   const przelacznik = <Przycisk znak={tabela ? ZnakWykresow : Table2} onPointerDown={(e) => e.stopPropagation()} onClick={() => ustawTabele(!tabela)}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
   const doWplywu = maWplyw ? <Dymek tresc="Klawisz L"><Przycisk znak={ZnakWplywu} onPointerDown={(e) => e.stopPropagation()} onClick={przelacz}>Linie wpływu</Przycisk></Dymek> : null;
+
   if (tabela) {
     return (
       <div className={css.zestaw}>
@@ -89,9 +100,11 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
       </div>
     );
   }
+
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
   const przyciski = <Przyciski>{doPretow}{doWplywu}{przelacznik}</Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
+
   return (
     <div className={css.zestaw}>
       {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined}>{wybor}{przyciski}</div> : null}
@@ -115,8 +128,10 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
 function CoPokazujemy({ analiza, stan, rzut, wielkosc }: { analiza: Analiza; stan: IdStanu; rzut: Rzut; wielkosc: WielkoscWykresu }) {
   const [teraz, obwiednia] = useMemo(() => (['teraz', 'sgn'] as const).map((s) => {
     const { min, max } = daneWykresu(wielkosc, analiza, s, rzut);
+
     return liczba(max.reduce((m, v, i) => Math.max(m, v, -min[i]!), 0), WIELKOSCI[wielkosc].format);
   }), [analiza, rzut, wielkosc]);
+
   return (
     <div className={css.wybor} onPointerDown={(e) => e.stopPropagation()}>
       <Segmenty
@@ -143,10 +158,12 @@ function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
   const obszar = useRef<HTMLDivElement>(null);
   const znacznik = useRef<HTMLDivElement>(null);
   const wskazywanie = useWskazywanie(os, obszar, miejsca, znacznik);
+
   const opis = (x: number) => [
     zJednostka(x, 'polozenie'),
     ...dane.map((d) => `${d.opis.nazwa} ${zJednostka(wartosciW(d.x, d.max, x).prawa, d.opis.format)}`),
   ].join(', ');
+
   return (
     <div ref={obszar} className={css.pole} {...wskazywanie}>
       {children}

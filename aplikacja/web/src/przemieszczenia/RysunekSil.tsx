@@ -89,7 +89,7 @@ export function RysunekSil({ podstawa, wynik, metoda, mechanizm, X, najwyzej }: 
   const telefon = useZapytanie(TELEFON);
   // Napis przy X potrzebuje miejsca za konstrukcją, a na telefonie staje po tej stronie, po której się mieści.
   const boki = telefon ? 62 : belka ? 90 : 132;
-  const margines = { gora: (telefon ? 108 : 84) + wysokoscPieter(uklad.obciazenia), prawo: telefon || belka ? boki : 168, dol: belka ? 158 : 150, lewo: telefon || !belka ? boki : 70 };
+  const margines = { gora: (telefon ? 108 : 84) + wysokoscPieter(uklad), prawo: telefon || belka ? boki : 168, dol: belka ? 158 : 150, lewo: telefon || !belka ? boki : 70 };
   const czynna = metoda && metoda.zdjete.length > 0 ? metoda : null;
   // Skala rysunku zależy od szczeliny, z którą się zaczęło, więc podczas ciągnięcia stoi.
   const naStart = useMemo(() => (czynna ? odPrzyczyn(czynna.podstawowy, przyczyny) : odPrzyczyn(wynik, przyczyny)), [czynna, wynik, przyczyny]);

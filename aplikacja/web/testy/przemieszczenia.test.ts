@@ -4,7 +4,7 @@ import { projektStartowy } from '@strzemie/silnik';
 import { policzUklad, stanTeraz, zUklad, type Policzony, type Uklad } from '@strzemie/uklady';
 import { metodaSil, przemieszczenie, PRZYCZYNY, przygotujPrzemieszczenie, rownania, ruchPunktu, ukladyPodstawowe, wedlugPrzyczyn } from '@strzemie/metody';
 import {
-  dobierzPowiekszenie, dopasuj, najblizszyPunkt, naWykresie, podporaNaEkranie, podpisyWykresu, pretNaEkranie, przegubyUkladu, rzedne, sciezkaOdksztalcona, skalaWykresu, type Punkt,
+  dobierzPowiekszenie, dopasuj, najblizszyPunkt, ilePasmPodSila, naWykresie, pietroPasma, podporaNaEkranie, podpisyWykresu, pretNaEkranie, przegubyUkladu, rysunekObciazenia, rzedne, sciezkaOdksztalcona, skalaWykresu, type Punkt,
 } from '../src/przemieszczenia/rysunek/index.ts';
 import { PRZYKLADY_TRZY_OSIE } from '../src/przyklady/trzy-osie.ts';
 import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
@@ -12,17 +12,25 @@ import { goraNaZewnatrz, ID_PRZYKLADOW, PRZYKLADY, zadanieZBelki, zginaSieUkosni
 import { czteryCyfry } from '@strzemie/metody';
 
 const M = { gora: 40, prawo: 40, dol: 40, lewo: 40 };
+
 const POLE = { szer: 600, wys: 400, margines: M };
+
+const wysokosci = (sciezka: string) => [...sciezka.matchAll(/[\d.]+ ([\d.]+)/g)].map((m) => Number(m[1]));
+
 const policz = (u: Uklad): Policzony => {
   const w = policzUklad(u);
+
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
+
   return w;
 };
+
 const rama = () => PRZYKLADY.rama.uklad();
 
 describe('rysunek', () => {
   it('metry i piksele zamieniają się w obie strony, a układ mieści się w polu', () => {
     const r = dopasuj(rama().wezly, POLE);
+
     for (const w of rama().wezly) {
       const [x, y] = r.px(w.x, w.y);
       expect(x).toBeGreaterThanOrEqual(40 - 1e-9);
@@ -62,6 +70,28 @@ describe('rysunek', () => {
     expect(Math.abs(punkty.at(-1)![0] - C[0])).toBeLessThanOrEqual(60);
     // Podpora przesuwna nie daje się w pionie.
     expect(punkty.at(-1)![1]).toBeCloseTo(C[1], 0);
+  });
+
+  it('każde pasmo obciążenia ma nad sobą miejsce na swój podpis, a siła wystaje ponad wszystkie', () => {
+    const belka = zadanieZBelki(projektStartowy()).uklad;
+    const wspolne = { nazwa: 'q', prety: [belka.prety[0]!.id], przypadek: belka.przypadki[0]!.id };
+
+    const uklad = zUklad.parse({
+      ...belka,
+      obciazenia: [1, 2, 3].map((q) => ({ ...wspolne, id: `q${q}`, rodzaj: 'liniowe', x1: 0, x2: 6, q1: q, q2: q })).concat({ ...wspolne, id: 'P', rodzaj: 'sila', x: 3, P: 5 } as never),
+    });
+
+    const r = dopasuj(uklad.wezly, POLE);
+    const rysunki = uklad.obciazenia.map((o, i) => rysunekObciazenia(uklad, o, r, (v, j) => `${v} ${j}`, pietroPasma(o, uklad.obciazenia.slice(0, i)) || ilePasmPodSila(uklad, o, uklad.obciazenia))!);
+    const pola = rysunki.filter((v) => v.pole).map((v) => ({ gora: Math.min(...wysokosci(v.pole)), dol: Math.max(...wysokosci(v.pole)) }));
+    expect(pola).toHaveLength(3);
+
+    for (const { podpis } of rysunki) {
+      const tekst = { gora: podpis!.podpis.y - 11, dol: podpis!.podpis.y + 3 };
+      expect(pola.every((p) => tekst.dol <= p.gora || tekst.gora >= p.dol), `${podpis!.podpis.tekst}: ${JSON.stringify({ tekst, pola })}`).toBe(true);
+    }
+
+    expect(rysunki[3]!.trzon![0][1]).toBeLessThan(Math.min(...pola.map((p) => p.gora)));
   });
 
   it('ściana utwierdzenia stoi w poprzek pręta, a wałek trzymający w poziomie opiera się o bok', () => {
@@ -104,6 +134,7 @@ describe('zadania', () => {
   it('każdy gotowy układ stoi, a układ niewyznaczalny ma z czego wybierać', () => {
     for (const id of ID_PRZYKLADOW) {
       const w = policz(wedlugPrzyczyn(PRZYKLADY[id].uklad()));
+
       if (w.wyznaczalnosc.stopien > 0) expect(ukladyPodstawowe(w).length, id).toBeGreaterThanOrEqual(3);
     }
   });
@@ -112,6 +143,7 @@ describe('zadania', () => {
     for (const id of ID_PRZYKLADOW) {
       const u = PRZYKLADY[id].uklad();
       const w = policz(wedlugPrzyczyn(u));
+
       for (const zdjete of ukladyPodstawowe(w)) expect(rownania(metodaSil(u, zdjete)!, ['sily']).X.every(Number.isFinite), id).toBe(true);
     }
   });
@@ -123,6 +155,7 @@ describe('zadania', () => {
     expect(uklad.przypadki.some((p) => p.ciezarWlasny)).toBe(false);
     const z = przygotujPrzemieszczenie(uklad, { pret: uklad.prety[0]!.id, x: 3 });
     const bez = przygotujPrzemieszczenie(zadanieZBelki({ ...projekt, ciezarWlasny: false }).uklad, { pret: uklad.prety[0]!.id, x: 3 });
+
     if (!z.ok || !bez.ok) throw new Error('belka startowa ma stać');
     expect(ruchPunktu(z, ['sily'], 'pionowo')).toBeGreaterThan(0);
     expect(ruchPunktu(z, ['sily'], 'pionowo')).toBeCloseTo(ruchPunktu(bez, ['sily'], 'pionowo'), 12);
@@ -131,8 +164,10 @@ describe('zadania', () => {
   it('każda gotowa belka programu daje się tu otworzyć i ma to samo ugięcie z pracy wirtualnej co z silnika', () => {
     for (const { projekt } of [...PRZYKLADY_ZE_STUDIOW, ...PRZYKLADY_TRZY_OSIE]) {
       const { uklad } = zadanieZBelki(projekt);
+
       if (zginaSieUkosnie(uklad)) continue;
       const z = przygotujPrzemieszczenie(uklad, { pret: uklad.prety[0]!.id, x: 0.4 });
+
       if (!z.ok) throw new Error(`${projekt.nazwa}: ${z.uwagi[0]!.tresc}`);
       expect(przemieszczenie(z, PRZYCZYNY, 'pionowo').razem, projekt.nazwa).toBeCloseTo(ruchPunktu(z, PRZYCZYNY, 'pionowo'), 9);
     }

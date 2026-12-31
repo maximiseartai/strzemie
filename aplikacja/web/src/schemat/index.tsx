@@ -1,5 +1,5 @@
 /** Belka z boku: obciążenia, podpory i zbrojenie na wspólnej osi x. Tu się chwyta, przesuwa i dodaje, a kliknięcie otwiera edycję. */
-import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
 import type { Projekt } from '@strzemie/silnik';
 import { dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
@@ -15,11 +15,11 @@ import {
   dodajSile, magnesy, polozenie, punktyWymiarowania, ustawPolozenie, ustawWartosc,
   usunObciazenie, usunZBelki, wartosc, zakresPolozenia, type Cel,
 } from './gest.ts';
-import { LiniePodpisow, Obciazenia, opisPolozenia, Podpisy, type Akcje } from './Obciazenia.tsx';
+import { Obciazenia, opisPolozenia, Podpisy, type Akcje } from './Obciazenia.tsx';
 import { RuchUkladu } from './RuchUkladu.tsx';
 import { Podpory, Przeguby, Reakcje, Strefy, Wymiary } from './Podpory.tsx';
 import { PoleWartosci } from './PoleWartosci.tsx';
-import { policzUklad, type Aktywne } from './uklad.ts';
+import { policzUklad, type Aktywne, type NieruchomePodczasRuchu } from './uklad.ts';
 import { useGesty, type AdresWartosci } from './useGesty.ts';
 import css from './schemat.module.css';
 
@@ -28,29 +28,35 @@ function xKursora(): number {
   const { x, xPrzypiety } = useWidok.getState();
   const { projekt } = useProjekt.getState();
   const wynik = analizaProjektu(projekt);
+
   return Math.min(x ?? xPrzypiety ?? (wynik.ok ? wynik.analiza.zapas.x : projekt.belka.dlugosc / 2), projekt.belka.dlugosc);
 }
 
 const najwiekszyMoment = (rzut: Rzut) => (): number | null => {
   const wynik = analizaProjektu(useProjekt.getState().projekt);
+
   if (!wynik.ok) return null;
   const { sily } = wynik.analiza.stany[useWidok.getState().stan];
   const M = (rzut === 'gory' ? sily.bok?.M : null) ?? sily.M;
+
   return wynik.analiza.x[M.reduce((naj, v, i) => (Math.abs(v) > Math.abs(M[naj]!) ? i : naj), 0)]!;
 };
 
-export default function Schemat() {
+export default function Schemat({ nieruchome }: { nieruchome: NieruchomePodczasRuchu }) {
   const os = useOsX();
   const projekt = useProjekt((s) => s.projekt);
   const rzut = useRzut();
   /** Belka widziana z tej strony. Rysunek bierze ją, a zmiany trafiają zawsze do prawdziwej. */
   const widziana = useMemo(() => rzutBelki(projekt, rzut), [projekt, rzut]);
+
   /** Liczba na ekranie to składowa, więc wpisana zmienia całą siłę w tej samej proporcji. */
   const calaWartosc = useCallback((p: Projekt, id: string, v: number) => {
     const o = p.obciazenia.find((q) => q.id === id);
     const czesc = o ? wRzucie(o, p, rzut).czesc : 1;
+
     return czesc === 0 ? v : v / czesc;
   }, [rzut]);
+
   const zaznaczenie = useWidok((s) => s.zaznaczenie);
   const wysokie = useWysokieOkno();
   const dotykowy = useZapytanie('(pointer: coarse)');
@@ -64,15 +70,25 @@ export default function Schemat() {
 
   const aktywne = useMemo((): Aktywne | null => {
     if (ruch?.rodzaj === 'wartosc') return { ...ruch.adres, dopisek: '' };
+
     if (ruch?.rodzaj !== 'polozenie' || ruch.cel.co !== 'obciazenie') return null;
     const { cel } = ruch;
     const o = widziana.obciazenia.find((v) => v.id === cel.id);
+
     if (!o) return null;
     const jedna = !('x1' in o) || wartosc(o, 'poczatek') === wartosc(o, 'koniec');
     const magnes = ruch.magnes ? `, ${ruch.magnes.opis}` : '';
+
     return { id: o.id, ktora: jedna ? 'cala' : cel.czesc === 'koniec' ? 'koniec' : 'poczatek', dopisek: opisPolozenia(o, cel) + magnes };
   }, [ruch, widziana]);
-  const uklad = useMemo(() => policzUklad(widziana, os, wysokie, aktywne, rzut), [widziana, os, wysokie, aktywne, rzut]);
+
+  const zaznaczoneObciazenie = zaznaczenie?.rodzaj === 'obciazenie' ? zaznaczenie.id : null;
+
+  const uklad = useMemo(
+    () => policzUklad(widziana, os, { wysokie, rzut, aktywne, zaznaczone: zaznaczoneObciazenie, nieruchome }),
+    [widziana, os, wysokie, rzut, aktywne, zaznaczoneObciazenie, nieruchome],
+  );
+
   const miejscaKursora = useMemo(() => magnesy(projekt, null).map((m) => m.x), [projekt]);
   const wynik = useAnaliza();
   const zmienny = wynik.ok ? null : wynik.mechanizm;
@@ -87,6 +103,7 @@ export default function Schemat() {
 
   const dodaj = useCallback((x: number) => {
     const { projekt: nowy, id } = dodajSile(useProjekt.getState().projekt, x, rzut);
+
     if (nowy.obciazenia.length > 40) return;
     zmienProjekt(() => nowy);
     ustawDoFokusu(`${id}:calosc`);
@@ -94,6 +111,7 @@ export default function Schemat() {
 
   const dodajTuPrzegub = (x: number) => {
     const { projekt: stary } = useProjekt.getState();
+
     if ((stary.belka.przeguby?.length ?? 0) >= LIMITY.przeguby) return;
     const { projekt: nowy, id } = dodajPrzegub(stary, x);
     zmienProjekt(() => nowy);
@@ -118,6 +136,7 @@ export default function Schemat() {
       const { projekt: p } = useProjekt.getState();
       const x = polozenie(p, cel) ?? 0;
       const zakres = zakresPolozenia(p, cel);
+
       if (e.key === 'ArrowLeft') przesun(x - krok);
       else if (e.key === 'ArrowRight') przesun(x + krok);
       else if (e.key === 'Home') przesun(zakres.min);
@@ -131,10 +150,13 @@ export default function Schemat() {
     },
     klawiszWartosci(e, adres) {
       const krok = e.shiftKey ? 10 : e.altKey ? 0.1 : 1;
+
       const zmien = (d: number) => zmienProjekt((p) => {
         const o = rzutBelki(p, rzut).obciazenia.find((v) => v.id === adres.id);
+
         return o ? ustawWartosc(p, adres.id, adres.ktora, calaWartosc(p, adres.id, wartosc(o, adres.ktora) + d)) : p;
       }, 'klawisze');
+
       if (e.key === 'ArrowUp') zmien(krok);
       else if (e.key === 'ArrowDown') zmien(-krok);
       else if (e.key === 'Enter') ustawEdycje(adres);
@@ -146,12 +168,13 @@ export default function Schemat() {
   };
 
   const zaznaczoneId = zaznaczenie?.id ?? null;
-  const zaznaczoneObciazenie = zaznaczenie?.rodzaj === 'obciazenie' ? zaznaczenie.id : null;
   const wspolne = { projekt: widziana, os, uklad, zaznaczone: zaznaczoneObciazenie, edycja, akcje };
+
   const edytowane = edycja && {
     o: widziana.obciazenia.find((o) => o.id === edycja.id),
     podpis: uklad.podpisy.find((p) => p.id === edycja.id && p.ktora === edycja.ktora) ?? uklad.podpisy.find((p) => p.id === edycja.id),
   };
+
   const wymiary = ruch?.rodzaj === 'polozenie' ? punktyWymiarowania(projekt, ruch.cel) : null;
   const celRuchu = ruch?.rodzaj === 'polozenie' ? polozenie(projekt, ruch.cel) : null;
   const { yGora, yDol, wysokosc } = uklad;
@@ -160,15 +183,17 @@ export default function Schemat() {
     <div
       ref={pudelko}
       className={css.schemat}
-      style={{ height: wysokosc }}
+      style={{ height: wysokosc, '--kursor-od': `${yGora}px` } as CSSProperties}
       data-ruch={ruch?.rodzaj}
       // Przeglądarka pokazuje obrys także po fokusie ustawionym z kodu, a przy chwytaniu myszą ma zostać sam kolor chwytu.
       onPointerDownCapture={() => { pudelko.current!.dataset.mysz = ''; }}
       onKeyDownCapture={() => { delete pudelko.current!.dataset.mysz; }}
       onKeyDown={(e: KeyboardEvent) => {
         const klawisz = e.key.toLowerCase();
+
         if ((klawisz !== 'n' && klawisz !== 'g') || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
         e.preventDefault();
+
         if (klawisz === 'n') dodaj(xKursora());
         else dodajTuPrzegub(xKursora());
       }}
@@ -206,7 +231,6 @@ export default function Schemat() {
             <line className={css.prowadnica} x1={os.doPx(celRuchu)} x2={os.doPx(celRuchu)} y1={yGora} y2={yDol + 14} data-magnes={(ruch?.rodzaj === 'polozenie' && ruch.magnes !== null) || undefined} />
           )}
           {zmienny ? <RuchUkladu uklad={zmienny} os={os} yGora={yGora} yDol={yDol} rusza={!ruch} /> : null}
-          <LiniePodpisow podpisy={uklad.podpisy} />
           {widziana.obciazenia.length ? null : (
             <text className={css.zacheta} x={(os.doPx(0) + os.doPx(os.L)) / 2} y={yGora / 2 + 6} textAnchor="middle">
               {dotykowy ? 'Dotknij' : 'Kliknij'} nad belką, żeby dodać siłę
@@ -237,6 +261,7 @@ export default function Schemat() {
           key={`${edycja.id}:${edycja.ktora}`} o={edytowane.o} adres={edycja} podpis={edytowane.podpis} szerokosc={os.szerokosc} calosc={calaWartosc}
           onKoniec={(oddajFokus) => {
             ustawEdycje(null);
+
             if (oddajFokus) ustawDoFokusu(`${edycja.id}:${edycja.ktora}:wartosc`);
           }}
         />
@@ -247,6 +272,8 @@ export default function Schemat() {
 
 function ktoraDlaCelu(p: Projekt, cel: Cel & { co: 'obciazenie' }): AdresWartosci['ktora'] {
   const o = p.obciazenia.find((v) => v.id === cel.id);
+
   if (!o || !('x1' in o) || wartosc(o, 'poczatek') === wartosc(o, 'koniec')) return 'cala';
+
   return cel.czesc === 'koniec' ? 'koniec' : 'poczatek';
 }

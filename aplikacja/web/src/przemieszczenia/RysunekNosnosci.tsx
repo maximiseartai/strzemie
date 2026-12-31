@@ -48,7 +48,7 @@ export function RysunekNosnosci({ zadanie: z, m, rozklad, przeguby, najwyzej, ob
   const belka = jestBelka(uklad);
   const miejsca = useMemo(() => miejscaNaRysunku(z, przeguby), [z, przeguby]);
   const sily = useMemo(() => kandydaci(z).filter((k) => !k.ruchome), [z]);
-  const margines = { gora: 78 + wysokoscPieter(uklad.obciazenia), prawo: belka ? 60 : 90, dol: belka ? 74 : 60, lewo: belka ? 60 : 90 };
+  const margines = { gora: 78 + wysokoscPieter(uklad), prawo: belka ? 60 : 90, dol: belka ? 74 : 60, lewo: belka ? 60 : 90 };
   return (
     <div className={css.dwaRysunki} data-belka={belka || undefined} data-jeden={rozklad ? undefined : ''}>
       <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z przegubami plastycznymi" poczatkowa={900} svg={{ className: css.glowny }}>

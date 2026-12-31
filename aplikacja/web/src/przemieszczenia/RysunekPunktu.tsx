@@ -68,7 +68,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const [trzymany, ustawTrzymany] = useState(false);
   const belka = jestBelka(uklad);
   const telefon = useZapytanie(TELEFON);
-  const pietra = wysokoscPieter(uklad.obciazenia);
+  const pietra = wysokoscPieter(uklad);
   const margines = { gora: (belka ? 84 : 72) + pietra + (telefon ? 26 : 0), prawo: belka ? 40 : telefon ? 66 : 112, dol: belka ? 158 : 84, lewo: belka ? 40 : telefon ? 66 : 84 };
 
   const wskaz = (e: PointerEvent<SVGElement>, rzut: Rzut) => {

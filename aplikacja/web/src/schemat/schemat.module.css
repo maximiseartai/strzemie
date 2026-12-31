@@ -1,6 +1,4 @@
 .schemat {
-  /* Linia kursora zaczyna się pod rzędem podpisów, żeby nie przecinać liczb. */
-  --kursor-od: 24px;
   position: relative;
   user-select: none;
   -webkit-user-select: none;
@@ -338,7 +336,19 @@
   text-align: right;
 }
 
+.razem {
+  outline: 0;
+  cursor: pointer;
+}
+.razem:focus-visible .plytka {
+  stroke: var(--tekst);
+  stroke-width: 2;
+}
+
 @media (hover: hover) and (pointer: fine) {
+  .razem:hover .plytka {
+    stroke: var(--chwyt);
+  }
   .punkt:hover .trzon {
     stroke-width: 3.5;
   }

@@ -14,12 +14,21 @@
   padding-top: var(--o-4);
 }
 .naglowek {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--o-3);
-  position: relative;
-  padding-right: var(--o-4);
+  align-items: center;
+  gap: var(--o-1) var(--o-3);
+  padding: 0 var(--o-4) var(--o-1) 0;
+}
+.naglowek[data-przyciski] {
+  min-height: var(--cel);
+  padding-bottom: var(--o-3);
+}
+.tytul b,
+.ostrzezenie {
+  background: var(--tlo);
 }
 .tytul b {
   font-weight: inherit;
@@ -39,15 +48,13 @@
 .ostrzezenie svg {
   align-self: center;
 }
-/* Przełącznik i przyciski są wyższe od tytułu, więc wystają poza wiersz i nie odsuwają pierwszego wykresu od schematu. */
 .wybor {
   display: flex;
   align-items: center;
-  align-self: center;
-  height: 1.5rem;
 }
 .wybor > div {
   flex: 1;
+  background: var(--tlo);
 }
 .wybor b {
   margin-left: var(--o-1);
@@ -55,9 +62,7 @@
   font-variant-numeric: tabular-nums;
 }
 .naglowek > :is(button, div):last-child:not(.wybor) {
-  position: absolute;
-  right: var(--o-4);
-  bottom: calc((1.5rem - var(--cel)) / 2);
+  margin-left: auto;
 }
 /* Osobny wiersz nad wykresami, gdy obok tytułu nie ma na nie miejsca. */
 .przyciski {
@@ -66,9 +71,6 @@
   justify-content: space-between;
   gap: var(--o-2);
   padding: var(--o-3) var(--o-4) 0 0;
-}
-.przyciski > .wybor {
-  height: auto;
 }
 .przyciski[data-dwa] {
   flex-wrap: wrap;
@@ -251,9 +253,6 @@
   .przewijana,
   .brakLinii {
     padding-inline: var(--brzeg);
-  }
-  .naglowek > :is(button, div):last-child:not(.wybor) {
-    right: var(--brzeg);
   }
   .przyciski {
     padding: var(--o-3) var(--brzeg) 0;
