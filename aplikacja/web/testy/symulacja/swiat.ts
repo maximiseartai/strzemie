@@ -5,6 +5,7 @@ import { zJson, type Json } from '@strzemie/edycja/json';
 import { KOMUNIKATY, odmowa, zPolecenie, type Odpowiedz, type Polecenie } from '@strzemie/narzedzia';
 import type { Projekt } from '@strzemie/silnik';
 import { nowyMost, type MostOkien, type ZdarzenieOkna } from '../../../serwer/src/agent/most.ts';
+import { dowodZnajomosciTokenu, SCIEZKA_DOWODU, zPytanieODowod } from '../../../serwer/src/agent/dowod.ts';
 import { oknoProgramu, type OknoProgramu } from '../../../serwer/src/agent/okno-programu.ts';
 import { utworzApi } from '../../../serwer/src/api.ts';
 import { otworzMagazyn, type Magazyn } from '../../../serwer/src/baza.ts';
@@ -17,6 +18,12 @@ const PRZEKROCZONY_CZAS_MS = 8000;
 const WERSJA = 'z symulacji';
 
 const TOKEN = 'token-z-symulacji';
+
+const jakoOdpowiedz = (tresc: Json) => {
+  const tekst = JSON.stringify(tresc);
+
+  return { ok: true, status: 200, text: async () => tekst, json: async () => zJson.parse(JSON.parse(tekst)) };
+};
 
 const brakPolaczenia = (code: 'ECONNREFUSED' | 'ECONNRESET'): TypeError => new TypeError('fetch failed', { cause: { code } });
 
@@ -174,12 +181,17 @@ export class Swiat {
   agentStdio(): OknoProgramu {
     return oknoProgramu({
       plik: () => ({ token: TOKEN, adres: this.adresWPliku, wersja: WERSJA }),
-      wyslij: (_, { body, signal }) => this.polacz('okno', async () => {
+      wyslij: (adres, { body, signal }) => this.polacz('okno', async () => {
+        if (adres.endsWith(SCIEZKA_DOWODU)) {
+          const { liczba } = zPytanieODowod.parse(JSON.parse(String(body)));
+
+          return jakoOdpowiedz({ dowod: dowodZnajomosciTokenu({ token: TOKEN, port: Number(new URL(adres).port), liczba }) });
+        }
+
         const { kto, polecenie } = JSON.parse(String(body)) as { kto: string; polecenie: Json };
         const odpowiedz = await this.most.wykonaj(zPolecenie.parse(polecenie), { kto, przerwij: signal ?? new AbortController().signal });
-        const tekst = JSON.stringify({ wersja: WERSJA, odpowiedz });
 
-        return { ok: true, status: 200, text: async () => tekst, json: async () => zJson.parse(JSON.parse(tekst)) };
+        return jakoOdpowiedz({ wersja: WERSJA, odpowiedz });
       }),
     }, WERSJA);
   }

@@ -54,6 +54,8 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |
 | Nic nie ginie przy dwóch oknach, spóźnionych odpowiedziach, zamkniętej karcie, restarcie programu i ruchu człowieka | `aplikacja/web/testy/agent-symulacja.test.ts` |
 | Tylko ten komputer, z tokenem, bez obcych stron | `aplikacja/serwer/testy/agent.test.ts` |
+| Obcy program, który zajął nasz port, nie dostaje tokenu ani belki, a agent go nie słucha | `aplikacja/serwer/testy/agent-obcy.test.ts` |
+| To, co agent dodał, naprawdę jest w dokumencie | typ `IdCzesci` w `rodzaje/typ.ts`, `losowe.test.ts` |
 | Wyłączony agent nie ma adresu, pliku ani kodu na stronie | `aplikacja/web/e2e/agent-most.test.ts` |
 | Polecenie ze strony działa w zainstalowanej aplikacji, bez Node | `aplikacja/pulpit/e2e/agent.test.ts` |
 

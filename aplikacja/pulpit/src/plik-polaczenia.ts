@@ -1,4 +1,4 @@
-/** Plik, z którego inny program na tym komputerze dowiaduje się, gdzie działa Strzemię. Port i token są nowe przy każdym starcie, więc nie da się ich wpisać na stałe. */
+/** Plik, z którego inny program na tym komputerze dowiaduje się, gdzie działa Strzemię. Token jest nowy przy każdym starcie, a port bywa inny, więc nie da się ich wpisać na stałe. */
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
