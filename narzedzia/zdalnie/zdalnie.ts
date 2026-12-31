@@ -7,6 +7,7 @@ import { parseArgs, promisify, stripVTControlCharacters } from 'node:util';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { z } from 'zod';
 
+import { ostatniePrzebiegi, przebiegCommita } from '../ci/lista-przebiegow.ts';
 import { pytaj, pytajCierpliwie } from '../ci/pytaj.ts';
 import { commitZPlikiem, git, niezapisane } from '../proba/galaz.ts';
 import { coPadlo, DOMYSLNE, GALAZ, ktoreZadanie, nazwyZadan, nieznane, PLIK_PRZEBIEGU, przebiegNaZadanie, zadaniaBramki, zModelami } from './przebieg.ts';
@@ -22,9 +23,9 @@ const CZEKAJ_NA_POCZATEK_MS = 120_000;
 
 const CZEKAJ_NA_KONIEC_MS = 90 * 60_000;
 
-const NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS = 400_000;
+const BRAMKA_SWIEZA_MS = 20_000;
 
-const zPrzebiegi = z.object({ workflow_runs: z.array(z.object({ id: z.number(), status: z.string(), html_url: z.string(), path: z.string() })) });
+const NAJDLUZEJ_PRZEPUSZCZAJ_BRAMKE_MS = 400_000;
 
 const zZadania = z.object({ jobs: z.array(z.object({ id: z.number(), name: z.string(), status: z.string(), conclusion: z.string().nullable() })) });
 
@@ -37,12 +38,11 @@ async function gh<Schemat extends z.ZodType>(schemat: Schemat, sciezka: string, 
 }
 
 async function bramkaCzekaNaMaszyny(): Promise<boolean> {
-  const { workflow_runs: przebiegi } = await gh(zPrzebiegi, 'runs?branch=kolejka/kandydat&per_page=1', pytaj);
-  const [bramka] = przebiegi;
+  const bramka = (await ostatniePrzebiegi(pytaj)).find(({ head_branch: galaz }) => galaz === 'kolejka/kandydat');
 
   if (!bramka || bramka.status === 'completed') return false;
 
-  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`, pytaj)).jobs.some(({ status }) => status === 'queued');
+  return (await gh(zZadania, `runs/${bramka.id}/jobs?per_page=100`, async (sciezka) => await pytaj(sciezka, BRAMKA_SWIEZA_MS))).jobs.some(({ status }) => status === 'queued');
 }
 
 async function przepuscBramke(): Promise<void> {
@@ -61,7 +61,7 @@ async function poczekaj(sha: string): Promise<{ readonly id: number; readonly ht
   let pokazany = false;
 
   for (;;) {
-    const przebieg = (await gh(zPrzebiegi, `runs?head_sha=${sha}&event=push`).catch(() => null))?.workflow_runs.find(({ path }) => path.startsWith(PLIK_PRZEBIEGU));
+    const przebieg = await przebiegCommita({ sha, plik: PLIK_PRZEBIEGU }).catch(() => undefined);
 
     if (przebieg?.status === 'completed') return przebieg;
 
