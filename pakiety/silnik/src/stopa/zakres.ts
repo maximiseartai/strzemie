@@ -1,4 +1,5 @@
 import { nieDotyczy, sprawdzenie, zeroJedynkowe } from '../sgn/wspolne.ts';
+import { zeZrodlem, type ZeZrodlem } from '../normy.ts';
 import type { Sprawdzenie } from '../wyniki.ts';
 import { bezPowtorzen, OSIADANIE, POLACZENIE_ZE_SLUPEM, SLABSZA_WARSTWA, type NieObejmuje, type CzegoNieObejmuje } from '../zakres.ts';
 
@@ -18,9 +19,11 @@ type BezKoncowki<Id extends string> = Id extends `${infer Rodzaj}-${KierunekStop
 
 export type RodzajSprawdzeniaStopy = BezKoncowki<IdSprawdzeniaStopy>;
 
-export interface SprawdzenieStopy extends Sprawdzenie {
+interface ZZakresem extends Sprawdzenie {
   readonly nieObejmuje: readonly NieObejmuje[];
 }
+
+export type SprawdzenieStopy = ZeZrodlem<ZZakresem>;
 
 const WODA_POD_CISNIENIEM: NieObejmuje = {
   id: 'wodaNapieta', dopelniacz: 'wody pod ciśnieniem', punkt: 'EC7, 2.4.6.1(6)', tresc: 'Wody pod ciśnieniem z głębszej warstwy program nie uwzględnia, a zmniejsza ona opór.',
@@ -143,7 +146,7 @@ export const rodzajSprawdzenia = (id: string): RodzajSprawdzeniaStopy => id.repl
 type DoOceny<Ocen extends (dane: never) => Sprawdzenie> = Omit<Parameters<Ocen>[0], 'id'> & { readonly id: IdSprawdzeniaStopy };
 
 export function ocenyStopy(stopa: DaneStopy) {
-  const zZakresem = (wynik: Sprawdzenie, id: IdSprawdzeniaStopy): SprawdzenieStopy => ({ ...wynik, nieObejmuje: ZAKRES_SPRAWDZENIA[rodzajSprawdzenia(id)](stopa) });
+  const zZakresem = (wynik: Sprawdzenie, id: IdSprawdzeniaStopy): SprawdzenieStopy => zeZrodlem('EC2-1-1:2008', { ...wynik, nieObejmuje: ZAKRES_SPRAWDZENIA[rodzajSprawdzenia(id)](stopa) });
 
   return {
     sprawdzenie: (dane: DoOceny<typeof sprawdzenie>): SprawdzenieStopy => zZakresem(sprawdzenie(dane), dane.id),

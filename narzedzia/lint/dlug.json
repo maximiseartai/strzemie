@@ -181,7 +181,7 @@
   "aplikacja/web/src/obliczenia/Wzor.tsx": {"anti-slop/require-readable-spacing":3,"import/no-named-as-default-member":1,"repo/bez-komentarzy":3},
   "aplikacja/web/src/obliczenia/index.tsx": {"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":8,"unicorn/no-array-sort":1},
   "aplikacja/web/src/obliczenia/kroki.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":3},
-  "aplikacja/web/src/obliczenia/norma.ts": {"anti-slop/require-readable-spacing":2,"repo/bez-komentarzy":1},
+  "aplikacja/web/src/obliczenia/norma.ts": {"repo/bez-komentarzy":1},
   "aplikacja/web/src/obliczenia/obliczenia.module.css": {"repo/bez-komentarzy":14},
   "aplikacja/web/src/obliczenia/oznaczenia.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":6,"repo/bez-komentarzy":7,"unicorn/no-array-sort":1},
   "aplikacja/web/src/obliczenia/pojecie.module.css": {"repo/bez-komentarzy":1},

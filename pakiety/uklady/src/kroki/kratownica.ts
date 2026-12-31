@@ -2,7 +2,7 @@
  * Kratownica tak, jak liczy się ją na kartce: metodą węzłów po kolei od węzła, w którym zostały najwyżej dwie niewiadome, i metodą Rittera
  * dla jednego wybranego pręta. Obie biorą reakcje z równowagi całości, a wyniki muszą wyjść takie same jak z układu równań.
  */
-import type { Krok } from '@strzemie/silnik';
+import { Z_MECHANIKI, type Krok } from '@strzemie/silnik';
 import type { Policzony } from '../wyniki.ts';
 import { czysty, indeks, razem, wymien, zapisz, type Wyraz } from './zapis.ts';
 import { dzialaniaNaWezel, miejsceWezla, momentWzgledem, reakcjeUkladu, wypadkoweObciazen, type Dzialanie, type Rachunek, type Trojka } from './sily.ts';
@@ -110,7 +110,7 @@ function zWezla({ wynik }: Rachunek, w: number, prety: readonly number[], znane:
     const N = czysty(-reszta.reduce((s, q) => s + razem(q), 0) / przy, [...reszta, { symbol: null, wartosc: skala, mnoznik: null }]);
     policzone.set(p, N);
     return {
-      symbol: symbolSily(id(p)), nazwa: `Pręt ${id(p)}`, jednostka: 'kN', punkt: '', wynik: N, wzor,
+      symbol: symbolSily(id(p)), nazwa: `Pręt ${id(p)}`, jednostka: 'kN', ...Z_MECHANIKI, wynik: N, wzor,
       opis: `${rodzajSily(N, skala)} ${wzor.includes('perp') ? `Siły rzutujemy na prostą prostopadłą do ${inne.length === 1 ? 'pręta' : 'prętów'} ${wymien(inne.map(id))}, więc ${inne.length === 1 ? 'jego siła wypada' : 'ich siły wypadają'} z równania.` : `Równowaga węzła ${wezel}. Siły prętów zakładamy jako rozciągające, czyli od węzła.`}`,
       podstawienie: `${zapisz([{ symbol: symbolSily(id(p)), wartosc: 1, mnoznik: przy }, ...reszta])} = 0`,
     };
@@ -250,7 +250,7 @@ function zapiszPrzekroj(r: Rachunek, ciecie: readonly [number, number, number], 
     czesc: {
       nazwa: `Przekrój przez pręty ${wymien(ciecie.map(id))}`, wezly: nazwy, prety: model.prety.filter((p) => czesc.has(p.od) && czesc.has(p.do)).map((p) => p.dane.id), sily,
       kroki: [{
-        symbol: symbolSily(id(szukany)), nazwa: `Pręt ${id(szukany)}`, jednostka: 'kN', punkt: '', wynik: N, wzor,
+        symbol: symbolSily(id(szukany)), nazwa: `Pręt ${id(szukany)}`, jednostka: 'kN', ...Z_MECHANIKI, wynik: N, wzor,
         opis: `${rodzajSily(N, Math.max(1e-3, ...sily.map((d) => dlugosc(d.sila))))} ${punkt
           ? `Pręty ${id(b)} i ${id(c)} przecinają się ${wezelWPunkcie ? `w węźle ${wezelWPunkcie.id}` : 'w punkcie R'}, więc w sumie momentów względem niego ich siły wypadają.`
           : `Pręty ${id(b)} i ${id(c)} są równoległe, więc w sumie sił w kierunku prostopadłym do nich wypadają.`}`,

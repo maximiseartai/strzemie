@@ -1,6 +1,6 @@
 /** Kroki sprawdzenia razem z wielkościami, o które pytają na studiach, a których norma nie każe porównać z niczym innym. */
 import { useMemo } from 'react';
-import { sladObliczen, sladPlyty, strefaWStacji, wspolczynnikiMaterialow, type Krok, type Model, type WynikAnalizy } from '@strzemie/silnik';
+import { sladObliczen, sladPlyty, strefaWStacji, wgNormy, wspolczynnikiMaterialow, type Krok, type KrokRachunku, type Model, type WynikAnalizy } from '@strzemie/silnik';
 import { najblizszaStacja } from '../przekroj/odczyt.ts';
 import { jestPlyta, useAnaliza } from '../stan/analiza.ts';
 
@@ -13,9 +13,9 @@ function krokiStrefy({ model, analiza: a }: Extract<WynikAnalizy, { ok: true }>)
   const strona = -Mmin[i]! / a.nosnosci.MRdGora[i]! > Mmax[i]! / a.nosnosci.MRdDol[i]! ? 'gora' : 'dol';
   const { parametry } = model.projekt;
   const wSytuacji: Model = { ...model, projekt: { ...model.projekt, parametry: { ...parametry, ...wspolczynnikiMaterialow(parametry, zginanie.sytuacja ?? 'trwala') } } };
-  const slad: Krok[] = [];
+  const slad: KrokRachunku[] = [];
   strefaWStacji(wSytuacji, i, strona, slad);
-  return slad;
+  return wgNormy('EC2-1-1:2008', slad);
 }
 
 /** Ostatni krok to wykorzystanie, więc nowe stoją przed nim. */

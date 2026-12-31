@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { nowyProjekt, type Projekt, type Sprawdzenie, type SprawdzenieRachunku } from '@strzemie/silnik';
 import { coZmienic, przyczyna } from '../src/powloka/dzialania.ts';
 import { odpowiedz, oPrecie, warunkiBelki } from '../src/powloka/werdykt.ts';
 
-const s = (id: string, wytezenie: number, zmiany: Partial<Sprawdzenie> = {}): Sprawdzenie => ({
-  id, nazwa: id, grupa: 'nosnosc', punkt: '6.1', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x: 3, opis: '',
+const s = (id: string, wytezenie: number, zmiany: Partial<SprawdzenieRachunku> = {}): Sprawdzenie => ({
+  id, nazwa: id, grupa: 'nosnosc', punkt: '6.1', norma: 'EC2-1-1:2008', wartosc: wytezenie, granica: 1, warunek: 'max', jednostka: 'kNm', wytezenie, x: 3, opis: '',
   status: wytezenie > 1 ? 'przekroczone' : wytezenie > 0.9 ? 'blisko' : 'spelnione', ...zmiany,
 });
 const zapas = (mnoznik: number) => ({ mnoznik, przyczyna: 'zginanie' as const, x: 3 });

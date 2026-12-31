@@ -7,6 +7,12 @@ export {
 
 export type * from './wyniki.ts';
 
+export type { Krok as KrokRachunku, Sprawdzenie as SprawdzenieRachunku } from './wyniki.ts';
+
+export {
+  NORMY, wgNormy, Z_MECHANIKI, zeZrodlem, type IdNormy, type KrokZeZrodlem as Krok, type SprawdzenieZeZrodlem as Sprawdzenie, type ZeZrodlem, type Zrodlo,
+} from './normy.ts';
+
 export * from './materialy.ts';
 
 export * from './model.ts';

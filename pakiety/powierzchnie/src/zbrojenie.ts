@@ -5,7 +5,7 @@
  *
  * Tu naprężenia w MPa, a zbrojenie w cm² na metr.
  */
-import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, type Beton, type IdOddzialywania, type Krok, type Uwaga } from '@strzemie/silnik';
+import { betonKlasy, stalGatunku, TABELA_ODDZIALYWAN, wgNormy, type Beton, type IdOddzialywania, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
 import { stanPlyty, type PoliczonaPlyta, type StanPlyty } from './plyta.ts';
 import { wklesleNaroza, type Plyta, type Powierzchnia, type Punkt } from './schemat.ts';
 import type { Siatka } from './siatka/index.ts';
@@ -253,7 +253,7 @@ export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'n
   const ksi = 1 - Math.sqrt(1 - 2 * mu);
   const blizej = (p.zbrojenie.blizej ?? 'x') === os;
   const prety = pretyNaMetr(Math.max(As, minimum), p.zbrojenie.srednica, Math.min(2 * p.grubosc, 250));
-  return [
+  return wgNormy<KrokRachunku>('EC2-1-1:2008', [
     {
       symbol: `m_{${os}d}`, nazwa: 'Moment wymiarujący', punkt: 'Wood 1968', jednostka: 'kNm/m',
       opis: `Moment skręcający nie ma własnego pręta, więc dokłada się do prętów w obu kierunkach. Najgorsze miejsce to x = ${pl(miejsce.x, 2)} m, y = ${pl(miejsce.y, 2)} m.`,
@@ -283,8 +283,8 @@ export function krokiZbrojenia(p: Plyta, { najwieksze }: Pick<ZbrojeniePlyty, 'n
     ...(prety ? [{
       symbol: 's', nazwa: 'Rozstaw prętów', punkt: '9.3.1.1(3)', jednostka: 'mm', opis: `Najrzadziej, jak się da, w dół do 10 mm i nie rzadziej niż co ${Math.min(2 * p.grubosc, 250)} mm, bo tyle pozwala norma w miejscu największego momentu.`,
       wzor: String.raw`\frac{\pi \phi^2 / 4}{A_s} \cdot b`, podstawienie: String.raw`\frac{${tex((Math.PI * p.zbrojenie.srednica ** 2) / 400, 3)}}{${tex(Math.max(As, minimum), 2)}} \cdot 1000`, wynik: prety.rozstaw,
-    } satisfies Krok] : []),
-  ];
+    }] : []),
+  ]);
 }
 
 function najwieksze({ x, y }: Siatka, As: Float32Array): NajwiekszeZbrojenie {

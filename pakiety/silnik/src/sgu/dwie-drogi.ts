@@ -2,6 +2,7 @@
  * Rysy i ugięcie dwiema drogami, które podaje norma: uproszczoną, 7.3.3 i 7.4.2, i dokładną, 7.3.4 i 7.4.3. Uproszczona nie liczy ani rysy, ani
  * ugięcia, tylko mówi, kiedy nie trzeba ich liczyć. Obie dotyczą tego samego miejsca i momentu, więc wyniki można porównać.
  */
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Model } from '../model.ts';
 import { pl, skladPretow, tex, texKrotko as t, type Strona } from '../sgn/wspolne.ts';
 import { silyBelki, type Przypadek } from '../statyka/belka.ts';
@@ -39,7 +40,7 @@ export interface DrogaUproszczona {
   granica: number;
   /** Czy norma pozwala na tym skończyć. Gdy nie, trzeba policzyć dokładnie, co jeszcze nie znaczy, że belka jest zła. */
   wystarcza: boolean;
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 export interface DwieDrogi {
@@ -68,7 +69,7 @@ export function dwieDrogi({ model, analiza: { sprawdzenia }, zUkladu }: Wynik): 
     const kroki = sladSgu(model, statyka.wartosc, s.id);
     const gdzie = dokladna.nazwa.replace(/^Ugięcie, /, '');
     return [kroki.length === 0 ? { rodzaj: 'ugiecie', gdzie, uproszczona: null, powod: 'Po stronie rozciąganej nie ma prętów albo belka nie jest zginana.', dokladna }
-      : { rodzaj: 'ugiecie', gdzie, uproszczona: { wartosc: s.wartosc, granica: s.granica, wystarcza: s.wartosc <= s.granica, kroki }, powod: null, dokladna }];
+      : { rodzaj: 'ugiecie', gdzie, uproszczona: { wartosc: s.wartosc, granica: s.granica, wystarcza: s.wartosc <= s.granica, kroki: wgNormy('EC2-1-1:2008', kroki) }, powod: null, dokladna }];
   });
   return [...(dokladnaRysa ? [{ rodzaj: 'rysa' as const, dokladna: dokladnaRysa, ...rysaUproszczona(model, statyka.wartosc) }] : []), ...ugiecia];
 }
@@ -120,5 +121,5 @@ function rysaUproszczona(model: Model, przypadki: readonly Przypadek[]): Pick<Dw
     wzor: String.raw`\phi_{s,max} = \phi_s^* \cdot \frac{f_{ctm}}{2{,}9} \cdot \frac{k_c \cdot h_{cr}}{2 \cdot (h - d)}`,
     podstawienie: String.raw`${tex(zTablicy)} \cdot \frac{${tex(fctm, 2)}}{2{,}9} \cdot \frac{0{,}4 \cdot ${tex(hcr)}}{2 \cdot (${t(h)} - ${t(h - doPretow, 1)})}`,
   });
-  return { gdzie, powod: null, uproszczona: { wartosc: srednica, granica, wystarcza: srednica <= granica * (1 + 1e-9), kroki: potrzebne } };
+  return { gdzie, powod: null, uproszczona: { wartosc: srednica, granica, wystarcza: srednica <= granica * (1 + 1e-9), kroki: wgNormy('EC2-1-1:2008', potrzebne) } };
 }

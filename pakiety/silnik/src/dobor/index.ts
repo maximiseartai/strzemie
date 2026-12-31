@@ -14,7 +14,7 @@ import { dlugoscZakotwienia } from '../sgn/zakotwienie.ts';
 import { geometriaRys, lukaWPolce } from '../sgu/rysy.ts';
 import { przypadkiPodstawowe } from '../statyka/belka.ts';
 import { ROZSTAWY_STRZEMION } from '../strzemiona.ts';
-import type { Sprawdzenie } from '../wyniki.ts';
+import type { SprawdzenieZeZrodlem as Sprawdzenie } from '../normy.ts';
 import { wykazStali } from '../wykaz/pozycje.ts';
 import { elementSprawdzenia, opisGrupy, opisStrefy, stacjaSprawdzenia } from './elementy.ts';
 import { ocenBelke, przekroczone, type Ocena } from './ocena.ts';

@@ -1,5 +1,5 @@
 /** Zamiana danych rekordu na dokument `Projekt` i z powrotem oraz policzenie rekordu silnikiem. */
-import { analizuj, nowyProjekt, zbudujModel, type Model, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
+import { analizuj, nowyProjekt, wgNormy, zbudujModel, type Model, type Projekt, type Sprawdzenie } from '@strzemie/silnik';
 import { katSamegoSkrecania, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, sprawdzeniaKonstrukcyjne } from '../../silnik/src/sgn/index.ts';
 import { zRekord, type DaneBelki, type Meta, type Rekord } from './rekord.ts';
 import { doCyfr } from '@strzemie/silnik/zapis';
@@ -117,7 +117,7 @@ export const zginanieBelki = (model: Model) => nosnoscZginania(model, model.sekc
  */
 export function warunkiKonstrukcyjne(model: Model): Sprawdzenie[] {
   const zera = new Float64Array(model.x.length);
-  return sprawdzeniaKonstrukcyjne(model, { Mmin: zera, Mmax: zera.map(() => 1), Vmin: zera, Vmax: zera, Tmin: zera, Tmax: zera });
+  return wgNormy('EC2-1-1:2008', sprawdzeniaKonstrukcyjne(model, { Mmin: zera, Mmax: zera.map(() => 1), Vmin: zera, Vmax: zera, Tmin: zera, Tmax: zera }));
 }
 
 export const modelBelki = (dane: DaneBelki): Model => zbudujModel(rekordNaProjekt(dane));

@@ -5,7 +5,14 @@ import { ogienSlupa } from '../pozar/plyty-i-slupy.ts';
 import type { KlasaTablicy } from '../pozar/tablice.ts';
 import { pl, tex } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
-import type { CzescSlupa, DaneSlupa, RozdzialSlupa, ZestawSil } from './dane.ts';
+import { wgNormy } from '../normy.ts';
+import type { DaneSlupa, RozdzialSlupa, ZestawSil } from './dane.ts';
+
+interface CzescRachunku {
+  nazwa: string;
+  kroki: Krok[];
+}
+
 import { warunkiKonstrukcyjne } from './konstrukcja.ts';
 import { opiszMimosrody, opiszMoment, opiszSmuklosc } from './momenty.ts';
 import { nosnoscPrzySile, opiszNosnosc } from './nosnosc.ts';
@@ -26,14 +33,14 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
   for (const q of oPelzaniu) q.nazwa = 'Współczynnik pełzania';
   const { m } = k;
   const N = Math.max(0, zestaw.N);
-  const wObu = (f: (r: WynikKierunku, slad: Krok[]) => void): CzescSlupa[] => KIERUNKI.map((q) => {
+  const wObu = (f: (r: WynikKierunku, slad: Krok[]) => void): CzescRachunku[] => KIERUNKI.map((q) => {
     const kroki: Krok[] = [];
     f(kierunki[q], kroki);
     return { nazwa: `Zginanie ${dane.kierunki[q].nazwa}`, kroki };
   });
-  const rozdzial = (id: RozdzialSlupa['id'], tytul: string, czesci: CzescSlupa[], uwaga: string | null = null): RozdzialSlupa => ({
+  const rozdzial = (id: RozdzialSlupa['id'], tytul: string, czesci: CzescRachunku[], uwaga: string | null = null): RozdzialSlupa => ({
     // Słup, który się wybacza, ma nieskończony moment.
-    id, tytul, uwaga, czesci: czesci.map((c) => ({ ...c, kroki: c.kroki.map((q) => ({ ...q, podstawienie: q.podstawienie.replaceAll('Infinity', String.raw`\infty`) })) })),
+    id, tytul, uwaga, czesci: czesci.map((c) => ({ ...c, kroki: wgNormy('EC2-1-1:2008', c.kroki.map((q) => ({ ...q, podstawienie: q.podstawienie.replaceAll('Infinity', String.raw`\infty`) }))) })),
   });
   const wymiarowania = KIERUNKI.map((q) => ({ q, w: wymiarujSlup(dane, zestaw.sytuacja, q, zestaw.N, Math.abs(kierunki[q].MEd), g.symetria[q] ? 'symetryczne' : 'niesymetryczne') }));
   const warunki: Krok[] = [];
@@ -66,7 +73,7 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
 function krokiOgnia(dane: DaneSlupa, { geometria, zestawy }: WynikSlupa, wymagana: KlasaTablicy): RozdzialSlupa {
   const kroki: Krok[] = [];
   const { opis } = ogienSlupa(slupWOgniu(dane, geometria, zestawy, wymagana), kroki);
-  return { id: 'pozar', tytul: 'Pożar', uwaga: kroki.length === 0 ? opis : null, czesci: [{ nazwa: 'Tablica 5.2a', kroki }] };
+  return { id: 'pozar', tytul: 'Pożar', uwaga: kroki.length === 0 ? opis : null, czesci: [{ nazwa: 'Tablica 5.2a', kroki: wgNormy('EC2-1-2:2008', kroki) }] };
 }
 
 function krokiMaterialow({ beton, stal, parametry: { alfaCC } }: DaneSlupa, m: MaterialyGraniczne): Krok[] {

@@ -1,6 +1,6 @@
 /** Naprężenia w jednym punkcie przekroju z klocków, krok po kroku: σ od wszystkich sił, τ od siły poprzecznej, τ od skręcania i naprężenie zredukowane. */
 import { texKrotko } from '../sgn/wspolne.ts';
-import type { Krok } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import { osieGlowne } from './klocki-kroki.ts';
 import type { XY } from './kontur.ts';
 import { poleKlockow, wypadkoweTau, type PrzekrojKlockow, type SilyKlockow } from './naprezenia-klockow.ts';
@@ -28,7 +28,7 @@ export function krokiPunktuKlockow(p: PrzekrojKlockow, sily: SilyKlockow, q: XY)
   const s = poleKlockow(p, sily)(q);
 
   if (!s) return null;
-  const wspolne = { punkt: '', jednostka: 'MPa' };
+  const wspolne = { ...Z_MECHANIKI, jednostka: 'MPa' };
   const [tauV, tauS, tau] = [wypadkoweTau({ tau: s.odSily }), Math.hypot(s.odSkrecania.x, s.odSkrecania.y), wypadkoweTau(s)];
   const jestV = sily.V !== 0 || sily.Vbok !== 0;
   const jestMs = (sily.Ms ?? 0) !== 0;

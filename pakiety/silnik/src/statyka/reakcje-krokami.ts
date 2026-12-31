@@ -9,7 +9,8 @@
 import { zaokraglijX, type Model } from '../model.ts';
 import { trzyma } from '../podpory.ts';
 import { pl, texKrotko as t } from '../sgn/wspolne.ts';
-import type { Krok, Reakcja } from '../wyniki.ts';
+import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
+import type { Reakcja } from '../wyniki.ts';
 import { obciazeniaPolozone, type ObciazenieProste } from './belka.ts';
 import { podzialZginania } from './uklad.ts';
 
@@ -69,7 +70,7 @@ export function ukladKrokami(model: Model, reakcje: readonly Reakcja[]): UkladKr
   const stopien = wPionie + wzdluz;
   return {
     wyznaczalnosc: {
-      symbol: 'n', punkt: '', jednostka: '', wynik: stopien,
+      symbol: 'n', ...Z_MECHANIKI, jednostka: '', wynik: stopien,
       nazwa: wzdluz < 0 ? 'Belka może się przesunąć wzdłuż' : stopien === 0 ? 'Statycznie wyznaczalna' : `Statycznie niewyznaczalna, ${stopien} ${stopien === 1 ? 'raz' : 'razy'}`,
       opis: `Stopień statycznej niewyznaczalności n: liczba reakcji r minus trzy równania równowagi, minus liczba ruchów p, które puszczają przeguby. ${
         wzdluz < 0 ? 'Żadna podpora nie trzyma belki wzdłuż, ale obciążenia pionowe jej tam nie pchają.' : stopien === 0 ? 'Zero znaczy, że reakcje wynikają z samej równowagi.' : 'Tyle reakcji nie wynika z samej równowagi.'}`,
@@ -202,7 +203,7 @@ function zRownowagi(czesci: readonly Czesc[], punkty: Punkty): Krok[] {
       znane.set(n.symbol, wynik);
       const szukany: Wyraz = { ...wyraz({ ...n, wartosc: znak }, n.symbol, c), razem: przy };
       kroki.push({
-        symbol: n.symbol, nazwa: n.nazwa, opis: n.opis, punkt: '', jednostka: n.typ === 'sila' ? 'kN' : 'kNm', wynik: czysty(wynik, reszta),
+        symbol: n.symbol, nazwa: n.nazwa, opis: n.opis, ...Z_MECHANIKI, jednostka: n.typ === 'sila' ? 'kN' : 'kNm', wynik: czysty(wynik, reszta),
         wzor: `${rownanie(c, punkty)}${czesci.length > 1 ? String.raw`,\quad ${t(czesc!.od, 3)} \le x \le ${t(czesc!.do, 3)}` : ''}`,
         podstawienie: `${zapisz([szukany, ...reszta], Math.sign(przy))} = 0`,
       });
@@ -234,7 +235,7 @@ function wzdluzBelki(model: Model, obciazenia: readonly ObciazenieProste[]): Kro
     const symbol = `H_{${indeks(p.id)}}`;
     return [{
       symbol, nazwa: `Reakcja pozioma ${p.id}`, opis: `Siła, którą podpora ${p.id} trzyma belkę wzdłuż. Dodatnia w lewo, czyli przeciw sile pchającej w prawo.`,
-      punkt: '', jednostka: 'kN', wynik: czysty(-sily.reduce((s, w) => s + w.razem, 0), sily),
+      ...Z_MECHANIKI, jednostka: 'kN', wynik: czysty(-sily.reduce((s, w) => s + w.razem, 0), sily),
       wzor: String.raw`\sum X = 0`, podstawienie: `${zapisz([{ symbol, wartosc: 1, ramie: null, razem: 1 }, ...sily], 1)} = 0`,
     }];
   });
@@ -250,7 +251,7 @@ function sprawdz(czesci: readonly Czesc[], punkty: Punkty, reakcje: readonly Rea
     const wyrazy = [...podpory.filter((s) => s.x <= dokad), ...ile.flatMap((q) => q.obciazenia)].map((s) => wyraz(s, null, c)).filter(znaczacy);
     const wzor = rownanie(c, punkty);
     return {
-      symbol: wzor.replace(/ = 0$/, ''), nazwa, opis, punkt: '', jednostka: c === null ? 'kN' : 'kNm',
+      symbol: wzor.replace(/ = 0$/, ''), nazwa, opis, ...Z_MECHANIKI, jednostka: c === null ? 'kN' : 'kNm',
       wzor: ile.length < czesci.length ? String.raw`${wzor},\quad x \le ${t(dokad, 3)}` : wzor,
       podstawienie: wyrazy.length === 0 ? '0' : zapisz(wyrazy, 1), wynik: czysty(wyrazy.reduce((s, w) => s + w.razem, 0), wyrazy),
     };

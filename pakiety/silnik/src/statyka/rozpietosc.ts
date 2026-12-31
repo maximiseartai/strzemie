@@ -7,7 +7,7 @@ import { niosace } from '../podpory.ts';
 import { geometriaPrzekroju } from '../przekroj/geometria.ts';
 import type { Podpora, Projekt } from '../schemat.ts';
 import { pl, texKrotko as t } from '../sgn/wspolne.ts';
-import type { Krok } from '../wyniki.ts';
+import type { KrokZeZrodlem as Krok } from '../normy.ts';
 
 export interface RozpietoscPrzesla {
   /** Podpory z lewej i z prawej. */
@@ -35,7 +35,7 @@ export function rozpietosciPrzesel({ belka, przekroj }: Pick<Projekt, 'belka' | 
     return {
       lewa, prawa, ln, a1, a2, leff,
       krok: {
-        symbol: jedno ? 'l_{eff}' : `l_{eff,${i + 1}}`, nazwa: jedno ? 'Rozpiętość efektywna' : `Rozpiętość efektywna przęsła ${i + 1}`, punkt: '5.3.2.2(1) (5.8)', jednostka: 'm', wynik: leff,
+        symbol: jedno ? 'l_{eff}' : `l_{eff,${i + 1}}`, nazwa: jedno ? 'Rozpiętość efektywna' : `Rozpiętość efektywna przęsła ${i + 1}`, punkt: '5.3.2.2(1) (5.8)', norma: 'EC2-1-1:2008', jednostka: 'm', wynik: leff,
         opis: `Od osi do osi podpór teoretycznych. l_n to światło, czyli odległość między licami. Od lica do osi jest a, połowa mniejszej z dwóch liczb: wysokości belki, ${pl(h)} mm, i szerokości podpory, ${pl(lewa.szerokosc)} i ${pl(prawa.szerokosc)} mm.${szerokaPosrednia ? ' Podpora pośrednia jest szersza niż belka wysoka, a oś ma jedną, wspólną dla obu przęseł, więc leży ona w środku podpory.' : ''}`,
         wzor: String.raw`${jedno ? 'l_{eff}' : `l_{eff,${i + 1}}`} = l_n + a_1 + a_2,\quad a = \min(\frac{h}{2}; \frac{t}{2})`, podstawienie: `${t(ln, 4)} + ${t(a1, 4)} + ${t(a2, 4)}`,
       },

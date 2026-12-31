@@ -13,7 +13,8 @@ import { krzywiznaTemperatury, polaStanu, popekaneUkosnie } from '../sgu/pola.ts
 import { przypadkiPodstawowe, przypadkiRownowagi } from '../statyka/belka.ts';
 import { obwiedniaReakcji, obwiedniaRownowagi, wspolczynnikiStanu, zlozStan } from '../statyka/kombinacje.ts';
 import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
-import type { Analiza, IdStanu, Krok, PolaStanu, Sprawdzenie, Uwaga, WynikAnalizy } from '../wyniki.ts';
+import { wgNormy, type KrokZeZrodlem, type SprawdzenieZeZrodlem } from '../normy.ts';
+import type { Analiza, IdStanu, PolaStanu, Uwaga, WynikAnalizy } from '../wyniki.ts';
 import { modelPlyty } from './model.ts';
 import type { Plyta } from './schemat.ts';
 import { oIleWyrownano, porownajMomenty } from './porownanie.ts';
@@ -85,7 +86,7 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     wytezenia: { ...w, ...sgu.wytezenia, miarodajne: w.zginanie.map((v, i) => Math.max(v, w.scinanie[i]!)) },
     reakcje: { teraz: stany.teraz.reakcje, sgn: stany.sgn.reakcje, charakterystyczna: stany.charakterystyczna.reakcje, quasiStala: stany.quasiStala.reakcje },
     obwiednieReakcji,
-    sprawdzenia: bezSprawdzaniaRys(kontekst, sprawdzenia) ? sprawdzenia.map(rysyNieWymagane) : sprawdzenia,
+    sprawdzenia: wgNormy('EC2-1-1:2008', bezSprawdzaniaRys(kontekst, sprawdzenia) ? sprawdzenia.map(rysyNieWymagane) : sprawdzenia),
     zapas: nosnosc.zapas,
     ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
     uwagi: [...uwagiZasiegu(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],
@@ -103,7 +104,7 @@ const oPlycie = (tekst: string): string => tekst.replace(/(?<!\p{L})([Bb])el(ka|
 const ODMIANA = { ka: 'łyta', ki: 'łyty', ce: 'łycie', kę: 'łytę', ką: 'łytą', ek: 'łyt' } as const;
 
 /** Te same liczby co w belce, ale zdanie mówi o płycie: rozstaw zamiast sztuk i grubość zamiast strzemion. */
-function poPlytowemu({ model, analiza, plyta }: Extract<WynikPlyty, { ok: true }>, s: Sprawdzenie): Sprawdzenie {
+function poPlytowemu({ model, analiza, plyta }: Extract<WynikPlyty, { ok: true }>, s: SprawdzenieZeZrodlem): SprawdzenieZeZrodlem {
   if (s.x === null || (s.id !== 'zginanie' && s.id !== 'scinanie')) return { ...s, opis: oPlycie(s.opis) };
   const gdzie = `x = ${pl(s.x, 2)} m`;
   const zle = s.status === 'przekroczone';
@@ -145,6 +146,8 @@ function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
 }
 
 /** Kroki obliczeń jednego sprawdzenia płyty, wspólnego z belką albo własnego. */
-export function sladPlyty(wynik: Extract<WynikPlyty, { ok: true }>, id: string): Krok[] {
-  return sladWarunkuPlyty({ plyta: wynik.plyta, model: wynik.model, obwiednia: wynik.analiza.sgn, wyrownanie: wynik.wyrownanie ?? 0 }, id) ?? sladObliczen(wynik, id).map((k) => ({ ...k, opis: oPlycie(k.opis) }));
+export function sladPlyty(wynik: Extract<WynikPlyty, { ok: true }>, id: string): KrokZeZrodlem[] {
+  const wlasny = sladWarunkuPlyty({ plyta: wynik.plyta, model: wynik.model, obwiednia: wynik.analiza.sgn, wyrownanie: wynik.wyrownanie ?? 0 }, id);
+
+  return wlasny ? wgNormy('EC2-1-1:2008', wlasny) : sladObliczen(wynik, id).map((k) => ({ ...k, opis: oPlycie(k.opis) }));
 }

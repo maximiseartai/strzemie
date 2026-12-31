@@ -2,7 +2,7 @@
  * Przechył całej ramy, 5.2(5), (6) i (8). Zamiast krzywić konstrukcję, w każdym węźle stawia się siłę poziomą θ·N: słup odchylony od pionu
  * o kąt θ oddaje na swojej głowicy tyle siły w poziomie, a u podstawy tyle samo w drugą stronę.
  */
-import type { Krok } from '@strzemie/silnik';
+import { Z_MECHANIKI, type Krok } from '@strzemie/silnik';
 import { jestSlupem } from './dlugosc.ts';
 import { maBeton } from './material-preta.ts';
 import type { UstawieniaObwiedni } from './schemat.ts';
@@ -73,6 +73,7 @@ export function stanyPrzechylu(wynik: Policzony, przechyl: Przechyl, os: 'x' | '
 export function krokiPrzechylu(wynik: Policzony, p: Przechyl, mnozniki: readonly number[]): { kroki: Krok[]; sily: { wezel: string; H: number }[] } {
   const { model, obciazenia: { granice }, przedzialy } = wynik;
   const zelbet = maBeton(model.uklad);
+  const wgZelbetu = (punkt: string) => (zelbet ? { punkt, norma: 'EC2-1-1:2008' } as const : Z_MECHANIKI);
   const N = silyPodluzne(granice, przedzialy, zlozStany(wynik.stany, mnozniki).W).map((s, nr) => sredniaN(granice[nr]!, s));
   const H = silyPrzechylu(model, p, N);
   const skala = Math.max(...H.map(Math.abs), 1e-9);
@@ -80,7 +81,7 @@ export function krokiPrzechylu(wynik: Policzony, p: Przechyl, mnozniki: readonly
   return {
     sily,
     kroki: [{
-      symbol: String.raw`\theta_i`, nazwa: 'Przechył ramy', punkt: zelbet ? '5.2(5) (5.1)' : '', jednostka: '‰', wynik: p.theta * 1e3,
+      symbol: String.raw`\theta_i`, nazwa: 'Przechył ramy', ...wgZelbetu('5.2(5) (5.1)'), jednostka: '‰', wynik: p.theta * 1e3,
       ...(p.sposob === 'norma' ? {
         opis: `Wysokość ramy: ${tex(p.H).replace('{,}', ',')} m, słupów obok siebie: ${p.m}. Im rama jest wyższa i im więcej ma słupów, tym mniej prawdopodobne, że wszystkie wyjdą krzywo w tę samą stronę.`,
         wzor: String.raw`\theta_i = \frac{1}{200} \cdot \frac{2}{\sqrt{l}} \cdot \sqrt{0{,}5 \cdot \left(1 + \frac{1}{m}\right)}`, podstawienie: String.raw`\frac{1}{200} \cdot ${tex(p.alfaH, 3)} \cdot ${tex(p.alfaM, 3)}`,
@@ -89,7 +90,7 @@ export function krokiPrzechylu(wynik: Policzony, p: Przechyl, mnozniki: readonly
         wzor: String.raw`\theta_i = \theta_0`, podstawienie: String.raw`\frac{1}{200}`,
       }),
     }, ...sily.map(({ wezel, H: h }): Krok => ({
-      symbol: 'H_i', nazwa: `Siła pozioma w węźle ${wezel}`, punkt: zelbet ? '5.2(8) (5.4)' : '', jednostka: 'kN', wynik: h, opis: 'Różnica sił w słupie pod węzłem i nad nim razy przechył. Działa razem z wiatrem, w tę samą stronę.',
+      symbol: 'H_i', nazwa: `Siła pozioma w węźle ${wezel}`, ...wgZelbetu('5.2(8) (5.4)'), jednostka: 'kN', wynik: h, opis: 'Różnica sił w słupie pod węzłem i nad nim razy przechył. Działa razem z wiatrem, w tę samą stronę.',
       wzor: String.raw`H_i = \theta_i \cdot (N_b - N_a)`, podstawienie: String.raw`${tex(p.theta, 5)} \cdot ${tex(h / p.theta)}`,
     }))],
   };

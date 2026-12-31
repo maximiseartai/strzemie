@@ -1,5 +1,5 @@
 /** Wiatr na ramę hali wg PN-EN 1991-1-4: ściany, dach płaski i dwuspadowy, z obu stron i wzdłuż, razem z ciśnieniem w środku. */
-import type { Krok } from '@strzemie/silnik';
+import { wgNormy, type KrokRachunku } from '@strzemie/silnik';
 import { cisnienieSzczytowe } from './cisnienie.ts';
 import { bryla, type Bryla, type DaneHali } from './dane.ts';
 import { rozpisz, zTablicy, type Wiersze } from './interpolacja.ts';
@@ -61,7 +61,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
   const plaski = spadek < PLASKI_DO;
   const uwagi: string[] = [];
 
-  const cisnienie: Krok[] = [];
+  const cisnienie: KrokRachunku[] = [];
   const ze = wysokoscOdniesienia(b, hala.okap);
   cisnienie.push({
     symbol: 'z_e', nazwa: 'Wysokość odniesienia', wynik: ze, jednostka: 'm', punkt: `${NORMA}, 7.2.2(1), ${plaski ? '7.2.3(3)' : '7.2.5(2)'}`,
@@ -77,14 +77,14 @@ export function policzWiatr(dane: DaneHali): Czesc {
     wzor: 'a = y_2 - y_1', podstawienie: `${tex(pasmo[1])} - ${tex(pasmo[0])}`,
   });
 
-  const krokE = (szerokosc: number, opis: string): [number, Krok] => {
+  const krokE = (szerokosc: number, opis: string): [number, KrokRachunku] => {
     const e = Math.min(szerokosc, 2 * h);
 
     return [e, { symbol: 'e', nazwa: 'Wymiar, od którego zależą pola', opis, wynik: e, jednostka: 'm', punkt: `${NORMA}, rys. 7.5 do 7.8`, wzor: String.raw`e = \min(b;\ 2 \cdot h)`, podstawienie: String.raw`\min(${tex(szerokosc)};\ 2 \cdot ${tex(h)})` }];
   };
 
   /** Wartość pola z tablicy z krokiem. Kroki stoją w rozdziale tylko dla pól, które trafiają na tę ramę. */
-  const cpe = (kroki: Krok[], nazwa: string, x: number, wiersze: Wiersze, tablica: string, argument: string, opis: string, uzyte: boolean): number => {
+  const cpe = (kroki: KrokRachunku[], nazwa: string, x: number, wiersze: Wiersze, tablica: string, argument: string, opis: string, uzyte: boolean): number => {
     const c = zTablicy(x, wiersze);
     const symbol = `c_{pe,${nazwa}}`;
 
@@ -101,7 +101,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
   // Wiatr w poprzek hali.
   const [eP, krokEP] = krokE(L, 'Wiatr wieje na ścianę podłużną, więc b to długość hali.');
 
-  const poprzek: Krok[] = [krokEP, {
+  const poprzek: KrokRachunku[] = [krokEP, {
     symbol: 'h/d', nazwa: 'Wysokość do szerokości', wynik: h / d, jednostka: '', punkt: `${NORMA}, 7.2.2(2)`, opis: 'Im hala wyższa i węższa, tym mocniejsze ssanie za nią.', wzor: String.raw`\frac{h}{d}`, podstawienie: String.raw`\frac{${tex(h)}}{${tex(d)}}`,
   }];
 
@@ -123,7 +123,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
     });
   }
 
-  const wspolczynnikiPlaskiego = (kroki: Krok[], uzyte: (n: string) => boolean): Record<'F' | 'G' | 'H', number> => {
+  const wspolczynnikiPlaskiego = (kroki: KrokRachunku[], uzyte: (n: string) => boolean): Record<'F' | 'G' | 'H', number> => {
     const stosunek = attyka / h;
     // Między ostrą krawędzią a najniższą attyką z tablicy zostaje ostra krawędź, po bezpiecznej stronie.
     const zAttyka = stosunek >= DACH_PLASKI.attyka.F[0][0];
@@ -135,7 +135,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
   };
 
   /** Pole I dachu płaskiego: dalej od krawędzi dach bywa lekko ssany albo lekko dociskany i trzeba sprawdzić oba. */
-  const poleI = (kroki: Krok[], uzyte: boolean): [number, number] => [
+  const poleI = (kroki: KrokRachunku[], uzyte: boolean): [number, number] => [
     cpe(kroki, 'I', 0, [[0, -0.2]], 'tabl. 7.2, uwaga 3', '', 'Dalej od krawędzi, dach ssany.', uzyte), cpe(kroki, 'I', 0, [[0, 0.2]], 'tabl. 7.2, uwaga 3', '', 'Dalej od krawędzi, dach dociskany.', uzyte),
   ];
 
@@ -182,7 +182,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
 
   // Wiatr wzdłuż hali, od bliższego i od dalszego szczytu.
   const [eW, krokEW] = krokE(d, 'Wiatr wieje na szczyt, więc b to rozpiętość hali.');
-  const wzdluz: Krok[] = [krokEW];
+  const wzdluz: KrokRachunku[] = [krokEW];
   const boki = polaBoku(L, eW);
   const odSzczytow = [{ nazwa: 'Wzdłuż hali', odbij: (p: readonly Pole[]) => [...p] }, { nazwa: 'Wzdłuż od dalszego szczytu', odbij: (p: readonly Pole[]) => odbijY(p, L) }];
 
@@ -210,7 +210,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
 
   const wewnetrzne = wiatr.wewnetrzne ?? [0.2, -0.3];
 
-  const wSrodku: Krok[] = wewnetrzne.map((c) => ({
+  const wSrodku: KrokRachunku[] = wewnetrzne.map((c) => ({
     symbol: 'c_{pi}', nazwa: c > 0 ? 'Nadciśnienie w środku' : c < 0 ? 'Podciśnienie w środku' : 'W środku jak na zewnątrz', wynik: c, jednostka: '', punkt: `${NORMA}, 7.2.9(6)${wiatr.wewnetrzne ? '' : ', uwaga 2'}`,
     opis: `${wiatr.wewnetrzne ? 'Wartość podana w danych.' : 'Nie znamy otworów w ścianach, więc trzeba sprawdzić +0,2 i −0,3.'} ${c > 0 ? 'Pcha ściany i dach na zewnątrz.' : c < 0 ? 'Ciągnie ściany i dach do środka.' : ''}`.trim(),
     wzor: 'c_{pi}', podstawienie: texZnak(c),
@@ -223,7 +223,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
     for (const cpi of wewnetrzne) {
       const q = (c: number) => (c - cpi) * qp * a;
       const pasma: Pasmo[] = [];
-      const kroki: Krok[] = [];
+      const kroki: KrokRachunku[] = [];
 
       const dodaj = (powierzchnia: Pasmo['powierzchnia'], wysokosc: number | null, w: Kawalek, opis: string) => {
         const pole = w.skladniki.map((s) => s.nazwa).join(' i ');
@@ -251,7 +251,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
       if (widziane.has(klucz)) continue;
       widziane.add(klucz);
       const id = `WIATR${schematy.length + 1}`;
-      schematy.push({ id, nazwa: `${u.nazwa}, c_pi = ${plZnak(cpi)}`, grupa: 'wiatr', dzialanie: 'wiatr', pasma, kroki });
+      schematy.push({ id, nazwa: `${u.nazwa}, c_pi = ${plZnak(cpi)}`, grupa: 'wiatr', dzialanie: 'wiatr', pasma, kroki: wgNormy(null, kroki) });
     }
   }
 
@@ -263,7 +263,7 @@ export function policzWiatr(dane: DaneHali): Czesc {
   if (szczyty + dachPola > 4 * podluzne) uwagi.push('Hala jest tak szeroka, że wiatr w poprzek wyraźnie trze o dach i szczyty (5.3(4)). Tej siły program nie dodał.');
 
   const rozdzialy: Rozdzial[] = [
-    { tytul: 'Ciśnienie wiatru', kroki: cisnienie }, { tytul: 'Wiatr w poprzek hali', kroki: poprzek }, { tytul: 'Wiatr wzdłuż hali', kroki: wzdluz }, { tytul: 'Ciśnienie w środku', kroki: wSrodku },
+    { tytul: 'Ciśnienie wiatru', kroki: wgNormy(null, cisnienie) }, { tytul: 'Wiatr w poprzek hali', kroki: wgNormy(null, poprzek) }, { tytul: 'Wiatr wzdłuż hali', kroki: wgNormy(null, wzdluz) }, { tytul: 'Ciśnienie w środku', kroki: wgNormy(null, wSrodku) },
   ];
 
   return { ok: true, schematy, rozdzialy, uwagi };
