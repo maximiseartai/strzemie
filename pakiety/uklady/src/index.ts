@@ -32,7 +32,9 @@ export { katyKierunku, obciazenieWiezi, zdejmijWiez, type WiezUkladu } from './w
 
 export { pracaWirtualna, type SkladnikiPracy } from './praca.ts';
 
-export { belkaZUkladu, mnoznikiElementu, przypadkiElementu, ukladZBelki } from './belka.ts';
+export { belkaZUkladu, mnoznikiElementu, policzBelkeUkladu, przypadkiElementu, ukladZBelki, type SilyBelkiUkladu } from './belka.ts';
+
+export { RACHUNKI_ELEMENTOW } from './rachunki-elementow.ts';
 
 export { wyboczenie, type OpcjeWyboczenia, type Wyboczenie } from './statyka/wyboczenie.ts';
 
@@ -73,7 +75,7 @@ export {
 
 export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 
-export { bezCiezaruBelki, policzBelkeStalowa, RACHUNKI_STALI, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
+export { bezCiezaruBelki, policzBelkeStalowa, UGIECIE_BELKI_STROPOWEJ, zalozeniaBelki, type BelkaStalowaUkladu, type WynikBelkiStalowej } from './belka-stalowa.ts';
 
 export * from './gotowe.ts';
 

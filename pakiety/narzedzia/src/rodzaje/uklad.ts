@@ -1,5 +1,5 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
-import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
 import { jestBelkaStalowa, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
@@ -63,7 +63,7 @@ export function rachunekPreta(u: Uklad, id: string): Rachunek {
 
   if (daSieOtworzycSlup(u, p)) return rachunekSlupa(u, id);
   const rygiel = rygielRamy(u, id);
-  const r = rachunekBelki(rygiel.popraw(analizuj(rygiel.poczatek, undefined, rygiel.sily(rygiel.poczatek) ?? undefined)));
+  const r = rachunekBelki(rygiel.policz(rygiel.poczatek));
 
   return { ...r, nieObejmuje: [rygiel.uwaga, ...r.nieObejmuje], uwagi: [...(maPrzykladoweZbrojenie(rygiel.poczatek) ? [informacja(PRETY_PRZYKLADOWE)] : []), ...ostrzezeniaRamy(u), ...r.uwagi] };
 }
