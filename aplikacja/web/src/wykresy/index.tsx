@@ -85,7 +85,7 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   // W węższym oknie przełącznik i przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
-  const osobno = os.szerokosc < 1000;
+  const osobno = os.szerokosc < 940;
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
   const [maWplyw, wplyw, tabela] = [useMaLinieWplywu(), useWidacWplyw(), useWidok((s) => s.naWykresach === 'tabela')];
