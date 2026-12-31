@@ -1,12 +1,12 @@
 /** Dane zadania w tych grupach, w których podaje je formularz: siły, temperatura, osiadania i sztywności. Na raz otwarta jest jedna. */
 import { memo, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowDownToLine, ChevronDown, Plus, RotateCcw, Thermometer, Trash2 } from 'lucide-react';
 import { trzyma } from '@strzemie/silnik';
 import type { ObciazenieUkladu, Uklad } from '@strzemie/uklady';
 import { przyczynaObciazenia } from '@strzemie/metody';
 import { Dodaj, KRESKA, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { ZnakObciazenia, ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { dana, W4 } from './liczby.ts';
 import { useMoje, type Podstawa } from './obliczenia.ts';
 import { Sztywnosci } from './Sztywnosci.tsx';
@@ -43,10 +43,10 @@ export const Dane = memo(function Dane({ podstawa }: { podstawa: Podstawa }) {
 /** @param otwarta brak = grupa otwiera się sama, bo nie należy do harmonijki danych zadania */
 export function Grupa({ znak: ZnakGrupy, nazwa, streszczenie, otwarta, onZmiana, children }: { znak: Znak; nazwa: string; streszczenie: string; otwarta?: boolean; onZmiana?: (tak: boolean) => void; children: ReactNode }) {
   return (
-    <Collapsible.Root className={css.grupa} {...(otwarta !== undefined && { open: otwarta })} {...(onZmiana && { onOpenChange: onZmiana })}>
-      <h2><Collapsible.Trigger><ZnakGrupy strokeWidth={KRESKA} aria-hidden /><span>{nazwa}</span><span className={css.streszczenie}>{streszczenie}</span><ChevronDown size={16} className={css.strzalka} aria-hidden /></Collapsible.Trigger></h2>
-      <Collapsible.Panel className={css.rozwiniecie}><div className={css.trescGrupy}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
+    <Zwijane.Calosc className={css.grupa} {...(otwarta !== undefined && { open: otwarta })} {...(onZmiana && { onOpenChange: onZmiana })}>
+      <h2><Zwijane.Naglowek><ZnakGrupy strokeWidth={KRESKA} aria-hidden /><span>{nazwa}</span><span className={css.streszczenie}>{streszczenie}</span><ChevronDown size={16} className={css.strzalka} aria-hidden /></Zwijane.Naglowek></h2>
+      <Zwijane.Tresc className={css.rozwiniecie}><div className={css.trescGrupy}>{children}</div></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

@@ -838,16 +838,6 @@
 }
 .rozwiniecie {
   display: flow-root;
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 200ms var(--ease-out),
-    opacity 200ms var(--ease-out);
-}
-.rozwiniecie[data-starting-style],
-.rozwiniecie[data-ending-style] {
-  height: 0;
-  opacity: 0;
 }
 .trescKroku {
   display: grid;
@@ -1210,9 +1200,6 @@ figure > figcaption {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rozwiniecie {
-    transition: opacity 200ms var(--ease-out);
-  }
   .strzalka {
     transition: none;
   }

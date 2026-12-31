@@ -1,12 +1,12 @@
 /** Na jaką belkę i z jakimi ograniczeniami. Wartości startowe są z bieżącej belki. */
 import { useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Coins, Ellipsis, RotateCcw } from 'lucide-react';
 import { TABELA_ODDZIALYWAN, type IdOddzialywania } from '@strzemie/silnik';
 import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
 import { Pole, PoleWyboru } from '../dane/pola.tsx';
 import { zJednostka } from '../format.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { NAJSZERSZA, NAJWYZSZA, SZEROKOSCI, WYSOKOSCI } from './siatka.ts';
 import { klasa } from './slowa.ts';
 import { CENY, ogranicz, useZnajdz, type Ograniczenia } from './stan.ts';
@@ -103,5 +103,5 @@ function Dodatkowe({ kategoria, otulina, betony }: { kategoria: IdOddzialywania;
 }
 
 const Rozwiniete = ({ otwarte, children }: { otwarte: boolean; children: ReactNode }) => (
-  <Collapsible.Root open={otwarte}><Collapsible.Panel className={css.panel}><div className={css.pola}>{children}</div></Collapsible.Panel></Collapsible.Root>
+  <Zwijane.Calosc open={otwarte}><Zwijane.Tresc><div className={css.pola}>{children}</div></Zwijane.Tresc></Zwijane.Calosc>
 );

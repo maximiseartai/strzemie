@@ -65,19 +65,6 @@
 .przelacznikGrupy[data-panel-open] .streszczenie {
   visibility: hidden;
 }
-.panelGrupy {
-  height: var(--collapsible-panel-height);
-  /* `hidden` dałoby się przewinąć w trakcie rozwijania, a przycisk uciekłby spod wciśniętego kursora. */
-  overflow: clip;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.panelGrupy[data-starting-style],
-.panelGrupy[data-ending-style] {
-  height: 0;
-  opacity: 0;
-}
 .trescGrupy,
 .wiecejPol {
   display: flex;
@@ -443,9 +430,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .panelGrupy {
-    transition: opacity 200ms ease;
-  }
   .strzalka {
     transition: none;
   }

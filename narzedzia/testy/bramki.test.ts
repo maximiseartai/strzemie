@@ -35,6 +35,9 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
     ['dyrektywa ESLinta nie ukrywa uwag', NOWY, `/* ${WYLACZ_ESLINT} */\ndebugger;\n`, 'no-debugger'],
     ['własny limit czasu testu', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit.each([1, 2])('x %i', () => {}, 60_000);\n", 'repo/jeden-limit-czasu'],
     ['własny limit czasu w opcjach', 'pakiety/a/testy/nowy.test.ts', "import { it } from 'vitest';\n\nit('x', { timeout: 60_000 }, () => {});\n", 'repo/jeden-limit-czasu'],
+    ['zwijana część z Base UI poza wspólnym komponentem', EKRAN, "import { Collapsible } from '@base-ui/react/collapsible';\n\nexport const a = Collapsible;\n", 'repo/jedno-zwijanie'],
+    ['zwijana lista z Base UI poza wspólnym komponentem', EKRAN, "import { Accordion } from '@base-ui/react/accordion';\n\nexport const a = Accordion;\n", 'repo/jedno-zwijanie'],
+    ['układ, który jedzie pod palcem', 'aplikacja/nowy.css', '.a {\n  transition:\n    opacity 200ms,\n    height 200ms;\n}\n', 'repo/uklad-bez-ruchu'],
     ['drugi axe', 'aplikacja/web/e2e/nowy.test.ts', "import { AxeBuilder } from '@axe-core/playwright';\n\nexport const a = AxeBuilder;\n", 'repo/jeden-axe'],
     ['drugi axe wczytany w trakcie', 'aplikacja/web/e2e/nowy.test.ts', "export const a = import('axe-core');\n", 'repo/jeden-axe'],
     [

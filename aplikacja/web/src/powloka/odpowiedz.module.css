@@ -71,19 +71,6 @@
   color: var(--tekst-2);
 }
 
-/* Wysokość podaje Base UI. Lista rośnie spod klikniętego zdania i daje się zawrócić w połowie. */
-.warunki {
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.warunki[data-starting-style],
-.warunki[data-ending-style] {
-  height: 0;
-  opacity: 0;
-}
 .zapas {
   padding-top: var(--o-3);
 }
@@ -182,9 +169,6 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .warunki {
-    transition: opacity 200ms ease;
-  }
   .zdanie svg {
     transition: none;
   }

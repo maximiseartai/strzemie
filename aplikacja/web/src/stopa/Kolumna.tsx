@@ -1,6 +1,5 @@
 /** Lewy pasek stopy: jedno zdanie, lista warunków, dobór i dane. */
 import { useState } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, ChevronDown, ScanSearch } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
@@ -11,6 +10,7 @@ import { nazwaOceny } from '../powloka/werdykt.ts';
 import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { DaneStopy } from './Dane.tsx';
 import { dobierz } from './dobor.ts';
 import { otworzGrupe } from './klawisze.ts';
@@ -57,17 +57,17 @@ function Odpowiedz({ u }: { u: Uklad }) {
     <PanelElementu>
       <PowrotDoKonstrukcji />
       {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot}</Przycisk></div> : null}
-      <Collapsible.Root open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
+      <Zwijane.Calosc open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
         <div className={cssPaska.zdania}>
           <h1 className={css.zdanie} data-zle={zle !== null || blad || undefined}>
-            {blad ? zdanie : <Collapsible.Trigger>{zdanie}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>}
+            {blad ? zdanie : <Zwijane.Naglowek>{zdanie}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek>}
           </h1>
           <p className={cssPaska.podZdaniem}>{[pod, zeStropu?.uwaga, zeStropu?.przyklad(u) ? 'Pręty są przykładowe.' : ''].filter(Boolean).join(' ')}</p>
         </div>
         <p role="status" className="tylko-czytnik">{ogloszone}</p>
         {r.ok ? <Ostrzezenia uwagi={r.wynik.uwagi} /> : null}
-        {r.ok ? <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Collapsible.Panel> : null}
-      </Collapsible.Root>
+        {r.ok ? <Zwijane.Tresc><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Zwijane.Tresc> : null}
+      </Zwijane.Calosc>
     </PanelElementu>
   );
 }

@@ -1,6 +1,5 @@
 /** Jedno zdanie: czy belka wytrzyma, a pod nim jeden następny krok. Po kliknięciu w zdanie lista warunków. */
 import { useRef, useState, type ReactNode } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, BookOpen, ChevronDown, Pencil, Play, SkipForward, Weight } from 'lucide-react';
 import type { Analiza, Projekt, Sprawdzenie, UkladZmienny, Uwaga, WynikAnalizy, Zapas } from '@strzemie/silnik';
 import { pokazPole, poprawBlad } from '../dane/cel.ts';
@@ -19,6 +18,7 @@ import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { PanelElementu } from './Ostrzezenia.tsx';
 import { coZmienic, przyczyna } from './dzialania.ts';
@@ -92,9 +92,9 @@ function Wynik({ wynik }: { wynik: Policzone }) {
     );
   }
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
+    <Zwijane.Calosc open={otwarte} onOpenChange={(o) => otworz(o ? 'warunki' : null)}>
       <h1 className={css.zdanie} data-zle={zle || undefined}>
-        <Collapsible.Trigger>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>
+        <Zwijane.Naglowek>{tresc}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek>
       </h1>
       <Ogloszenie tekst={przekroczony ? `${tresc}. ${przyczyna(przekroczony, projekt)}.` : `${tresc}.`} />
       <div className={css.krok} data-krok="">
@@ -109,10 +109,10 @@ function Wynik({ wynik }: { wynik: Policzone }) {
       </div>
       <UwagaZRamy />
       <Zastrzezenie uwagi={analiza.uwagi} />
-      <Collapsible.Panel className={css.warunki}>
+      <Zwijane.Tresc>
         <Warunki analiza={analiza} projekt={projekt} zapas={zapas} />
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

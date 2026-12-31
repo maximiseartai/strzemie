@@ -37,6 +37,8 @@ export const NIEZNANY = 'repo/nieznany-plik';
 
 export const WIEDZA = 'repo/wiedza-poza-repo';
 
+export const UKLAD_W_RUCHU = 'repo/uklad-bez-ruchu';
+
 const DYREKTYWA_LINTU = /\b(?:oxlint|eslint)-(?:disable|enable)/u;
 
 const CSS: Skladnia = {
@@ -46,6 +48,10 @@ const CSS: Skladnia = {
   ],
   komentarze: [{ otwarcie: '/*', zamkniecie: '*/' }],
 };
+
+const PRZEJSCIE = /\btransition(?:-property)?\s*:([^;}]*)/gu;
+
+const PRZESUWA_SASIADOW = /\b(?:height|max-height|min-height|block-size|grid-template-rows|margin(?:-\w+)*)\b/u;
 
 const TOML: Skladnia = {
   napisy: [
@@ -122,6 +128,17 @@ function wiersze(wzor: RegExp, regula: string, powod: string): Sprawdzenie {
 }
 
 const kodJs = wiersze(DYREKTYWA_LINTU, DYREKTYWA, 'Usuń dyrektywę lintu. Popraw kod albo zmień regułę w .oxlintrc.json, żeby było widać to w przeglądzie.');
+
+const komentarzeCss = komentarzeSkladni(CSS, 'Usuń komentarz CSS.');
+
+const css: Sprawdzenie = (tresc) => [
+  ...komentarzeCss(tresc),
+  ...[...tresc.matchAll(PRZEJSCIE)].flatMap(({ index, 1: wlasnosci = '' }) =>
+    PRZESUWA_SASIADOW.test(wlasnosci)
+      ? [{ linia: numerLinii(tresc, index), regula: UKLAD_W_RUCHU, powod: 'Przejście wysokości albo marginesu przesuwa przyciski pod palcem. Zmień układ od razu, a animuj opacity albo transform.' }]
+      : [],
+  ),
+];
 
 function blokiSkryptow(tresc: string): (readonly [number, number])[] {
   const bloki: (readonly [number, number])[] = [];
@@ -217,7 +234,7 @@ const SPRAWDZENIA_ROZSZERZEN = new Map<string, Sprawdzenie>([
   ['.yml', yaml],
   ['.yaml', yaml],
   ['.json', json],
-  ['.css', komentarzeSkladni(CSS, 'Usuń komentarz CSS.')],
+  ['.css', css],
   ['.toml', komentarzeSkladni(TOML, 'Usuń komentarz TOML.')],
   ['.strings', komentarzeSkladni(STRINGS, 'Usuń komentarz z pliku .strings.')],
   ['.nsh', wiersze(/^\s*[;#]/u, KOMENTARZ, 'Usuń komentarz ze skryptu instalatora.')],

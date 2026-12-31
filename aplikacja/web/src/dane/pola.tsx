@@ -1,6 +1,5 @@
 /** Cegiełki panelu danych: grupa, wiersz elementu, pola i uwagi. */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, CircleAlert, Ellipsis, Info, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
@@ -20,6 +19,7 @@ import css from './dane.module.css';
 import type { Znak } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
+import { Zwijane } from '../ui/Zwijane.tsx';
 
 const UwagiKontekst = createContext<ReadonlyMap<string, Uwaga[]>>(new Map());
 /** Czy belka zgina się w dwóch płaszczyznach albo ma siłę podłużną. */
@@ -65,21 +65,21 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
-    <Collapsible.Root render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
+    <Zwijane.Calosc render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
       <h2 className={css.naglowekGrupy}>
         <Dymek tresc={`Klawisz ${KLAWISZE_GRUPY[id][0]}`}>
-          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZE_GRUPY[id].join(' ')}>
+          <Zwijane.Naglowek className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZE_GRUPY[id].join(' ')}>
             <NaglowekGrupy znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} />
-          </Collapsible.Trigger>
+          </Zwijane.Naglowek>
         </Dymek>
       </h2>
-      <Collapsible.Panel className={css.panelGrupy}>
+      <Zwijane.Tresc>
         <div className={css.trescGrupy} data-tresc="">
           <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
           {children}
         </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 
@@ -117,10 +117,10 @@ export function Wiecej({ nazwa = 'Więcej', pola, obok, zmienione = false, child
   useEffect(() => { if (cel) ustaw(true); }, [cel]);
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
-      <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
+    <Zwijane.Calosc open={otwarte} onOpenChange={ustaw}>
+      <Przyciski>{obok}<Zwijane.Naglowek render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
+      <Zwijane.Tresc><div className={css.wiecejPol}>{children}</div></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

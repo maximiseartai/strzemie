@@ -1,7 +1,6 @@
 /** Pożar: jedno wejście w obciążeniach, a po włączeniu osobny wiersz danych z wymaganiem i wynikiem. */
 import { useEffect } from 'react';
 import { flushSync } from 'react-dom';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Flame, Thermometer, X } from 'lucide-react';
 import { KLASY_R, POZAR_PO_WLACZENIU, type AnalizaPozarowa, type KlasaR, type Model, type Projekt, type Uwaga, type UstawieniaPozaru } from '@strzemie/silnik';
 import { zapis } from '../format.ts';
@@ -12,6 +11,7 @@ import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { otworz, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
 import { NaglowekGrupy, Pole, PoleWyboru, TrescUwagi, Wiecej } from './pola.tsx';
 import css from './dane.module.css';
@@ -52,13 +52,13 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
   // Uwaga o osłonie stoi przy swoim polu.
   const ogolne = uwagi.filter((u) => u.pole !== 'pozar.oslona');
   return (
-    <Collapsible.Root render={<section />} open={otwarty} onOpenChange={(o) => otworz(o ? 'pozar' : null)}>
+    <Zwijane.Calosc render={<section />} open={otwarty} onOpenChange={(o) => otworz(o ? 'pozar' : null)}>
       <h2 className={css.naglowekGrupy}>
-        <Collapsible.Trigger id={ID_WIERSZA} className={css.przelacznikGrupy}>
+        <Zwijane.Naglowek id={ID_WIERSZA} className={css.przelacznikGrupy}>
           <NaglowekGrupy znak={Flame} nazwa="Pożar" streszczenie={nazwaKlasy(pozar.wymagana)} uwag={otwarty ? 0 : uwagi.length} />
-        </Collapsible.Trigger>
+        </Zwijane.Naglowek>
       </h2>
-      <Collapsible.Panel className={css.panelGrupy}>
+      <Zwijane.Tresc>
         <div className={css.trescGrupy}>
           <PoleWyboru
             nazwa="Wymagana odporność" wartosc={String(pozar.wymagana)} opcje={KLASY}
@@ -78,8 +78,8 @@ function Wiersz({ pozar, otwarty }: { pozar: UstawieniaPozaru; otwarty: boolean 
           </Wiecej>
           <Przycisk znak={X} onClick={() => { zmienRaz((p) => bez(p, 'pozar')); otworz(null); }}>Nie sprawdzaj pożaru</Przycisk>
         </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
+      </Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 

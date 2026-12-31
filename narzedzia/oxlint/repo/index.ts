@@ -203,11 +203,40 @@ const jedenAxe = defineRule({
   },
 });
 
+const ZWIJANE_Z_BASE_UI = /^@base-ui\/react\/(?:collapsible|accordion)$/u;
+
+const WSPOLNE_ZWIJANE = `${EKRAN}ui/Zwijane.tsx`;
+
+const jednoZwijanie = defineRule({
+  meta: {
+    type: 'problem',
+    docs: {
+      description: 'Zwijane części mają jeden komponent, bo tylko w nim nagłówek nie ucieka spod palca.',
+    },
+    messages: {
+      drugie: 'Drugie zwijanie. Weź Zwijane albo ListaZwijanych z aplikacja/web/src/ui/Zwijane.tsx: układ zmienia się tam od razu, więc nagłówek stoi pod palcem.',
+    },
+  },
+  createOnce(context) {
+    return {
+      before() {
+        return !context.filename.endsWith(WSPOLNE_ZWIJANE);
+      },
+      ImportDeclaration(wezel) {
+        if (ZWIJANE_Z_BASE_UI.test(wezel.source.value)) {
+          context.report({ node: wezel, messageId: 'drugie' });
+        }
+      },
+    };
+  },
+});
+
 export default eslintCompatPlugin({
   meta: { name: 'repo' },
   rules: {
     'bez-komentarzy': bezKomentarzy,
     'jeden-axe': jedenAxe,
+    'jedno-zwijanie': jednoZwijanie,
     'jedna-kamera': jednaKamera,
     'jeden-limit-czasu': jedenLimitCzasu,
     'ostrzezenia-rachunku': ostrzezeniaRachunku,

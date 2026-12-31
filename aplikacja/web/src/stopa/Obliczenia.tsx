@@ -1,6 +1,5 @@
 /** Obliczenia stopy krok po kroku, w kolejności z zajęć. Wygląd i „Krok po kroku” są te same co przy belce. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Accordion } from '@base-ui/react/accordion';
 import { BookOpen, ChevronDown, GraduationCap } from 'lucide-react';
 import { krokiStopy, type RozdzialStopy, type Sprawdzenie } from '@strzemie/silnik';
 import { wykorzystanie } from '../format.ts';
@@ -12,6 +11,7 @@ import { useUklad } from '../stan/uklad.ts';
 import { pokazPanel, useWidok } from '../stan/widok.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { ZnakStopy } from '../ui/znaki.tsx';
+import { ListaZwijanych } from '../ui/Zwijane.tsx';
 import { policzona } from './model.ts';
 import { rozdzialWarunku, SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import { ustaw, type Pokaz } from './stan.ts';
@@ -40,9 +40,9 @@ export function Obliczenia() {
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
-      <Accordion.Root multiple value={otwarte} onValueChange={ustawOtwarte}>
+      <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={ustawOtwarte}>
         {rozdzialy.map((q) => <Rozdzial key={q.id} r={q} sprawdzenia={r.wynik.sprawdzenia.filter((s) => s.status !== 'nieDotyczy' && rozdzialWarunku(s.id) === q.id)} nauka={nauka} onNauka={ustawNauke} />)}
-      </Accordion.Root>
+      </ListaZwijanych.Calosc>
       <div className={css.norma}>
         <p>{NORMY}</p>
         <Przycisk znak={BookOpen} onClick={() => pokazPanel('norma')}>Założenia</Przycisk>
@@ -57,9 +57,9 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka }: { r: RozdzialStopy; sprawd
   const para = naj && zapiszPare(naj.wartosc, naj.granica, naj.jednostka);
   const pokaz = NA_BRYLE[r.id];
   return (
-    <Accordion.Item value={r.id} className={css.pozycja} data-status={naj?.status} data-rozdzial={r.id}>
-      <Accordion.Header render={<h3 />}>
-        <Accordion.Trigger className={css.naglowek}>
+    <ListaZwijanych.Pozycja value={r.id} className={css.pozycja} data-status={naj?.status} data-rozdzial={r.id}>
+      <ListaZwijanych.Tytul render={<h3 />}>
+        <ListaZwijanych.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{r.tytul}</span>
           {zle.length > 0 ? <span className={css.opis}><Tekst>{zle[0]!.opis}</Tekst></span> : null}
           {naj && para ? (
@@ -72,9 +72,9 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka }: { r: RozdzialStopy; sprawd
             </>
           ) : null}
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Accordion.Trigger>
-      </Accordion.Header>
-      <Accordion.Panel className={css.rozwiniecie}>
+        </ListaZwijanych.Naglowek>
+      </ListaZwijanych.Tytul>
+      <ListaZwijanych.Tresc className={css.rozwiniecie}>
         <div className={css.tresc}>
           {r.uwaga ? <p className={css.podstawa}>{r.uwaga}</p> : null}
           {r.id === 'grunt' ? <p className={css.podstawa}>{SKAD_WSPOLCZYNNIKI}</p> : null}
@@ -91,7 +91,7 @@ function Rozdzial({ r, sprawdzenia, nauka, onNauka }: { r: RozdzialStopy; sprawd
           ) : null}
           {r.czesci.map((c) => <section key={c.nazwa} className={cssStopy.czesc}><h4>{c.nazwa}</h4><Tok kroki={c.kroki} nauka={nauka} /></section>)}
         </div>
-      </Accordion.Panel>
-    </Accordion.Item>
+      </ListaZwijanych.Tresc>
+    </ListaZwijanych.Pozycja>
   );
 }
