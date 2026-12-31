@@ -2,7 +2,7 @@
 import type { Analiza, Projekt } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import { utworzOsX } from '../os-x.ts';
-import { maBok, NAZWA_RZUTU, type Rzut } from '../stan/kierunki.ts';
+import { maBok, NAZWA_RZUTU, type Rzut } from '@strzemie/edycja/kierunki';
 import type { WielkoscWykresu } from '../stan/widok.ts';
 import { reakcjePodpor, skladoweReakcji, skrajne, type StanReakcji } from '../wykresy/reakcje.ts';
 import { daneNajwiekszegoUgiecia, daneWykresu, NAZWA_SKUTKU, skrecanieWystepuje, wielkosciWykresow } from '../wykresy/serie.ts';

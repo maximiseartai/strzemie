@@ -8,7 +8,7 @@ import type { WierszListy } from '../kartka.ts';
 import { MODELE_MATERIALOW, opisBetonu, opisStali } from '../materialy.ts';
 import { Lista } from '../pozycja.tsx';
 import { decydujacy } from '../Zalozenia.tsx';
-import { jestWlasny, opisMaterialu } from '../../uklad/material.ts';
+import { jestWlasny, opisMaterialu } from '@strzemie/edycja/material';
 import { RysunekRamy } from './Rysunek.tsx';
 import { materialyStopy } from './samodzielny.tsx';
 import { NR_RAMY, type OpisRamy, type PozycjaRamy } from './tresc.ts';

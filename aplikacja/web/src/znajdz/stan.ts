@@ -2,13 +2,12 @@
 import { create } from 'zustand';
 import type { IdOddzialywania } from '@strzemie/silnik';
 import type { Ceny } from '@strzemie/uproszczony';
+import { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium, type Ograniczenia, type Wskazany } from '@strzemie/edycja/znajdz/wybor';
 import { useProjekt } from '../stan/projekt.ts';
-import { NAJSZERSZA, NAJWYZSZA } from './siatka.ts';
 
-/** Przykładowe ceny robót, nie z cennika. Te same, którymi mierzono przegląd w `eksperyment/wersja-2`. */
-export const CENY: Ceny = { beton: { 20: 415, 25: 430, 30: 450, 35: 475, 40: 500, 45: 525, 50: 550 }, stal: 6, deskowanie: 90 };
+export { BEZ_OGRANICZEN, CENY_PRZYKLADOWE, type Kryterium, type Ograniczenia, type Wskazany };
 
-export type Kryterium = 'koszt' | 'stal' | 'wysokosc';
+
 
 interface Wpisane {
   L: number | null;
@@ -19,17 +18,7 @@ interface Wpisane {
 }
 const Z_BELKI: Wpisane = { L: null, g: null, q: null, kategoria: null, otulina: null };
 
-/** Przekrój wskazany na wykresie albo na liście. Zostaje wybrany także wtedy, gdy zmieni się rozpiętość, a razem z nią pręty. */
-export type Wskazany = `${number}x${number}x${number}`;
 
-export interface Ograniczenia {
-  /** Najwyższa i najszersza dopuszczona belka, mm. Największa z przeglądu = bez ograniczenia. */
-  h: number;
-  b: number;
-  /** f_ck jedynego dopuszczonego betonu. null = dowolny. */
-  beton: number | null;
-}
-export const BEZ_OGRANICZEN: Ograniczenia = { h: NAJWYZSZA, b: NAJSZERSZA, beton: null };
 
 interface StanSzukania extends Wpisane {
   ograniczenia: Ograniczenia;
@@ -38,7 +27,7 @@ interface StanSzukania extends Wpisane {
   wskazany: Wskazany | null;
 }
 
-export const useZnajdz = create<StanSzukania>(() => ({ ...Z_BELKI, ograniczenia: BEZ_OGRANICZEN, kryterium: 'koszt', ceny: CENY, wskazany: null }));
+export const useZnajdz = create<StanSzukania>(() => ({ ...Z_BELKI, ograniczenia: BEZ_OGRANICZEN, kryterium: 'koszt', ceny: CENY_PRZYKLADOWE, wskazany: null }));
 
 export const ogranicz = (o: Partial<Ograniczenia>): void => useZnajdz.setState((s) => ({ ograniczenia: { ...s.ograniczenia, ...o } }));
 

@@ -19,9 +19,9 @@ import type { Obwiednie } from './obwiednia.ts';
 import { naroznikiOsi } from './osie.ts';
 import { OsieNaRysunku } from './Osie.tsx';
 import { kartkaRysownika, naKartce } from '../kamera/rownolegla.ts';
-import { wymiar } from './podpory.ts';
+import { wymiar } from '@strzemie/edycja/podpory';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
-import { rozmiesc } from './rozmieszczenie.ts';
+import { POD_RYSUNKIEM_NA_TELEFONIE, rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
@@ -69,7 +69,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     };
   }, [telefon]);
 
-  const dolRysunku = zaslonietyDol + (telefon ? POD_RYSUNKIEM : 0);
+  const dolRysunku = zaslonietyDol + (telefon ? POD_RYSUNKIEM_NA_TELEFONIE : 0);
   const widok = useRysowanie((s) => s.widok);
   const rysowana = useRysowana(u, k);
   // Pierwszy kadr stoi od razu, a następne podjeżdżają razem z paskiem.
@@ -235,8 +235,6 @@ const SKALA: Record<Wielkosc, Pick<Skala, 'tytul' | 'wielkosc' | 'kolory' | 'slo
   V: { tytul: 'Siła poprzeczna', wielkosc: 'sila', kolory: RAMPA, slowoDol: null, slowoGora: null },
   N: { tytul: 'Siła podłużna', wielkosc: 'sila', kolory: NAPREZENIA, slowoDol: 'ściskanie', slowoGora: 'rozciąganie' },
 };
-/** Na telefonie legenda zajmuje całą szerokość, więc rysunek kończy się nad nią, px. */
-const POD_RYSUNKIEM = 52;
 function LegendaKolorow({ wynik, telefon }: { wynik: Obliczona; telefon: boolean }) {
   const kolory = useRysowanie((s) => s.kolory);
   if (kolory === null) return null;

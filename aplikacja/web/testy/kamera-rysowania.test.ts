@@ -3,9 +3,9 @@ import type { Uklad } from '@strzemie/uklady';
 import { RuchKamery, type P3 } from '../src/kamera/prawo.ts';
 import { kameraKadru } from '../src/kamera/rownolegla.ts';
 import { KIERUNKI_KAMERY, katyKamery } from '../src/kamera/rzut.ts';
-import { dodajPret, konce, pustyUklad } from '../src/uklad/model.ts';
+import { dodajPret, konce, pustyUklad } from '@strzemie/edycja/uklad';
 import { obrysRysunku, ogladanyUklad, type SposobRysowania } from '../src/uklad/rozmieszczenie.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { doPx, najblizszaCzesc, naStart, obrazPo, OKNA, sprawdzWlasnosci, uspokoj, wolne, ziarnem } from './kamera-wlasnosci.ts';
 
 function losowaRama(ziarno: number): Uklad {

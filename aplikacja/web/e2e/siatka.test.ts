@@ -114,3 +114,35 @@ test('obrót znacznikiem nie odkłada pióra, a znacznik pokazuje płaszczyznę,
   await page.mouse.click(...(await naEkranie(page, { x: 1, y: 3, z: 0 })));
   await expect(rysunek(page)).toHaveAttribute('aria-label', /prętów: 1/);
 });
+
+test('liczba przesunięta pod znacznik zostaje na wierzchu, a znacznik znika i wraca z całym obrazem', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'Przesuwa prawy przycisk myszy.');
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Ściana', exact: true }).click();
+
+  const reakcja = page.locator('[data-podpora="P1"] text');
+  await expect(reakcja).toBeVisible();
+  await ustoi(page, () => kamera(page));
+  await expect(znacznik(page)).toBeVisible();
+
+  const srodek = async (co: typeof reakcja) => {
+    const { x, y, width, height } = (await co.boundingBox())!;
+
+    return [x + width / 2, y + height / 2] as const;
+  };
+
+  await page.mouse.move(...(await srodek(reakcja)));
+
+  for (let i = 0; i < 4; i++) await page.mouse.wheel(0, -120);
+  await ustoi(page, () => kamera(page));
+  await page.mouse.move(...(await srodek(reakcja)));
+  await page.mouse.down({ button: 'right' });
+  await page.mouse.move(...(await srodek(znacznik(page))), { steps: 8 });
+  await ustoi(page, () => kamera(page));
+  await page.mouse.up({ button: 'right' });
+  await page.mouse.move(...(await srodek(rysunek(page))));
+  await expect(znacznik(page)).toBeHidden();
+  await expect(reakcja).toBeVisible();
+  await page.keyboard.press('0');
+  await expect(znacznik(page)).toBeVisible();
+});

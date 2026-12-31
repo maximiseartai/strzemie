@@ -1,10 +1,10 @@
 import { silySztuki, ukladSlupa, type Sily, type Teczka } from '@strzemie/strop';
 import { ID_SLUPA, policzSlupUkladu, type Uklad } from '@strzemie/uklady';
-import { przekrojSlupa } from '../slup/model.ts';
+import { przekrojSlupa } from '@strzemie/edycja/slup';
 import { wynikSlupa } from '../slup/wynik.ts';
 import type { SlupNadStopa } from '../stan/uklad.ts';
 import { element } from '../teczka/opisy.ts';
-import { rola, wWezle } from '../uklad/model.ts';
+import { rola, wWezle } from '@strzemie/edycja/uklad';
 
 export function slupNaWezle(uklad: Uklad, wezel: string): SlupNadStopa | null {
   const p = wWezle(uklad, wezel).find((q) => rola(uklad, q) === 'slup' && przekrojSlupa(uklad, q) !== null);

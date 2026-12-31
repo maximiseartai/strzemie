@@ -4,7 +4,7 @@
  */
 import { slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy, type Element, type SilySztuki, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
-import { ID_SLUPA, przykladoweZbrojenie, zSlupem } from '../slup/model.ts';
+import { ID_SLUPA, przykladoweZbrojenie, zSlupem } from '@strzemie/edycja/slup';
 
 export type SlupAlboStopa = Extract<Element, { rodzaj: 'slup' | 'stopa' }>;
 

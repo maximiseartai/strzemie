@@ -4,10 +4,10 @@ import { policzUklad, reakcjaWezla, stanTeraz, wstawWezel, zUklad, type Uklad } 
 import { losowaRama } from '../../../pakiety/uklady/testy/losowa-rama.ts';
 import { p, uklad, UTWIERDZENIE, w } from '../../../pakiety/uklady/testy/pomoc.ts';
 import { otworzUklad, useUklad, zmienUklad } from '../src/stan/uklad.ts';
-import { dlugosc, pret, rola, uporzadkuj, ustawDlugosc } from '../src/uklad/model.ts';
-import { PARAMETRY_RAMY, ramaProjektu } from '../src/uklad/rama-projektu.ts';
-import { stropyRamy } from '../src/uklad/stropy.ts';
-import { dodajStropRamie, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, przeliczStropyRamy, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropZgodny, ulozStrop } from '../src/uklad/warstwy.ts';
+import { dlugosc, pret, rola, uporzadkuj, ustawDlugosc, zmienObciazenie } from '@strzemie/edycja/uklad';
+import { PARAMETRY_RAMY, ramaProjektu } from '@strzemie/edycja/rama-projektu';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
+import { dodajStropRamie, nazwaZeStropu, obciazeniaStropuRamy, pozostaleRygleNaPoziomie, przeliczStropyRamy, razemZeStropem, ryglePodStropem, stropObciazeniaRamy, stropZgodny, ulozStrop } from '@strzemie/edycja/warstwy-rygla';
 
 const ILE = 30;
 
@@ -102,6 +102,24 @@ describe('warstwy na ryglu', () => {
 
     expect(pozostaleRygleNaPoziomie(u, ['strop0'])).toEqual(['strop1']);
     expect(ryglePodStropem(u, strop(u, u.obciazenia.find((o) => stropObciazeniaRamy(o)?.nazwa === 'Strop')!.id).id)).toEqual(['strop0', 'strop1']);
+  });
+});
+
+const zProjektu = (): Uklad => ramaProjektu(Object.fromEntries(PARAMETRY_RAMY.map((v) => [v.klucz, Number(v.start)])));
+
+describe('jedno obciążenie ze stropu', () => {
+  it('ma nazwę ze stropu i części, także w ramie z projektu', () => {
+    expect([...new Set(zProjektu().obciazenia.flatMap((o) => nazwaZeStropu(o) ?? []))]).toEqual(['Strop, stałe', 'Stropodach, stałe', 'Strop, użytkowe']);
+  });
+
+  it('da się wpisać w kN/m na jednym ryglu, a z rachunku wraca', () => {
+    const u = zProjektu();
+    const uzytkowe = obciazeniaStropuRamy(u, 'strop').filter((o) => o.zeStropu.czesc === 'zmienne');
+    const po = zmienObciazenie(u, uzytkowe[0]!.id, (o) => (o.rodzaj === 'liniowe' ? { ...o, q1: 60, q2: 60 } : o));
+
+    expect(obciazeniaStropuRamy(po, 'strop').filter((o) => o.zeStropu.czesc === 'zmienne').map((o) => o.q1)).toEqual([60, uzytkowe[1]!.q1]);
+    expect(stropZgodny(po, uzytkowe[0]!.zeStropu.strop)).toBe(false);
+    expect(ulozStrop(po, uzytkowe[0]!.zeStropu.strop).obciazenia.map((o) => (o.rodzaj === 'liniowe' ? o.q1 : 0))).toEqual(u.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? expect.closeTo(o.q1, 9) : 0)));
   });
 });
 

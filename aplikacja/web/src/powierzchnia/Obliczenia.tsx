@@ -2,13 +2,14 @@
 import { useState, type ReactNode } from 'react';
 import { GraduationCap, Scale } from 'lucide-react';
 import { pretyNaMetr, WARSTWY, type Powierzchnia, type Warstwa } from '@strzemie/powierzchnie';
+import { ZASTRZEZENIE_POWIERZCHNI } from '@strzemie/edycja/zastrzezenia';
 import { liczba, wykorzystanie, zapis, zJednostka } from '../format.ts';
 import { Tok } from '../obliczenia/Slad.tsx';
 import { Zwiniete } from '../obliczenia/Zwiniete.tsx';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { ZnakKraty, ZnakPretow } from '../ui/znaki.tsx';
-import { jestPoliczone, type WynikPlyty, type WynikTarczy } from './licz.ts';
+import { jestPoliczone, type WynikPlyty, type WynikTarczy } from '@strzemie/edycja/powierzchnia-wynik';
 import { kratownicaNaEkranie, podpowiedzDla, policzonaKratownica, useWynik } from './wynik.ts';
 import css from '../obliczenia/obliczenia.module.css';
 import cssTabeli from './obliczenia.module.css';
@@ -32,7 +33,7 @@ export function ObliczeniaPowierzchni() {
         <h3 className={css.tytulGrupy}>Równowaga</h3>
         <Zwiniete nazwa="Reakcje" znak={Scale}><Reakcje p={p} w={wynik} /></Zwiniete>
       </section>
-      <div className={css.norma}><p>PN-EN 1992-1-1. {wynik.praca === 'tarcza' ? 'Rys i zakotwienia ściągów program nie sprawdza.' : 'Rys, przebicia i ścinania płyty program nie sprawdza.'}</p></div>
+      <div className={css.norma}><p>PN-EN 1992-1-1. {ZASTRZEZENIE_POWIERZCHNI[wynik.praca]}</p></div>
     </div>
   );
 }

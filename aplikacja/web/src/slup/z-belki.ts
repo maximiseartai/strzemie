@@ -3,8 +3,8 @@ import type { Podpora, Projekt, ZakresReakcji } from '@strzemie/silnik';
 import { slupNaPodporach, type Uklad } from '@strzemie/uklady';
 import { useProjekt } from '../stan/projekt.ts';
 import { useUklad, zamknijPret } from '../stan/uklad.ts';
-import { jestPionowy, konce, wWezle, wezel } from '../uklad/model.ts';
-import { przykladoweZbrojenie } from './model.ts';
+import { jestPionowy, konce, wWezle, wezel } from '@strzemie/edycja/uklad';
+import { przykladoweZbrojenie } from '@strzemie/edycja/slup';
 import { otworzSlupPodBelka, otworzSlupRamy } from './otworz.ts';
 
 /** Belka nie wie, jak wysoki jest jej słup, więc zaczyna się od zwykłej kondygnacji, m. */

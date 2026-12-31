@@ -6,7 +6,7 @@ import notka from '../../notka/notka.module.css';
 import { Kawalki } from '../../notka/Strony.tsx';
 import { TabelaNaKartki } from '../../notka/TabelaNaKartki.tsx';
 import { slupNaWezle } from '../../stopa/slup-nad-stopa.ts';
-import { dlugoscCiagu, pret } from '../../uklad/model.ts';
+import { dlugoscCiagu, pret } from '@strzemie/edycja/uklad';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, ZESTAW_STOPY, zPlaszczyzny } from '../../uklad/zestawienia.ts';
 import type { MiejsceZSilami, PozycjaKartki, WierszListy } from '../kartka.ts';
 import { zdanieZPretamiWStopie } from '../tresc.ts';

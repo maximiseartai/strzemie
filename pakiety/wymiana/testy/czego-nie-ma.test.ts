@@ -132,6 +132,7 @@ const ZOSTAJE_U_NAS = {
   scinanie: { scinanie: true },
   elementy: { elementy: [ELEMENT] },
   obwiednia: { obwiednia: {} },
+  agent: { agent: [{ kto: 'Agent', kiedy: '2026-12-31T08:00:00Z', co: 'dodano pręt' }] },
   klimat: { klimat: {} as NonNullable<Uklad['klimat']> },
 } satisfies { [K in keyof typeof LOS_POLA]?: Partial<Uklad> };
 

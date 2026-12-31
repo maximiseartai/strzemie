@@ -1,4 +1,5 @@
-import { czegoNieSprawdza, rodzajSprawdzenia, type RodzajSprawdzeniaStopy, type RozdzialStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
+import { rodzajSprawdzenia, type RodzajSprawdzeniaStopy, type Sprawdzenie, type WynikStopy } from '@strzemie/silnik';
+import { zastrzezenieStopy } from '@strzemie/edycja/zastrzezenia';
 import { wykorzystanie } from '../format.ts';
 import type { StopaUkladu } from '@strzemie/uklady';
 
@@ -66,18 +67,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
   const naj = naLiscie(r.wynik.sprawdzenia).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
   const nazwa = KROTKO[rodzajSprawdzenia(naj.id)] ?? naj.nazwa;
 
-  return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
+  return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${zastrzezenieStopy(r.wynik)}`, zle: null, blad: false };
 }
-
-/** Rozdział obliczeń, w którym stoi dany warunek. */
-const ROZDZIAL: Readonly<Record<RodzajSprawdzeniaStopy, RozdzialStopy['id']>> = {
-  naprezeniePodStopa: 'grunt', nosnoscZOdplywem: 'grunt', nosnoscBezOdplywu: 'grunt', nosnoscWarstwy: 'warstwy', wyparcieDna: 'grunt',
-  osiadanieStopy: 'osiadanie', przesuwStopy: 'przesuw', obrotStopy: 'przesuw',
-  odrywanieStopy: 'naprezenia', rdzenStopy: 'naprezenia', rdzenZeZmiennymi: 'naprezenia',
-  zakotwienieStopy: 'zakotwienie', przebicieStopy: 'przebicie', przebiciePrzyLicu: 'przebicie', scinanieStopy: 'scinanie',
-  zginanieStopy: 'zginanie', minimumStopy: 'zginanie', rozstawStopy: 'zginanie', odstepStopy: 'zginanie', otulinaStopy: 'zginanie', srednicaStopy: 'zginanie',
-};
-
-export const rozdzialWarunku = (id: string): RozdzialStopy['id'] => ROZDZIAL[rodzajSprawdzenia(id)];
 
 export const jestPrzebita = ({ przebicie }: WynikStopy): boolean => (przebicie?.wytezenie ?? 0) > 1;

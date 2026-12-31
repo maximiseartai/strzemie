@@ -1,7 +1,9 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { Agent, request } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { setTimeout as poczekaj } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nowyProjekt } from '@strzemie/silnik';
 import { otworzMagazyn, type Magazyn } from '../src/baza.ts';
@@ -73,4 +75,27 @@ describe('projekty z innej bazy', () => {
     expect(() => magazyn.ileNowych(nowsza)).toThrow('Ta baza pochodzi z nowszej wersji Strzemienia.');
     expect(() => magazyn.ileNowych(smiec)).toThrow(/not a database/);
   });
+});
+
+it('zapytanie, które trwa w chwili zamykania, dostaje odpowiedź i nie wstrzymuje potem serwera', async () => {
+  const zamykany = await uruchomSerwer(magazyn, { port: 0 });
+  const polaczenia = new Agent({ keepAlive: true });
+  const zapytanie = request({ host: '127.0.0.1', port: zamykany.port, path: '/api/projekty', method: 'POST', agent: polaczenia, headers: { 'content-type': 'application/json' } });
+
+  const kod = new Promise<number | undefined>((ok) => {
+    zapytanie.once('response', (o) => {
+      o.resume();
+      ok(o.statusCode);
+    });
+  });
+
+  zapytanie.write('{"projekt":');
+  await poczekaj(50);
+  const start = performance.now();
+  const koniec = zamykany.zamknij();
+  zapytanie.end('null}');
+  expect(await kod).toBe(400);
+  await koniec;
+  expect(performance.now() - start).toBeLessThan(1500);
+  polaczenia.destroy();
 });

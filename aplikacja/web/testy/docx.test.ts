@@ -14,7 +14,7 @@ import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { kartkaStropu } from '../src/opis/strop.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
 import { zeStopaRamy } from '../src/stopa/model.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { drzewoHtml } from './html-do-drzewa.ts';
 
 const SZEROKOSC = 700;

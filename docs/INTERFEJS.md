@@ -182,6 +182,7 @@ Podstawa: badanie siatki i znacznika osi w dziewięciu programach. Katalog `siat
 - **Znacznik XYZ** stoi w lewym dolnym rogu rysunku i obraca się z kamerą. X idzie w prawo, Y w głąb, Z w górę, tak jak w Robocie, SAF i w pliku, który zapisujemy (`testy/siatka.test.ts` porównuje to z `pakiety/wymiana`). Osie są wielkie, bo małe y i z to osie przekroju, i szare, bo czerwony znaczy przekroczenie.
 - Klik w literę albo w ścianę między osiami ustawia widok od tej strony, a drugi klik wraca do widoku z ukosa. Pociągnięcie za znacznik obraca obraz także z piórem w ręku. Zastąpił „Patrz” i „Skąd patrzę”, więc jest jedno miejsce. Na telefonie jest jednym przyciskiem z listą stron.
 - **Różowa ściana** znacznika to płaszczyzna, w której teraz się rysuje.
+- **Liczba jest ważniejsza niż znacznik.** W czterech nazwanych widokach kadr odsuwa rysunek od znacznika o tyle, ile trzeba, żeby żaden napis pod nim nie leżał (`kamera/miejsce-znacznika.ts`). Każda konstrukcja musi podać kadrowi swoje napisy, bo bez nich się nie kompiluje. Gdy odsunięcie zabrałoby ponad ćwierć rysunku albo gdy ktoś obrócił lub przybliżył obraz, znika znacznik (`kamera/useUstepuje.ts`). Pilnuje tego `testy/miejsce-znacznika.test.ts` na wszystkich gotowych konstrukcjach.
 - **Siatka** leży pod bryłą, w płaszczyźnie rysowania, a gdy nikt nie rysuje, na wprost albo na podłodze. Gęstość dobiera się do przybliżenia, a z ukosa także do skrótu osi. Kursor staje dokładnie na narysowanych kreskach. Węzeł i pręt zawsze wygrywają.
 - Dopóki nikt nie wybrał, siatka stoi przy pustej kartce i w trakcie rysowania. Wybór (`A` albo „Siatka” w zakładce Widok) i wpisany rozstaw pamięta przeglądarka. Schowana siatka dalej daje okrągłe liczby.
 
@@ -320,6 +321,13 @@ Katalog `powierzchnia/`, silnik: [POWIERZCHNIE.md](POWIERZCHNIE.md). Podstawa: b
 - **Siła w punkcie.** Trzy wycinki prawdziwej siatki i trzy rosnące liczby pod tytułem „Szczyt pod siłą nic nie znaczy”. Przycisk stawia siłę na polu 200 × 200 mm i te same trzy liczby przestają rosnąć.
 - **Wykresy** to jedna kreska przez ścianę albo płytę, a na niej rozkład naprężenia albo momentu. **Obliczenia** prowadzą przez kratownicę albo przez momenty w najgorszym miejscu. Próby nie ma, bo silnik liczy bez rys.
 - **Czego nie sprawdzamy**, mówi zdanie pod odpowiedzią: rys i zakotwienia ściągów w ścianie, rys, przebicia i ścinania w płycie. O ścianie ani o płycie nigdy nie mówimy „wytrzyma”.
+
+### Agent
+
+- **Strona z menu**, w grupie „O programie”. Po lewej jedno zdanie o stanie, po prawej to, co trzeba zrobić: przed włączeniem pięć zdań, po włączeniu gotowe polecenie z przyciskiem. Połączenie adresem i wymiana tokenu są zwinięte.
+- **Zmiana agenta** daje dymek „Agent: wysokość przekroju 500 → 550 mm” z przyciskiem `Cofnij`. Nic nie pyta i nie zasłania bryły. Pyta tylko usunięcie projektu.
+- **Ostatnie zmiany** otwartego dokumentu stoją na tej stronie, a na wydruku jest zdanie, co zmieniono z pomocą AI i że liczyło Strzemię.
+- **Rozmowy tu nie ma.** Człowiek pisze w swoim programie, a w oknie widzi skutek.
 
 ### Klawiatura
 

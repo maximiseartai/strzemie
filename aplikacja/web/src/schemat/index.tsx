@@ -5,7 +5,7 @@ import { dodajPrzegub, LIMITY } from '../dane/edycja.ts';
 import { zJednostka } from '../format.ts';
 import { useOsX } from '../os-x.ts';
 import { analizaProjektu, useAnaliza, useRzut } from '../stan/analiza.ts';
-import { rzutBelki, wRzucie, type Rzut } from '../stan/kierunki.ts';
+import { rzutBelki, wRzucie, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
 import { otworzElement, otworzPrzekroj, useWidok, wskazX, zaznacz } from '../stan/widok.ts';
 import { Kursor, miejsceKursora, useWskazywanie, useWysokieOkno, useZapytanie } from '../ui/kursor.tsx';

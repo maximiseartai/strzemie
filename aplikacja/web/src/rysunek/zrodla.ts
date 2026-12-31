@@ -11,7 +11,7 @@ import { wynikSlupa, type PoliczonySlup } from '../slup/wynik.ts';
 import { nazwaStopy } from '../opis/rama/tresc.ts';
 import { policzona } from '../stopa/model.ts';
 import { slupNaWezle } from '../stopa/slup-nad-stopa.ts';
-import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '../uklad/model.ts';
+import { gabaryt, konce, nazwaPreta, pret, rola, wWezle } from '@strzemie/edycja/uklad';
 import { useOpcjeSlupa, type OpcjeSlupa } from './opcje.ts';
 
 export type Zrodlo = { readonly rysunek: RysunekZbrojenia; readonly opcje: 'pretyIRygiel' | 'prety' | null } | { readonly powod: string };

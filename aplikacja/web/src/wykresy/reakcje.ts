@@ -1,7 +1,7 @@
 /** Reakcje do wymiarowania podpór: najmniejsza i największa ze wszystkich układów obciążeń, a nie z jednego. */
 import { DOMYSLNE, oparta, trzyma, trzymaWBok, type Analiza, type IdStanu, type Podpora, type Projekt, type ZakresReakcji } from '@strzemie/silnik';
 import type { Wielkosc } from '../format.ts';
-import type { Rzut } from '../stan/kierunki.ts';
+import type { Rzut } from '@strzemie/edycja/kierunki';
 
 export type StanReakcji = Exclude<IdStanu, 'teraz'>;
 

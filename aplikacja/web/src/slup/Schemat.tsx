@@ -1,5 +1,5 @@
 /** Podparcie słupa ze skryptu: oś, dwa końce i kształt, w jakim słup się wyboczy. */
-import type { IdPodparcia } from './model.ts';
+import type { IdPodparcia } from '@strzemie/edycja/slup';
 import css from './dane.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
 

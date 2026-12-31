@@ -24,3 +24,5 @@ export { kawalki, podzielNaWiersze, samZnak, type KawalekWzoru, type Wezel } fro
 export { SZEROKOSC_TRESCI_MM, zapiszDocx } from './docx/zapis.ts';
 
 export { rozpakuj, rozpakujBajty, type Bajty } from './zip.ts';
+
+export { zapiszSafZRazem } from './saf/razem.ts';

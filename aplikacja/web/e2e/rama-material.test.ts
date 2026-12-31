@@ -1,5 +1,5 @@
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
-import { POLA_MATERIALU, zmienMaterial } from '../src/uklad/material.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
+import { POLA_MATERIALU, zmienMaterial } from '@strzemie/edycja/material';
 import { jestObliczona, wynikRamy } from '../src/uklad/wynik.ts';
 import { bezUwag } from './axe.ts';
 import { rysunek } from './rysownik.ts';

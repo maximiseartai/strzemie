@@ -8,7 +8,7 @@ import { ramaZPliku, type RamaZPliku } from '../src/roznica/rama.ts';
 import { obwiednie } from '../src/uklad/obwiednia.ts';
 import { tabeleKonstrukcji } from '../src/uklad/tabele.ts';
 import { jestObliczona, widziany, wynikRamy } from '../src/uklad/wynik.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 import { krokiRobota, KROKI_SAF, trzyLiczby } from '../src/wymiana/kroki.ts';
 import { doRobota, doSaf, tabeleDoXlsx, type DoRobota, type DoSaf, type WynikZapisu } from '../src/wymiana/zapis.ts';
 

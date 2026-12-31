@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { cechyMaterialu, ruchWezla, zUklad, type Uklad } from '@strzemie/uklady';
-import { STAL, dodajMoment, dodajPret, dodajSile, pret, pustyUklad, ustawMaterial, ustawProfil, zCiezarem } from '../src/uklad/model.ts';
-import { jestWlasny, materialPreta, opisMaterialu, POLA_MATERIALU, zmienMaterial, zZwyklegoMaterialu } from '../src/uklad/material.ts';
-import { ustawPodpore } from '../src/uklad/podpory.ts';
-import { dodajTemperature } from '../src/uklad/wymuszenia.ts';
+import { STAL, dodajMoment, dodajPret, dodajSile, pret, pustyUklad, ustawMaterial, ustawProfil, zCiezarem } from '@strzemie/edycja/uklad';
+import { jestWlasny, materialPreta, opisMaterialu, POLA_MATERIALU, zmienMaterial, zZwyklegoMaterialu } from '@strzemie/edycja/material';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
+import { dodajTemperature } from '@strzemie/edycja/wymuszenia';
 import { jestObliczona, wynikRamy, type Obliczona } from '../src/uklad/wynik.ts';
-import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '../src/uklad/zaczatki.ts';
+import { ZACZATKI, zbudujZaczatek, type IdZaczatku } from '@strzemie/edycja/zaczatki';
 
 const zaczatki = Object.keys(ZACZATKI) as IdZaczatku[];
 

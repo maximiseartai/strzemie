@@ -6,7 +6,7 @@ import { sekcjeRamy } from '../src/opis/rama/Rama.tsx';
 import { opisRamy } from '../src/opis/rama/tresc.ts';
 import { ZalozeniaRamy } from '../src/opis/rama/Zalozenia.tsx';
 import { doDopisaniaRamy } from '../src/opis/rama/brakuje.ts';
-import { PARAMETRY_RAMY, ramaProjektu } from '../src/uklad/rama-projektu.ts';
+import { PARAMETRY_RAMY, ramaProjektu } from '@strzemie/edycja/rama-projektu';
 
 const RAMA = ramaProjektu(Object.fromEntries(PARAMETRY_RAMY.map((p) => [p.klucz, Number(p.start)])));
 

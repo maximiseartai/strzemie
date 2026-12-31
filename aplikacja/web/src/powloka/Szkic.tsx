@@ -1,7 +1,7 @@
 /** Płaski rysunek tej samej belki, zanim powstanie bryła. Pusta kartka wyglądałaby na zepsuty program. */
 import { Schemat } from '../przyklady/Schemat.tsx';
 import { useProjekt } from '../stan/projekt.ts';
-import { rzutBelki } from '../stan/kierunki.ts';
+import { rzutBelki } from '@strzemie/edycja/kierunki';
 import type { useZasloniete } from './uklad.ts';
 import css from './uklad.module.css';
 

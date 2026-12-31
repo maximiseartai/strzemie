@@ -6,7 +6,7 @@ import { liczba, zapis } from '../format.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PoleLiczbowe, Przycisk, Pusto, Segmenty } from '../ui/index.tsx';
-import { HALA, polaMiedzySlupami, ustawHale, ustawLiczbe, wymiarHali } from './linie.ts';
+import { BOK_HALI_M, polaMiedzySlupami, ustawHale, ustawLiczbe, wymiarHali } from '@strzemie/edycja/linie';
 import { zmienRzut } from './NakladkaRzutu.tsx';
 import { element } from './opisy.ts';
 import { postawSile, silyStropu, strop, ustaw, useSily, useStrop } from './stan.ts';
@@ -143,8 +143,8 @@ function PolaHali({ t, rzut }: { t: Teczka; rzut: Rzut }) {
   );
   return (
     <div className={css.pola}>
-      <PoleLiczbowe etykieta="Długość hali" jednostka="m" wartosc={wymiarHali(rzut, osD)} krok={0.5} miejsca={2} min={rzut.szerokosc} max={HALA.max} onKoniec={koniec} onZmiana={(v) => zmienRzut((r) => ustawHale(r, osD, v), 'hala')} />
-      <PoleLiczbowe etykieta="Szerokość hali" jednostka="m" wartosc={wymiarHali(rzut, osS)} krok={0.5} miejsca={2} min={HALA.min} max={rzut.dlugosc} onKoniec={koniec} onZmiana={(v) => zmienRzut((r) => ustawHale(r, osS, v), 'hala')} />
+      <PoleLiczbowe etykieta="Długość hali" jednostka="m" wartosc={wymiarHali(rzut, osD)} krok={0.5} miejsca={2} min={rzut.szerokosc} max={BOK_HALI_M.max} onKoniec={koniec} onZmiana={(v) => zmienRzut((r) => ustawHale(r, osD, v), 'hala')} />
+      <PoleLiczbowe etykieta="Szerokość hali" jednostka="m" wartosc={wymiarHali(rzut, osS)} krok={0.5} miejsca={2} min={BOK_HALI_M.min} max={rzut.dlugosc} onKoniec={koniec} onZmiana={(v) => zmienRzut((r) => ustawHale(r, osS, v), 'hala')} />
       {ile('Podciągi', rzut.osiePodciagow.length, 6, 'podciagi')}
       {ile('Słupy pod podciągiem', rzut.osieSlupow.length, 6, 'slupy')}
       {ile('Żebra między słupami', polaMiedzySlupami(rzut) - 1, 6, 'zebra')}

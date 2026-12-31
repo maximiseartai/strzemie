@@ -7,11 +7,11 @@ import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { jestSamymSlupem, useSlupNaEkranie, useUklad, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
-import { rola, zParametrami } from '../uklad/model.ts';
+import { rola, zParametrami } from '@strzemie/edycja/uklad';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { Przycisk } from '../ui/index.tsx';
 import { WierszPrzejscia } from '../ui/przejscia.tsx';
-import { zmienElement } from './model.ts';
+import { zmienElement } from '@strzemie/edycja/slup';
 import { wynikSlupa } from './wynik.ts';
 import css from '../powloka/norma.module.css';
 

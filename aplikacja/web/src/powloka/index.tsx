@@ -1,6 +1,7 @@
 /** Układ całej aplikacji: góra, środek z bryłą albo dokumentem i dwa paski po bokach. */
 import { lazy, Suspense, useCallback, useEffect, useState, type ComponentType } from 'react';
 import { Search } from 'lucide-react';
+import { sluchajAgenta } from '../agent/wlacz.ts';
 import { Konflikt } from '../api/Konflikt.tsx';
 import { Powiadomienia } from '../api/powiadomienia.tsx';
 import { Projekty } from '../api/Projekty.tsx';
@@ -57,7 +58,7 @@ export default function Powloka() {
   const stopa = useNaEkranieStopa();
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
-  const [notka, ustawNotke] = useState(false);
+  const notka = useWidok((s) => s.notka);
   const [rysunek, ustawRysunek] = useState(false);
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
@@ -69,17 +70,18 @@ export default function Powloka() {
   useSkroty();
   useUpuszczonyPlik();
   useEffect(sluchajLinkow, []);
-  useEffect(() => sluchajPulpitu(() => ustawNotke(true)), []);
+  useEffect(sluchajAgenta, []);
+  useEffect(() => sluchajPulpitu(() => useWidok.setState({ notka: true })), []);
   useEffect(() => { document.title = `${nazwa}, Strzemię`; }, [nazwa]);
   return (
     <DostawcaDymkow delay={500}>
       <div className={css.aplikacja} data-krawedz={krawedz ?? undefined}>
-        <Naglowek onNotka={() => ustawNotke(true)} onRysunek={() => ustawRysunek(true)} />
+        <Naglowek onNotka={() => useWidok.setState({ notka: true })} onRysunek={() => ustawRysunek(true)} />
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
         {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
       {rysunek ? <Granica><Suspense fallback={null}><OknoRysunku onZamknij={() => ustawRysunek(false)} /></Suspense></Granica> : null}
-      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => ustawNotke(false)} /></Suspense></Granica> : null}
+      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />

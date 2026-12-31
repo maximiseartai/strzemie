@@ -13,7 +13,7 @@ import { krokSiatki, promien } from '../uklad/przyciaganie.ts';
 import { ugiecieNaObrazie } from './obraz.ts';
 import {
   doCm, dodajObrys, dodajPodpore, dodajPretKratownicy, dodajRozlozone, dodajSile, najblizszaKrawedz, obszar, obszarOtworu, odleglosc, przesunNaroze, przesunOtwor, przesunPoKrawedzi, przesunWezel, rogi, wSrodku, wytnijDrzwi, zmienPromien,
-} from './model.ts';
+} from '@strzemie/edycja/powierzchnia';
 import { naEkran, zEkranu } from './przestrzen.ts';
 import { rozmiesc, wPolu, type Podpis, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { ekran, odlozPioro, poplyn, ustaw, zaznacz, type Zaznaczenie } from './stan.ts';

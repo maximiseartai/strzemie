@@ -1,11 +1,12 @@
 /** Elementy stropu jako bryły z krawędziami. Kamera i podpisy należą do rysunku, tutaj jest tylko beton i ściany. */
+import { zapamietajRysunek } from '../scena/plotna.ts';
 import {
   BoxGeometry, BufferAttribute, BufferGeometry, CylinderGeometry, DirectionalLight, DoubleSide, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Matrix4, Mesh, MeshLambertMaterial,
   OrthographicCamera, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { barwa } from '../uklad/bryla.ts';
 import { osieKamery, type Kamera } from '../kamera/rzut.ts';
-import type { Punkt } from '../uklad/model.ts';
+import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Bryly } from './geometria.ts';
 
 export interface RysunekBryl {
@@ -107,6 +108,7 @@ export function utworzRysunek(plotno: HTMLCanvasElement): RysunekBryl | null {
       oko.matrixWorld.copy(M);
       oko.matrixWorldInverse.copy(M).invert();
       karta.render(scena, oko);
+      zapamietajRysunek(plotno, () => karta.render(scena, oko));
     },
     rozmiar(w, h) {
       if (w === szer && h === wys) return;

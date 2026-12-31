@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { policzUklad, ruchWezla, stanTeraz, ugieciePrzesla } from '@strzemie/uklady';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { naEkranie, rysunek } from './rysownik.ts';
 import { expect, test } from './zaplecze.ts';
 

@@ -10,8 +10,8 @@ import type { Trzyma } from '../kamera/reka.ts';
 import { rzut, rzutKierunku, naWprost, zUkosa, type Px } from '../kamera/rzut.ts';
 import {
   dodajMoment, dodajPret, dodajRozlozone, dodajSile, KIERUNKI, konce, ktoryKierunek, odleglosc, osadzWezel, pret, przelaczPrzegub, przelaczPrzegubWezla, przesunWezel, wezelW, type IdKierunku, type Miejsce, type Punkt,
-} from './model.ts';
-import { ustawPodpore } from './podpory.ts';
+} from '@strzemie/edycja/uklad';
+import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { krokSiatki, naPrecieCo, pretPod, promien, skrzyzowaniePod, traf, wezelPod, type Warunki } from './przyciaganie.ts';
 import { rozmiesc, type Podpis } from './rozmieszczenie.ts';
 import { rzedna } from './Nakladka.tsx';

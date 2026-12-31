@@ -3,7 +3,7 @@
  * a trzeci liczy szczyt pod siłą na trzech siatkach, więc żadne z nich nie zatrzymuje przeciągania.
  */
 import { mnoznikiTeraz, zaleznoscOdSiatki, type Powierzchnia, type Punkt, type Tarcza } from '@strzemie/powierzchnie';
-import { licz, maDuzoPrzypadkow, podpowiedz, type Podpowiedz, type Wynik, type Zlecenie } from './licz.ts';
+import { licz, maDuzoPrzypadkow, podpowiedz, type Podpowiedz, type Wynik, type Zlecenie } from '@strzemie/edycja/powierzchnia-wynik';
 
 export type Praca =
   | { co: 'obraz'; zlecenie: Zlecenie }

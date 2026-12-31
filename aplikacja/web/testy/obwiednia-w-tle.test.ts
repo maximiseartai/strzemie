@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Obwiednie } from '../src/uklad/obwiednia.ts';
 import { obwiedniaWTle, type PytanieOObwiednie } from '../src/uklad/obwiednia-w-tle.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const WYNIK: Obwiednie = { stan: 'sgn', prety: [], skrajne: [], podpisy: { M: [], V: [], N: [] } };
 

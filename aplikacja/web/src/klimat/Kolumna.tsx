@@ -9,11 +9,10 @@ import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import { useUklad, zakonczGestUkladu } from '../stan/uklad.ts';
 import { PoleLiczbowe, Przycisk, Przyciski, Wybor, type OpcjaWyboru } from '../ui/index.tsx';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
-import { powodNieaktualnegoKlimatu } from '../uklad/schematy.ts';
+import { powodNieaktualnegoKlimatu } from '@strzemie/edycja/schematy';
 import cssPaska from '../uklad/pasek.module.css';
-import {
-  bezWlasnegoSniegu, bezWlasnegoWiatru, miastoUstawien, poloz, ramaSkrajna, useUstawienia, wMiejscowosci, zAttyka, zamknijKlimat, zdejmij, zeSniegiem, zHala, zmienKlimat, zWiatrem,
-} from './stan.ts';
+import { bezWlasnegoSniegu, bezWlasnegoWiatru, miastoUstawien, poloz, ramaSkrajna, useUstawienia, zAttyka, zamknijKlimat, zdejmij, zeSniegiem, zHala, zmienKlimat, zWiatrem } from './stan.ts';
+import { wMiejscowosci } from '@strzemie/edycja/klimat';
 
 const najwieksze = (k: KlimatNaRamie, co: 'snieg' | 'wiatr'): number => Math.max(0, ...schematyCzesci(k[co]).flatMap((s) => s.pasma.flatMap((p) => [Math.abs(p.q1), Math.abs(p.q2)])));
 

@@ -8,6 +8,7 @@ import { ZnakKonstrukcji } from '../ui/znaki.tsx';
 import {
   cofnijNaEkranie, jestBelka, jestUkladem, useDokument, useNaEkraniePowierzchnia, useNaEkranieStrop, useNaEkranieUklad, zakoncz, zmienNazwe,
 } from '../stan/dokument.ts';
+import { MA_AGENTA } from '../agent/wlacz.ts';
 import {
   BRAK, czekaZLinku, jestZapisany, nowaBelka, otworzOkno, otworzPrzyklady, skopiujLinkDoBelki, useZapis, zapisz,
 } from '../api/zapis.ts';
@@ -18,7 +19,7 @@ import { jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '.
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
-import { slowa } from '../stan/slowa.ts';
+import { slowa } from '@strzemie/edycja/slowa';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, ZnakPretow, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';
@@ -132,7 +133,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>O programie</Menu.GroupLabel>
-            <PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
+            {MA_AGENTA ? <PozycjaStrony id="agent" /> : null}<PozycjaStrony id="sprawdzenie" /><PozycjaStrony id="algorytm" />
           </Menu.Group>
         </Rozwiniete>
       </Menu.Root>

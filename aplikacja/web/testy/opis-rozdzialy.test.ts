@@ -16,12 +16,12 @@ import { wstepneRygle, wymiaryWstepneRamy } from '../src/opis/rama/wstepne.tsx';
 import { kartkaStropu } from '../src/opis/strop.tsx';
 import { opisStropu } from '../src/opis/tresc.ts';
 import { czescZestawienia, zestawienieElementow } from '../src/opis/zestawienie.tsx';
-import { zmienZbrojenie } from '../src/slup/model.ts';
+import { zmienZbrojenie } from '@strzemie/edycja/slup';
 import { zeStopaRamy } from '../src/stopa/model.ts';
-import { otwartyPret } from '../src/uklad/belka.ts';
-import { zmienObciazenie, zWartoscia } from '../src/uklad/model.ts';
-import { stropyRamy } from '../src/uklad/stropy.ts';
-import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
+import { otwartyPret } from '../src/uklad/otwarty-pret.ts';
+import { zmienObciazenie, zWartoscia } from '@strzemie/edycja/uklad';
+import { stropyRamy } from '@strzemie/edycja/stropy-ramy';
+import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 
 const SZEROKOSC = 700;
 

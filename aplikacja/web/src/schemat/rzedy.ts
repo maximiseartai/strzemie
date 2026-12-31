@@ -1,5 +1,5 @@
 import type { Obciazenie } from '@strzemie/silnik';
-import { pochylenieObciazenia } from '../stan/kierunki.ts';
+import { pochylenieObciazenia } from '@strzemie/edycja/kierunki';
 import { wartosc } from './gest.ts';
 
 export type Rozlozone = Extract<Obciazenie, { x1: number }>;

@@ -3,7 +3,7 @@ import type { KombinacjaRamy, KomorkaRygla, Uklad, ZestawienieRygla } from '@str
 import { liczba } from '../../format.ts';
 import notka from '../../notka/notka.module.css';
 import { TabelaNaKartki, type TrescTabeli } from '../../notka/TabelaNaKartki.tsx';
-import { nazwaPreta, nazwaRygla, pret } from '../../uklad/model.ts';
+import { nazwaPreta, nazwaRygla, pret } from '@strzemie/edycja/uklad';
 import { najgorszeSlupy, najgorszeStopy, najwiekszyMomentRygla, SKRAJNE_SLUPA, ZESTAW_STOPY, zPlaszczyzny, type NajgorszySlup, type Zestawienia, type ZestawStopy } from '../../uklad/zestawienia.ts';
 import css from './rama.module.css';
 import type { SpisKombinacji } from './spis.ts';

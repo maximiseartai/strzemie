@@ -1,0 +1,200 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { Client } from '@modelcontextprotocol/client';
+import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
+import type { Page } from '@playwright/test';
+import { zJson, type PolaJson } from '@strzemie/edycja/json';
+import { zTeczka } from '@strzemie/strop';
+import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakiety/narzedzia/testy/wyniki.ts';
+import { bezUwag } from './axe.ts';
+import { teksty } from './lista.ts';
+import { doDruku, expect, menuBelki, odpowiedz, test, zMenu, type Serwer } from './zaplecze.ts';
+
+const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
+
+async function wlacz(page: Page): Promise<void> {
+  await zMenu(page, 'Agent');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
+  await page.getByRole('button', { name: 'Włącz agenta' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest włączony i czeka na połączenie');
+}
+
+async function klient(serwer: Serwer) {
+  const k = new Client({ name: 'claude-code', version: '1' }, { versionNegotiation: { mode: 'auto' } });
+  await k.connect(new StdioClientTransport({ command: process.execPath, args: [AGENT, resolve(serwer.plikAgenta, '..')], stderr: 'ignore' }));
+
+  const wywolaj = async (name: Nazwa, args: PolaJson) => odKlienta(zJson.parse(await k.callTool({ name, arguments: args })));
+
+  const wolajZObrazem = async <N extends Nazwa>(name: N, args: PolaJson = {}): Promise<{ wynik: Wynik<N>; obraz: string | undefined }> => {
+    const { isError, content, structuredContent } = await wywolaj(name, args);
+    expect(isError, content[0]?.text).toBe(false);
+
+    return { wynik: odczytajWynik(name, structuredContent), obraz: content.find((c) => c.data !== undefined)?.data };
+  };
+
+  const wolaj = async <N extends Nazwa>(name: N, args: PolaJson = {}): Promise<Wynik<N>> => (await wolajZObrazem(name, args)).wynik;
+
+  const odmowa = async (name: Nazwa, args: PolaJson = {}): Promise<string> => {
+    const { isError, content } = await wywolaj(name, args);
+
+    return isError ? content[0]?.text ?? '' : `${name} nie odmówił`;
+  };
+
+  return { wolaj, wolajZObrazem, odmowa, zamknij: () => k.close() };
+}
+
+test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, pokazuje i cofa', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const stan = await a.wolaj('stan');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ostatnio połączył się Claude Code');
+  const nowy = await a.wolaj('dokument', { wersja: stan.wersja, zrob: { co: 'nowy', rodzaj: 'strop', wymiary: { dlugosc: 20, szerokosc: 13 }, nazwa: 'Strop 20 na 13' } });
+  await expect(menuBelki(page)).toHaveText('Strop 20 na 13');
+  const po = await a.wolaj('zmien', { wersja: nowy.wersja, dzialania: [{ co: 'ustaw', gdzie: 'obciazenieZmienne', wartosc: 3 }] });
+  const propozycja = await a.wolaj('dobierz', { czego: 'wymiary' });
+  const dobrany = await a.wolaj('zmien', { wersja: po.wersja, dzialania: [{ co: 'przyjmij', propozycja: propozycja.propozycje[0]!.propozycja }] });
+  expect(dobrany.po.spelnione).toBe(true);
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
+  await expect.poll(async () => zTeczka.safeParse(await serwer.projekt()).data?.elementy.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
+
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(page.getByRole('region', { name: 'Podgląd opisu' }).getByText(/Z pomocą agenta AI \(Claude Code\).*obciążenie zmienne 5 → 3 kN\/m²/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+
+  const ekran = await a.wolaj('ekran', { wersja: dobrany.wersja, otworz: 'zebro' });
+  expect(ekran.otwartyElement).toMatch(/^zebro/);
+  const wOtwartym = await a.wolaj('zmien', { wersja: ekran.wersja, dzialania: [{ co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 550 }] });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('550');
+  expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^zebro/);
+  await a.wolaj('zmien', { wersja: wOtwartym.wersja, dzialania: [{ co: 'cofnij' }] });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).not.toContainText('550');
+  await a.zamknij();
+});
+
+test('śnieg na ramie i grubość płyty zmienione przez agenta są w notce do druku', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const notka = page.getByRole('region', { name: 'Podgląd opisu' });
+  const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama', nazwa: 'Hala' } });
+  const zeSniegiem = await a.wolaj('zmien', { wersja: rama.wersja, dzialania: [{ co: 'dodaj', rodzaj: 'klimat', dane: { miejscowosc: 'Kraków', hala: { dlugosc: 48, rozstaw: 6 } } }] });
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*dodano śnieg i wiatr/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+  const plyta = await a.wolaj('dokument', { wersja: zeSniegiem.wersja, zrob: { co: 'nowy', rodzaj: 'plyta', nazwa: 'Płyta' } });
+  await a.wolaj('zmien', { wersja: plyta.wersja, dzialania: [{ co: 'ustaw', gdzie: 'grubosc', wartosc: 210 }] });
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(notka.getByText(/Z pomocą agenta AI \(Claude Code\).*→ 210 mm/)).toBeVisible();
+  await a.zamknij();
+});
+
+test('otwarty rygiel ramy zostaje otwarty po zmianie agenta, a werdykt jest ten sam co na ekranie', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const rama = await a.wolaj('dokument', { wersja: (await a.wolaj('stan')).wersja, zrob: { co: 'nowy', rodzaj: 'rama' } });
+  const { wersja } = await a.wolaj('ekran', { wersja: rama.wersja, otworz: 'CD' });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('700');
+  await a.wolaj('zmien', { wersja, dzialania: [{ co: 'ustaw', element: 'CD', gdzie: 'przekroj.h', wartosc: 600 }, { co: 'dodaj', rodzaj: 'obciazenie', dane: { pret: 'CD', q: 15, dzialanie: 'snieg' } }] });
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('600');
+  expect((await a.wolaj('stan')).ekran.otwartyElement).toMatch(/^CD/);
+  const { werdykt } = await a.wolaj('stan', { element: 'CD' });
+  await expect(odpowiedz(page)).toHaveText(`Rygiel CD wytrzyma, zapas ${Math.round(werdykt.zapas!.wartosc)}%`);
+  await a.zamknij();
+});
+
+test('przy zadaniu od prowadzącego agent niczego nie liczy, nie pokazuje i nie zmienia', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const { wersja } = await a.wolaj('zadanie', { wersja: (await a.wolaj('stan')).wersja, zakresy: [{ pole: 'przeslo:0', od: 5, do: 8, co: 0.1 }], pytania: ['M_Ed'] });
+  await page.getByRole('button', { name: /^Klucz/ }).click();
+  await page.getByRole('button', { name: 'Zobacz numer 1 tak jak student' }).click();
+  await expect(page.getByRole('list', { name: 'Twoje liczby' })).toBeVisible();
+
+  for (const [nazwa, args] of [
+    ['stan', {}], ['policz', { pytanie: { o: 'sily' } }], ['dobierz', { czego: 'zbrojenie' }], ['oddaj', { format: 'link' }], ['ekran', { wersja, widok: 'obliczenia' }], ['zadanie', { wersja, klucz: 1 }],
+    ['zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 600 }] }], ['dokument', { wersja, zrob: { co: 'nowy', rodzaj: 'belka' } }],
+  ] as const) expect(await a.odmowa(nazwa, args)).toMatch(/zadanie od prowadzącego/);
+  await a.zamknij();
+});
+
+test('agent oddaje obraz bryły, a zmiana trafia na wydruk', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const { wersja } = await a.wolaj('zmien', { wersja: (await a.wolaj('stan')).wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }] });
+  const { obraz = '' } = await a.wolajZObrazem('ekran', { wersja, strona: 'dokument', widok: '3d', kolory: 'ugiecie', zrzut: true });
+  expect(obraz.length).toBeGreaterThan(5000);
+
+  if (process.env.STRZEMIE_ZRZUTY) writeFileSync(`${process.env.STRZEMIE_ZRZUTY}/obraz-dla-agenta.png`, Buffer.from(obraz, 'base64'));
+  await doDruku(page, 'Notka z obliczeniami');
+  await expect(page.getByRole('region', { name: 'Podgląd notki' }).getByText(/Z pomocą agenta AI \(Claude Code\).*wysokość przekroju .* → 650 mm/)).toBeVisible();
+  await a.zamknij();
+});
+
+test('strona Agent: polecenie dla każdego programu, ostatnie zmiany, wyłącznik i dostępność', async ({ page, serwer }) => {
+  await page.goto('/');
+  await zMenu(page, 'Agent');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
+
+  const bezNaruszen = async () => {
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await bezUwag(page);
+  };
+
+  await bezNaruszen();
+  await page.getByRole('button', { name: 'Włącz agenta' }).click();
+  const programy = page.getByRole('navigation', { name: 'Program' });
+
+  for (const [nazwa, wzor] of [['Claude Code', /^claude mcp add --scope user strzemie -- .*agent\.mjs/], ['Codex', /^codex mcp add strzemie -- /], ['T3 Code', /agent\.mjs/], ['Antigravity', /^agy mcp add strzemie -- /], ['Inny program', /"mcpServers"/]] as const) {
+    await programy.getByRole('button', { name: nazwa }).click();
+    await expect(page.getByRole('region', { name: nazwa }).locator('pre').first()).toHaveText(wzor);
+  }
+
+  await programy.getByRole('button', { name: 'Claude Code' }).click();
+  await page.getByText('Połącz adresem').click();
+  await expect(page.locator('details pre')).toHaveText(/--transport http strzemie http:\/\/127\.0\.0\.1:\d+\/mcp --header "Authorization: Bearer \$\(/);
+  const { token } = JSON.parse(readFileSync(serwer.plikAgenta, 'utf8')) as { token: string };
+  expect(await page.content()).not.toContain(token);
+  await page.getByRole('button', { name: 'Wymień token' }).click();
+  await expect.poll(() => (JSON.parse(readFileSync(serwer.plikAgenta, 'utf8')) as { token: string }).token).not.toBe(token);
+  await bezNaruszen();
+  await page.getByRole('button', { name: 'Wyłącz agenta' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Agent jest wyłączony');
+});
+
+const OGLADANE = [
+  { rodzaj: 'rama' }, { rodzaj: 'rama', otworz: 'CD' }, { rodzaj: 'rama', otworz: 'AC' }, { rodzaj: 'rama_projektu' }, { rodzaj: 'slup' }, { rodzaj: 'stopa' }, { rodzaj: 'strop' }, { rodzaj: 'strop', otworz: 'zebro' }, { rodzaj: 'strop', otworz: 'slup' },
+  { rodzaj: 'sciana' }, { rodzaj: 'plyta' },
+] as const satisfies readonly { rodzaj: string; otworz?: string }[];
+
+const ZASTRZEZENIE = /nie sprawdza|bez rys|przykładowe/;
+
+test('zastrzeżenia, które widać przy odpowiedzi, dostaje też agent, a „spełnione” mówi dopiero, gdy wszystko sprawdzono', async ({ page, serwer }, { project }) => {
+  test.skip(project.name !== 'chromium', 'to samo zdanie w każdej przeglądarce');
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  let { wersja } = await a.wolaj('stan');
+
+  for (const { rodzaj, ...co } of OGLADANE) {
+    const element = 'otworz' in co ? co.otworz : undefined;
+    ({ wersja } = await a.wolaj('dokument', { wersja, zrob: { co: 'nowy', rodzaj } }));
+
+    if (element !== undefined) ({ wersja } = await a.wolaj('ekran', { wersja, otworz: element }));
+    const { werdykt } = await a.wolaj('stan', element === undefined ? {} : { element });
+    const odAgenta = [...werdykt.nieObejmuje, ...werdykt.doWyjasnienia].join(' ');
+    const panel = page.getByRole('region', { name: 'Odpowiedź' });
+    await expect(panel.getByRole('heading', { level: 1 })).not.toHaveText(/^(Liczę|Sprawdzam)/);
+
+    if (rodzaj !== 'strop' || element !== undefined) await expect(panel.getByText(ZASTRZEZENIE).first(), `${rodzaj} ${element ?? ''}`).toBeVisible();
+    const zdania = (await teksty(panel.locator('p'))).flatMap((t) => t.split(/(?<=\.)\s+/)).filter((z) => ZASTRZEZENIE.test(z));
+
+    for (const zdanie of zdania) expect(odAgenta, `${rodzaj} ${element ?? ''}`).toContain(zdanie.replaceAll(/\s+/g, ' '));
+    expect(werdykt.spelnione === true && werdykt.niesprawdzone.length + werdykt.niePoliczono.length > 0).toBe(false);
+  }
+
+  await a.zamknij();
+});

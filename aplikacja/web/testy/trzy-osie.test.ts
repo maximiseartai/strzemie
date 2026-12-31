@@ -5,7 +5,7 @@ import {
 import { bezPodpisu } from '../src/dane/edycja.ts';
 import { wartoscObciazenia } from '../src/dane/opisy.ts';
 import { zJednostka } from '../src/format.ts';
-import { csvBelki } from '../src/notka/csv.ts';
+import { csvBelki } from '@strzemie/edycja/csv-belki';
 import { naKrzywej } from '../src/przekroj/Ukosnie.tsx';
 import { silyWMiejscu, wierszePretow } from '../src/przekroj/odczyt.ts';
 import { PRZYKLADY_TRZY_OSIE } from '../src/przyklady/trzy-osie.ts';
@@ -17,7 +17,7 @@ import { katPodWskaznikiem, przyciagnijKat, zawin } from '../src/scena/UchwytKat
 import { podpisyWykresu, pelnaSkala, wykresPol } from '../src/scena/wykres.ts';
 import { odksztalc, przechyl } from '../src/scena/wskazanie.ts';
 import { Vector3 } from 'three';
-import { maBok, maSilePodluzna, opisKierunku, rzutBelki, ugiecieWypadkowe, zKatem, zKierunkiem } from '../src/stan/kierunki.ts';
+import { maBok, maSilePodluzna, opisKierunku, rzutBelki, ugiecieWypadkowe, zKatem, zKierunkiem } from '@strzemie/edycja/kierunki';
 import { reakcjePodpor } from '../src/wykresy/reakcje.ts';
 import { daneWykresu, ekstremum, wielkosciWykresow } from '../src/wykresy/serie.ts';
 

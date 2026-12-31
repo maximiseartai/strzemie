@@ -1,7 +1,7 @@
 /** Pręt ciągnięty po obwodzie: co zmienia ruch wzdłuż boku i w poprzek, i że zawsze wychodzi z niego zbrojenie, które da się policzyć. */
 import { describe, expect, it } from 'vitest';
 import { geometriaSlupa, zPretySlupa, type PretySlupa, type PrzekrojSlupa } from '@strzemie/silnik';
-import { boki, liczbaPretow, SREDNICE, strzemionaDla } from '../src/slup/model.ts';
+import { boki, liczbaPretow, SREDNICE, strzemionaDla } from '@strzemie/edycja/slup';
 import { poRuchu, zKlawisza, type Ruch } from '../src/slup/prety.ts';
 
 const PROSTOKAT = { ksztalt: 'prostokat', b: 300, h: 500 } as const;
