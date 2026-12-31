@@ -122,7 +122,7 @@ function podZdaniem(u: Uklad, w: WynikRamy, co: Pokaz, ciag: boolean, telefon: b
   // Kto rysuje pierwszy raz, nie wie, że po kliknięciu pręt idzie dalej.
   if (ciag) return u.prety.length === 0 ? 'Wskaż jego koniec.' : telefon ? 'Wskaż następny koniec. Drugie dotknięcie kończy.' : 'Wskaż koniec następnego pręta. Esc albo dwuklik kończy.';
 
-  if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : 'Zacznij w dowolnym miejscu.';
+  if (w.stan === 'pusto') return wPrzestrzeni ? 'Zacznij od rzutu na podłodze albo od słupa w górę.' : telefon ? 'Dotknij początku, a potem końca.' : 'Kliknij początek, a potem koniec.';
 
   if (w.stan === 'nieStoi') return w.mechanizm.chwiejny ? 'Więzi jest dość, ale źle ustawione.' : `Brakuje więzi: ${w.mechanizm.brakuje}.`;
 
@@ -201,21 +201,31 @@ function postaw(po: Uklad | null): void {
   if (!po) return;
 
   odlozPioro();
-  ustawRysowanie({ narzedzie: null, zaznaczone: null, ostatni: null });
+  ustawRysowanie({ narzedzie: null, zaznaczone: null, ostatni: null, zapowiedz: null });
   zmienUklad(() => po);
 }
+
+const schowajZapowiedz = (): void => ustawRysowanie({ zapowiedz: null });
+
+const zapowiedz = (zrob: () => Uklad | null) => {
+  const pokaz = () => ustawRysowanie({ zapowiedz: zrob() });
+
+  return { onPointerEnter: pokaz, onPointerLeave: schowajZapowiedz, onFocus: pokaz, onBlur: schowajZapowiedz };
+};
 
 function Podparcie({ u }: { u: Uklad }) {
   const slupy = useMemo(() => naSlupach(u), [u]);
   const naDole = useMemo(() => podeprzyjNaDole(u), [u]);
+
+  useEffect(() => schowajZapowiedz, []);
 
   if (!slupy && !naDole) return null;
 
   return (
     <div className={cssPaska.krok} data-krok="">
       <Przyciski>
-        {slupy ? <Przycisk znak={ZnakSlupa} wariant="glowny" onClick={() => postaw(slupy.postaw())}>Postaw na słupach {bezZer(slupy.wysokosc)}{'\u202f'}m</Przycisk> : null}
-        {naDole ? <Przycisk znak={ZnakPodpory} wariant={slupy ? 'zwykly' : 'glowny'} onClick={() => postaw(naDole)}>Podeprzyj na dole</Przycisk> : null}
+        {slupy ? <Przycisk znak={ZnakSlupa} wariant="glowny" onClick={() => postaw(slupy.postaw())} {...zapowiedz(slupy.postaw)}>Postaw na słupach {bezZer(slupy.wysokosc)}{'\u202f'}m</Przycisk> : null}
+        {naDole ? <Przycisk znak={ZnakPodpory} wariant={slupy ? 'zwykly' : 'glowny'} onClick={() => postaw(naDole)} {...zapowiedz(() => naDole)}>Podeprzyj na dole</Przycisk> : null}
       </Przyciski>
     </div>
   );

@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import type { StanKombinacji } from '@strzemie/silnik';
 import type { KombinacjaRamy, Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
+import type { Wzgledem } from './kierunki.ts';
 import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
 import type { NowaPodpora } from './podpory.ts';
 import type { IdZaczatku } from './zaczatki.ts';
@@ -40,6 +41,7 @@ export interface Cel extends Punkt {
   os?: Os;
   /** Współrzędne wspólne z innym węzłem. */
   rowno?: Partial<Punkt>;
+  wzgledem?: Wzgledem;
 }
 
 /** Pole z liczbą, które stoi na rysunku. */
@@ -100,6 +102,7 @@ interface Rysowanie {
   ciagnie: 'wezel' | 'pret' | null;
   /** Gotowa konstrukcja z polami. Pola znikają przy pierwszej zmianie na rysunku. */
   zaczatek: { id: IdZaczatku; wartosci: Record<string, number | string>; uklad: Uklad } | null;
+  zapowiedz: Uklad | null;
   /** Pręt, do którego obraz właśnie podjeżdża, zanim otworzy się jak belka. */
   otwierany: string | null;
 }
@@ -107,7 +110,7 @@ interface Rysowanie {
 const NA_START: Rysowanie = {
   narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false,
   podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', wskazane: null, zTabeli: null, widok: 'bok',
-  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null,
+  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null, zapowiedz: null,
 };
 /** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */
 export const Z_OBWIEDNIA = { wykres: 'M', kolory: null } as const satisfies Partial<Rysowanie>;

@@ -2,6 +2,7 @@
 import type { Uklad } from '@strzemie/uklady';
 import { glebia, naPlaszczyznie, naWprost, rzut, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type Os, type Punkt, type Skrzyzowanie } from './model.ts';
+import { naKierunkuPreta, spodekProstopadlej, ukosneWzgledem } from './kierunki.ts';
 import { krokSiatki as krokWidoczny, pikseliNaPlaszczyznie } from '../siatka/linie.ts';
 import { useSiatka } from '../siatka/stan.ts';
 import type { Cel } from './stan.ts';
@@ -103,6 +104,10 @@ export function traf(u: Uklad, k: Kamera, gdzie: Px, w: Warunki): Cel | null {
   if (skrzyz) return { ...skrzyz.miejsce, pret: skrzyz.prety[0] };
   const p = bez === undefined ? pretPod(u, k, gdzie, r * NA_PRET) : pretPod({ ...u, prety: u.prety.filter((q) => q.od !== bez && q.do !== bez) }, k, gdzie, r * NA_PRET);
   if (p) {
+    const spodek = od && spodekPodKursorem(u, k, od, p);
+
+    if (spodek) return spodek;
+
     const { t: _, ...cel } = naPrecieCo(u, k, p, krok);
     if (!od || odleglosc(cel, od) > 0.01) return cel;
   }
@@ -120,7 +125,32 @@ export function traf(u: Uklad, k: Kamera, gdzie: Px, w: Warunki): Cel | null {
     if (linia !== undefined && wynik[q] === linia) rowno[q] = linia;
   }
   const stoi = u.wezly.find((v) => v.id !== bez && odleglosc(v, wynik) < 1e-3);
-  return stoi ? { ...punktWezla(u, stoi.id), wezel: stoi.id } : { ...wynik, ...(Object.keys(rowno).length > 0 && { rowno }) };
+
+  if (stoi) return { ...punktWezla(u, stoi.id), wezel: stoi.id };
+
+  if (od && bez === undefined) {
+    const kierunek = naKierunkuPreta(u, k, gdzie, { od, naPlaszczyznie: g, os, krok: krokNaPlaszczyznie });
+
+    if (kierunek && kierunek.odKursora < px(rzut(k)(wynik), gdzie)) return { ...kierunek.miejsce, wzgledem: kierunek.wzgledem };
+  }
+
+  const wzgledem = od && ukosneWzgledem(u, od, wynik);
+
+  return { ...wynik, ...(Object.keys(rowno).length > 0 && { rowno }), ...(wzgledem && { wzgledem }) };
+}
+
+function spodekPodKursorem(u: Uklad, k: Kamera, od: Punkt, { id, t }: { id: string; t: number }): Cel | null {
+  const spodek = spodekProstopadlej(u, od, id);
+
+  if (spodek === null) return null;
+
+  const [a, b] = konce(u, u.prety.find((q) => q.id === id)!);
+  const [L, s] = [odleglosc(a, b) * k.s, miedzy(a, b, spodek)];
+  const srodekBlizej = Math.abs(t - 0.5) < Math.abs(t - spodek);
+
+  if (Math.abs(t - spodek) * L > SRODEK_PRETA || srodekBlizej) return null;
+
+  return { ...s, pret: id, wzgledem: { jak: 'prostopadle', pret: id } };
 }
 
 export function punktWezla({ wezly }: Uklad, id: string): Punkt {

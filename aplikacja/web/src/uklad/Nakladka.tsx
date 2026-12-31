@@ -2,13 +2,15 @@
 import { memo } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { zapis } from '../format.ts';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, poleTekstu, szerokoscTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { rzut, rzutKierunku, zUkosa, type Kamera, type Px } from '../kamera/rzut.ts';
 import { dlugosc, jestPrzegubem, KIERUNKI, konce, linie, miedzy, odleglosc, OSIE, skrzyzowania, type IdKierunku, type Os, type Punkt } from './model.ts';
 import { przegubyPretow } from './przeguby.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
-import { bezZer, type Rozmieszczenie } from './rozmieszczenie.ts';
+import type { Wzgledem } from './kierunki.ts';
+import { nazwyWezlow } from './nazwy.ts';
+import { bezZer, rozmiesc, type Rozmieszczenie } from './rozmieszczenie.ts';
 import { jestZaznaczone, useRysowanie, type Cel, type Zaznaczenie } from './stan.ts';
 import type { WMiejscu } from './obwiednia.ts';
 import { obwiedniaPretow, ukladPreta, wykresPretow, type WykresNaPrecie } from './wykres.ts';
@@ -48,9 +50,10 @@ export function Nakladka({ u, k, r, wynik, zObciazeniem, miejsce, telefon, szer,
       {wykres ? null : <Wymiary r={r} />}
       <Podpory r={r} />
       {obciazenia ? <Obciazenia r={r} zaznaczone={zaznaczone} /> : null}
-      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} />
+      <Wezly u={u} k={k} r={r} zaznaczone={zaznaczone} telefon={telefon} zajete={linie_.flatMap((w) => w.podpisy.map(poleTekstu))} />
       {obciazenia ? <Podpisy r={r} zaznaczone={zaznaczone} bezWymiarow={wykres !== null} /> : null}
       {wykres && jestObliczona(wynik) ? <Liczby u={u} k={k} w={wynik} wykresy={linie_} m={wynik.obwiednia ? miejsce : null} wysokosc={wysokosc} /> : null}
+      <Zapowiedz k={k} telefon={telefon} />
       <Pioro u={u} k={k} telefon={telefon} />
     </svg>
   );
@@ -117,16 +120,16 @@ export function Liczby({ u, k, w, wykresy, m, wysokosc }: { u: Uklad; k: Kamera;
   );
 }
 
-function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean }) {
+function Wezly({ u, k, r, zaznaczone, telefon, zajete }: { u: Uklad; k: Kamera; r: Rozmieszczenie; zaznaczone: Zaznaczenie | null; telefon: boolean; zajete: readonly PoleTekstu[] }) {
   const kursor = useRysowanie((s) => (s.ciagnie || s.od ? null : s.kursor));
   const pod = kursor && wezelPod(u, k, kursor, promien(telefon));
-  // Litery stoją tylko przy tym, o czym mówi lewy pasek.
-  const litery = new Set(zaznaczone?.co === 'wezly' ? zaznaczone.ids : zaznaczone?.co === 'prety' ? u.prety.filter((p) => zaznaczone.ids.includes(p.id)).flatMap((p) => [p.od, p.do]) : []);
+  const wybrane = new Set(zaznaczone?.co === 'wezly' ? zaznaczone.ids : zaznaczone?.co === 'prety' ? u.prety.filter((p) => zaznaczone.ids.includes(p.id)).flatMap((p) => [p.od, p.do]) : []);
   return (
     <>
       {przegubyPretow(u, r.wezly).map((q) => <circle key={q.klucz} className={css.przegub} cx={q.x} cy={q.y} r={4.5} />)}
       {skrzyzowania(u).map((s) => { const [x, y] = rzut(k)(s.miejsce); return <circle key={s.prety.join()} className={css.mijaSie} cx={x} cy={y} r={6} />; })}
       {(u.laczniki ?? []).map((l) => { const [x, y] = r.wezly.get(l.a)!; return <rect key={l.id} className={css.lezy} x={x - 6} y={y - 6} width={12} height={12} />; })}
+      {nazwyWezlow(u, k, r, new Set(pod ? [...wybrane, pod] : wybrane), zajete).map(({ wezel, x, y }) => <text key={wezel} className={css.litera} data-wybrany={wybrane.has(wezel) || undefined} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
       {u.wezly.map((w) => {
         const [x, y] = r.wezly.get(w.id)!;
         const wybrany = jestZaznaczone(zaznaczone, 'wezly', w.id);
@@ -135,7 +138,6 @@ function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmi
           <g key={w.id}>
             {wybrany ? <circle className={css.obwodka} cx={x} cy={y} r={11} /> : null}
             <circle className={jestPrzegubem(u, w.id) ? css.przegub : css.wezel} cx={x} cy={y} r={duzy ? 6 : jestPrzegubem(u, w.id) ? 4.5 : 3.5} />
-            {litery.has(w.id) ? <text className={css.litera} x={x + 12} y={y - 12}>{w.id}</text> : null}
           </g>
         );
       })}
@@ -147,8 +149,13 @@ function Wezly({ u, k, r, zaznaczone, telefon }: { u: Uklad; k: Kamera; r: Rozmi
 
 const DOKAD: Record<Os, readonly [string, string]> = { x: ['w prawo', 'w lewo'], y: ['w górę', 'w dół'], z: ['ku sobie', 'w głąb'] };
 
+const JAK: Record<Wzgledem['jak'], string> = { rownolegle: 'równolegle do', prostopadle: 'prostopadle do' };
+
 function opisDlugosci(start: Punkt, cel: Cel): string {
   const L = `${bezZer(odleglosc(start, cel))}\u202fm`;
+
+  if (cel.wzgledem) return `${L}, ${JAK[cel.wzgledem.jak]} ${cel.wzgledem.pret}`;
+
   if (cel.os) return `${L}, ${DOKAD[cel.os][cel[cel.os] >= start[cel.os] ? 0 : 1]}`;
   const kat = Math.round((Math.atan2(Math.abs(cel.y - start.y), Math.hypot(cel.x - start.x, cel.z - start.z)) * 180) / Math.PI);
   return kat % 90 === 0 ? L : `${L}, ${zapis(kat, 0)}°`;
@@ -175,6 +182,7 @@ function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
       {start && zUkosa(k) ? OSIE.map((os) => <line key={os} className={css.prowadnica} data-czynna={cel?.os === os || undefined} {...od(E({ ...start, [os]: start[os] - 30 }), E({ ...start, [os]: start[os] + 30 }))} />) : null}
       {cel && c && s.narzedzie === 'pret' && zUkosa(k) ? <NadPodloga u={u} cel={cel} E={E} /> : null}
       {cel && c && !cel.os ? Object.keys(cel.rowno ?? {}).map((os) => <Rowno key={os} u={u} os={os as Os} cel={cel} E={E} />) : null}
+      {start && cel?.wzgledem ? <Wzor u={u} pret={cel.wzgledem.pret} E={E} /> : null}
       {o ? <circle className={css.wezel} cx={o[0]} cy={o[1]} r={5} /> : null}
       {o && c ? <line className={css.duch} {...od(o, c)} /> : null}
       {c && cel ? (
@@ -193,6 +201,31 @@ function Pioro({ u, k, telefon }: { u: Uklad; k: Kamera; telefon: boolean }) {
     </>
   );
 }
+function Wzor({ u, pret: id, E }: { u: Uklad; pret: string; E: (p: Punkt) => Px }) {
+  const p = u.prety.find((q) => q.id === id);
+
+  if (!p) return null;
+
+  const [a, b] = konce(u, p);
+
+  return <line className={css.wzor} data-wzor={id} {...od(E(a), E(b))} />;
+}
+
+function Zapowiedz({ k, telefon }: { k: Kamera; telefon: boolean }) {
+  const u = useRysowanie((s) => s.zapowiedz);
+
+  if (!u) return null;
+
+  const r = rozmiesc(u, k, telefon);
+
+  return (
+    <g className={css.zapowiedz} data-zapowiedz="">
+      {u.prety.map((p) => <line key={p.id} className={css.duch} {...od(r.wezly.get(p.od)!, r.wezly.get(p.do)!)} />)}
+      <Podpory r={r} />
+    </g>
+  );
+}
+
 function NadPodloga({ u, cel, E }: { u: Uklad; cel: Punkt; E: (p: Punkt) => Px }) {
   const podloga = linie(u, 'y')[0] ?? 0;
 

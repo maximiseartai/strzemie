@@ -23,6 +23,7 @@ import { rysowanie, useRysowanie, ustaw, type Wpis } from './stan.ts';
 import { Tlo, useRysowana } from './Tlo.tsx';
 import { odswiezObraz, patrz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
 import { literami, slowami, zLiterami } from './wspolrzedne.ts';
+import { Wskazowka } from './Wskazowka.tsx';
 import { Wspolrzedne } from './Wspolrzedne.tsx';
 import { czytajLiczby, dalej, plaszczyznaWpisu, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
@@ -88,6 +89,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
 
   const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
+  const wymiary = useMemo(() => r.podpisy.map((p) => p.pole), [r]);
   const calosc = wReku || szer === 0 || !k.czesc;
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
@@ -103,9 +105,10 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
         else if (wezelPod(u, k, gdzie, promien(telefon)) === null) pokazCalosc();
       }}
     >
-      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} />
+      <Tlo u={u} k={k} okno={{ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: dolRysunku }} telefon={telefon} rysowana={rysowana} zajete={wymiary} />
       {szer > 0 ? <Bryly u={u} wynik={wynik} szer={szer} wys={wys} /> : null}
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
+      <Wskazowka k={k} />
       <PoleWpisu />
       <ZnacznikOsi k={k} widok={widok} patrz={patrz} rysowana={rysowana?.os ?? null} telefon={telefon} lewo={zaslonieteLewo} dol={dolRysunku} />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}

@@ -6,6 +6,10 @@ export const PISMO = 13;
 /** Tło pod liczbą na rysunku. Promień to `--r`. */
 export const PLYTKA = { wysokosc: 18, promien: 6 } as const;
 
+export interface PoleTekstu { x0: number; y0: number; x1: number; y1: number }
+
+export const poleNachodzi = (a: PoleTekstu, b: PoleTekstu): boolean => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
 export interface Podpis {
   /** Miejsce, w którym podpis chciałby stać, px. */
   srodek: number;
@@ -92,6 +96,13 @@ export interface PodpisWMiejscu {
   y: number;
   tekst: string;
   kotwica: 'start' | 'middle' | 'end';
+}
+
+export function poleTekstu({ x, y, tekst, kotwica }: PodpisWMiejscu): PoleTekstu {
+  const szer = szerokoscTekstu(tekst, PISMO);
+  const x0 = kotwica === 'start' ? x : kotwica === 'end' ? x - szer : x - szer / 2;
+
+  return { x0: x0 - 2, x1: x0 + szer + 2, y0: y - 12, y1: y + 3 };
 }
 
 interface DoRozstawienia<P> {

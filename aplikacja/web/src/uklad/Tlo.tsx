@@ -5,6 +5,7 @@ import type { Okno } from '../kamera/prawo.ts';
 import type { Kamera } from '../kamera/rzut.ts';
 import { zakresWokol, type Plaszczyzna, type Zakres } from '../siatka/linie.ts';
 import { Siatka } from '../siatka/Siatka.tsx';
+import type { PoleTekstu } from '../ui/etykiety.ts';
 import { linie, OSIE, type Os, type Punkt } from './model.ts';
 import { plaszczyznaRobocza, poziomRoboczy } from './przyciaganie.ts';
 import { useRysowanie } from './stan.ts';
@@ -43,7 +44,7 @@ export function useRysowana(u: Uklad, k: Kamera): Plaszczyzna | null {
   return { os, wartosc: poziomRoboczy(u, k, os, w) };
 }
 
-export function Tlo({ u, k, okno, telefon, rysowana }: { u: Uklad; k: Kamera; okno: Okno; telefon: boolean; rysowana: Plaszczyzna | null }) {
+export function Tlo({ u, k, okno, telefon, rysowana, zajete }: { u: Uklad; k: Kamera; okno: Okno; telefon: boolean; rysowana: Plaszczyzna | null; zajete: readonly PoleTekstu[] }) {
   const kursor = useRysowanie(useShallow((s) => (s.cel ? OSIE.map((os) => Math.round(s.cel![os] / ROSNIE_CO_M) * ROSNIE_CO_M) : null)));
 
   const zakres = useMemo(() => {
@@ -54,5 +55,5 @@ export function Tlo({ u, k, okno, telefon, rysowana }: { u: Uklad; k: Kamera; ok
 
   const podloga = linie(u, 'y')[0] ?? 0;
 
-  return <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={telefon} rysowana={rysowana} domyslnie={rysowana !== null || u.prety.length === 0} />;
+  return <Siatka k={k} okno={okno} zakres={zakres} podloga={podloga} telefon={telefon} rysowana={rysowana} zajete={zajete} domyslnie={rysowana !== null || u.prety.length === 0} />;
 }
