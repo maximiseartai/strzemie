@@ -27,10 +27,13 @@ interface Transakcja {
 
 const jakoTekst = ([szuflada, klucz]: Klucz): string => `${szuflada}\n${klucz}`;
 
+const KASOWAC_WOLNO_ZAWSZE = true;
+
 export class PamiecPrzegladarki {
   pelna = false;
   nieczytelna = false;
   nieczytelnaSzuflada: string | null = null;
+  static zapisyZnikajacegoOknaNieDochodza = false;
   private readonly wpisy = new Map<string, Wpis>();
   private trzymajOdczyty = false;
   private wstrzymane: Zdarzenie[] = [];
@@ -48,6 +51,10 @@ export class PamiecPrzegladarki {
 
   wSzufladzie(szuflada: string): Json[] {
     return this.wpisyOd([szuflada, '']).map(({ rekord }) => structuredClone(rekord));
+  }
+
+  wpisyZSzuflady(szuflada: string): Map<string, Json> {
+    return new Map(this.wpisyOd([szuflada, '']).map(({ klucz, rekord }) => [klucz[1], structuredClone(rekord)]));
   }
 
   wloz(klucz: Klucz, rekord: Json): void {
@@ -96,10 +103,12 @@ export class PamiecPrzegladarki {
       return prosba;
     };
 
-    const zapis = (zmien: Zdarzenie): Prosba => {
+    const zapis = (zmien: Zdarzenie, maMiejsce = !this.pelna): Prosba => {
       const prosba: Prosba = { result: undefined, onsuccess: null };
 
-      if (this.pelna) {
+      if (PamiecPrzegladarki.zapisyZnikajacegoOknaNieDochodza) return prosba;
+
+      if (!maMiejsce) {
         queueMicrotask(() => przerwij('QuotaExceededError'));
       } else {
         zmien();
@@ -116,7 +125,7 @@ export class PamiecPrzegladarki {
         getAll: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ rekord }) => rekord)),
         getAllKeys: (od: Klucz) => odczyt(od, this.wpisyOd(od).map(({ klucz }) => [...klucz])),
         put: (rekord: Json, klucz: Klucz) => zapis(() => void this.wpisy.set(jakoTekst(klucz), { klucz, rekord: structuredClone(rekord) })),
-        delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz))),
+        delete: (klucz: Klucz) => zapis(() => void this.wpisy.delete(jakoTekst(klucz)), KASOWAC_WOLNO_ZAWSZE),
       }),
     });
   }

@@ -20,12 +20,18 @@
     "AgentNieZnaBelkiZZadania": "Belki z zadania, którą student otworzył w programie, agent nie widzi także po odświeżeniu okna.",
     "PorazkeLiczeniaWidac": "Gdy belki dla numeru nie udało się policzyć, ekran to mówi, zamiast szukać jej bez końca.",
     "ChwaliDopieroPoPytaniach": "Ekran przed obroną mówi „Na każde pytanie masz dobrą odpowiedź” dopiero po zadaniu pytań.",
-    "ObronaZadajePytania": "Gdy rama daje pytania, program je zadaje, także gdy student wszedł na obronę z ramą, której nie dało się policzyć."
+    "ObronaZadajePytania": "Gdy rama daje pytania, program je zadaje, także gdy student wszedł na obronę z ramą, której nie dało się policzyć.",
+    "LiczbaZPolaWraca": "Liczba wpisana w pole, ale jeszcze bez Entera, wraca przy swoim numerze, gdy student zamknie okno, wyjdzie z zadania, zmieni numer albo otworzy link.",
+    "ZmianaZDrugiegoOknaNieGinie": "Zmiana zadania zrobiona w jednym oknie znika tylko wtedy, gdy prowadzący sam wybrał wersję z drugiego okna.",
+    "RozdanieZDrugiegoOknaZostaje": "Którąkolwiek wersję prowadzący zostawi, zadanie dalej wie, co rozdano z obu okien."
   },
   "kod": {
     "aplikacja/web/src/zadania/stan.ts": [
       "Rozwiazywane",
+      "zapiszUkladane",
       "zapisUkladanego",
+      "rozstrzygnij",
+      "wybierzWersje",
       "odczytajZapisane",
       "wejdz",
       "uklada",
@@ -33,8 +39,6 @@
       "pokazStart",
       "zmienZadanie",
       "rozdano",
-      "wyznaczaNumery",
-      "zInnymiNumerami",
       "rozdaneInaczej",
       "wszyscyMajaTeDane",
       "wrocDoRozdanego",
@@ -103,6 +107,8 @@
     "aplikacja/web/src/zadania/pamiec.ts": [
       "zRozdane",
       "ukladaneWPamieci",
+      "sprzedPochodzenia",
+      "rodowodyWPamieci",
       "studentWPamieci",
       "odpowiedziWPamieci",
       "jestZaczete",
@@ -138,6 +144,48 @@
     ],
     "aplikacja/web/src/zadania/Klucz.tsx": [
       "Klucz"
+    ],
+    "aplikacja/web/src/zadania/wersje.ts": [
+      "wobec",
+      "zastapiona",
+      "niezastapione",
+      "kluczWersji",
+      "zaczynamOd",
+      "znamTez",
+      "nastepna",
+      "zRodowodami",
+      "usunWpisy",
+      "posprzatajZastapione",
+      "wczytaj",
+      "najnowszaPo",
+      "porzucMoja",
+      "dopiszWersje",
+      "toSamoZadanie"
+    ],
+    "aplikacja/web/src/zadania/rozdane.ts": [
+      "wyznaczaNumery",
+      "zInnymiNumerami",
+      "dopiszRozdane",
+      "teSameRozdane"
+    ],
+    "aplikacja/web/src/zadania/InnaWersja.tsx": [
+      "InnaWersja",
+      "roznice"
+    ],
+    "aplikacja/web/src/stan/niezatwierdzone.ts": [
+      "zatwierdzPole",
+      "pilnujNiezatwierdzonych"
+    ],
+    "aplikacja/web/src/zadania/pola.tsx": [
+      "PustaLiczba"
+    ],
+    "pakiety/dokumenty/src/pochodzenie.ts": [
+      "ocenZapis",
+      "polaczPochodzenie"
+    ],
+    "aplikacja/web/src/api/odlozone-w-szufladzie.ts": [
+      "zapisWDrodze",
+      "odlozoneWpisy"
     ]
   },
   "mutacje": [
@@ -370,8 +418,68 @@
       ],
       "lamie": "ObronaZadajePytania",
       "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "pole znika razem z tym, co w nim wpisano",
+      "gdzie": "stan/niezatwierdzone.ts zatwierdzPole",
+      "zamien": [
+        "ZatwierdzonePrzyWyjsciu == pole\n",
+        "ZatwierdzonePrzyWyjsciu == PustePole\n"
+      ],
+      "lamie": "LiczbaZPolaWraca",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "link zatwierdza pole dopiero po podmianie ekranu",
+      "gdzie": "zadania/stan.ts rozwiaz, zatwierdzPole przed odczytem stanu",
+      "zamien": [
+        "  /\\ ekran' = [ekran EXCEPT ![o] = [Otwarte(o) EXCEPT !.liczby = Najnowsze(@, ZatwierdzonePrzyWyjsciu)]]\n  /\\ wpisane' = Najnowsze(wpisane, pole)\n  /\\ pole' = PustePole\n",
+        "  /\\ ekran' = [ekran EXCEPT ![o] = Otwarte(o)]\n  /\\ wpisane' = Najnowsze(wpisane, pole)\n  /\\ pole' = PustePole\n"
+      ],
+      "lamie": "LiczbaZPolaWraca",
+      "konfiguracja": "Zadania-szeroko.cfg"
+    },
+    {
+      "nazwa": "zostaje ostatni zapis, jak dawniej",
+      "gdzie": "zadania/wersje.ts dopiszWersje, kluczWersji",
+      "zamien": [
+        "WPamieciPo(u) == Niezastapione(wersje \\cup {WersjaOkna(u)})\n",
+        "WPamieciPo(u) == {WersjaOkna(u)}\n"
+      ],
+      "lamie": "ZmianaZDrugiegoOknaNieGinie",
+      "konfiguracja": "Zadania-dwa-uklady.cfg"
+    },
+    {
+      "nazwa": "program uznaje cudzą wersję za znaną i nie pyta",
+      "gdzie": "zadania/wersje.ts nastepna, polaczPochodzenie",
+      "zamien": [
+        "zna |-> u.zna \\cup {u.nr}, tresc |-> u.tresc",
+        "zna |-> u.zna \\cup {u.nr} \\cup {v.nr : v \\in wersje}, tresc |-> u.tresc"
+      ],
+      "lamie": "ZmianaZDrugiegoOknaNieGinie",
+      "konfiguracja": "Zadania-dwa-uklady.cfg"
+    },
+    {
+      "nazwa": "kopia kasuje też wersję z drugiego okna",
+      "gdzie": "zadania/wersje.ts porzucMoja",
+      "zamien": [
+        "{x \\in wersje : x.nr # uklady[o].nr})",
+        "{})"
+      ],
+      "lamie": "ZmianaZDrugiegoOknaNieGinie",
+      "konfiguracja": "Zadania-dwa-uklady.cfg"
+    },
+    {
+      "nazwa": "wybór wersji gubi rozdanie z drugiego okna",
+      "gdzie": "zadania/stan.ts wybierzWersje, zRozdanymiZObu",
+      "zamien": [
+        "!.rozdane = @ \\cup x.rozdane, !.pyta = BezPytania]",
+        "!.rozdane = @, !.pyta = BezPytania]"
+      ],
+      "lamie": "RozdanieZDrugiegoOknaZostaje",
+      "konfiguracja": "Zadania-dwa-uklady.cfg"
     }
   ],
   "znane": {},
-  "potwierdzono": "7d73622b8ce1"
+  "potwierdzono": "bd842928da61"
 }

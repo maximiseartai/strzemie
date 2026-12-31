@@ -4,6 +4,7 @@ import { zJson } from '@strzemie/edycja/json';
 import { odczytajJson } from '@strzemie/silnik/granica';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { chwila } from './okno-zadania.ts';
 import { Zajecia, zKrok, zWidac } from './zajecia.ts';
 
 const MODEL = join(import.meta.dirname, '../../../../.agents/skills/verify-zadania/model');
@@ -29,7 +30,8 @@ export function przejdzDrogi(zakres: string): void {
   describe(`zakres „${zakres}”: program po każdym kroku jest tam, gdzie model`, () => {
     beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] }); });
 
-    afterEach(() => {
+    afterEach(async () => {
+      await chwila();
       vi.useRealTimers();
       vi.unstubAllGlobals();
     });
