@@ -36,7 +36,9 @@ const wtrety = (tresc: readonly Wtret[]): string => tresc.map(wtret).join('');
 
 const akapit = (styl: string | null, tresc: string, dodatki = ''): string => `<w:p>${styl || dodatki ? `<w:pPr>${styl ? `<w:pStyle w:val="${styl}"/>` : ''}${dodatki}</w:pPr>` : ''}${tresc}</w:p>`;
 
-const wzorWAkapicie = (wzor: readonly KawalekWzoru[]): string => akapit('Wzor', `<m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr>${wzorXml(wzor)}</m:oMathPara>`);
+const RAZEM_Z_NASTEPNYM = '<w:keepNext/>';
+
+const wzorWAkapicie = (wzor: readonly KawalekWzoru[], ostatni: boolean): string => akapit('Wzor', `<m:oMathPara><m:oMathParaPr><m:jc m:val="left"/></m:oMathParaPr>${wzorXml(wzor)}</m:oMathPara>`, ostatni ? '' : RAZEM_Z_NASTEPNYM);
 
 const LICZBA = /^[−–-]?[\d\s,.]*\d|^–$/;
 
@@ -111,7 +113,7 @@ function tabela({ wiersze, wierszyNaglowka }: Extract<Blok, { rodzaj: 'tabela' }
       const szerokosc = suma(szerokosci.slice(kolumna, kolumna + k.kolumn));
       kolumna += k.kolumn;
 
-      return `<w:tc><w:tcPr><w:tcW w:w="${szerokosc}" w:type="dxa"/>${k.kolumn > 1 ? `<w:gridSpan w:val="${k.kolumn}"/>` : ''}${wNaglowku ? '<w:vAlign w:val="bottom"/>' : ''}</w:tcPr>${akapit('Komorka', wtrety(wNaglowku ? k.tresc.map((w) => ('tekst' in w ? { ...w, gruby: true } : w)) : k.tresc), `${wNaglowku ? '<w:keepNext/>' : ''}${doPrawej ? '<w:jc w:val="right"/>' : ''}`)}</w:tc>`;
+      return `<w:tc><w:tcPr><w:tcW w:w="${szerokosc}" w:type="dxa"/>${k.kolumn > 1 ? `<w:gridSpan w:val="${k.kolumn}"/>` : ''}${wNaglowku ? '<w:vAlign w:val="bottom"/>' : ''}</w:tcPr>${akapit('Komorka', wtrety(wNaglowku ? k.tresc.map((w) => ('tekst' in w ? { ...w, gruby: true } : w)) : k.tresc), `${wNaglowku ? RAZEM_Z_NASTEPNYM : ''}${doPrawej ? '<w:jc w:val="right"/>' : ''}`)}</w:tc>`;
     }).join('');
 
     return `<w:tr><w:trPr><w:cantSplit/>${wNaglowku ? '<w:tblHeader/>' : ''}</w:trPr>${komorki}</w:tr>`;
@@ -130,13 +132,13 @@ function rysunek(r: Rysunek, nr: number): string {
   return akapit('Rysunek', `<w:r>${obraz}</w:r>`) + akapit('Caption', podpis);
 }
 
-function blok(b: Blok, nrRysunku: number): string {
+function blok(b: Blok, nrRysunku: number, nastepny: Blok | undefined): string {
   switch (b.rodzaj) {
     case 'naglowek': return akapit(`Heading${b.poziom}`, wtrety(b.tresc), b.odNowejStrony ? '<w:pageBreakBefore/>' : '');
-    case 'akapit': return akapit(b.szary ? 'Dopisek' : null, wtrety(b.tresc));
+    case 'akapit': return akapit(b.szary ? 'Dopisek' : null, wtrety(b.tresc), nastepny?.rodzaj === 'wzor' ? RAZEM_Z_NASTEPNYM : '');
     case 'lista': return b.punkty.map((p) => akapit('ListBullet', wtrety(p))).join('');
     case 'tabela': return tabela(b);
-    case 'wzor': return b.wiersze.map(wzorWAkapicie).join('');
+    case 'wzor': return b.wiersze.map((w, i) => wzorWAkapicie(w, i === b.wiersze.length - 1)).join('');
     case 'rysunek': return rysunek(b, nrRysunku);
     default: return b satisfies never;
   }
@@ -146,7 +148,7 @@ function dokumentXml(bloki: readonly Blok[]): string {
   const numery = new Map(bloki.flatMap((b) => (b.rodzaj === 'rysunek' ? [b] : [])).map((b, i) => [b, i + 1]));
   const { szerokosc, wysokosc, gora, dol, lewy, prawy } = STRONA_MM;
 
-  return `${GLOWA_XML}<w:document ${XMLNS}><w:body>${bloki.map((b) => blok(b, b.rodzaj === 'rysunek' ? numery.get(b)! : 0)).join('')}<w:sectPr><w:headerReference w:type="default" r:id="naglowek"/><w:footerReference w:type="default" r:id="stopka"/><w:pgSz w:w="${twipy(szerokosc)}" w:h="${twipy(wysokosc)}"/><w:pgMar w:top="${twipy(gora)}" w:right="${twipy(prawy)}" w:bottom="${twipy(dol)}" w:left="${twipy(lewy)}" w:header="567" w:footer="454" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  return `${GLOWA_XML}<w:document ${XMLNS}><w:body>${bloki.map((b, i) => blok(b, b.rodzaj === 'rysunek' ? numery.get(b)! : 0, bloki[i + 1])).join('')}<w:sectPr><w:headerReference w:type="default" r:id="naglowek"/><w:footerReference w:type="default" r:id="stopka"/><w:pgSz w:w="${twipy(szerokosc)}" w:h="${twipy(wysokosc)}"/><w:pgMar w:top="${twipy(gora)}" w:right="${twipy(prawy)}" w:bottom="${twipy(dol)}" w:left="${twipy(lewy)}" w:header="567" w:footer="454" w:gutter="0"/></w:sectPr></w:body></w:document>`;
 }
 
 const DO_PRAWEJ = `<w:tabs><w:tab w:val="right" w:pos="${twipy(SZEROKOSC_TRESCI_MM)}"/></w:tabs>`;

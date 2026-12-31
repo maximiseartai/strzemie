@@ -249,6 +249,12 @@ describe('opis stropu i ramy w Wordzie', () => {
     expect(posortowane(wBlokach)).toBe(posortowane(wDokumencie + zOpisowKrokow));
   });
 
+  it('każde słowo we wzorze jest zwykłym tekstem, bo gołe „lim” LibreOffice bierze za polecenie', () => {
+    const napisy = BLOKI.flatMap((b) => (b.rodzaj === 'wzor' ? b.wiersze.flat() : [])).flatMap((k) => [...k.xml.matchAll(/<m:r>(<m:rPr><m:nor\/><\/m:rPr>)?(?:(?!<m:t).)*<m:t[^>]*>([^<]*)</g)].map(([, zwykly, tekst]) => ({ tekst: tekst!, zwykly: Boolean(zwykly) })));
+    expect(napisy.filter(({ tekst, zwykly }) => /^\p{L}{2}/u.test(tekst) && !zwykly).map(({ tekst }) => tekst)).toEqual([]);
+    expect(napisy.map(({ tekst }) => tekst)).toContain('lim');
+  });
+
   it('każdy krok ma wzór z literami, liczbami i wynikiem', () => {
     const wzory = BLOKI.flatMap((b) => (b.rodzaj === 'wzor' ? [tekstOmml(b.wiersze.flat().map((k) => k.xml).join(''))] : []));
     const zrodla = DRZEWA.flatMap(({ drzewo }) => kroki(drzewo));
@@ -346,6 +352,14 @@ describe('plik docx', () => {
     expect(await plik(`word/media/obraz${ile + 1}.png`)).toBeNull();
 
     for (const [, cx] of xml.matchAll(/<wp:extent cx="(\d+)"/g)) expect(Number(cx)).toBeLessThanOrEqual(SZEROKOSC_TRESCI_MM * 36_000);
+  });
+
+  it('opis kroku i wszystkie wiersze jego wzoru zostają na jednej stronie', async () => {
+    const xml = (await (await rozpakuj(await zapisany, 'plik Worda'))('word/document.xml'))!;
+    const akapity = [...xml.matchAll(/<w:p>(?:<w:pPr>(.*?)<\/w:pPr>)?(.*?)<\/w:p>/g)].map(([, cechy = '', tresc]) => ({ wzor: tresc!.includes('<m:oMathPara>'), razem: cechy.includes('<w:keepNext/>') }));
+    const wiersze = BLOKI.flatMap((b) => (b.rodzaj === 'wzor' ? [b.wiersze.length] : []));
+    expect(akapity.filter((a) => a.wzor && a.razem)).toHaveLength(wiersze.reduce((suma, n) => suma + n - 1, 0));
+    expect(akapity.filter((a, i) => !a.wzor && !a.razem && akapity[i + 1]?.wzor)).toEqual([]);
   });
 
   it('tabela zaczyna każdą stronę nagłówkiem, liczby ma do prawej, a nagłówki dokumentu są stylami Worda', async () => {

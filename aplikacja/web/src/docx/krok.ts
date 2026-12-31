@@ -1,6 +1,6 @@
 import { kawalki, podzielNaWiersze, samZnak, zWartosci, type KawalekWzoru, type Wezel } from '@strzemie/wymiana';
 
-const NAJWIECEJ_ZNAKOW_WZORU = 78;
+const NAJWIECEJ_ZNAKOW_WZORU = 68;
 
 const RELACJE = new Set(['=', '≤', '≥', '<', '>']);
 
