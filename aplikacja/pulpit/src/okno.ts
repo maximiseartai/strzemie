@@ -41,8 +41,16 @@ export function utworzOkno(plikStanu: string): BrowserWindow {
       backgroundThrottling: !W_TLE,
     },
   });
-  if (powiekszone) okno.maximize();
-  okno.on('close', () => zapiszStan(plikStanu, { ramka: okno.getNormalBounds(), powiekszone: okno.isMaximized() }));
+
+  let powiekszyPoPokazaniu = powiekszone;
+
+  okno.once('show', () => {
+    if (powiekszyPoPokazaniu) okno.maximize();
+    powiekszyPoPokazaniu = false;
+  });
+
+  okno.on('close', () => zapiszStan(plikStanu, { ramka: okno.getNormalBounds(), powiekszone: powiekszyPoPokazaniu || okno.isMaximized() }));
+
   return okno;
 }
 
