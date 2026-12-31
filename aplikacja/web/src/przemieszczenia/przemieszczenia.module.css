@@ -1305,3 +1305,12 @@ figure > figcaption {
 .maleNiewiadome {
   width: min(100%, 26rem);
 }
+.poleLinii {
+  fill: color-mix(in oklab, var(--dane-1) 50%, var(--tlo));
+}
+.liniaWplywu {
+  fill: none;
+  stroke: var(--dane-3);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}

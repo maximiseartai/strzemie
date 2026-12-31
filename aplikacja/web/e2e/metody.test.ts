@@ -3,7 +3,7 @@
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, drgania, odpowiedz, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
+import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
@@ -327,6 +327,34 @@ test('stateczność ramy: siła krytyczna, coraz większe wychylenie i kroki do 
   await expect(zdanie(page)).toHaveText('Tego się tu nie policzy');
   await page.getByRole('button', { name: 'Pokaż na ramie z siłami na słupach' }).click();
   await expect(zdanie(page)).toHaveText(/^Pkr = /);
+});
+
+test('linie wpływu: rama, belka i kratownica, siła w ręku i droga do wzoru', async ({ page }) => {
+  const rama = PRZYKLADY.ramaPrzegub.uklad();
+  const wynik = liniaWplywuUkladu(rama, ['BG', 'GC', 'CD'], { co: 'sila', pret: 'BG', x: 1, sila: 'M' });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  await otworz(page, 'Linie wpływu', PRZYKLADY.ramaPrzegub.nazwa);
+  await expect(zdanie(page)).toHaveText(`Rzędna ${tekst(wynik.linia.najwieksza.wartosc)}${W}m`);
+  const sila = page.getByRole('slider', { name: 'Miejsce siły' });
+  await sila.press('End');
+  await expect(odpowiedzMetody(page)).toContainText('gdy siła 1 stoi w węźle D');
+  await expect(zdanie(page)).toHaveText(`Rzędna ${tekst(wartoscLinii(wynik.linia, 'CD', 1.5)!)}${W}m`);
+  await przeciagnij(page, sila.locator('circle').first(), -60, 0);
+  await expect(odpowiedzMetody(page)).not.toContainText('w węźle D');
+  await expect((await otworzKrok(page, 'czescBezSily')).getByRole('region')).toHaveCount(4);
+  await expect(krok(page, 'reakcjeLinii')).toBeVisible();
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await wybierz(page, 'Szukana wielkość', 'Reakcja pionowa w B');
+  await expect(krok(page, 'podstawowyLinii')).toContainText('SSN');
+  await expect((await otworzKrok(page, 'tablicaLinii')).getByRole('row')).toHaveCount(11);
+
+  await wybierz(page, 'Układ', 'Kratownica');
+  await wybierz(page, 'Szukana wielkość', 'Siła w pręcie D2');
+  await expect(zdanie(page)).toHaveText('Rzędna 0,8');
+  await expect(await otworzKrok(page, 'ritterLinii')).toContainText('Siła 1 stoi w węźle 6');
 });
 
 test.describe('mniej ruchu', () => {

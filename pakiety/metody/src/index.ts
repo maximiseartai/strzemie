@@ -29,3 +29,5 @@ export * from './naprezeniaDrgan.ts';
 export * from './pretSciskany.ts';
 
 export * from './statecznosc.ts';
+
+export * from './linieWplywu.ts';

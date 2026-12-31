@@ -11,6 +11,7 @@ import { jestUkladem } from '../stan/dokument.ts';
 import { useOkno } from '../ui/kursor.tsx';
 import { Arkusz, type PropsMetody } from './Arkusz.tsx';
 import { Drgania } from './Drgania.tsx';
+import { LinieWplywu } from './LinieWplywu.tsx';
 import { KrokiPunktu } from './KrokiPunktu.tsx';
 import { KrokiSil } from './KrokiSil.tsx';
 import { Macierzowa } from './Macierzowa.tsx';
@@ -37,6 +38,7 @@ const METODY: Record<Metoda, { nazwa: string; Ekran: (p: PropsMetody) => ReactNo
   drgania: { nazwa: 'Drgania z masami', Ekran: Drgania, rysunek: 0.42 },
   nosnosc: { nazwa: 'Nośność graniczna', Ekran: Nosnosc, rysunek: 0.46 },
   statecznosc: { nazwa: 'Stateczność ramy', Ekran: Statecznosc, rysunek: 0.46 },
+  linie: { nazwa: 'Linie wpływu', Ekran: LinieWplywu, rysunek: 0.5 },
 };
 const NAZWY_METOD = (Object.keys(METODY) as Metoda[]).map((id) => ({ wartosc: id, etykieta: METODY[id].nazwa }));
 const uklady = (moja: string): { wartosc: Zrodlo; etykieta: string }[] => [{ wartosc: 'moja', etykieta: moja }, ...ID_PRZYKLADOW.map((id) => ({ wartosc: id, etykieta: PRZYKLADY[id].nazwa }))];

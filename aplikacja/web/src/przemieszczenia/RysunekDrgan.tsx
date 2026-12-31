@@ -13,7 +13,8 @@ import { KROK_CZESTOSCI, wZaokragleniu, zapisCzestosci } from './czestosc.ts';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
 import { chwycPalcem, jestBelka, Plotno } from './Plotno.tsx';
-import { lamana, najblizszyPunkt, Nazwy, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, type Punkt, type Rzut } from './rysunek/index.ts';
+import { lamana, Nazwy, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, type Punkt, type Rzut } from './rysunek/index.ts';
+import { Przesuwka } from './Przesuwka.tsx';
 import { miejscePunktu } from './RysunekPunktu.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -23,7 +24,6 @@ const [POSTAC, BEZ_DRGAN, NAJDALEJ] = [38, 7, 84];
 /** Tyle drgań na sekundę widać. Prawdziwe są szybsze i rozmazałyby się na ekranie. */
 const NA_SEKUNDE = 0.8;
 const TLUMIENIE = 0.05;
-const MAGNES = 11;
 
 /** Ile razy wolniej niż naprawdę drga konstrukcja na ekranie. */
 export const zwolnienie = (omega: number): number => omega / (2 * Math.PI * NA_SEKUNDE);
@@ -181,7 +181,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
         const chwytany = d.stopnie.some((s) => s.masa === wezel);
         return (
           <g key={i}>
-            <Przesuwka nazwa={`Miejsce masy ${i + 1}`} punkt={m.punkt} przestaw={(punkt) => ustaw({ masy: masy.map((q, nrMasy) => (nrMasy === i ? { ...q, punkt } : { ...q })) })} wynik={wynik} rzut={rzut} srodek={[cx, cy]} pret={p} />
+            <Przesuwka nazwa={`Miejsce masy ${i + 1}`} miejsce={{ pret: uklad.prety[nr]!.id, x }} onZmiana={(punkt) => ustaw({ masy: masy.map((q, nrMasy) => (nrMasy === i ? { ...q, punkt } : { ...q })) })} wynik={wynik} rzut={rzut} />
             <g ref={(el) => { if (wezel >= 0) grupy.current[wezel] = el; }}>
               {sila ? <StrzalkaSily kierunek={w.kierunek} cx={cx} cy={cy} odstep={r} /> : null}
               <g className={chwytany ? css.silaX : undefined} data-masa={i + 1} data-trzymany={trzymana === wezel || undefined} {...(chwytany ? { onPointerDown: (e: PointerEvent<SVGGElement>) => chwyc(e, wezel), onPointerMove: prowadz, onPointerUp: puscReke, onPointerCancel: puscReke } : {})} data-chwyt="">
@@ -214,47 +214,8 @@ function SilaObokMasy({ punkt, kierunek, widoczna, uklad, wynik, rzut, ref }: { 
 
   return (
     <g>
-      <Przesuwka nazwa="Miejsce siły" punkt={punkt} przestaw={(nowy) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, punkt: nowy } }))} wynik={wynik} rzut={rzut} srodek={[cx, cy]} pret={pret} />
+      <Przesuwka nazwa="Miejsce siły" miejsce={{ pret: uklad.prety[nr]!.id, x }} onZmiana={(nowy) => ustaw((s) => ({ wymuszenie: { ...s.wymuszenie, punkt: nowy } }))} wynik={wynik} rzut={rzut} />
       <g ref={ref}>{widoczna ? <StrzalkaSily kierunek={kierunek} cx={cx} cy={cy} odstep={2} /> : null}</g>
-    </g>
-  );
-}
-
-/** Suwak pod masą. Przesuwa ją po prętach, a przy węźle zatrzymuje się w nim. */
-function Przesuwka({ nazwa, punkt, przestaw, wynik, rzut, srodek: [x, y], pret }: { nazwa: string; punkt: PunktZadania; przestaw: (punkt: PunktZadania) => void; wynik: Policzony; rzut: Rzut; srodek: Punkt; pret: ReturnType<typeof pretNaEkranie> }) {
-  const [trzymany, ustawTrzymany] = useState(false);
-  const { uklad } = wynik.model;
-  const { droga } = miejscePunktu(wynik, punkt);
-  const calosc = wynik.model.prety.reduce((s, p) => s + p.L, 0);
-  const naDrodze = (s: number) => {
-    let zostalo = Math.min(Math.max(s, 0), calosc);
-    for (const p of wynik.model.prety) { if (zostalo <= p.L + 1e-9) { przestaw({ pret: p.dane.id, x: Math.round(zostalo * 1000) / 1000 }); return; } zostalo -= p.L; }
-  };
-  const prowadz = (e: PointerEvent<SVGGElement>) => {
-    if (!trzymany) return;
-    const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect();
-    const q = najblizszyPunkt(uklad, rzut, [e.clientX - r.left - ox, e.clientY - r.top - oy]);
-    const p = wynik.model.prety[q.pret]!;
-    const przy = q.x * rzut.skala < MAGNES ? 0 : (p.L - q.x) * rzut.skala < MAGNES ? p.L : Math.round(q.x * 20) / 20;
-    przestaw({ pret: p.dane.id, x: przy });
-  };
-  const klawisz = (e: KeyboardEvent) => {
-    const krok = e.shiftKey ? 0.5 : 0.1;
-    const nowe = { ArrowRight: droga + krok, ArrowUp: droga + krok, ArrowLeft: droga - krok, ArrowDown: droga - krok, Home: 0, End: calosc }[e.key];
-    if (nowe === undefined) return;
-    e.preventDefault();
-    naDrodze(nowe);
-  };
-  // Suwak stoi obok pręta, po stronie dołu przekroju, dalej niż sięga drgająca masa.
-  const [ox, oy] = [pret.dol[0] * 62, pret.dol[1] * 62];
-  const [cx, cy] = [x + ox, y + oy];
-  const [ux, uy] = pret.wzdluz;
-  const strzalka = (s: number) => lamana([[cx + ux * s * 7 - uy * 4, cy + uy * s * 7 + ux * 4], [cx + ux * s * 12, cy + uy * s * 12], [cx + ux * s * 7 + uy * 4, cy + uy * s * 7 - ux * 4]]);
-  return (
-    <g role="slider" tabIndex={0} aria-label={nazwa} aria-valuemin={0} aria-valuemax={calosc} aria-valuenow={Math.round(droga * 1000) / 1000} aria-valuetext={`${dana(Math.round(droga * 1000) / 1000)} m wzdłuż prętów`} className={css.silaX} data-trzymany={trzymany || undefined}
-      onPointerDown={(e) => { if (e.button !== 0 || !e.isPrimary) return; e.currentTarget.setPointerCapture(e.pointerId); ustawTrzymany(true); }} onPointerMove={prowadz} onPointerUp={() => ustawTrzymany(false)} onPointerCancel={() => ustawTrzymany(false)} onKeyDown={klawisz}>
-      <path className={css.nitka} d={lamana([[x + pret.dol[0] * 4, y + pret.dol[1] * 4], [cx - pret.dol[0] * 9, cy - pret.dol[1] * 9]])} />
-      <circle className={css.poleChwytu} cx={cx} cy={cy} r={20} /><circle className={css.kolkoWiezi} cx={cx} cy={cy} r={4} /><path className={css.strzalkiRuchu} d={`${strzalka(1)}${strzalka(-1)}`} />
     </g>
   );
 }
