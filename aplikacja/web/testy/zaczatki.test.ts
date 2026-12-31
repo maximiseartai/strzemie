@@ -42,9 +42,16 @@ it('kto przesunął węzeł, ten ma już własną konstrukcję, a zmiana wymiaru
 
 it.each([
   ['nieznany wzór', { id: 'wieza', wartosci: { wysokosc: 4 } }],
-  ['wymiar poza zakresem', { id: 'pietra', wartosci: { ...ZACZATKI.pietra.start, pietra: 1e6 } }],
+  ['wymiar bez sensu', { id: 'pietra', wartosci: { ...ZACZATKI.pietra.start, pietra: 1e6 } }],
   ['brak wymiaru', { id: 'rama', wartosci: { rozpietosc: 6 } }],
   ['słowo zamiast liczby', { id: 'rama', wartosci: { ...ZACZATKI.rama.start, rozpietosc: 'dużo' } }],
 ])('plik z innego programu, %s: konstrukcja się otwiera, tylko bez pól', (_, zaczatek) => {
   expect(nietknietyZaczatek(zPliku({ ...zbudujZaczatek('rama'), zaczatek }))).toBeNull();
+});
+
+it('rama z pliku szersza, niż pozwala pole, otwiera się bez pól', () => {
+  const [wZakresie, zaSzeroka] = [30, 31].map((rozpietosc) => ({ ...ZACZATKI.rama.start, rozpietosc }));
+
+  expect(wymiaryZPliku(zbudujZaczatek('rama', wZakresie))).toMatchObject({ rozpietosc: 30 });
+  expect(nietknietyZaczatek(zPliku({ ...zbudujZaczatek('rama', zaSzeroka), zaczatek: { id: 'rama', wartosci: { ...ZACZATKI.rama.start, rozpietosc: 31 } } }))).toBeNull();
 });

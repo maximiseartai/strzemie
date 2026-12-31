@@ -492,7 +492,9 @@ export function jestPrzekrojemStali(p: PrzekrojUkladu | undefined): boolean {
 
 const zNazwaPolaWzoru = z.string().min(1).max(40);
 
-const zZaczatek = z.object({ id: zNazwaPolaWzoru, wartosci: z.record(zNazwaPolaWzoru, z.union([z.number(), zNazwaPolaWzoru])) });
+const zWymiarWzoru = z.number().min(0).max(1000);
+
+const zZaczatek = z.object({ id: zNazwaPolaWzoru, wartosci: z.record(zNazwaPolaWzoru, z.union([zWymiarWzoru, zNazwaPolaWzoru])) });
 
 const zKsztaltUkladu = z.object({
   rodzaj: z.literal('uklad'),
@@ -519,7 +521,7 @@ const zKsztaltUkladu = z.object({
   obwiednia: zObwiednia.optional(),
   klimat: zUstawieniaKlimatu.optional(),
   elementy: z.array(zElement).max(500).optional(),
-  zaczatek: zZaczatek.optional(),
+  zaczatek: zZaczatek.optional().catch(undefined),
   agent: zSladAgenta,
 });
 
