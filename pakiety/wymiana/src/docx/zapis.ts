@@ -60,9 +60,47 @@ function kolumnyZLiczbami(wiersze: readonly (readonly Komorka[])[]): boolean[] {
   return liczb.map((n) => n > 0);
 }
 
+const TWIPOW_NA_ZNAK = 106;
+
+const ODSTEP_KOMORKI_TWIPY = 170;
+
+const wierszeKomorki = ({ tresc }: Komorka): string[] => tresc.map((w) => ('tekst' in w ? w.tekst : 'wzor' in w ? 'x'.repeat(Math.ceil(w.wzor.reduce((s, k) => s + k.znakow, 0))) : '\n')).join('').split('\n');
+
+const najdluzszy = (napisy: readonly string[]): number => napisy.reduce((naj, t) => Math.max(naj, t.trim().length), 0);
+
+const wTwipach = (znakow: readonly number[]): number[] => znakow.map((n) => n * TWIPOW_NA_ZNAK + ODSTEP_KOMORKI_TWIPY);
+
+const suma = (t: readonly number[]): number => t.reduce((s, v) => s + v, 0);
+
+export function szerokosciKolumn(wiersze: readonly (readonly Komorka[])[], dostepna: number): number[] {
+  const ile = Math.max(1, ...wiersze.map((w) => w.reduce((s, k) => s + k.kolumn, 0)));
+  const [najmniej, chce] = [Array.from({ length: ile }, () => 1), Array.from({ length: ile }, () => 1)];
+
+  for (const wiersz of wiersze) {
+    let kolumna = 0;
+
+    for (const k of wiersz) {
+      if (k.kolumn === 1) {
+        const napisy = wierszeKomorki(k);
+        najmniej[kolumna] = Math.max(najmniej[kolumna]!, najdluzszy(napisy.flatMap((t) => t.split(' '))));
+        chce[kolumna] = Math.max(chce[kolumna]!, najdluzszy(napisy));
+      }
+
+      kolumna += k.kolumn;
+    }
+  }
+
+  const [min, max] = [wTwipach(najmniej), wTwipach(chce)];
+  const wolne = dostepna - suma(min);
+
+  if (suma(max) <= dostepna || wolne <= 0) return (wolne <= 0 ? min : max).map((v, _, t) => Math.floor((v * dostepna) / suma(t)));
+
+  return min.map((v, i) => Math.floor(v + (wolne * (max[i]! - v)) / (suma(max) - suma(min))));
+}
+
 function tabela({ wiersze, wierszyNaglowka }: Extract<Blok, { rodzaj: 'tabela' }>): string {
   const liczbowe = kolumnyZLiczbami(wiersze.slice(wierszyNaglowka));
-  const naKolumne = Math.floor(twipy(SZEROKOSC_TRESCI_MM) / Math.max(1, liczbowe.length));
+  const szerokosci = szerokosciKolumn(wiersze, twipy(SZEROKOSC_TRESCI_MM));
 
   const wierszeXml = wiersze.map((wiersz, i) => {
     const wNaglowku = i < wierszyNaglowka;
@@ -70,15 +108,16 @@ function tabela({ wiersze, wierszyNaglowka }: Extract<Blok, { rodzaj: 'tabela' }
 
     const komorki = wiersz.map((k) => {
       const doPrawej = liczbowe[kolumna + k.kolumn - 1] && !(k.naglowek && !wNaglowku);
+      const szerokosc = suma(szerokosci.slice(kolumna, kolumna + k.kolumn));
       kolumna += k.kolumn;
 
-      return `<w:tc><w:tcPr><w:tcW w:w="${naKolumne * k.kolumn}" w:type="dxa"/>${k.kolumn > 1 ? `<w:gridSpan w:val="${k.kolumn}"/>` : ''}${wNaglowku ? '<w:vAlign w:val="bottom"/>' : ''}</w:tcPr>${akapit('Komorka', wtrety(wNaglowku ? k.tresc.map((w) => ('tekst' in w ? { ...w, gruby: true } : w)) : k.tresc), `${wNaglowku ? '<w:keepNext/>' : ''}${doPrawej ? '<w:jc w:val="right"/>' : ''}`)}</w:tc>`;
+      return `<w:tc><w:tcPr><w:tcW w:w="${szerokosc}" w:type="dxa"/>${k.kolumn > 1 ? `<w:gridSpan w:val="${k.kolumn}"/>` : ''}${wNaglowku ? '<w:vAlign w:val="bottom"/>' : ''}</w:tcPr>${akapit('Komorka', wtrety(wNaglowku ? k.tresc.map((w) => ('tekst' in w ? { ...w, gruby: true } : w)) : k.tresc), `${wNaglowku ? '<w:keepNext/>' : ''}${doPrawej ? '<w:jc w:val="right"/>' : ''}`)}</w:tc>`;
     }).join('');
 
     return `<w:tr><w:trPr><w:cantSplit/>${wNaglowku ? '<w:tblHeader/>' : ''}</w:trPr>${komorki}</w:tr>`;
   }).join('');
 
-  return `<w:tbl><w:tblPr><w:tblStyle w:val="TabelaObliczen"/><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/></w:tblPr><w:tblGrid>${liczbowe.map(() => `<w:gridCol w:w="${naKolumne}"/>`).join('')}</w:tblGrid>${wierszeXml}</w:tbl>${akapit(null, '', '<w:spacing w:after="60" w:line="120" w:lineRule="exact"/>')}`;
+  return `<w:tbl><w:tblPr><w:tblStyle w:val="TabelaObliczen"/><w:tblW w:w="5000" w:type="pct"/><w:tblLayout w:type="autofit"/></w:tblPr><w:tblGrid>${szerokosci.map((v) => `<w:gridCol w:w="${v}"/>`).join('')}</w:tblGrid>${wierszeXml}</w:tbl>${akapit(null, '', '<w:spacing w:after="60" w:line="120" w:lineRule="exact"/>')}`;
 }
 
 function rysunek(r: Rysunek, nr: number): string {

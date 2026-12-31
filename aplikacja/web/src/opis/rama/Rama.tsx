@@ -83,12 +83,12 @@ function RysunekSchematu({ u, w, s, szerokosc, pelne: wPelnych, zSilami }: { u: 
     <div className={css.schemat} data-duzy={pelne || undefined}>
       <h3><NazwaUkladu>{tytul}</NazwaUkladu></h3>
       <figure>
-        <RysunekRamy u={zCiezarem(u, w, s)} warstwa={{ co: 'obciazenia' }} szer={szer} najwyzej={najwyzej} opis={`Obciążenie, ${tytul}`} />
+        <RysunekRamy u={zCiezarem(u, w, s)} warstwa={{ co: 'obciazenia' }} szer={szer} najwyzej={najwyzej} opis={`Obciążenie charakterystyczne, ${tytul}`} />
         <figcaption>Obciążenie charakterystyczne{ciezarSlupow(u, w, s)}</figcaption>
       </figure>
       {zSilami && jestObliczona(zeSchematu) ? (
         <figure>
-          <RysunekRamy u={u} warstwa={kratownica ? silyOsiowe(u, zeSchematu) : { co: 'wykres', wielkosc, w: zeSchematu, rzednaPx, liczby }} szer={szer} najwyzej={najwyzej} opis={`${nazwa}, ${tytul}`} />
+          <RysunekRamy u={u} warstwa={kratownica ? silyOsiowe(u, zeSchematu) : { co: 'wykres', wielkosc, w: zeSchematu, rzednaPx, liczby }} szer={szer} najwyzej={najwyzej} opis={`${nazwa}, ${jednostka}, ${tytul}`} />
           <figcaption>{nazwa}, {jednostka}</figcaption>
         </figure>
       ) : null}

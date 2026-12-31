@@ -15,11 +15,11 @@ export interface DoWorda {
   readonly sekcje: readonly { readonly element: Element; readonly odNowejStrony: boolean }[];
 }
 
-async function obraz({ svg, opis, podpis }: RysunekZTresci<SVGSVGElement>, pamiec: PamiecKrojow): Promise<Blok> {
-  const png = await naPng(await samodzielnySvg(svg, NA_BIALYM, pamiec));
-  const [szerokoscMm, wysokoscMm] = [svg.width.baseVal.value, svg.height.baseVal.value].map((px) => (px + 2 * NA_BIALYM.margines) / MM) as [number, number];
+async function obraz({ svg, os, opis, nazwa, podpis }: RysunekZTresci<SVGSVGElement>, pamiec: PamiecKrojow): Promise<Blok> {
+  const png = await naPng(await samodzielnySvg(svg, { ...NA_BIALYM, os }, pamiec));
+  const [szerokoscMm, wysokoscMm] = [svg.width.baseVal.value, svg.height.baseVal.value + (os?.height.baseVal.value ?? 0)].map((px) => (px + 2 * NA_BIALYM.margines) / MM) as [number, number];
 
-  return { rodzaj: 'rysunek', png: new Uint8Array(await png.arrayBuffer()), szerokoscMm, wysokoscMm, opis, podpis };
+  return { rodzaj: 'rysunek', png: new Uint8Array(await png.arrayBuffer()), szerokoscMm, wysokoscMm, opis, podpis: podpis ?? nazwa };
 }
 
 export async function pobierzDoWorda({ nazwa, norma, sekcje }: DoWorda): Promise<void> {
@@ -27,7 +27,7 @@ export async function pobierzDoWorda({ nazwa, norma, sekcje }: DoWorda): Promise
   const bloki: Blok[] = [];
 
   for (const { element, odNowejStrony } of sekcje) {
-    for (const b of blokiSekcji(element, odNowejStrony)) bloki.push(b.rodzaj === 'rysunek' ? await obraz({ ...b, svg: b.svg as SVGSVGElement }, pamiec) : b);
+    for (const b of blokiSekcji(element, odNowejStrony)) bloki.push(b.rodzaj === 'rysunek' ? await obraz({ ...b, svg: b.svg as SVGSVGElement, os: b.os as SVGSVGElement | null }, pamiec) : b);
   }
 
   pobierzPlik(await zapiszDocx({ tytul: nazwa, naglowek: nazwa, stopka: norma, bloki }), DOCX, nazwaPliku(nazwa, 'docx'));

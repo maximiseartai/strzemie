@@ -1,15 +1,16 @@
-import { kawalki, podzielNaWiersze, samZnak, type Blok, type KawalekWzoru, type KomorkaWorda, type Wezel, type Wtret } from '@strzemie/wymiana';
+import { kawalki, type Blok, type KomorkaWorda, type Wezel, type Wtret } from '@strzemie/wymiana';
+import { zapisKroku } from './krok.ts';
 
 export interface RysunekZTresci<E> {
   readonly rodzaj: 'rysunek';
   readonly svg: E;
+  readonly os: E | null;
   readonly opis: string;
+  readonly nazwa: string;
   readonly podpis: string | null;
 }
 
 export type BlokZTresci<E> = Exclude<Blok, { rodzaj: 'rysunek' }> | RysunekZTresci<E>;
-
-const NAJWIECEJ_ZNAKOW_WZORU = 78;
 
 const OZDOBNE = new Set(['script', 'style', 'button', 'input']);
 
@@ -64,40 +65,15 @@ const zElementu = (w: Wezel): Wtret[] => przyciete(dzieci(w).flatMap((d) => wtre
 
 const akapit = (tresc: readonly Wtret[], szary = false): BlokZTresci<never>[] => (tresc.length > 0 ? [{ rodzaj: 'akapit', tresc, szary }] : []);
 
-const ROWNA_SIE = samZnak(' = ');
-
-const ODSTEP = samZnak('\u2003');
-
-const suma = (wzor: readonly KawalekWzoru[]): number => wzor.reduce((s, k) => s + k.znakow, 0);
-
-const tekstWzoru = (w: Wezel): string => (w.textContent ?? '').replaceAll(/\s/g, '');
-
-function wierszeWzoru(wzor: readonly KawalekWzoru[], podstawienie: readonly KawalekWzoru[], koniec: readonly KawalekWzoru[]): (readonly KawalekWzoru[])[] {
-  const calosc = [...wzor, ...podstawienie, ...koniec];
-
-  if (suma(calosc) <= NAJWIECEJ_ZNAKOW_WZORU) return [calosc];
-  const wJednym = suma(podstawienie) + suma(koniec) <= NAJWIECEJ_ZNAKOW_WZORU ? [[...podstawienie, ...koniec]] : podzielNaWiersze([...podstawienie, ...koniec], NAJWIECEJ_ZNAKOW_WZORU);
-
-  return [...podzielNaWiersze(wzor, NAJWIECEJ_ZNAKOW_WZORU), ...wJednym];
-}
-
 function krok(w: Wezel): BlokZTresci<never>[] {
   const [opis, wynik, wzory] = dzieci(w).filter((d) => !jestTekstem(d));
 
   if (!opis || !wynik || !wzory) return [];
-  const [ogolny, podstawiony] = matematyka(wzory);
+  const [wzor, podstawienie] = matematyka(wzory);
   const [symbol] = matematyka(wynik);
   const wartosc = znajdz(wynik, (q) => nazwa(q) === 'b')[0]?.textContent ?? '';
 
-  if (!ogolny || !podstawiony || !symbol) return akapit(zElementu(opis));
-  const [zLiter, zLiczb] = [kawalki([ogolny]), kawalki([podstawiony])];
-  const samaLiczba = /^[−-]?[\d,.]+$/.test(tekstWzoru(podstawiony).replace(/^.*?([−-]?[\d,.]+)$/, '$1')) && suma(zLiczb) < 10;
-
-  const wiersze = cecha(w, 'data-krok') === 'rownanie'
-    ? wierszeWzoru(zLiter, samaLiczba ? [] : [ROWNA_SIE, ...zLiczb], [samZnak(` = ${wartosc}`)])
-    : wierszeWzoru(zLiter, [ODSTEP, ...zLiczb], [ODSTEP, ...kawalki([symbol]), samZnak(` ${wartosc}`)]);
-
-  return [...akapit(zElementu(opis)), { rodzaj: 'wzor', wiersze }];
+  return [...akapit(zElementu(opis)), ...(wzor && podstawienie && symbol ? [{ rodzaj: 'wzor', wiersze: zapisKroku({ symbol, wzor, podstawienie, wartosc }) } as const] : [])];
 }
 
 function komorka(w: Wezel): KomorkaWorda {
@@ -119,22 +95,45 @@ function listaDanych(w: Wezel): BlokZTresci<never>[] {
   return wiersze.length > 0 ? [{ rodzaj: 'tabela', wiersze, wierszyNaglowka: 0 }] : [];
 }
 
-function rysunek<E extends Wezel>(svg: E): BlokZTresci<E>[] {
+const jestOsia = (w: Wezel): boolean => nazwa(w) === 'svg' && cecha(w, 'data-os') !== null;
+
+function rysunek<E extends Wezel>(svg: E, os: E | null): BlokZTresci<E>[] {
   const opis = cecha(svg, 'aria-label');
 
-  return opis === null ? [] : [{ rodzaj: 'rysunek', svg, opis, podpis: null }];
+  return opis === null || jestOsia(svg) ? [] : [{ rodzaj: 'rysunek', svg, os, opis, nazwa: cecha(svg, 'data-tytul') ?? opis, podpis: null }];
 }
 
-function figura<E extends Wezel>(w: E): BlokZTresci<E>[] {
+const bezBialych = (t: string): string => t.replaceAll(/[ \n\t]+/g, ' ').trim();
+
+const doPorownania = (t: string): string => t.replaceAll(/\s+/g, ' ').replace(/\.$/, '');
+
+function zdaniaPodpisu(w: Wezel): string {
+  const czesci = dzieci(w).flatMap((d) => (nazwa(d) === 'span' || nazwa(d) === 'strong' ? [bezBialych(d.textContent ?? '')] : []));
+
+  return czesci.length > 1 ? czesci.filter((t) => t !== '').join(', ') : bezBialych(w.textContent ?? '');
+}
+
+export function podpisRysunku(opis: string, podpis: string): string {
+  if (podpis.startsWith(opis)) return podpis;
+  const nowe = podpis.split(/(?<=\.) /).filter((zdanie) => !doPorownania(opis).includes(doPorownania(zdanie)));
+
+  return nowe.length === 0 ? opis : `${opis}. ${nowe.join(' ')}`;
+}
+
+function figura<E extends Wezel>(w: E, os: E | null): BlokZTresci<E>[] {
   const [podpis] = znajdz(w, (q) => nazwa(q) === 'figcaption');
-  const reszta = dzieci(w).filter((d) => d !== podpis).flatMap((d) => bloki(d as E));
-  const tekst = podpis?.textContent?.trim() || null;
+  const reszta = dzieci(w).filter((d) => d !== podpis).flatMap((d) => bloki(d as E, os));
   const ostatni = reszta.findLastIndex((b) => b.rodzaj === 'rysunek');
 
-  return ostatni < 0 ? [...reszta, ...akapit(podpis ? zElementu(podpis) : [], true)] : reszta.map((b, i) => (i === ostatni && b.rodzaj === 'rysunek' ? { ...b, podpis: tekst } : b));
+  if (!podpis) return reszta;
+
+  if (ostatni < 0) return [...reszta, ...akapit(zElementu(podpis), true)];
+
+  return reszta.map((b, i) => (i === ostatni && b.rodzaj === 'rysunek' ? { ...b, podpis: podpisRysunku(b.nazwa, zdaniaPodpisu(podpis)) } : b));
 }
 
-function mieszane<E extends Wezel>(w: E): BlokZTresci<E>[] {
+function mieszane<E extends Wezel>(w: E, osNadrzedna: E | null): BlokZTresci<E>[] {
+  const os = (dzieci(w).find(jestOsia) as E | undefined) ?? osNadrzedna;
   const wynik: BlokZTresci<E>[] = [];
   let zdanie: Wtret[] = [];
 
@@ -146,7 +145,7 @@ function mieszane<E extends Wezel>(w: E): BlokZTresci<E>[] {
   for (const d of dzieci(w)) {
     if (BLOKOWE.has(nazwa(d)) || maBloki(d)) {
       zakoncz();
-      wynik.push(...bloki(d as E));
+      wynik.push(...bloki(d as E, os));
     } else zdanie.push(...wtrety(d));
   }
 
@@ -155,7 +154,7 @@ function mieszane<E extends Wezel>(w: E): BlokZTresci<E>[] {
   return wynik;
 }
 
-export function bloki<E extends Wezel>(w: E): BlokZTresci<E>[] {
+export function bloki<E extends Wezel>(w: E, os: E | null = null): BlokZTresci<E>[] {
   const poziom = POZIOM.get(nazwa(w) as 'h1');
 
   if (poziom) return [{ rodzaj: 'naglowek', poziom, tresc: zElementu(w), odNowejStrony: false }];
@@ -168,10 +167,10 @@ export function bloki<E extends Wezel>(w: E): BlokZTresci<E>[] {
     case 'ol': return [{ rodzaj: 'lista', punkty: znajdz(w, (q) => nazwa(q) === 'li').map(zElementu) }];
     case 'dl': return listaDanych(w);
     case 'table': return tabela(w);
-    case 'figure': return figura(w);
-    case 'svg': return rysunek(w);
+    case 'figure': return figura(w, os);
+    case 'svg': return rysunek(w, os);
     case '#text': return akapit(przyciete(wtrety(w)));
-    default: return OZDOBNE.has(nazwa(w)) ? [] : mieszane(w);
+    default: return OZDOBNE.has(nazwa(w)) ? [] : mieszane(w, os);
   }
 }
 

@@ -289,7 +289,7 @@ export function opiszMoment(k: KontekstMomentow, r: MomentyKierunku, dane: DaneK
       }),
     }, ...(k.opcje.metoda === 'krzywizna' ? [{
       symbol: 'K_r', nazwa: 'Poprawka na siłę podłużną', punkt: '5.8.8.3(3) (5.36)', jednostka: '', wynik: q.Kr, opis: 'Mocno ściskany słup nie zdąży się tak wygiąć, żeby pręty popłynęły.',
-      wzor: String.raw`K_r = \min\left(\frac{1 + \omega - n}{1 + \omega - 0{,}4}; 1\right)`, podstawienie: String.raw`\frac{1 + ${tex(smuklosc.omega, 3)} - ${tex(smuklosc.n, 3)}}{1 + ${tex(smuklosc.omega, 3)} - 0{,}4}`,
+      wzor: String.raw`K_r = \min\left(\frac{1 + \omega - n}{1 + \omega - 0{,}4}; 1\right)`, podstawienie: String.raw`\min\left(\frac{1 + ${tex(smuklosc.omega, 3)} - ${tex(smuklosc.n, 3)}}{1 + ${tex(smuklosc.omega, 3)} - 0{,}4}; 1\right)`,
     }, {
       symbol: String.raw`K_\varphi`, nazwa: 'Poprawka na pełzanie', punkt: '5.8.8.3(4) (5.37)', jednostka: '', wynik: q.Kfi, opis: 'Beton pod stałym obciążeniem wygina się z czasem bardziej.',
       wzor: String.raw`K_\varphi = \max\left(1 + \left(0{,}35 + \frac{f_{ck}}{200} - \frac{\lambda}{150}\right) \cdot \varphi_{ef}; 1\right)`,

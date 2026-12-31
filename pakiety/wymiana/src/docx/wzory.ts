@@ -13,7 +13,9 @@ export interface KawalekWzoru {
   readonly lamliwy: boolean;
 }
 
-type Styl = 'prosty' | 'pochyly';
+type Styl = 'prosty' | 'pochyly' | 'slowo';
+
+const CECHA_STYLU = { prosty: '<m:rPr><m:sty m:val="p"/></m:rPr>', slowo: '<m:rPr><m:nor/></m:rPr>', pochyly: '' } as const;
 
 const NIEWIDOCZNE = /[\u2061-\u2064\u200b]/g;
 
@@ -27,15 +29,17 @@ const nazwa = (w: Wezel): string => w.nodeName.toLowerCase();
 
 const napis = (w: Wezel): string => (w.textContent ?? '').replaceAll(NIEWIDOCZNE, '');
 
-const znaki = (tekst: string, styl: Styl): string => (tekst === '' ? '' : `<m:r>${styl === 'prosty' ? '<m:rPr><m:sty m:val="p"/></m:rPr>' : ''}${KROJ}<m:t xml:space="preserve">${doXml(tekst)}</m:t></m:r>`);
+const znaki = (tekst: string, styl: Styl): string => (tekst === '' ? '' : `<m:r>${CECHA_STYLU[styl]}${KROJ}<m:t xml:space="preserve">${doXml(tekst)}</m:t></m:r>`);
 
 const elementy = (w: Wezel): Wezel[] => Array.from(w.childNodes).filter((d) => !d.nodeName.startsWith('#'));
 
 const pusty = (xml: string): string => xml || znaki('\u200b', 'prosty');
 
-const czesc = (znacznik: string, w: Wezel | undefined): string => `<m:${znacznik}>${pusty(w ? wXml(w) : '')}</m:${znacznik}>`;
+const INDEKS = new Set(['sub', 'sup']);
 
-const wXml = (w: Wezel): string => kawalki([w]).map((k) => k.xml).join('');
+const czesc = (znacznik: string, w: Wezel | undefined): string => `<m:${znacznik}>${pusty(w ? wXml(w, INDEKS.has(znacznik)) : '')}</m:${znacznik}>`;
+
+const wXml = (w: Wezel, wIndeksie: boolean): string => kawalki([w], wIndeksie).map((k) => k.xml).join('');
 
 const dlugosc = (w: Wezel): number => kawalki([w]).reduce((s, k) => s + k.znakow, 0);
 
@@ -90,13 +94,15 @@ function duzyZnak(w: Wezel): DuzyZnak | null {
   return { znak: napis(podstawa), dol: samaGora ? undefined : a, gora: samaGora ? a : b };
 }
 
+const jestPochyla = (w: Wezel): boolean => nazwa(w) === 'mi' && napis(w).length === 1 && w.getAttribute?.('mathvariant') !== 'normal';
+
 function jakoZnaki(w: Wezel): KawalekWzoru | null {
   const tekst = napis(w);
 
   switch (nazwa(w)) {
-    case 'mi': return { xml: znaki(tekst, tekst.length > 1 || w.getAttribute?.('mathvariant') === 'normal' ? 'prosty' : 'pochyly'), znakow: tekst.length, lamliwy: false };
-    case 'mn':
-    case 'mtext': return { xml: znaki(tekst, 'prosty'), znakow: tekst.length, lamliwy: false };
+    case 'mi': return { xml: znaki(tekst, tekst.length > 1 ? 'slowo' : jestPochyla(w) ? 'pochyly' : 'prosty'), znakow: tekst.length, lamliwy: false };
+    case 'mtext': return { xml: znaki(tekst, 'slowo'), znakow: tekst.length, lamliwy: false };
+    case 'mn': return { xml: znaki(tekst, 'prosty'), znakow: tekst.length, lamliwy: false };
     case 'mo': return { xml: znaki(tekst, 'prosty'), znakow: tekst.length, lamliwy: DZIALANIA.has(tekst) };
     case 'mspace': return { xml: znaki('\u2003', 'prosty'), znakow: 2, lamliwy: false };
     default: return null;
@@ -105,17 +111,17 @@ function jakoZnaki(w: Wezel): KawalekWzoru | null {
 
 const POJEMNIKI = new Set(['math', 'semantics', 'mrow', 'mstyle', 'mpadded', 'mphantom']);
 
-function zPojemnika(w: Wezel): KawalekWzoru[] {
+function zPojemnika(w: Wezel, wIndeksie: boolean): KawalekWzoru[] {
   const dzieci = nazwa(w) === 'semantics' ? elementy(w).slice(0, 1) : elementy(w);
   const [pierwsze, ostatnie] = [dzieci[0], dzieci.at(-1)];
 
-  if (dzieci.length < 2 || !jestNawiasem(pierwsze) || !jestNawiasem(ostatnie)) return kawalki(dzieci);
+  if (dzieci.length < 2 || !jestNawiasem(pierwsze) || !jestNawiasem(ostatnie)) return kawalki(dzieci, wIndeksie);
   const srodek = kawalki(dzieci.slice(1, -1));
 
   return [{ xml: `<m:d><m:dPr><m:begChr m:val="${doXml(napis(pierwsze!))}"/><m:endChr m:val="${doXml(napis(ostatnie!))}"/></m:dPr><m:e>${pusty(srodek.map((k) => k.xml).join(''))}</m:e></m:d>`, znakow: 2 + srodek.reduce((s, k) => s + k.znakow, 0), lamliwy: false }];
 }
 
-export function kawalki(wezly: readonly Wezel[]): KawalekWzoru[] {
+export function kawalki(wezly: readonly Wezel[], wIndeksie = false): KawalekWzoru[] {
   const wynik: KawalekWzoru[] = [];
 
   for (let i = 0; i < wezly.length; i++) {
@@ -129,7 +135,16 @@ export function kawalki(wezly: readonly Wezel[]): KawalekWzoru[] {
       continue;
     }
 
-    if (POJEMNIKI.has(nazwa(w))) wynik.push(...zPojemnika(w));
+    const zaSlowem = wezly.findIndex((q, j) => j >= i && !jestPochyla(q));
+    const slowo = wIndeksie ? wezly.slice(i, zaSlowem < 0 ? undefined : zaSlowem).map(napis).join('') : '';
+
+    if (slowo.length > 1) {
+      wynik.push({ xml: znaki(slowo, 'pochyly'), znakow: slowo.length, lamliwy: false });
+      i += slowo.length - 1;
+      continue;
+    }
+
+    if (POJEMNIKI.has(nazwa(w))) wynik.push(...zPojemnika(w, wIndeksie));
     else wynik.push(jakoZnaki(w) ?? zeSkladowych(w));
   }
 
@@ -138,14 +153,43 @@ export function kawalki(wezly: readonly Wezel[]): KawalekWzoru[] {
 
 export const samZnak = (tekst: string): KawalekWzoru => ({ xml: znaki(tekst, 'prosty'), znakow: tekst.length, lamliwy: DZIALANIA.has(tekst.trim()) });
 
+const Z_JEDNOSTKA = /^([−+-]?\d[\d\s.,]*?)(\s?(?:1\/\S+|[^\d\s.,].*)|)$/u;
+
+export function zWartosci(wartosc: string): KawalekWzoru[] {
+  const [, liczba = '', jednostka = ''] = Z_JEDNOSTKA.exec(wartosc) ?? ['', '', wartosc];
+
+  return [...(liczba ? [{ xml: znaki(liczba, 'prosty'), znakow: liczba.length, lamliwy: false }] : []), ...(jednostka ? [{ xml: znaki(jednostka, 'slowo'), znakow: jednostka.length, lamliwy: false }] : [])];
+}
+
+const NAWIAS = { '(': 1, '[': 1, ')': -1, ']': -1 } as const;
+
+const zmianaGlebokosci = ({ xml }: KawalekWzoru): number => {
+  const znak = />([()[\]])<\/m:t>/.exec(xml)?.[1];
+
+  return znak ? NAWIAS[znak as keyof typeof NAWIAS] : 0;
+};
+
+function miejscaPodzialu(wzor: readonly KawalekWzoru[]): Set<KawalekWzoru> {
+  const miejsca = new Set<KawalekWzoru>();
+  let glebokosc = 0;
+
+  for (const [i, k] of wzor.entries()) {
+    if (k.lamliwy && glebokosc === 0 && i > 0 && !wzor[i - 1]!.lamliwy) miejsca.add(k);
+    glebokosc += zmianaGlebokosci(k);
+  }
+
+  return miejsca;
+}
+
 export function podzielNaWiersze(wzor: readonly KawalekWzoru[], najwiecejZnakow: number): (readonly KawalekWzoru[])[] {
+  const miejsca = miejscaPodzialu(wzor);
   const wiersze: KawalekWzoru[][] = [[]];
   let zajete = 0;
 
   for (const [i, k] of wzor.entries()) {
-    const doNastepnego = wzor.slice(i + 1, wzor.findIndex((q, j) => j > i && q.lamliwy) >>> 0).reduce((s, q) => s + q.znakow, k.znakow);
+    const doNastepnego = wzor.slice(i + 1, wzor.findIndex((q, j) => j > i && miejsca.has(q)) >>> 0).reduce((s, q) => s + q.znakow, k.znakow);
 
-    if (k.lamliwy && zajete > 0 && zajete + doNastepnego > najwiecejZnakow) {
+    if (miejsca.has(k) && zajete > 0 && zajete + doNastepnego > najwiecejZnakow) {
       wiersze.push([]);
       zajete = 0;
     }
