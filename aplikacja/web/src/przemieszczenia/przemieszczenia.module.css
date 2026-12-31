@@ -520,6 +520,22 @@
   stroke: var(--tekst-2);
   stroke-dasharray: 4 4;
 }
+.krokiTarcz {
+  display: grid;
+  gap: var(--o-2);
+  max-width: 48rem;
+}
+.nazwaTarczy circle {
+  fill: var(--tlo);
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+}
+.nazwaTarczy text {
+  fill: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+}
 .pretRittera,
 .trzonRittera {
   fill: none;

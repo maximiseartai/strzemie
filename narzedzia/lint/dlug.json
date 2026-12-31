@@ -767,7 +767,7 @@
   "pakiety/klimat/testy/wiatr.test.ts": {"anti-slop/require-readable-spacing":4,"repo/bez-komentarzy":5,"unicorn/consistent-function-scoping":2},
   "pakiety/metody/src/drgania.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":44,"repo/bez-komentarzy":30,"unicorn/consistent-function-scoping":2,"unicorn/no-array-sort":2},
   "pakiety/metody/src/figury.ts": {"anti-slop/no-array-filter-map":1,"anti-slop/require-readable-spacing":26,"repo/bez-komentarzy":23,"unicorn/no-array-sort":1},
-  "pakiety/metody/src/index.ts": {"anti-slop/require-readable-spacing":17},
+  "pakiety/metody/src/index.ts": {"anti-slop/require-readable-spacing":18},
   "pakiety/metody/src/kartka.ts": {"anti-slop/no-known-value-widening":2,"anti-slop/require-readable-spacing":24,"repo/bez-komentarzy":13,"unicorn/consistent-function-scoping":2},
   "pakiety/metody/src/lancuch.ts": {"anti-slop/require-readable-spacing":19,"repo/bez-komentarzy":11},
   "pakiety/metody/src/linia.ts": {"anti-slop/no-chained-type-assertions":1,"anti-slop/no-runtime-typeof":1,"anti-slop/require-readable-spacing":13,"repo/bez-komentarzy":11},

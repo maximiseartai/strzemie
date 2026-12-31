@@ -185,7 +185,7 @@ test('krok po kroku: następny krok jest zakryty, a własny wynik dostaje ocenę
   await expect(krok(page, 'stopien').getByRole('status')).toHaveText(/^Zgadza się/);
   await page.getByRole('button', { name: 'Odsłoń' }).click();
   await expect(krok(page, 'stopien')).toContainText('utwierdzenia');
-  await expect(krok(page, 'podstawowy').getByRole('button', { name: 'Odsłoń' })).toBeVisible();
+  await expect(krok(page, 'niezmiennosc').getByRole('button', { name: 'Odsłoń' })).toBeVisible();
 });
 
 test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ page }) => {
@@ -209,6 +209,19 @@ test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie
   await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
   await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
   if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
+});
+
+test('rama z przegubem: tarcze, dowód niezmienności i siły, które przegub oddaje obu tarczom', async ({ page }) => {
+  await otworz(page, 'Rama z przegubem');
+  await wybierz(page, 'Metoda', 'Reakcje i siły wewnętrzne');
+  await otworzKrok(page, 'niezmiennosc');
+  await expect(krok(page, 'niezmiennosc').getByLabel(/^Tarcze: I z prętów .+; II z prętów/)).toBeVisible();
+  await expect(krok(page, 'niezmiennosc')).toContainText('Przeguby A, E i G nie leżą na jednej prostej');
+  await otworzKrok(page, 'wPrzegubach');
+  const wiersze = krok(page, 'wPrzegubach').getByRole('row', { name: /^G/ });
+  await expect(wiersze).toHaveCount(2);
+  await expect(wiersze.first()).toContainText('−4,875\u202fkN');
+  await expect(wiersze.last()).toContainText('4,875\u202fkN');
 });
 
 test('metoda Rittera: przekrój wybranego pręta daje tę samą siłę co metoda węzłów', async ({ page }) => {
