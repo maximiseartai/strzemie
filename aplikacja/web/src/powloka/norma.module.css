@@ -6,13 +6,6 @@
 .norma h3 {
   margin-top: var(--odstep-grupy);
 }
-.wiersz {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--odstep-kontrolki);
-  color: var(--tekst-2);
-}
-.wiersz button {
-  color: var(--tekst);
+.przejscie {
+  margin-inline: calc(-1 * var(--brzeg));
 }

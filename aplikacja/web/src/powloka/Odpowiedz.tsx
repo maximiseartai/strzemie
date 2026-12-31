@@ -9,7 +9,7 @@ import { odmiana, zmienioneParametry } from '../dane/opisy.ts';
 import { Poprawki } from '../dane/Poprawki.tsx';
 import { Skrot } from '../dane/skrot.tsx';
 import { grupaPola } from '../dane/uwagi.ts';
-import { stanWykorzystania, wykorzystanie } from '../format.ts';
+import { stanWykorzystania } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza, useZapas } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -19,11 +19,13 @@ import { PrzyciskPropozycji } from '../prety/Propozycje.tsx';
 import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/widok.ts';
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
 import { PanelElementu } from './Ostrzezenia.tsx';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
-import { jestPytaniem, krotko, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania, oPrecie } from './werdykt.ts';
+import { jestPytaniem, krotko, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania, oPrecie } from './werdykt.ts';
+import { WierszWarunku } from './WierszWarunku.tsx';
 import css from './odpowiedz.module.css';
 
 export default function Odpowiedz() {
@@ -139,18 +141,24 @@ function Popraw({ s, projekt, analiza, wariant }: { s: Sprawdzenie; projekt: Pro
   return <Przycisk znak={ZNAK_GRUPY[zmiana.grupa]} wariant={wariant} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>;
 }
 
+const otworzNorme = (): void => pokazPanel('norma');
+
 /** Zmiany zrobione w zakładce Norma widać przy odpowiedzi, bo zmieniają jej sens albo to, co pokazują rysunki. */
 function Zastrzezenie({ uwagi }: { uwagi: readonly Uwaga[] }) {
   const zmienione = useProjekt((s) => zmienioneParametry(s.projekt.parametry).length);
   // Na Wykresach mówi o tym przełącznik przy tytule.
   const stan = useWidok((s) => (s.strona === 'belka' && s.widok === 'wykresy' && s.stan === 'sgn' ? 'teraz' : s.stan));
   const doSprawdzenia = uwagi.some((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === 'zalozenia');
-  const teksty = [
-    doSprawdzenia ? 'Sprawdź założenia' : zmienione > 0 ? `Przy ${zmienione} ${odmiana(zmienione, 'zmienionym założeniu', 'zmienionych założeniach', 'zmienionych założeniach')}` : '',
-    stan === 'teraz' ? '' : `Rysunki pokazują obciążenia ${NAZWA_SKUTKU[stan]}`,
-  ].filter(Boolean);
-  return teksty.length === 0 ? null : (
-    <div className={css.krok} data-krok=""><Przyciski>{teksty.map((t) => <Przycisk key={t} znak={BookOpen} onClick={() => pokazPanel('norma')}>{t}</Przycisk>)}</Przyciski></div>
+  const inneRysunki = stan !== 'teraz';
+
+  if (!doSprawdzenia && zmienione === 0 && !inneRysunki) return null;
+
+  return (
+    <div className={css.krok} data-krok="">
+      {doSprawdzenia ? <Przyciski><Przycisk znak={BookOpen} onClick={otworzNorme}>Sprawdź założenia</Przycisk></Przyciski> : null}
+      {!doSprawdzenia && zmienione > 0 ? <p>Policzone przy {zmienione} {odmiana(zmienione, 'zmienionym założeniu', 'zmienionych założeniach', 'zmienionych założeniach')}. <Odnosnik onClick={otworzNorme}>Zobacz założenia</Odnosnik></p> : null}
+      {inneRysunki ? <p>Rysunki pokazują obciążenia {NAZWA_SKUTKU[stan]}. <Odnosnik onClick={otworzNorme}>Pokaż inne</Odnosnik></p> : null}
+    </div>
   );
 }
 
@@ -180,15 +188,11 @@ function Warunki({ analiza, projekt, zapas }: { analiza: Analiza; projekt: Proje
         const stan = s.status === 'przekroczone' ? 'zle' : s.status === 'blisko' || jestPytaniem(s) ? 'blisko' : stanWykorzystania(s.wytezenie);
         return (
           <li key={s.id}>
-            <button
-              type="button" data-stan={stan}
+            <WierszWarunku
+              s={s} stan={stan}
               onPointerEnter={(e) => { if (e.pointerType === 'mouse') pokaz(s.x); }} onPointerLeave={schowaj}
               onClick={() => { clearTimeout(zegar.current); pokazObliczenia(s.id); }}
-            >
-              <span>{s.nazwa}</span>
-              <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
-              <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
-            </button>
+            />
             {wymagaZdania(s) && s.status !== 'przekroczone' ? (
               <div className={css.szczegoly}>
                 <p><Tekst>{s.opis}</Tekst></p>

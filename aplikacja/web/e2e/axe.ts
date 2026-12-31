@@ -2,6 +2,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 
 import { bledyOdstepow } from './odstepy-ekranu.ts';
+import { bledyWygladu } from './wyglad-przyciskow.ts';
 import { expect, test } from './zaplecze.ts';
 
 const TELEFON_DO = 768;
@@ -73,6 +74,7 @@ export async function bezUwag(page: Page, ekran = test.info().title, { tylko, ta
   expect.soft(uwagi, ekran).toEqual([]);
 
   if (tylko === undefined) {
+    expect.soft(await bledyWygladu(page), ekran).toEqual([]);
     await odstepyTakzeWSrednimOknie(page, ekran);
   }
 }

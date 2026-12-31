@@ -61,6 +61,10 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.dalej {
+  flex-shrink: 0;
+  color: var(--tekst-2);
+}
 .mnoznik {
   flex-shrink: 0;
   font-family: var(--kroj-waski);

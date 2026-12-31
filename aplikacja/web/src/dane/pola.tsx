@@ -36,7 +36,7 @@ export function DostawcaUwag({ children }: { children: ReactNode }) {
 
 const IKONA_UWAGI = { blad: CircleAlert, ostrzezenie: TriangleAlert, informacja: Info } as const;
 
-/** `tylko` rozdziela uwagi, które wymagają działania, od informacji, które mogą poczekać pod „Więcej”. */
+/** `tylko` rozdziela uwagi, które wymagają działania, od informacji, które mogą poczekać w zwiniętej części. */
 export function Uwagi({ miejsce, tylko }: { miejsce: string; tylko?: 'pilne' | 'informacja' }) {
   const uwagi = useContext(UwagiKontekst).get(miejsce)?.filter((u) => !tylko || (u.poziom === 'informacja') === (tylko === 'informacja'));
   return uwagi?.length ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null;
@@ -85,8 +85,9 @@ export function JakLiczymy({ miejsce }: { miejsce: string }) {
   );
 }
 
-/** Rzadziej zmieniane pola. `nazwa` mówi, czego dotyczą, gdy na ekranie mogą stać dwa takie przyciski. `obok` to przyciski, które stoją z „Więcej” w jednym rzędzie. `zmienione` = któreś ma inną wartość niż zwykle, więc widać je od razu. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
-export function Wiecej({ nazwa = 'Więcej', pola, obok, zmienione = false, children }: { nazwa?: string; pola: readonly string[]; obok?: ReactNode; zmienione?: boolean; children: ReactNode }) {
+type MowiCzego<T extends string> = T extends 'Więcej' ? never : T;
+
+export function Wiecej<const T extends string>({ nazwa, pola, obok, zmienione = false, children }: { nazwa: MowiCzego<T>; pola: readonly string[]; obok?: ReactNode; zmienione?: boolean; children: ReactNode }) {
   const uwagi = useContext(UwagiKontekst);
   const [chce, ustaw] = useState(zmienione);
   const cel = useCel((s) => s.pole !== null && pola.includes(s.pole));

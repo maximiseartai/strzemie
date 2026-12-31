@@ -95,18 +95,21 @@
 /* Podświetlenie wychodzi poza kolumnę, a nazwy stoją równo ze zdaniem. */
 .lista li > button {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: 0 var(--odstep-kontrolki);
+  gap: var(--odstep-rzeczy) var(--odstep-kontrolki);
   width: calc(100% + 2 * var(--odstep-kontrolki));
   min-height: var(--wiersz);
   margin: 0 calc(-1 * var(--odstep-kontrolki));
-  padding: 0 var(--odstep-kontrolki);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki) 0;
   border: 0;
   border-radius: var(--r);
   background: transparent;
   line-height: 1.25;
   text-align: left;
+}
+.lista svg {
+  color: var(--tekst-2);
 }
 .szczegoly {
   padding: var(--odstep-kontrolki) 0;

@@ -15,7 +15,7 @@ import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
 import { jestSamymSlupem, useJestPlyta, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
-import { pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
+import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { useWydruk } from '../stan/wydruk.ts';
 import { slowa } from '../stan/slowa.ts';
 import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
@@ -77,7 +77,7 @@ export function Zakladki() {
     <nav className={css.zakladki} aria-label="Widok">
       {zakladkiNaEkranie(co).map(({ id, nazwa, znak: Znak }, i) => (
         <Dymek key={id} tresc={`Klawisze ${SKROT.widok}${i + 1}`}>
-          <button type="button" aria-current={id === widok ? 'page' : undefined} onClick={() => useWidok.setState({ strona: 'belka', widok: id })}>
+          <button type="button" aria-current={id === widok ? 'page' : undefined} onClick={() => otworzZakladke(id)}>
             <Znak strokeWidth={KRESKA} />{nazwa}
           </button>
         </Dymek>

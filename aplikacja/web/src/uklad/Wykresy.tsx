@@ -4,7 +4,6 @@ import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { Pusto, Przycisk } from '../ui/index.tsx';
-import { ZnakWykresow } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
@@ -29,7 +28,7 @@ const POWODY = { pusto: 'Najpierw narysuj pręt.', bezPodpor: 'Najpierw dodaj po
 
 const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (jestKratownica(u) ? RZEDNA.kratownicy : id === 'M' && !telefon ? RZEDNA.duza : RZEDNA.mala);
 
-const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={tabela ? ZnakWykresow : Table2} onClick={() => ustawRysowanie({ tabela: !tabela })}>{tabela ? 'Wykresy' : 'Tabela'}</Przycisk>;
+const Przelacznik = ({ tabela }: { tabela: boolean }) => <Przycisk znak={Table2} aria-pressed={tabela} onClick={() => ustawRysowanie({ tabela: !tabela })}>Tabela</Przycisk>;
 
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;

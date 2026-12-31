@@ -36,8 +36,6 @@ test('widoki belki i panele', async ({ page }) => {
   await bezUwag(page, 'obwiednia');
   await page.getByRole('button', { name: 'Tabela' }).click();
   await bezUwag(page, 'tabela sił');
-  // Drugi przycisk o tej nazwie jest zakładką na górze.
-  await page.getByRole('main').getByRole('button', { name: 'Wykresy' }).click();
   await page.getByRole('button', { name: 'Linie wpływu' }).click();
   await bezUwag(page, 'linia wpływu');
   await page.getByRole('button', { name: /^1.kN\/m na/ }).first().click();
@@ -183,7 +181,7 @@ test('znajdź belkę i szybki algorytm', async ({ page }) => {
   await bezUwag(page, 'znajdź belkę');
   await page.getByRole('button', { name: 'Ceny przykładowe' }).click();
   await bezUwag(page, 'ceny');
-  await page.getByRole('button', { name: 'Więcej' }).click();
+  await page.getByRole('button', { name: 'Zmienne i otulina' }).click();
   await bezUwag(page, 'więcej o szukaniu');
   await wpisz(page.getByRole('textbox', { name: /^Nie wyższa niż/ }), '250');
   await expect(odpowiedz(page)).toHaveText('Żadna belka nie wystarcza');
