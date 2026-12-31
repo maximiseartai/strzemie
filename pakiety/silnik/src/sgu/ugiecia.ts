@@ -1,6 +1,7 @@
 /** Ugięcia wg 7.4: porównanie z L/n w każdym przęśle i na każdym wsporniku oraz metoda smukłości L/d jako informacja. */
 import { pracujacy, type Model } from '../model.ts';
 import { pl, tex, wysokoscUzyteczna, polePretow, type Strona } from '../sgn/wspolne.ts';
+import type { CiagleKonce } from '../statyka/belka.ts';
 import { podzialZginania, podzialZginaniaWBok, type Odcinek, type Przeslo } from '../statyka/uklad.ts';
 import type { Krok, Tablica } from '../wyniki.ts';
 import { sciankiNaBelce } from './scianki.ts';
@@ -89,6 +90,8 @@ export function ugieciaPrzesel(model: Model, ugiecie: Tablica, strzalka = 0, bok
 
 export const K_SMUKLOSCI = { swobodne: 1, skrajne: 1.3, srodkowe: 1.5, wspornik: 0.4 } as const;
 
+const kWedlugCiaglosci = ([poczatek, koniec]: CiagleKonce): number => (poczatek && koniec ? K_SMUKLOSCI.srodkowe : poczatek || koniec ? K_SMUKLOSCI.skrajne : K_SMUKLOSCI.swobodne);
+
 /**
  * Podstawowa smukłość graniczna (7.16) dla σs = 310 MPa.
  * @param ro stopień zbrojenia rozciąganego, `roPrim` ściskanego
@@ -111,7 +114,7 @@ export interface Smuklosc {
  * @param stacja przekrój miarodajny: środek przęsła albo podpora wspornika
  * @param sigmaS naprężenie w stali w tym przekroju, MPa
  */
-export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacja: number, M: number, sigmaS: number, slad?: Krok[]): Smuklosc | null {
+export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacja: number, M: number, sigmaS: number, slad?: Krok[], ciagleKonce?: CiagleKonce): Smuklosc | null {
   const strona: Strona = M < 0 ? 'gora' : 'dol';
   const sekcja = model.sekcje[model.sekcjaStacji[stacja]!]!;
   const d = wysokoscUzyteczna(model, sekcja, strona);
@@ -123,7 +126,7 @@ export function smuklosc(model: Model, { odcinek, numer }: UgieciePrzesla, stacj
   const sciskana = polki.find((p) => p.strona !== strona)?.b ?? b;
   const ro = polePretow(model, sekcja, strona) / (b * d);
   const roPrim = Math.min(polePretow(model, sekcja, strona === 'dol' ? 'gora' : 'dol') / (b * d), 0.5 * ro);
-  const K = wspolczynnikK(model, odcinek, numer);
+  const K = ciagleKonce && odcinek.rodzaj === 'przeslo' ? kWedlugCiaglosci(ciagleKonce) : wspolczynnikK(model, odcinek, numer);
   const { fck } = model.beton;
   const ro0 = Math.sqrt(fck) / 1000;
   const podstawowa = smukloscPodstawowa({ K, fck, ro, roPrim });

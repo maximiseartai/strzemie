@@ -7,10 +7,13 @@ import { expect, odpowiedz, otworzWidok, test, zMenu } from './zaplecze.ts';
 
 const GUBIONE = 'leży poza prętem i nie jest liczona';
 
-function zObciazeniemPozaPretem(uklad: Uklad): Uklad {
-  const wydluzone = uklad.obciazenia.find((o) => o.rodzaj === 'liniowe');
+function zPojazdemWystajacymPozaPret(uklad: Uklad): Uklad {
+  const zamiast = uklad.obciazenia.find((o) => o.rodzaj === 'liniowe');
 
-  return { ...uklad, obciazenia: uklad.obciazenia.map((o) => (o === wydluzone ? { ...o, x2: o.x2 + 2 } : o)) };
+  return {
+    ...uklad, obciazenia: uklad.obciazenia.map((o) => (o === zamiast
+      ? { id: o.id, przypadek: o.przypadek, rodzaj: 'pojazd' as const, przejazd: false, prety: o.prety, x: o.x2 - 1, osie: [{ dx: 0, P: 20 }, { dx: 3, P: 20 }] } : o)),
+  };
 }
 
 async function otworzDokument(page: Page, projekt: Uklad): Promise<void> {
@@ -24,7 +27,7 @@ async function otworzDokument(page: Page, projekt: Uklad): Promise<void> {
 const ostrzezenia = (page: Page) => page.getByRole('list', { name: 'Ostrzeżenia' });
 
 test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async ({ page }) => {
-  await otworzDokument(page, zObciazeniemPozaPretem(PRZYKLADY.rama.uklad()));
+  await otworzDokument(page, zPojazdemWystajacymPozaPret(PRZYKLADY.rama.uklad()));
   await zMenu(page, 'Mechanika budowli');
 
   const lista = page.getByRole('combobox', { name: 'Metoda', exact: true });
@@ -61,8 +64,8 @@ test('każda metoda, która liczy układ, pokazuje ostrzeżenie rachunku', async
   }
 });
 
-test('rama ostrzega o obciążeniu poza prętem, a rygiel, słup i stopa z tej ramy nie podają wyniku bez niego', async ({ page }) => {
-  await otworzDokument(page, zObciazeniemPozaPretem(zbudujZaczatek('projekt')));
+test('rama ostrzega o osi pojazdu poza prętem, a rygiel, słup i stopa z tej ramy nie podają wyniku bez niego', async ({ page }) => {
+  await otworzDokument(page, zPojazdemWystajacymPozaPret(zbudujZaczatek('projekt')));
   await expect(odpowiedz(page)).toHaveText(/^Moment do/);
   await expect(ostrzezenia(page)).toContainText(GUBIONE);
   await otworzWidok(page, 'Obliczenia');

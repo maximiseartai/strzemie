@@ -1,7 +1,7 @@
 import { wymagane } from '@strzemie/silnik/wspolne';
 import { najwiekszyModul, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { problemWlasny } from './drgania.ts';
-import { iloczynMacierzy, iloczynSkalarny, macierzRazyWektor, mnozenieRzadkiej, odwrotna, rozkladSymetryczny, transponowana, wOsiach, wybraneWyrazy, type Macierz } from './macierze.ts';
+import { iloczynMacierzy, iloczynSkalarny, macierzRazyWektor, mnozenieRzadkiej, odwrotna, rozkladSymetryczny, transponowana, wOsiach, wybraneWyrazy, type Macierz } from '@strzemie/uklady/macierze';
 import { metodaMacierzowa, type Element, type MetodaMacierzowa, type TypElementu } from './macierzowa.ts';
 
 export interface WyrazMasy {

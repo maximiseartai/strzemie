@@ -4,6 +4,7 @@
  * Siły w stacjach podwojonych: pierwszy element to wartość z lewej, drugi z prawej. Na końcach belki wartości są
  * wewnętrzne, więc V przy podporze skrajnej to reakcja, a nie zero.
  */
+import type { PoprawkaPrzypadku } from '../sgu/po-rysach.ts';
 import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
 import { zaokraglijX, type Model } from '../model.ts';
 import { sinCos } from '../przekroj/kat.ts';
@@ -42,6 +43,8 @@ export interface PochodzenieZUkladu {
   przechyl: string | null;
 }
 
+export type CiagleKonce = readonly [poczatek: boolean, koniec: boolean];
+
 export interface Przypadek extends StanSprezysty {
   /** Id obciążenia z projektu albo `ID_CIEZARU_WLASNEGO` lub `ID_OSIADANIA`. */
   idObciazenia: string;
@@ -71,6 +74,8 @@ export interface Przypadek extends StanSprezysty {
   wersja?: string;
   pozaDachem?: true;
   zUkladu?: PochodzenieZUkladu;
+  poRysach?: PoprawkaPrzypadku;
+  ciagleKonce?: CiagleKonce;
   /** Poprzedni przypadek na liście z siłami w bok i skręcaniem o przeciwnych znakach, a zginanie w pionie ma ten sam. Pozwala przejść oba naraz. */
   lustro?: true;
 }

@@ -10,6 +10,7 @@
 import {
   GATUNKI_KONSTRUKCYJNE, GATUNKI_STALI, KLASY_BETONU, KLASY_CEMENTU, KLASY_TABLIC, ODDZIALYWANIA, RODZAJE_KRUSZYWA, TABELA_ODDZIALYWAN, wGranicach, zGrunt, zKsztaltStopy, zObciazenie, zOpcjeStopy, zPrzekroj, zProjekt, zSladAgenta, zWspolczynnikiGruntu, zZbrojenieSlupa, zZestawSilStopy, type IdOddzialywania, type KazdyMaZakres, type RodzajMaterialu, type Wiez,
 } from '@strzemie/silnik';
+import { zapis } from '@strzemie/silnik/zapis';
 import { przekrojDwuteowy } from '@strzemie/stal';
 import { z } from 'zod';
 import { zUstawieniaKlimatu } from './klimat.ts';
@@ -512,6 +513,42 @@ export const NAJKROTSZY_PRET = 1e-3;
 /** Czy każdy pręt zaczyna się tam, gdzie kończy się poprzedni. */
 export const jestCiagiem = (prety: readonly Pick<Pret, 'od' | 'do'>[]): boolean => prety.every((p, i) => i === 0 || prety[i - 1]!.do === p.od);
 
+export const LUZ_NA_KONCU_M = 0.01;
+
+const metry = (v: number): string => `${zapis(v, 2)}\u202Fm`;
+
+interface ZlePole {
+  readonly pole: readonly string[];
+  readonly tresc: string;
+}
+
+function pozaPretem(o: ObciazenieUkladu, dlugosc: (idPreta: string) => number | null): ZlePole | null {
+  if (!('prety' in o) || o.rodzaj === 'temperatura' || o.rodzaj === 'pojazd') return null;
+
+  const dlugosci = o.prety.flatMap((idPreta) => dlugosc(idPreta) ?? []);
+
+  if (dlugosci.length < o.prety.length) return null;
+
+  const L = dlugosci.reduce((s, l) => s + l, 0);
+
+  const miejsca = 'x' in o ? [['x', o.x] as const] : [['x1', o.x1] as const, ['x2', o.x2] as const];
+  const zle = miejsca.find(([, x]) => x < -LUZ_NA_KONCU_M || x > L + LUZ_NA_KONCU_M);
+
+  return zle ? { pole: [zle[0]], tresc: `Obciążenie ${o.nazwa || o.id} sięga ${metry(zle[1])} od początku pręta, a pręt ma ${metry(L)}. Wpisz od 0 do ${metry(L)}.` } : null;
+}
+
+const maWymiar = (s: PrzekrojUkladu | undefined, wymiar: 'h' | 'b'): boolean => s === undefined || (s.rodzaj !== 'sztywnosc' && s.rodzaj !== 'wlasny') || s[wymiar] !== undefined;
+
+function ogrzanieBezWymiaru({ prety, roznica, roznicaBok = 0 }: Extract<ObciazenieUkladu, { rodzaj: 'temperatura' }>, przekroj: (pret: string) => PrzekrojUkladu | undefined): { readonly pole: string; readonly tresc: string } | null {
+  for (const idPreta of prety) {
+    if (roznica !== 0 && !maWymiar(przekroj(idPreta), 'h')) return { pole: 'roznica', tresc: `Pręt ${idPreta} nie ma podanej wysokości przekroju, a bez niej nie wiadomo, jak wygnie go nierówne ogrzanie. Podaj wysokość h w mm albo wpisz ogrzanie równe z obu stron.` };
+
+    if (roznicaBok !== 0 && !maWymiar(przekroj(idPreta), 'b')) return { pole: 'roznicaBok', tresc: `Pręt ${idPreta} nie ma podanej szerokości przekroju, a bez niej nie wiadomo, jak wygnie go w bok nierówne ogrzanie. Podaj szerokość b w mm albo wpisz ogrzanie równe z obu stron.` };
+  }
+
+  return null;
+}
+
 /** Każdy id wskazuje coś, co istnieje, i nic nie ma dwóch właścicieli. Czy układ stoi, mówią dopiero obliczenia. */
 export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
   const zle = (path: (string | number)[], message: string) => ctx.addIssue({ code: 'custom', path, message });
@@ -571,7 +608,21 @@ export const zUklad = zKsztaltUkladu.superRefine((u, ctx) => {
     else if (!jestCiagiem(lista as Pret[])) zle(path, `${czyj} leży na prętach, które nie łączą się po kolei w jeden ciąg.`);
   };
 
+  const dlugosc = (idPreta: string): number | null => {
+    const p = pret.get(idPreta);
+    const [a, b] = [p && wezel.get(p.od), p && wezel.get(p.do)];
+
+    return a && b ? Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z) : null;
+  };
+
   u.obciazenia.forEach((o, i) => {
+    const poza = pozaPretem(o, dlugosc);
+
+    if (poza) zle(['obciazenia', i, ...poza.pole], poza.tresc);
+    const bezWymiaru = o.rodzaj === 'temperatura' ? ogrzanieBezWymiaru(o, (idPreta) => przekroj.get(pret.get(idPreta)?.przekroj ?? '')) : null;
+
+    if (bezWymiaru) zle(['obciazenia', i, bezWymiaru.pole], bezWymiaru.tresc);
+
     if (!przypadki.has(o.przypadek)) zle(['obciazenia', i, 'przypadek'], `Obciążenie ${o.id} należy do przypadku ${o.przypadek}, którego nie ma.`);
 
     if ('prety' in o) {
