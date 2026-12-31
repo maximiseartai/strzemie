@@ -117,7 +117,7 @@ function ekranBelki(id: string | null): ReadonlySet<string> {
 function ekranElementu(u: Uklad, e: ElementUkladu): ReadonlySet<string> {
   switch (e.rodzaj) {
     case 'stopa':
-      pokazStope(e.wezel ?? null);
+      pokazStope(e.wezel);
 
       return liczby(narysuj(ObliczeniaStopy));
     case 'slup':

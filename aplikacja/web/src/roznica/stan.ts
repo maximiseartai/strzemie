@@ -2,12 +2,21 @@
 import { create } from 'zustand';
 import type { IdPowodu, PytanieOWynik, WielkoscWyniku } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
+
+export const WIELKOSCI = ['M', 'V', 'R', 'As', 'MRd', 'ugiecie', 'rysa'] as const satisfies readonly WielkoscWyniku[];
+
+const MIEJSCA = ['przeslo', 'podpora'] as const;
 
 export type KluczPytania = `${WielkoscWyniku}/${'przeslo' | 'podpora'}/${number}`;
 export const klucz = ({ wielkosc, miejsce }: PytanieOWynik): KluczPytania => `${wielkosc}/${miejsce.rodzaj}/${miejsce.nr}`;
 export function pytanieZ(k: KluczPytania): PytanieOWynik {
-  const [wielkosc, rodzaj, nr] = k.split('/') as [WielkoscWyniku, 'przeslo' | 'podpora', string];
-  return { wielkosc, miejsce: { rodzaj, nr: Number(nr) } };
+  const [wielkosc, rodzaj, nr] = k.split('/');
+
+  return {
+    wielkosc: wymagane(WIELKOSCI.find((w) => w === wielkosc), `wielkość ${k}`),
+    miejsce: { rodzaj: wymagane(MIEJSCA.find((m) => m === rodzaj), `miejsce ${k}`), nr: Number(nr) },
+  };
 }
 
 export interface StanRoznicy {

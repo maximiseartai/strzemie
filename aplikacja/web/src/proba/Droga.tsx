@@ -1,5 +1,5 @@
 /** Droga obciążenia: od zera, przez nazwane przystanki, do pęknięcia. */
-import { type CSSProperties, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
@@ -8,6 +8,7 @@ import { ZnakObciazenia, ZnakPekniecia, ZnakPlyniecia, ZnakRys, type Znak } from
 import css from './droga.module.css';
 import type { Prowadzenie } from './prowadzenie.ts';
 import type { Przystanek, RodzajPrzystanku } from './zdarzenia.ts';
+import { zszyj } from '../zszyj.ts';
 
 /** Połowa gałki. Oś zaczyna się tam, gdzie stoi jej środek przy zerze, px. */
 const GALKA = 8;
@@ -49,7 +50,7 @@ export function Droga({ pokaz, przystanki, prowadzenie, szerokosc, opis }: Props
     return pokaz.sluchaj(ustaw);
   }, [pokaz, koniec]);
   return (
-    <div className={css.droga} style={{ '--srodek': `${GALKA}px` } as CSSProperties} data-rysunek="">
+    <div className={css.droga} style={{ '--srodek': `${GALKA}px` }} data-rysunek="">
       <Przystanki przystanki={przystanki} zaNami={zaNami} px={px} szerokosc={szerokosc} onWybor={prowadzenie.idzDo} />
       <div className={css.tor}>
         <i className={css.calosc} />
@@ -78,18 +79,18 @@ interface PropsPrzystankow {
 
 /** Nazwy stoją jak najbliżej swoich miejsc. Gdy muszą się rozsunąć, kreska pokazuje, która do czego należy. */
 function Przystanki({ przystanki, zaNami, px, szerokosc, onWybor }: PropsPrzystankow) {
-  const rozmiary = przystanki.map((p) => POZA_NAZWA + szerokoscNapisu(p.nazwa));
-  const srodki = rozsun(przystanki.map((p, i) => ({ srodek: px(p.mnoznik), rozmiar: rozmiary[i]! })), 0, szerokosc, ODSTEP);
+  const napisy = przystanki.map((p) => ({ p, srodek: px(p.mnoznik), rozmiar: POZA_NAZWA + szerokoscNapisu(p.nazwa) }));
+  const ustawione = zszyj(napisy, rozsun(napisy, 0, szerokosc, ODSTEP), 'miejsce napisu');
+
   return (
     <div className={css.przystanki}>
       <svg width={szerokosc} aria-hidden>
-        {przystanki.map((p, i) => {
-          const [x, pol] = [px(p.mnoznik), rozmiary[i]! / 2];
-          return <line key={p.nazwa} data-za={i < zaNami || undefined} x1={Math.min(Math.max(x, srodki[i]! - pol), srodki[i]! + pol)} y1="0" x2={x} y2="100%" />;
-        })}
+        {ustawione.map(([{ p, srodek: x, rozmiar }, srodek], i) => (
+          <line key={p.nazwa} data-za={i < zaNami || undefined} x1={Math.min(Math.max(x, srodek - rozmiar / 2), srodek + rozmiar / 2)} y1="0" x2={x} y2="100%" />
+        ))}
       </svg>
-      {przystanki.map((p, i) => (
-        <span key={p.nazwa} data-za={i < zaNami || undefined} style={{ left: srodki[i]! - rozmiary[i]! / 2, width: rozmiary[i]! }}>
+      {ustawione.map(([{ p, rozmiar }, srodek], i) => (
+        <span key={p.nazwa} data-za={i < zaNami || undefined} style={{ left: srodek - rozmiar / 2, width: rozmiar }}>
           <Przycisk znak={ZNAK[p.rodzaj]} onClick={() => onWybor(p)}>{p.nazwa}</Przycisk>
         </span>
       ))}
@@ -103,14 +104,15 @@ const WPISANE = '100% to tyle, ile wpisano';
 function Procenty({ mnoznikGraniczny, px, szerokosc, onWpisane }: { mnoznikGraniczny: number; px: (mnoznik: number) => number; szerokosc: number; onWpisane: () => void }) {
   const napisy = [{ tekst: '0%', x: px(0), waga: 1 }, { tekst: WPISANE, x: px(1), waga: 1e6 }, { tekst: zJednostka(100 * mnoznikGraniczny, 'procent'), x: px(mnoznikGraniczny), waga: 1 }]
     .map((n) => ({ ...n, srodek: n.x, rozmiar: szerokoscNapisu(n.tekst) + (n.tekst === WPISANE ? POZA_NAZWA : 0) }));
-  const srodki = rozsun(napisy, 0, szerokosc, ODSTEP);
+  const ustawione = zszyj(napisy, rozsun(napisy, 0, szerokosc, ODSTEP), 'miejsce napisu');
+
   return (
     <div className={css.procenty}>
-      {napisy.map((n, i) => {
-        const styl = { left: srodki[i]! - n.rozmiar / 2 };
+      {ustawione.map(([n, srodek]) => {
+        const styl = { left: srodek - n.rozmiar / 2 };
         if (n.tekst === WPISANE) return <span key={n.tekst} style={styl}><Przycisk znak={ZnakObciazenia} onClick={onWpisane}>{n.tekst}</Przycisk></span>;
         const przyBrzegu = Math.min(Math.max(n.x, n.rozmiar / 2), szerokosc - n.rozmiar / 2);
-        return Math.abs(srodki[i]! - przyBrzegu) > NAJDALEJ ? null : <span key={n.tekst} style={styl}>{n.tekst}</span>;
+        return Math.abs(srodek - przyBrzegu) > NAJDALEJ ? null : <span key={n.tekst} style={styl}>{n.tekst}</span>;
       })}
     </div>
   );

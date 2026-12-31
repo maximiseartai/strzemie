@@ -75,7 +75,7 @@ function rozne(a: readonly number[], b: readonly number[]): boolean {
   return a.some((v, i) => !Object.is(v, b[i]) && !(Math.abs(v - b[i]!) <= 1e-12 * skala));
 }
 
-const oPolu = (pole: string) => (uwaga: Uwaga): boolean => uwaga.pole === pole || uwaga.pole?.startsWith(`${pole}.`);
+const oPolu = (pole: string) => (uwaga: Uwaga): boolean => uwaga.pole === pole || uwaga.pole.startsWith(`${pole}.`);
 
 export function cicheElementy<D>({ dokument, listy, policz }: Badanie<D>): string[] {
   const wzor = policz(dokument);

@@ -73,4 +73,9 @@ export function gammaRobota(a: Wezel, b: Wezel, obrot: number | undefined): numb
 }
 
 export const NATURY = { I_CN_PERMANENT: 'G', I_CN_EXPLOATATION: 'A', I_CN_WIND: 'wiatr', I_CN_SNOW: 'snieg', I_CN_TEMPERATURE: 'temperatura', I_CN_ACCIDENTAL: 'wyjatkowe' } as const;
+
+const DZIALANIA = new Map<string, (typeof NATURY)[keyof typeof NATURY]>(Object.entries(NATURY));
+
+export const dzialanieNatury = (natura: string | null): (typeof NATURY)[keyof typeof NATURY] => DZIALANIA.get(natura ?? '') ?? 'A';
+
 export const jestZero = (v: Wektor): boolean => dlugosc(v) === 0;

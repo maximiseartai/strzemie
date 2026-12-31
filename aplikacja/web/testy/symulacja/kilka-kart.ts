@@ -66,9 +66,10 @@ async function przebieg(skrypt: vm.Script, ziarno: number, siec: Siec): Promise<
   await s.biegnij(2000);
 
   for (let i = 0; i < RUCHOW; i++) {
-    const okno = jeden(zywe());
+    const okna = zywe();
+    const okno = jeden(okna);
 
-    if (!okno) p.otworz();
+    if (okna.length === 0) p.otworz();
     else if (okno.strona.useZapis.getState().konflikt) p.odpowiedz(okno, jeden(['moja', 'nowsza', 'obie'] as const));
     else jeden(ruchy)(okno);
     await s.biegnij(Math.floor(s.los() ** 2 * 4000));

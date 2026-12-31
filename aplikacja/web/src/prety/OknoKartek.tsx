@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
 import { Maximize2, Minimize2, X } from 'lucide-react';
 import { useKrojeWczytane } from '../druk/gotowosc.ts';
@@ -57,7 +57,7 @@ interface PropsKartki {
 }
 
 export function Kartka({ nazwa, opis, skale, format, nr, ile, children }: PropsKartki) {
-  const wymiary = { '--stopka': `${stopka(format)}mm` } as CSSProperties;
+  const wymiary = { '--stopka': `${stopka(format)}mm` };
   const data = formatDaty.format(new Date());
 
   return (

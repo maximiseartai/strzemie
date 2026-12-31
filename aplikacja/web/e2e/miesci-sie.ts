@@ -23,7 +23,7 @@ function zmierz(): CoWidac {
       return { x0: r.left, y0: r.top, x1: r.right, y1: r.bottom };
     },
     widac: (e: Element): boolean => e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !e.closest('.tylko-czytnik, .katex, [inert]') && getComputedStyle(e).clipPath !== 'inset(50%)',
-    nazwa: (e: Element): string => `„${(e.getAttribute('aria-label') ?? e.textContent ?? '').trim().replaceAll(/\s+/g, ' ').slice(0, 40)}”`,
+    nazwa: (e: Element): string => `„${(e.getAttribute('aria-label') ?? e.textContent).trim().replaceAll(/\s+/g, ' ').slice(0, 40)}”`,
     wystaje: (p: Pole, w: Pole, os: 'X' | 'Y'): boolean => (os === 'X' ? p.x0 < w.x0 - LUZ_PX || p.x1 > w.x1 + LUZ_PX : p.y0 < w.y0 - LUZ_PX || p.y1 > w.y1 + LUZ_PX),
     maTekst: (e: Element): boolean => [...e.childNodes].some((w) => w.nodeType === Node.TEXT_NODE && (w.textContent ?? '').trim() !== ''),
   };

@@ -173,7 +173,7 @@ function zapiszSlad({ g, q, p, zastepcze, przesla, podpory }: MomentyWyrownane, 
     symbol: 'p', punkt: 'EN 1990, 6.4.3.2', jednostka: 'kN/m²', wynik: p, opis: 'Całe obciążenie obliczeniowe: stałe i zmienne.', wzor: 'p = g + q', podstawienie: String.raw`${tex(g, 2)} + ${tex(q, 2)}`,
   });
   const byly = new Set<string>();
-  const nowe = (klucz: string) => !byly.has(klucz) && byly.add(klucz) !== undefined;
+  const nowe = (klucz: string) => byly.size < byly.add(klucz).size;
   for (const s of przesla) {
     if (!nowe(`p${s.dzielnik}|${zKropka(s.l, 4)}`)) continue;
     slad.push({

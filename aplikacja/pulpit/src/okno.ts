@@ -11,7 +11,7 @@ export const W_TLE = process.env.STRZEMIE_W_TLE === '1';
 /** Wiadomość albo pytanie w oknie systemu, zwraca numer przycisku. W tle nikt nie odpowie, więc treść idzie na wyjście, a odpowiada za niego STRZEMIE_ODPOWIEDZ albo rezygnacja. */
 export async function zapytaj(okno: BrowserWindow | null, opcje: Electron.MessageBoxOptions): Promise<number> {
   if (W_TLE) {
-    console.error(opcje.message);
+    process.stderr.write(`${opcje.message}\n`);
     const wybrany = opcje.buttons?.indexOf(process.env.STRZEMIE_ODPOWIEDZ ?? '') ?? -1;
     return wybrany === -1 ? (opcje.cancelId ?? 0) : wybrany;
   }

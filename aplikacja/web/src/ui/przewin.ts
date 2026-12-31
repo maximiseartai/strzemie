@@ -27,13 +27,13 @@ function zatrzymajPrzewijanie(cel: Cel): void {
 }
 
 export async function przewinPoRozwinieciu(znajdz: () => Cel, { block, plynnie = false }: { block: ScrollLogicalPosition; plynnie?: boolean }): Promise<void> {
-  let ktosDotknalEkranu = false;
+  const ekran = { dotkniety: false };
   const nasluch = new AbortController();
 
   addEventListener(
     'pointerdown',
     () => {
-      ktosDotknalEkranu = true;
+      ekran.dotkniety = true;
       zatrzymajPrzewijanie(znajdz());
     },
     { capture: true, once: true, signal: nasluch.signal },
@@ -50,7 +50,7 @@ export async function przewinPoRozwinieciu(znajdz: () => Cel, { block, plynnie =
     stoi = trwa.length === 0 && !czekaNaRozwiniecie(znajdz());
   }
 
-  if (!ktosDotknalEkranu) {
+  if (!ekran.dotkniety) {
     znajdz()?.scrollIntoView({ block, behavior: plynnie && !mniejRuchu() ? 'smooth' : 'auto' });
   }
 

@@ -108,7 +108,7 @@ function Wykres({ u, w, id, nazwa, jednostka }: { u: Uklad; w: Obliczona; id: Wi
  return <line key={p.id} className={css.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />; })}
             {r.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform}><path className={css.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
             {nazwy.map(({ wezel, x, y }) => <text key={wezel} className={cssRysunku.litera} data-nazwa={wezel} x={x} y={y}>{wezel}</text>)}
-            {k ? <Liczby u={u} k={k} w={w} wykresy={linie} m={swoje} wysokosc={rzedna} /> : null}
+            <Liczby u={u} k={k} w={w} wykresy={linie} m={swoje} wysokosc={rzedna} />
           </svg>
         ) : null}
         {k && swoje ? <DymekKombinacji u={u} k={k} w={w} m={swoje} wysokosc={rzedna} lewo={0} prawo={szer} /> : null}

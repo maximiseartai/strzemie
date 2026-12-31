@@ -32,7 +32,7 @@ function nowaKolejka() {
   WatekPuszczanyRecznie.uruchomione.length = 0;
   const kolejka = kolejkaWatku<string, string>(() => new WatekPuszczanyRecznie());
 
-  return { kolejka, watek: () => WatekPuszczanyRecznie.uruchomione.at(-1)! };
+  return { kolejka, watek: () => WatekPuszczanyRecznie.uruchomione.at(-1) };
 }
 
 function losy(ziarno: number): (ponizej: number) => number {
@@ -77,7 +77,7 @@ describe('jedna kolejka do wątku', () => {
 
     for (const pytanie of ['a', 'b', 'c', 'd']) kolejka.zapytaj(reka, pytanie, (wynik) => void odpowiedzi.push(wynik));
 
-    for (let i = 0; i < 4; i++) watek().skoncz();
+    for (let i = 0; i < 4; i++) watek()?.skoncz();
 
     expect(odpowiedzi).toEqual(['wynik a', 'wynik d']);
   });
@@ -88,8 +88,8 @@ describe('jedna kolejka do wątku', () => {
 
     kolejka.zapytaj(Symbol('a'), 'a', (wynik) => void odpowiedzi.push(wynik));
     kolejka.zapytaj(Symbol('b'), 'b', (wynik) => void odpowiedzi.push(wynik));
-    watek().padnij();
-    watek().skoncz();
+    watek()?.padnij();
+    watek()?.skoncz();
 
     expect(odpowiedzi).toEqual([null, 'wynik b']);
     expect(WatekPuszczanyRecznie.uruchomione).toHaveLength(2);
@@ -103,8 +103,8 @@ describe('jedna kolejka do wątku', () => {
     kolejka.zapytaj(zamkniety, 'a', () => void odpowiedzi.push('cudze'));
     kolejka.zapytaj(Symbol('b'), 'b', (wynik) => void odpowiedzi.push(wynik));
     kolejka.odwolaj(zamkniety);
-    watek().skoncz();
-    watek().skoncz();
+    watek()?.skoncz();
+    watek()?.skoncz();
 
     expect(odpowiedzi).toEqual(['wynik b']);
   });

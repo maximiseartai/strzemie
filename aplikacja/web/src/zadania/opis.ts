@@ -1,6 +1,7 @@
 /** Liczby, zakresy i zdania zadania. Dane mają tyle miejsc, ile naprawdę mają, bo student liczy z tego, co widzi. */
 import type { Ocena, Parametr, Pole, PowodOdrzucenia, Wartosc, Wielkosc, Zadanie } from '@strzemie/zadania';
-import { symbolWZapisie } from '@strzemie/zadania';
+import { symbolWZapisie, wielkosciZadania } from '@strzemie/zadania';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 import { odmiana } from '../dane/opisy.ts';
 import { zapis } from '../format.ts';
 import { zapisKrotko } from '@strzemie/silnik/zapis';
@@ -8,10 +9,19 @@ import { zapisKrotko } from '@strzemie/silnik/zapis';
 export const wartosc = (v: Wartosc): string => (typeof v === 'number' ? zapisKrotko(v, 3) : String(v));
 export const zJednostka = (v: Wartosc, jednostka = ''): string => `${wartosc(v)}${jednostka && `\u202f${jednostka}`}`;
 
+export const parametrZ = ({ parametry }: Pick<Zadanie, 'parametry'>, symbol: string): Parametr => wymagane(parametry[symbol], `zmienna ${symbol}`);
+
+export function wielkoscZ(zadanie: Zadanie): (id: string) => Wielkosc {
+  const znane = new Map(wielkosciZadania(zadanie).map((w) => [w.id, w]));
+
+  return (id) => wymagane(znane.get(id), `wielkość ${id}`);
+}
+
 /** Zakres zmiennej, na przykład „5 do 7 m” albo „C25/30, C30/37”. */
 export function zakresParametru(p: Parametr): string {
-  if (!p.z) return `${wartosc(p.od!)} do ${zJednostka(p.do!, p.jednostka)}`;
-  return `${p.z.length > 3 ? `${wartosc(p.z[0]!)} do ${wartosc(p.z.at(-1)!)}` : p.z.map(wartosc).join(', ')}${p.jednostka ? `\u202f${p.jednostka}` : ''}`;
+  if (!p.z) return `${wartosc(wymagane(p.od, 'początek zakresu'))} do ${zJednostka(wymagane(p.do, 'koniec zakresu'), p.jednostka)}`;
+
+  return `${p.z.length > 3 ? [p.z[0], p.z.at(-1)].map((v) => wartosc(wymagane(v, 'wartość do wyboru'))).join(' do ') : p.z.map(wartosc).join(', ')}${p.jednostka ? `\u202f${p.jednostka}` : ''}`;
 }
 
 export const wartoscPola = (p: Pole): string => zJednostka(p.wartosc, p.jednostka);
@@ -31,11 +41,11 @@ const POWODY: Record<PowodOdrzucenia, string> = {
 };
 
 export function odpadajace(odrzucone: Readonly<Record<PowodOdrzucenia, number>>, sprawdzonych: number): string | null {
-  const [naj] = (Object.entries(odrzucone) as [PowodOdrzucenia, number][]).sort((a, b) => b[1] - a[1]);
+  const [naj] = klucze(odrzucone).toSorted((a, b) => odrzucone[b] - odrzucone[a]);
   const razem = Object.values(odrzucone).reduce((s, n) => s + n, 0);
   if (!naj || razem === 0) return null;
   const procent = Math.round((100 * razem) / sprawdzonych);
-  return `Odpada ${procent < 1 ? 'mniej niż 1' : procent}% kombinacji, bo ${POWODY[naj[0]]}.`;
+  return `Odpada ${procent < 1 ? 'mniej niż 1' : procent}% kombinacji, bo ${POWODY[naj]}.`;
 }
 
 export const ileBelek = (n: number): string => `${zapis(n, 0)} ${odmiana(n, 'różna belka', 'różne belki', 'różnych belek')}`;

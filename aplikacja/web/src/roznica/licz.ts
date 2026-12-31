@@ -2,6 +2,7 @@
 import {
   nazwaWariantu, przygotujRachunek, rozpoznaj, zrodlaRoznicy, type CudzaLiczba, type IdPowodu, type Projekt, type PytanieOWynik, type Rachunek, type Rozpoznanie, type Zalozenia,
 } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Zadanie {
   projekt: Projekt;
@@ -37,7 +38,7 @@ export function policz({ projekt, liczby, wzor }: Zadanie): Wynik {
   const swoja = rachunek.licz(wzor, {});
   const { warianty, rodziny, nadPodpora } = zrodlaRoznicy(rachunek, [{ ...wzor, wartosc: swoja, dokladnosc: 0 }]);
   const konkretne = [
-    ...warianty.filter((w) => !w.mnozniki), ...nadPodpora, ...rodziny.map((r) => { const q = r.probki[Math.floor(r.probki.length * 0.6)]!; return { powod: r.powod, opis: r.opis(q.t), zalozenia: q.zalozenia }; }),
+    ...warianty.filter((w) => !w.mnozniki), ...nadPodpora, ...rodziny.map((r) => { const q = wymagane(r.probki[Math.floor(r.probki.length * 0.6)], 'próbka powodu'); return { powod: r.powod, opis: r.opis(q.t), zalozenia: q.zalozenia }; }),
   ];
   /** Podpora z największym momentem. Sposób liczenia tego momentu nie zmienia nic w przęśle, a warto go zobaczyć. */
   const podpora = rachunek.podpory.map((p, nr) => ({ id: p.id, pytanie: { wielkosc: 'M', miejsce: { rodzaj: 'podpora', nr } } as const, M: Math.abs(rachunek.licz({ wielkosc: 'M', miejsce: { rodzaj: 'podpora', nr } }, {})) }))
@@ -51,7 +52,7 @@ export function policz({ projekt, liczby, wzor }: Zadanie): Wynik {
     const przyPodporze = podpora ? Math.abs(rachunek.licz(podpora.pytanie, zalozenia)) / podpora.M : NaN;
     const widac = (z: number) => Number.isFinite(z) && Math.abs(z - 1) > 5e-4;
     if (widac(wprost)) powody.set(nazwa, { powod, nazwa, opis, zalozenia, zmiana: wprost, nad: null });
-    else if (widac(przyPodporze)) powody.set(nazwa, { powod, nazwa, opis, zalozenia, zmiana: przyPodporze, nad: podpora!.id });
+    else if (podpora && widac(przyPodporze)) powody.set(nazwa, { powod, nazwa, opis, zalozenia, zmiana: przyPodporze, nad: podpora.id });
   }
   return {
     rozpoznanie: liczby.length > 0 ? rozpoznaj(rachunek, liczby) : null,

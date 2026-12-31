@@ -211,7 +211,7 @@ function WykresZRzedna({ rachunek: { wynik, stan }, wielkosc, iloczyn, czynna, b
             <Schemat uklad={uklad} rzut={rzut} cien /><Podpory uklad={uklad} rzut={rzut} /><Przeguby uklad={uklad} rzut={rzut} />
             <Wykres wynik={wynik} stan={stan} wielkosc={wielkosc} rzut={rzut} skala={skala} zapis={W4} />
             {nad?.(rzut)}
-            {od && dokad ? (
+            {od ? (
               <g pointerEvents="none" className={css.rzedna}>
                 <line x1={od[0]} y1={od[1]} x2={dokad[0]} y2={dokad[1]} />
                 <circle cx={dokad[0]} cy={dokad[1]} r={4} />

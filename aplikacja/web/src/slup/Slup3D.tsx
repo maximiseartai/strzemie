@@ -139,7 +139,7 @@ export function Slup3D({ w, nr, sam, proba }: Props) {
   function przesunSile({ koniec, start, chwyt, klucz }: Extract<Gest, { co: 'sila' }>, od: Px, px: Px, dokladnie: boolean): void {
     const teraz = chwyt && naPoziomie(px, start.y);
     const { prawo } = osieKamery(k);
-    const cel: Punkt = teraz && chwyt ? { x: start.x + teraz.x - chwyt.x, y: start.y, z: start.z + teraz.z - chwyt.z }
+    const cel: Punkt = teraz ? { x: start.x + teraz.x - chwyt.x, y: start.y, z: start.z + teraz.z - chwyt.z }
       : { x: start.x + (prawo.x * (px[0] - od[0])) / k.s, y: start.y, z: start.z + (prawo.z * (px[0] - od[0])) / k.s };
     const os = koniec === 'gora' ? glowica : punkt(o.dol);
     const [ey, ez] = [wiersz(o.osie, 1), wiersz(o.osie, 2)];
