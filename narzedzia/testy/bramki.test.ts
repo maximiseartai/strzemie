@@ -39,6 +39,12 @@ describe.concurrent('nowy plik nie może mieć żadnej uwagi', () => {
       "import { policzUklad, type Uklad } from '@strzemie/uklady';\n\nexport const stoi = (u: Uklad) => policzUklad(u).ok;\n",
       'repo/ostrzezenia-rachunku',
     ],
+    [
+      'własny próg zera na ekranie metody',
+      'aplikacja/web/src/przemieszczenia/nowy.ts',
+      'export const naEkran = (v: number, naj: number) => (Math.abs(v) < 1e-9 * naj ? 0 : v);\n',
+      'repo/jedno-zero',
+    ],
     ['1001 wierszy', NOWY, plikOWierszach(1001), 'max-lines, jest 1001, wolno 0'],
     ['badania w repo', 'research/30-nowe.md', '# x\n', 'repo/wiedza-poza-repo'],
     ['nieznany typ pliku', '.eslintignore', 'pakiety\n', 'repo/nieznany-plik'],

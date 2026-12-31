@@ -1,7 +1,7 @@
 /** Konstrukcja, która przemieszcza się naprawdę, z punktem do prowadzenia po prętach. Przy punkcie stoi, o ile się przesunął i obrócił. */
 import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { osOdksztalcona, type Policzony } from '@strzemie/uklady';
+import { bezResztek, osOdksztalcona, skalaRuchu, type Policzony, type SkalaRuchu } from '@strzemie/uklady';
 import { kierunkiPunktu, obrotPrzekroju, obrotPrzyPrzegubie, odPrzyczyn, przyczynaObciazenia, stronaKierunku, type Kierunek, type Punkt } from '@strzemie/metody';
 import { grot } from '../schemat/ksztalty.ts';
 import { TELEFON } from '../stan/widok.ts';
@@ -49,6 +49,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
   const { uklad, przyczyny, kratownica } = podstawa;
   const mnoznik = usePrzemieszczenia((s) => s.powiekszenie);
   const { stan } = useMemo(() => odPrzyczyn(wynik, przyczyny), [wynik, przyczyny]);
+  const najwiekszy = useMemo(() => skalaRuchu(wynik, stan), [wynik, stan]);
   const m = miejscePunktu(wynik, punkt);
   const calosc = wynik.model.prety.reduce((s, p) => s + p.L, 0);
   const obracany = kratownica && 'pret' in punkt;
@@ -113,7 +114,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
         const [px, py] = [x + przesuniecie[0] * skala * rzut.skala, y - przesuniecie[1] * skala * rzut.skala];
         return (
           <>
-            <Odczyt x={px} y={py} kierunek={kierunek} razem={wypadkowa(przesuniecie[0], -przesuniecie[1])} wartosci={[...wartosci].filter(([q, v]) => q !== 'poziomo' || q === kierunek || !belka || Math.abs(v) > 1e-9)} />
+            <Odczyt x={px} y={py} kierunek={kierunek} razem={wypadkowa(przesuniecie[0], -przesuniecie[1])} wartosci={[...wartosci].filter(([q, v]) => q !== 'poziomo' || q === kierunek || !belka || bezResztek(v, najwiekszy.przesuniecie) !== 0)} najwiekszy={najwiekszy} />
             <Powiekszenie razy={skala} />
           </>
         );
@@ -153,7 +154,7 @@ export function RysunekPunktu({ podstawa, wynik, punkt, kierunek, najwyzej }: { 
             <Droga od={[x, y]} do={[px, py]} />
             <g
               ref={chwyt} role="slider" tabIndex={0} aria-label="Punkt na konstrukcji" aria-valuemin={0} aria-valuemax={Math.round(calosc * 100) / 100} aria-valuenow={Math.round(m.droga * 100) / 100}
-              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
+              aria-valuetext={`${nazwa}, ${nazwaKierunku(kierunek)} ${ruch(wartosci.get(kierunek) ?? 0, kierunek, najwiekszy)}`} className={css.punkt} data-trzymany={trzymany || undefined} onKeyDown={klawisz}
               onPointerDown={(e) => {
                 if (e.button !== 0 || !e.isPrimary) return;
                 e.currentTarget.setPointerCapture(e.pointerId);
@@ -192,18 +193,18 @@ function PrzegubyPo({ podstawa: { uklad }, wynik, stan, rzut, powiekszenie }: { 
 }
 
 /** Składowe przy przesuniętym punkcie, a w przegubie obrót każdej strony i wzajemny. Klik w jedną rozpisuje ją w krokach poniżej. */
-function Odczyt({ x, y, wartosci, kierunek, razem }: { x: number; y: number; wartosci: readonly (readonly [Kierunek, number])[]; kierunek: Kierunek; razem: Kierunkowa | null }) {
+function Odczyt({ x, y, wartosci, kierunek, razem, najwiekszy }: { najwiekszy: SkalaRuchu; x: number; y: number; wartosci: readonly (readonly [Kierunek, number])[]; kierunek: Kierunek; razem: Kierunkowa | null }) {
   return (
     <div className={css.odczyt} style={{ '--x': `${x}px`, '--y': `${y}px`, '--ile': wartosci.length + Number(razem !== null) } as React.CSSProperties} role="group" aria-label="Przemieszczenie punktu">
       {wartosci.map(([k, v]) => {
-        const { liczba, strona } = ruchSlowami(v, k);
+        const { liczba, strona } = ruchSlowami(v, k, najwiekszy);
         return (
           <button key={k} type="button" aria-pressed={k === kierunek} onClick={() => ustaw({ kierunek: k, ciecia: [], odsloniete: 0 })}>
             <i>{literaRuchu(k)}</i>{stronaKierunku(k) ? <sub>{stronaKierunku(k)}</sub> : null} <b>{liczba}</b> <span>{strona}</span>
           </button>
         );
       })}
-      {razem ? <button type="button" onClick={() => otworzKrok('wynik')}><i>δ</i> <b>{ruch(razem.dlugosc, 'poziomo')}</b> <span>{stopnie(razem.kat)} do poziomu</span></button> : null}
+      {razem ? <button type="button" onClick={() => otworzKrok('wynik')}><i>δ</i> <b>{ruch(razem.dlugosc, 'poziomo', najwiekszy)}</b> <span>{stopnie(razem.kat)} do poziomu</span></button> : null}
     </div>
   );
 }

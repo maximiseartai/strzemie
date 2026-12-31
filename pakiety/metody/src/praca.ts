@@ -2,7 +2,7 @@
  * Równanie pracy wirtualnej rozpisane na składniki, które student wypisuje na kartce: mnożenie wykresów, sprężyny, temperatura i osiadania.
  * Tę samą sumę bez rozpisywania liczy `pracaWirtualna` w pakiecie układów. Test porównuje je na losowych układach.
  */
-import { osiePodpory, RUCHY, WIELKOSCI, wartosc, przedzialyPreta, type Rachunek, type Ruch } from '@strzemie/uklady';
+import { bezResztek, skalaSil, osiePodpory, RUCHY, WIELKOSCI, wartosc, przedzialyPreta, type Rachunek, type Ruch } from '@strzemie/uklady';
 import { pomnoz, type Ciecie, type Mnozenie, type WielkoscMnozona } from './figury.ts';
 
 /** Podpora albo połączenie sprężyste: siła wirtualna razy rzeczywista przez sztywność. */
@@ -43,9 +43,6 @@ export interface Praca {
 }
 
 const WSZYSTKIE: readonly WielkoscMnozona[] = ['M', 'Mbok', 'T', 'N', 'V', 'Vbok'];
-const ZERO = 1e-9;
-/** Składnik mniejszy od największego tyle razy nie zmienia piątej cyfry wyniku. */
-const SLAD = 1e-6;
 
 /** Siła węzła w osiach jego podpory. */
 export function wOsiachPodpory(t: Float64Array, w: number, k: number, osie: Float64Array | null): number {
@@ -66,17 +63,18 @@ export function ruchPodpory({ wynik: { model: { uklad } }, mnozniki }: Rachunek,
  */
 export function rozpiszPrace(jednostkowy: Rachunek, rzeczywisty: Rachunek, ciecia: readonly Ciecie[] = []): Praca {
   const { model } = rzeczywisty.wynik;
+  const skala = skalaSil(jednostkowy.wynik, jednostkowy.stan);
   const sprezyny = znajdzSprezyny(jednostkowy, rzeczywisty);
   const ogrzania: Ogrzanie[] = [];
   const osiadania: Osiadanie[] = [];
 
   const { przypadki } = rzeczywisty.wynik.obciazenia;
-  model.prety.forEach((_, pret) => {
+  model.prety.forEach(({ L }, pret) => {
     const suma = (pole: 'wydluzenie' | 'krzywizna' | 'krzywiznaBok') => przypadki.reduce((s, p, c) => s + rzeczywisty.mnozniki[c]! * (p.prety[pret]?.[pole] ?? 0), 0);
     for (const [wielkosc, odksztalcenie] of [['M', suma('krzywizna')], ['Mbok', suma('krzywiznaBok')], ['N', suma('wydluzenie')]] as const) {
       if (odksztalcenie === 0) continue;
       const pole = poleWykresu(jednostkowy, pret, wielkosc);
-      if (Math.abs(pole) > ZERO) ogrzania.push({ pret, wielkosc, pole, odksztalcenie, wklad: pole * odksztalcenie });
+      if (bezResztek(pole, skala * L) !== 0) ogrzania.push({ pret, wielkosc, pole, odksztalcenie, wklad: pole * odksztalcenie });
     }
   });
 
@@ -88,7 +86,7 @@ export function rozpiszPrace(jednostkowy: Rachunek, rzeczywisty: Rachunek, cieci
       if (podpora.wiezy[ruch] === 'wolny' || !jednostkowy.wynik.model.ruchy[k]) return;
       const oIle = ruchPodpory(rzeczywisty, id, ruch);
       const R = wOsiachPodpory(jednostkowy.stan.reakcje, w, k, osie);
-      if (oIle !== 0 && Math.abs(R) > ZERO) osiadania.push({ wezel: id, ruch, jednostkowa: R, oIle, wklad: -R * oIle });
+      if (oIle !== 0 && bezResztek(R, skala) !== 0) osiadania.push({ wezel: id, ruch, jednostkowa: R, oIle, wklad: -R * oIle });
     });
   });
 
@@ -96,7 +94,7 @@ export function rozpiszPrace(jednostkowy: Rachunek, rzeczywisty: Rachunek, cieci
   const wszystkie = WSZYSTKIE.map((q) => pomnoz(jednostkowy, rzeczywisty, q, ciecia));
   const najwiekszy = [...wszystkie.flatMap((m) => m.figury), ...sprezyny, ...ogrzania, ...osiadania].reduce((s, v) => Math.max(s, Math.abs(v.wklad)), 0);
   const mnozenia = wszystkie.flatMap((m): Mnozenie[] => {
-    const figury = m.figury.filter((f) => Math.abs(f.wklad) > SLAD * najwiekszy);
+    const figury = m.figury.filter((f) => bezResztek(f.wklad, najwiekszy) !== 0);
     if (figury.length === 0) return [];
     const zostaja = m.odcinki.flatMap((_, i) => (figury.some((f) => f.odcinek === i) ? [i] : []));
     return [{ ...m, odcinki: zostaja.map((i) => m.odcinki[i]!), figury: figury.map((f) => ({ ...f, odcinek: zostaja.indexOf(f.odcinek) })), suma: figury.reduce((s, f) => s + f.wklad, 0) }];
@@ -115,9 +113,10 @@ function poleWykresu(r: Rachunek, nr: number, wielkosc: 'M' | 'Mbok' | 'N'): num
 
 function znajdzSprezyny(jednostkowy: Rachunek, rzeczywisty: Rachunek): Sprezyna[] {
   const { model } = jednostkowy.wynik;
+  const skala = skalaSil(jednostkowy.wynik, jednostkowy.stan);
   const wynik: Sprezyna[] = [];
   const dodaj = (miejsce: Sprezyna['miejsce'], jednostkowa: number, rzecz: number, sztywnosc: number) => {
-    if (Math.abs(jednostkowa) > ZERO) wynik.push({ miejsce, jednostkowa, rzeczywista: rzecz, sztywnosc, wklad: (jednostkowa * rzecz) / sztywnosc });
+    if (bezResztek(jednostkowa, skala) !== 0) wynik.push({ miejsce, jednostkowa, rzeczywista: rzecz, sztywnosc, wklad: (jednostkowa * rzecz) / sztywnosc });
   };
   model.uklad.wezly.forEach(({ id, podpora }, w) => {
     if (!podpora) return;

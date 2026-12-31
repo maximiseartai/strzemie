@@ -1,6 +1,6 @@
 /** Części rysunku płaskiego układu. Same niczego nie chwytają: gesty i pola trafienia dokłada ekran, który z nich korzysta. */
 import { useMemo } from 'react';
-import { wartosc, type ObciazenieUkladu, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
+import { bezResztek, najwiekszyModul, wartosc, type ObciazenieUkladu, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
 import {
   lamana, podporaNaEkranie, pretNaEkranie, przedzialyNaRysunku, przegubyUkladu, sciezkaOdksztalcona, sciezkaWykresu, type Punkt, type Rzut, type WielkoscWykresu,
 } from './geometria.ts';
@@ -113,8 +113,8 @@ export function SilyWPretach({ wynik, stan, rzut, zapis, czynny = null, onWskaz 
   wynik: Policzony; stan: Stan; rzut: Rzut; zapis: (v: number) => string; czynny?: number | null; onWskaz?: (nr: number | null) => void;
 }) {
   const sily = wynik.model.prety.map((p) => wartoscW(wynik, stan, p.nr, 'N', p.L / 2));
-  const najwieksza = Math.max(...sily.map(Math.abs), 1e-9);
-  const zero = (v: number) => Math.abs(v) < 1e-6 * najwieksza;
+  const najwieksza = najwiekszyModul(sily);
+  const zero = (v: number) => bezResztek(v, najwieksza) === 0;
   const podpisy = rozstaw(wynik.model.prety.flatMap((p, nr) => {
     if (zero(sily[nr]!)) return [];
     const q = pretNaEkranie(wynik.model.uklad, nr, rzut);

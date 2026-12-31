@@ -2,6 +2,7 @@
  * Łańcuch kinematyczny: te same węzły i sztywne pręty, a w każdym węźle przegub. Ile ma ruchów, tyle przesuwów jest niewiadomymi metody
  * przemieszczeń, a ruch wymuszony o 1 daje kąty obrotu prętów.
  */
+import { bezResztek } from '@strzemie/uklady';
 import { iloczyn2, type Plaski } from './kartka.ts';
 
 /** Jedno równanie liniowe: suma współczynników razy niewiadome równa się `prawa`. */
@@ -81,7 +82,7 @@ export interface RuchLancucha { wezly: Plaski[]; psi: number[] }
 export function ruchLancucha(u: Float64Array, prety: readonly (PretLancucha & { wLancuchu: boolean })[]): RuchLancucha {
   // Zaokrąglenia nie są ruchem, a w tabeli wyglądałyby jak liczby.
   const skala = u.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-  const czyste = (v: number) => (Math.abs(v) < 1e-12 * skala ? 0 : v);
+  const czyste = (v: number) => bezResztek(v, skala);
   const wezly = Array.from({ length: u.length / 2 }, (_, w): Plaski => [czyste(u[2 * w]!), czyste(u[2 * w + 1]!)]);
   return { wezly, psi: prety.map((p) => (p.wLancuchu ? czyste((iloczyn2(wezly[p.do]!, p.poprzek) - iloczyn2(wezly[p.od]!, p.poprzek)) / p.L) : 0)) };
 }
