@@ -13,6 +13,11 @@ export * from './reakcje.ts';
 export * from './silyWPretach.ts';
 export * from './profile.ts';
 export * from './linia.ts';
+
+export * from './clebsch.ts';
+
+export * from './zLiniiUgiecia.ts';
+
 export * from './kartka.ts';
 export * from './lancuch.ts';
 export * from './metodaPrzemieszczen.ts';

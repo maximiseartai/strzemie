@@ -115,6 +115,20 @@
 .trescGrupy p {
   color: var(--tekst-2);
 }
+.poleWzoru {
+  display: grid;
+  gap: var(--o-1);
+}
+.poleWzoru input {
+  text-align: left;
+}
+.poleWzoru small {
+  color: var(--tekst-2);
+  font-size: var(--t-1);
+}
+.poleWzoru small[data-blad] {
+  color: var(--zle);
+}
 .profil {
   display: grid;
   grid-auto-columns: minmax(0, 1fr);
