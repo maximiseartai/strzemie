@@ -53,7 +53,7 @@ await import('../src/stan/zniszczenie.worker.ts');
 
 const { otworzTresc } = await import('../src/stan/dokument.ts');
 
-const { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
+const { odwolajGestBelki, otworzProjekt, useProjekt, zakonczGest, zmienProjekt } = await import('../src/stan/projekt.ts');
 
 const { krokiTeczki } = await import('../src/stan/teczka.ts');
 
@@ -179,7 +179,7 @@ const { NAJDLUZEJ_MS, zbadaj } = await import('../src/stan/liczydlo.ts');
 
 const { useWidok } = await import('../src/stan/widok.ts');
 
-const { migawka } = await import('../src/stan/dokument.ts');
+const { cofnijNaEkranie, migawka, ponowNaEkranie } = await import('../src/stan/dokument.ts');
 
 const { analizaProjektu } = await import('../src/stan/analiza.ts');
 
@@ -261,6 +261,12 @@ export const otworz = (nazwa: Nazwa): void => wejscie.otworz(nazwa);
 export const ciagnij = (nazwa: Nazwa): void => wejscie.zmien(nazwa, GEST);
 
 export const pusc = zakonczGest;
+
+export const odwolaj = (): void => odwolajGestBelki(GEST);
+
+export const cofnij = cofnijNaEkranie;
+
+export const ponow = ponowNaEkranie;
 
 export const wskaz = (): void => odpowiedzNaPytanie(MIEJSCE_WYBORU[nazwaBelki(useProjekt.getState().projekt)]);
 

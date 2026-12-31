@@ -11,7 +11,7 @@ export const RODZINY_PROFILI = ['IPE', 'HEA', 'HEB', 'IPN', 'UPE', 'UPN', 'RK'] 
 export type RodzinaProfili = (typeof RODZINY_PROFILI)[number];
 
 /** Liczby, które wypisuje się z tablic. */
-export interface Profil {
+export type Profil = {
   nazwa: string;
   /** null = przepisany z własnych tablic. */
   rodzina: RodzinaProfili | null;
@@ -21,20 +21,20 @@ export interface Profil {
   A: number;
   I: number;
   W: number;
-}
+};
 
-export interface GrupaPretow {
+export type GrupaPretow = {
   profil: Profil;
   prety: string[];
-}
+};
 
-export interface ProfilePretow {
+export type ProfilePretow = {
   /** GPa. */
   E: number;
   /** Naprężenie dopuszczalne, MPa. */
   sigmaDop: number;
   grupy: GrupaPretow[];
-}
+};
 
 /** W Poznaniu liczy się z E = 205 GPa, a w normie stali stoi 210. */
 export const E_STALI = 205;
