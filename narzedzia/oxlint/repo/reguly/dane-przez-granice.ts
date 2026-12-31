@@ -81,7 +81,7 @@ export const regula = defineRule({
   },
 });
 
-const PLIK = 'aplikacja/web/src/siatka/stan.ts';
+const PLIK = 'aplikacja/web/src/siatka/nowy.ts';
 
 export const zle: readonly Przyklad[] = [
   { nazwa: 'JSON.parse poza granicą', plik: PLIK, tresc: "export const a = JSON.parse('1');\n" },

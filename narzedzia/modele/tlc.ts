@@ -12,6 +12,8 @@ const SKROT = '936a262061c914694dfd669a543be24573c45d5aa0ff20a8b96b23d01e050e88'
 
 const NAJWIECEJ_PROB = 3;
 
+export const PROB_NARAZ_NA_GITHUBIE = 4;
+
 export interface Narzedzia {
   readonly java: string;
   readonly jar: string;
@@ -21,6 +23,7 @@ export interface Zlecenie {
   readonly nazwa: string;
   readonly specyfikacja: string;
   readonly konfiguracja: string;
+  readonly watkow: number;
 }
 
 export type Werdykt = { readonly stan: 'trzyma'; readonly stanow: number } | { readonly stan: 'pada'; readonly regula: string } | { readonly stan: 'blad'; readonly wyjscie: string };
@@ -82,13 +85,13 @@ function werdykt(tekst: string): Werdykt {
   return tekst.includes('Model checking completed. No error has been found.') && stanow !== undefined ? { stan: 'trzyma', stanow: Number(stanow) } : { stan: 'blad', wyjscie: tekst };
 }
 
-export function sprawdzModel({ java, jar }: Narzedzia, { nazwa, specyfikacja, konfiguracja }: Zlecenie): Promise<Werdykt> {
+export function sprawdzModel({ java, jar }: Narzedzia, { nazwa, specyfikacja, konfiguracja, watkow }: Zlecenie): Promise<Werdykt> {
   const katalog = mkdtempSync(join(tmpdir(), 'strzemie-model-'));
   writeFileSync(join(katalog, `${nazwa}.tla`), specyfikacja);
   writeFileSync(join(katalog, `${nazwa}.cfg`), konfiguracja);
 
   return new Promise((gotowe, odrzuc) => {
-    const proces = spawn(java, ['-XX:+UseSerialGC', '-Xshare:auto', `-Djava.io.tmpdir=${katalog}`, '-cp', jar, 'tlc2.TLC', '-workers', '1', '-fp', '0', '-lncheck', 'final', '-metadir', join(katalog, 'stany'), nazwa], { cwd: katalog, stdio: ['ignore', 'pipe', 'pipe'] });
+    const proces = spawn(java, [watkow === 1 ? '-XX:+UseSerialGC' : '-XX:+UseParallelGC', '-Xshare:auto', `-Djava.io.tmpdir=${katalog}`, '-cp', jar, 'tlc2.TLC', '-workers', String(watkow), '-fp', '0', '-lncheck', 'final', '-metadir', join(katalog, 'stany'), nazwa], { cwd: katalog, stdio: ['ignore', 'pipe', 'pipe'] });
     let tekst = '';
 
     for (const strumien of [proces.stdout, proces.stderr]) strumien.setEncoding('utf8').on('data', (kawalek: string) => { tekst += kawalek; });
