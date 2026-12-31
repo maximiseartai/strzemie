@@ -7,9 +7,10 @@
  */
 import type { ComponentType } from 'react';
 import { create } from './magazyn.ts';
-import type { Projekt, Przypadek, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
+import type { Projekt, RodzajObciazenia, WynikAnalizy, RygielPrzySlupie, SlupNaStopie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import type { RozdzialZPozycji } from './rozdzial.ts';
+import type { MnoznikiPokazanego } from '@strzemie/edycja/rygiel';
 import { teSame } from '@strzemie/edycja/slad';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { otworzProjekt, useProjekt, type Zrodlo } from './projekt.ts';
@@ -23,10 +24,11 @@ export interface ElementNaEkranie {
 /** Pręt ramy albo element stropu otwarty jak belka. Funkcje daje katalog `uklad/` albo `teczka/`, więc belka działa bez ich kodu. */
 export interface OtwartyPret {
   element: ElementNaEkranie;
+  czym: 'belka' | 'pasmo';
   /** Nazwa z rysunku, na przykład „Rygiel BC”. */
   nazwa: string;
-  /** Mnożniki `sily` w kombinacji, z którą otwarto rygiel z zestawienia. Pokazuje ją stan obliczeniowy. Brak = ta z największym momentem. */
-  pokazany?(sily: readonly Przypadek[]): Float64Array | undefined;
+  /** Mnożniki przypadków w kombinacji, z którą otwarto rygiel z zestawienia. Pokazuje ją stan obliczeniowy. Brak = ta z największym momentem. */
+  pokazany?: MnoznikiPokazanego;
   /** Belka z siłami, od której zaczyna się praca. */
   poczatek: Projekt;
   /** Wpisuje zmienioną belkę do dokumentu, z którego jest, i oddaje ją z siłami po tej zmianie. Ta sama belka = siły zostały. */
@@ -34,14 +36,9 @@ export interface OtwartyPret {
   /** Koniec pracy w belce. Praca, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
   zamknij(): void;
   otworzPonownie(): void;
-  /** Siły z ramy na stacjach tej belki. null = konstrukcja z nią nie stoi albo belka liczy siły sama. */
-  sily(belka: Projekt): Przypadek[] | null;
-  /** Własne obliczenia elementu, który nie jest zwykłą belką. */
-  analizuj?(belka: Projekt): WynikAnalizy;
+  policz(belka: Projekt, pokazany?: OtwartyPret['pokazany']): WynikAnalizy;
   /** Belka, którą zbada próba do zniszczenia. */
   doProby(belka: Projekt): Projekt;
-  /** Bez warunków, które dotyczą belki leżącej na podporze, a nie rygla zespolonego ze słupem. */
-  popraw(wynik: WynikAnalizy): WynikAnalizy;
   /** Słupy pod i nad końcami pręta, po nazwie węzła. Na bryle stoją w miejscu podpór. */
   slupy: ReadonlyMap<string, { dol: boolean; gora: boolean }>;
   /** Czego program przy tym pręcie jeszcze nie sprawdza albo skąd ma siły. */
@@ -123,7 +120,7 @@ export function zmienUklad(zmiana: (u: Uklad) => Uklad, gest: string | null = nu
 }
 
 /** Na ekranie jest płyta ze stropu. Ma pręty w rozstawie, więc nie ma dla niej wykazu ani rozrysowania sztuk. */
-export const useJestPlyta = (): boolean => useUklad((s) => s.pret?.analizuj !== undefined);
+export const useJestPlyta = (): boolean => useUklad((s) => s.pret?.czym === 'pasmo');
 
 /** Próba do zniszczenia zgina belkę tylko w pionie, więc pręt ramy bada bez siły podłużnej. */
 export const doProby = (belka: Projekt): Projekt => useUklad.getState().pret?.doProby(belka) ?? belka;

@@ -30,7 +30,7 @@ interface BelkaNaEkranie {
 export function Odpowiedz({ u, w }: BelkaNaEkranie) {
   return (
     <PanelElementu>
-      {w.ok ? <ZdanieZWarunkami b={w} /> : <BezOdpowiedzi powod={w.uwagi[0]!.tresc} />}
+      {w.ok ? <ZdanieZWarunkami b={w} /> : <BezOdpowiedzi powod={w.uwagi.map((q) => q.tresc).join(' ')} />}
       <KtoTrzyma u={u} />
     </PanelElementu>
   );

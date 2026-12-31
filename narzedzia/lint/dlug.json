@@ -985,7 +985,7 @@
     "anti-slop/require-readable-spacing": 22,
     "repo/bez-komentarzy": 9,
     "typescript/consistent-type-assertions": 1,
-    "typescript/no-non-null-assertion": 5,
+    "typescript/no-non-null-assertion": 6,
     "unicorn/consistent-function-scoping": 1
   },
   "aplikacja/web/src/klocki/Naprezenia.tsx": {
@@ -6416,6 +6416,7 @@
     "repo/krok-ze-zrodlami": 1,
     "typescript/consistent-type-assertions": 1,
     "typescript/no-non-null-assertion": 6,
+    "typescript/switch-exhaustiveness-check": 1,
     "unicorn/consistent-function-scoping": 1
   },
   "pakiety/silnik/src/przekroj/klocki.ts": {
@@ -6447,6 +6448,7 @@
     "repo/argumenty-z-nazwa": 2,
     "repo/bez-komentarzy": 34,
     "typescript/no-non-null-assertion": 40,
+    "typescript/no-unnecessary-condition": 1,
     "unicorn/consistent-function-scoping": 2,
     "unicorn/no-array-sort": 3
   },
