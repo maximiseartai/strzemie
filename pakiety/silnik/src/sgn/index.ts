@@ -4,10 +4,12 @@
  * Każda stacja jest liczona tą samą funkcją, która na żądanie zapisuje ślad (`sladSprawdzenia`), więc notka nie może się rozejść z wykresem.
  * W obwiedni największe M, V i T mogą pochodzić z różnych kombinacji. Łączymy je razem, co jest po bezpiecznej stronie.
  */
+import { coZmienia, liczbyW } from '../co-zmienia.ts';
 import { bezZrodel, Liczba, podstaw, wpisz, zrodlaKroku } from '../liczba.ts';
 import type { Model, Sekcja } from '../model.ts';
-import { przypadkiBelki, type Przypadek } from '../statyka/belka.ts';
-import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
+import { przypadkiBelki, przypadkiPodstawowe, type Przypadek } from '../statyka/belka.ts';
+import { obwiedniaSgn } from '../statyka/kombinacje.ts';
+import { opiszMomentPodporowy, zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import type { Analiza, Krok, Nosnosci, NosnosciBok, Obwiednia, Sprawdzenie, Tablica, Uwaga, Wytezenia } from '../wyniki.ts';
 import {
   czyKonstrukcyjny, czySkreca, ilePretow, sladKonstrukcyjny, sprawdzeniaKonstrukcyjne, srednicaStrony, type IdWarunkuKonstrukcyjnego,
@@ -25,6 +27,7 @@ import {
 import {
   brakDoMinimum, najgorszyStyk, NAZWA, naMetr, przesun, sekcjaW, radaZageszczenia, rozstawyTrzymajace, sprawdzPolke, stykiWzdluz, wDol10, wMiejscu, zageszczenie, zapas, zMinimum, type NajgorszyStyk, type Zageszczenie,
 } from './wzdluz.ts';
+import { jestZPrawej, kotwica, przebuduj, stacjaW } from './miejsce.ts';
 import { momentZeZrodlami } from './moment-kroki.ts';
 import { zrodlaNadPodpora } from './podpora-kroki.ts';
 import { zeSladu } from './zrodla.ts';
@@ -321,6 +324,20 @@ function scinanieZSily({ model, sila, TEd, skreca, lbd, wstepne, zginanie, tarcz
   }, slad);
 }
 
+function zasiegRysy({ model }: Belka, i: number, zasieg_m: number): Liczba {
+  const [gdzie, zPrawej] = [kotwica(model, model.x[i] ?? Number.NaN), jestZPrawej(model, i)];
+
+  return Liczba.prostoZDanych('Zasięg ukośnej rysy a_l', zasieg_m, 'm', () => coZmienia(model.projekt, liczbyW(Liczba.dane(model.projekt)), (projekt) => {
+    const inny = przebuduj(model, projekt);
+    const przypadki = przypadkiPodstawowe(inny);
+
+    if (!przypadki.ok) return [Number.NaN];
+    const belka = przygotuj(inny, zmniejszNadPodporami(inny, przypadki.wartosc, obwiedniaSgn(inny, przypadki.wartosc)), przypadki.wartosc);
+
+    return [scinanieW(belka, stacjaW(inny, gdzie.wModelu(inny), zPrawej)).al / 1000];
+  }).flat());
+}
+
 function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesunieta'], v: NosnoscScinania, i: number, slad?: Krok[]) {
   const strony = STRONY.map((strona) => {
     const MEd = Math.max(0, strona === 'dol' ? Mmax[i]! : -Mmin[i]!);
@@ -338,7 +355,8 @@ function wykorzystanieZginania(belka: Belka, { Mmin, Mmax }: Analiza['sgnPrzesun
 
     const nadPodpora = podporowy ? opiszMomentPodporowy(podporowy, slad, zrodlaNadPodpora(obciazona, podporowy)) : null;
     const tarcza = belka.tarcze?.wStacji(i);
-    const moment = momentZeZrodlami({ ...obciazona, obwiednia: belka.obwiednia, strona: n.strona, x, zasieg_m: tarcza ? tarcza.czesc.do - tarcza.czesc.od : al, MEd: n.MEd });
+    const zasieg = tarcza ? { zasieg_m: tarcza.czesc.do - tarcza.czesc.od, zasieg: null } : { zasieg_m: al, zasieg: zasiegRysy(belka, i, al) };
+    const moment = momentZeZrodlami({ ...obciazona, ...zasieg, obwiednia: belka.obwiednia, strona: n.strona, x, MEd: n.MEd });
     const zrodla = nadPodpora && zrodlaKroku(nadPodpora) ? podstaw`${wpisz(Liczba.zKroku(nadPodpora), 2)}` : moment?.podstawione;
 
     const krokMEd: Krok = {

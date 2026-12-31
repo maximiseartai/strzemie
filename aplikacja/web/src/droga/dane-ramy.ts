@@ -76,6 +76,12 @@ function daneObciazenia(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy |
   return { nazwa: `${czyje}, ${nazwa}`, wartosc };
 }
 
+function danaElementu(element: NonNullable<Uklad['elementy']>[number] | undefined, pole: DanaRamy): DanaRamy {
+  if (element?.rodzaj !== 'belka') return { nazwa: `Element ${element?.id ?? ''}, ${pole.nazwa}`, wartosc: pole.wartosc };
+
+  return { nazwa: `Pręty elementu ${element.prety.join('–')}`, wartosc: element.zbrojenie.prety.map((g) => `${g.liczba}\u202f⌀\u202f${zapisKrotko(g.srednica, 0)}`).join(', ') };
+}
+
 function danaRamy(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy | null {
   const [grupa, nr, pole] = sciezka;
   const { nazwa, wartosc } = zPola(sciezka, z);
@@ -85,6 +91,8 @@ function danaRamy(u: Uklad, sciezka: Sciezka, z: ZrodloLiczby): DanaRamy | null 
   if (grupa === 'obciazenia') return daneObciazenia(u, sciezka, z);
 
   if (grupa === 'materialy') return { nazwa: `Materiał ramy, ${nazwa}`, wartosc };
+
+  if (grupa === 'elementy') return danaElementu(u.elementy?.[Number(nr)], { nazwa, wartosc });
 
   if (grupa !== 'przekroje') return { nazwa: `Rama, ${nazwa}`, wartosc };
   const przekroj = u.przekroje[Number(nr)];

@@ -116,7 +116,7 @@ const zbrojenieMinimalne: Warunek = (k, slad) => {
     sekcjeRozciagane(k, strona).map(({ sekcja, x }) => ({ strona, x, ...minimumPodluzne(model, sekcja, strona) })));
   const n = najgorszy(kandydaci, (c) => c.min / c.As);
   if (!n) return nieDotyczy({ ...opis, opis: 'Belka nie jest zginana.' });
-  opiszPolke(n.polka, slad);
+  opiszPolke(n.polka, slad, model);
   slad?.push({
     symbol: 'A_{s,min}', punkt: opis.punkt, jednostka: 'mm²', wynik: n.min,
     opis: 'Tyle prętów musi być w strefie rozciąganej, żeby belka nie pękła nagle zaraz po zarysowaniu.',

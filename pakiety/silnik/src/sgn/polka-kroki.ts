@@ -25,12 +25,12 @@ function skadRozpietosc(projekt: Projekt, { strona, l0 }: ZwezonaPolka): readonl
 
 const zapisz = (decyduje: boolean): typeof wpisz => (decyduje ? wpisz : nieDecyduje);
 
-export function szerokoscPolki(q: ZwezonaPolka, projekt?: Projekt): Podstawione {
-  const wymiary = projekt ? liczbyW(Liczba.dane(projekt).przekroj) : [];
-  const zPrzekroju = (wymiar: (w: ReturnType<typeof wysiegi>[number]) => number): readonly Liczba[] => (projekt ? coZmienia(projekt, wymiary, (p) => wysiegi(p.przekroj).filter((w) => w.strona === q.strona).map(wymiar)).flat() : []);
+export function szerokoscPolki(q: ZwezonaPolka, projekt: Projekt): Podstawione {
+  const wymiary = liczbyW(Liczba.dane(projekt).przekroj);
+  const zPrzekroju = (wymiar: (w: ReturnType<typeof wysiegi>[number]) => number): readonly Liczba[] => coZmienia(projekt, wymiary, (p) => wysiegi(p.przekroj).filter((w) => w.strona === q.strona).map(wymiar)).flat();
   const bw = Liczba.zRachunku('Szerokość środnika', q.bw, 'mm', () => zPrzekroju((w) => w.bw));
   const b = Liczba.zRachunku('Wysięg półki', q.b, 'mm', () => zPrzekroju((w) => w.b));
-  const l0 = Liczba.zRachunku('Odległość miejsc zerowego momentu', q.l0, 'm', () => (projekt ? skadRozpietosc(projekt, q) : []));
+  const l0 = Liczba.zRachunku('Odległość miejsc zerowego momentu', q.l0, 'm', () => skadRozpietosc(projekt, q));
   const [dwie, setna] = [Liczba.zNormy(0.2, Z_NORMY), Liczba.zNormy(0.1, Z_NORMY)];
   const pierwsza = 0.2 * q.b + 100 * q.l0;
   const druga = 200 * q.l0;
