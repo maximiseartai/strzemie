@@ -49,6 +49,15 @@ describe('pręty podłużne', () => {
     expect(w.status).toBe('przekroczone');
   });
 
+  it.each([[5.5, 'przekroczone'], [6, 'spelnione'], [8, 'spelnione']] as const)('pręt %f mm: %s, bo załącznik krajowy zmienia zalecane 8 mm na 6 mm, 9.5.2(1)', (fi, status) => {
+    const w = warunek('srednicaPretowSlupa', { zbrojenie: zbrojenie(boki(2, fi), 35) });
+
+    expect(w.granica).toBe(6);
+    expect(w.status).toBe(status);
+    expect(w.punkt).toContain('9.5.2(1), NA.2.7');
+    expect(w.opis).toContain('załącznik krajowy (NA.2.7 w Ap3:2018)');
+  });
+
   it.each([[3, 'przekroczone'], [4, 'spelnione']] as const)('okrągły słup z %i prętami: %s, 9.5.2(4)', (liczba, status) => {
     expect(warunek('liczbaPretowSlupa', { przekroj: { ksztalt: 'kolo', srednica: 300 }, zbrojenie: zbrojenie({ uklad: 'okrag', liczba, srednica: 16 }, 35) }).status).toBe(status);
   });
