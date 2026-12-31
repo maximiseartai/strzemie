@@ -4,7 +4,7 @@ import type { Kratownica, PoliczonaKratownica, Powierzchnia, PretyNaMetr, Punkt,
 import { odmiana } from '../dane/opisy.ts';
 import { liczba, zapis, zJednostka } from '../format.ts';
 import { grot } from '../schemat/ksztalty.ts';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, PISMO_TRESCI, szerokoscTekstu } from '../ui/etykiety.ts';
 import { zUkosa, type Kamera, type Px } from '../uklad/kamera.ts';
 import { krokSiatki } from '../uklad/przyciaganie.ts';
 import { bezZer } from '../uklad/rozmieszczenie.ts';
@@ -261,7 +261,7 @@ function Prety({ p, w, E, co }: { p: Powierzchnia; w: WynikPlyty; E: NaEkran; co
     const [wzor, gdzie] = linie.flatMap((v) => doNapisu.map((t) => [v, t] as const)).find(([v, t]) => czysty(v) && wSrodku(p, punkt(v, t))) ?? [linie[0]!, doNapisu[0]!];
     const opis = `⌀${liczba(q.srednica, 'wymiar')} co ${liczba(q.rozstaw, 'wymiar')}`;
 
-    return [{ os, opis, szer: szerokoscTekstu(opis, 16) + 16, wszystkie: Array.from({ length: ile + 1 }, (_, i) => kreska(poczatek + i * krok)).join(''), jeden: kreska(wzor), miejsce: E(punkt(wzor, gdzie)) }];
+    return [{ os, opis, szer: szerokoscTekstu(opis, PISMO_TRESCI) + 16, wszystkie: Array.from({ length: ile + 1 }, (_, i) => kreska(poczatek + i * krok)).join(''), jeden: kreska(wzor), miejsce: E(punkt(wzor, gdzie)) }];
   });
 
   if (co === 'kreski') return <g>{rysunki.map((r) => <path key={r.os} className={css.pret} d={r.wszystkie} />)}{rysunki.map((r) => <path key={r.os} className={css.pretWzor} d={r.jeden} />)}</g>;

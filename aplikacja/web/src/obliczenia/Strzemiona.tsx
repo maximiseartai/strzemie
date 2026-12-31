@@ -6,7 +6,7 @@ import { liczba, zapis, zJednostka } from '../format.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { stronaPodpory, znakPodpory } from '../schemat/symbole.ts';
 import { wskazX } from '../stan/widok.ts';
-import { szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakStrzemienia } from '../ui/znaki.tsx';
 import { pole } from '../wykresy/sciezki.ts';
@@ -106,7 +106,6 @@ function Pochylenie({ wynik: { model: { projekt: { parametry: { cotTheta, cotThe
 }
 
 const BRZEG = 12;
-const PISMO = 13;
 const BELKA = { yGora: 20, yDol: 44 } as const;
 const WYKRES = { gora: 74, dol: 172 } as const;
 const WYMIAR = WYKRES.dol + 14;

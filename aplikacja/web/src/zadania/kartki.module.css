@@ -70,7 +70,7 @@
 }
 .kartka[data-lezaca] table :is(th, td) {
   padding-block: 0;
-  line-height: 1.5;
+  line-height: 1.4;
 }
 .kartka > header {
   display: flex;
