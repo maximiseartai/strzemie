@@ -5,7 +5,7 @@ description: "Sprawdza każdą kolejność zdarzeń na ekranie: zakładki, otwar
 
 # Czy widać to, co otwarto, i czy drukuje się to, co widać
 
-Komputer przechodzi wszystkie kolejności kliknięć w dziesięciu małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
+Komputer przechodzi wszystkie kolejności kliknięć w dziewięciu małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
 
 ## Obietnice
 
@@ -15,7 +15,9 @@ Komputer przechodzi wszystkie kolejności kliknięć w dziesięciu małych świa
 | `StronaOddajeMiejsce` | Strona z menu niczego nie rusza. | Po obejrzeniu strony znika otwarty słup. |
 | `WidacToCoOtwarto` | Widać ten element, który ktoś otworzył. | Czyta obliczenia rygla, myśląc, że to słup. |
 | `OtwartyDokumentZostaje` | Dokument, który wszedł na ekran, zostaje na nim. | Otwarty plik zastępuje rygiel z poprzedniej ramy. |
-| `SlupPodBelkaNieGinie`, `StopaPodSlupemNieGinie` | Zmiana zostaje, gdy ktoś wróci do belki albo słupa. | Ginie praca, a program nic nie mówi. |
+| `BelkaNadSlupemNieGinie`, `SlupPodBelkaNieGinie`, `StopaPodSlupemNieGinie` | Zmiana zostaje, gdy ktoś przejdzie z belki do słupa, ze słupa do stopy albo z powrotem: na ekranie, na liście albo odłożona na dysku. | Ginie praca, a program nic nie mówi. |
+| `KazdyDokumentNaSwoimMiejscu` | „Zostaw moją” zapisuje dokument, o który program pytał. | Słup zapisuje się w miejscu stopy i giną obie wersje stopy. |
+| `OsobnyOddajeWidok` | Powrót do belki albo słupa oddaje zakładkę, z której ktoś wyszedł. | Szuka miejsca, w którym pracował. |
 | `NaKartkachOtwartyDokument`, `DrukujeszToCoWybrano` | Na kartkach jest dokument z ekranu, wybrany przez człowieka. | Do projektu trafia cudza belka. |
 | `DrukCzekaNaKartki`, `ZamkniecieKasujeDruk`, `PoZamknieciuNicSieNieDrukuje` | Drukuje się tylko otwarty podgląd ułożony do końca. | Ucięte wzory albo druk samego okna programu. |
 | `PdfJestTymCoWPodgladzie`, `WordJestZJednejWersji` | Plik to jedna wersja: ta z podglądu. | Pierwsze strony są o jednej belce, a ostatnie o drugiej. |
@@ -41,8 +43,10 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | `powloka/Paski.tsx` `wroc` | Powrót ze strony z menu zmienia tylko stronę. |
 | `uklad/widok.ts` `podjedzDoPreta`, `kamera/ekran.ts` `gdyDojedzie` | Między dwuklikiem a otwarciem rygla jedzie kamera i dokument może się zmienić. |
 | `agent/ekran.ts` `otworzNaEkranie` | Agent woła `pokazSlup` i `otworzPret` wprost, a stopę otwiera tak jak człowiek. |
-| `stopa/otworz.ts` `wroc`, `slup/otworz.ts` `otworzSlupPodBelka` | Powrót do słupa czeka na `zapisz()`, a powrót do belki nie czeka na nic. |
-| `api/zapis.ts` `rozwiazKonflikt`, `naEkranie` | Odpowiedź na pytanie o wersję dotyczy tego, co jest na ekranie w chwili kliknięcia. Belka otwarta na ekran zostaje w swojej zakładce. |
+| `api/obok.ts`, `slup/otworz.ts` `otworzSlupPodBelka`, `stopa/otworz.ts` `otworzZeSlupa` | Słup pod belką i stopa pod słupem to osobne dokumenty. W obie strony idzie się tą samą drogą: przez `zamienPoZapisie`. |
+| `api/praca.ts` `rozpoznajTenDokument` | Droga powrotu należy do dokumentu, także po „Weź nowszą”, gdy zmienia się sesja. |
+| `api/zapis.ts` `zamienPoZapisie`, `wrocPoZapisie`, `rozwiazKonflikt` | Najpierw zapis, potem wejście. Zmiana dopisana w trakcie zaczyna próbę od nowa, a niezapisany dokument idzie na dysk. Powrót czeka na odpowiedź o wersję, bo odpowiedź dotyczy tego, co jest na ekranie. |
+| `api/zapis.ts` `naEkranie`, `powrot` | Belka otwarta na ekran zostaje w swojej zakładce, a powrót oddaje zakładkę sprzed wyjścia. |
 | `powloka/index.tsx` `KARTKI`, `stan/wydruk.ts` `wydruk` | Gdy nie ma czego drukować, okno kartek pokazuje notkę belki z `stan/projekt.ts`. |
 | `druk/gotowosc.ts` | Na kartki czeka jedno zlecenie. Gdy są gotowe, rusza w następnym zadaniu przeglądarki. |
 | `notka/Strony.tsx` `usePodzial` | Kartki są gotowe dopiero wtedy, gdy zmierzono dokładnie tę treść, która jest na ekranie. |
@@ -54,7 +58,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 
 ## Światy
 
-`Ruchy` w pliku `.cfg` mówią, co wolno robić. W światach spokojnych (`powroty`, `druk`, `kolejka`, `osobne`) trzymają wszystkie obietnice, więc nowy błąd widać tam od razu. Pozostałe dokładają jedną rzecz: agenta, stronę „Przed obroną”, podjazd kamery, drugie okno, pośpiech. Tam stoją znane naruszenia z `opis.json`.
+`Ruchy` w pliku `.cfg` mówią, co wolno robić. W światach spokojnych (`powroty`, `druk`, `kolejka`) trzymają wszystkie obietnice, więc nowy błąd widać tam od razu. Pozostałe dokładają jedną rzecz: agenta, stronę „Przed obroną”, podjazd kamery, drugie okno, pośpiech. Tam stoją znane naruszenia z `opis.json`. W `osobne` jest wszystko naraz: pośpiech, brak serwera i drugie okno.
 
 ## Gdy obietnica pada
 

@@ -66,6 +66,13 @@ export function poZapisie(wyslana: string, naLiscie: string | undefined): void {
   wrocDoPracy({ ...praca, przodkowie: [...(naLiscie === wyslana ? [] : [naLiscie]), ...praca.przodkowie.slice(od)].slice(-NAJWIECEJ_PRZODKOW) });
 }
 
+export function rozpoznajTenDokument(): () => boolean {
+  const klucz = kluczSesjiWSwoimStanie();
+  const id = dokument().zrodlo?.id ?? nowyNumerPoKazdejZmianie().id;
+
+  return () => kluczSesjiWSwoimStanie() === klucz || dokument().zrodlo?.id === id;
+}
+
 const NAJDLUZSZE_ID = 64;
 
 export const toSamoIdWKazdejKarciePoUsunieciu = (usuniete: string): string => `od-nowa-${usuniete}`.slice(0, NAJDLUZSZE_ID);

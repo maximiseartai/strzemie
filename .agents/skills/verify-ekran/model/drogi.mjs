@@ -17,12 +17,12 @@ const SWIATY = [
   { konfiguracja: 'Ekran-rysunek.cfg', krokow: BEZ_OGRANICZENIA },
   { konfiguracja: 'Ekran-obrona.cfg', krokow: 9 },
   { konfiguracja: 'Ekran-agent.cfg', krokow: 9 },
-  { konfiguracja: 'Ekran-osobne-na-szybko.cfg', krokow: BEZ_OGRANICZENIA },
+  { konfiguracja: 'Ekran-osobne.cfg', krokow: 11 },
 ];
 
 const NAJDLUZSZA_DROGA = 16;
 
-const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'kartki', 'wybieraPdf', 'konflikt', 'skutek'];
+const POROWNYWANE = ['dok', 'strona', 'widok', 'pret', 'slup', 'stopa', 'kartki', 'wybieraPdf', 'pytanieO', 'skutek'];
 
 const wczytaj = (plik) => readFileSync(join(TU, plik), 'utf8');
 
@@ -47,7 +47,7 @@ function stan(etykieta) {
   const pary = etykieta.replaceAll('\\\\', '\\').replaceAll('\\"', '"').split('\\n').map((w) => /^\/\\ (\w+) = (.*)$/u.exec(w)).filter((m) => m !== null);
   const wszystkie = Object.fromEntries(pary.map(([, nazwa, wartosc]) => [nazwa, wartosc === 'TRUE' ? true : wartosc === 'FALSE' ? false : wartosc.replaceAll('"', '')]));
 
-  return { widac: Object.fromEntries(POROWNYWANE.map((p) => [p, wszystkie[p]])), naraz: wszystkie.rusza.split(',').length };
+  return { widac: Object.fromEntries(POROWNYWANE.map((p) => [p, wszystkie[p]])), naraz: wszystkie.rusza.split(',').length, ukryte: `${wszystkie.idzie} ${wszystkie.probaPisze} ${wszystkie.ruszono} ${wszystkie.mojaWDrodze}` };
 }
 
 function odczytaj(kropki) {
@@ -89,7 +89,7 @@ function wybierzDrogi({ stany, kroki, start }) {
   const klucz = (z, k) => {
     const [a, b] = [stany.get(z).widac, stany.get(k.do).widac];
 
-    return [k.akcja, a.dok, a.strona, a.pret, a.slup, a.stopa, a.kartki, a.wybieraPdf, b.widok, b.skutek].join('|');
+    return [k.akcja, stany.get(z).ukryte, a.dok, a.strona, a.pret, a.slup, a.stopa, a.kartki, a.wybieraPdf, b.widok, b.skutek].join('|');
   };
 
   const doPrzejscia = new Map();

@@ -21,7 +21,7 @@ import {
 import { odbierzLink, skopiujLink } from './link.ts';
 import { odlozDoPowrotuKarty, odlozPrzyZmianieBelki, pilnujOdlozonych, zabierzSwoje, zapiszOdlozone, zPraca, type Odlozone } from './odlozone.ts';
 import { powiadom } from './powiadomienia.tsx';
-import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
+import { nowyNumerPoKazdejZmianie, poZapisie, pracaNadKopia, rozpoznajTenDokument, toSamoIdWKazdejKarciePoUsunieciu, wrocDoPracy, zacznijOdTegoCoNaLiscie, zastepuje } from './praca.ts';
 import { przegladarka } from './przegladarka.ts';
 
 /** Rozstrzyga to budowanie, a nie próba połączenia: wyłączony serwer nie może udawać pustej listy belek. */
@@ -105,9 +105,14 @@ function zamien(tresc: Tresc, zrodlo: Zrodlo | null, doZapisania = false): void 
   otworzTresc(tresc, zrodlo, doZapisania);
   useWidok.setState(naEkranie(tresc));
   zamknijOkno();
+  przypomnijONiezapisanej(poprzedni, wroc, `Otwarto „${tresc.nazwa}”`);
+}
+
+function przypomnijONiezapisanej(poprzedni: Dokument, wroc: () => void, tytul: string): void {
   if (jestZapisany(poprzedni)) return;
+
   powiadom({
-    tytul: `Otwarto „${tresc.nazwa}”`,
+    tytul,
     opis: `W „${poprzedni.tresc.nazwa}” zostały niezapisane zmiany.`,
     czas: 20_000,
     przycisk: 'Wróć do tamtej',
@@ -146,7 +151,27 @@ async function zamienPoZapisie<T>(przygotuj: () => Promise<T | null>, podstaw: (
   }
 }
 
-const wrocPoZapisie = (wroc: () => void): Promise<Zamiana> => zamienPoZapisie(async () => wroc, (f) => f());
+function odpowiedzNaPytanieOWersje(): Promise<void> {
+  return new Promise((gotowe) => {
+    const przestan = useZapis.subscribe(({ konflikt }) => {
+      if (konflikt) return;
+      przestan();
+      gotowe();
+    });
+  });
+}
+
+export async function wrocPoZapisie(wroc: () => void): Promise<void> {
+  const nadalOpuszczany = rozpoznajTenDokument();
+
+  const podstaw = (): void => {
+    const [poprzedni, doTamtej] = [dokument(), powrot()];
+    wroc();
+    przypomnijONiezapisanej(poprzedni, doTamtej, `Na ekranie jest znowu „${dokument().tresc.nazwa}”`);
+  };
+
+  while ((await zamienPoZapisie(async () => podstaw, (f) => f(), { wolno: nadalOpuszczany, wszystkoNaListe: false })) === 'czeka konflikt') await odpowiedzNaPytanieOWersje();
+}
 
 /** Zapis dzieje się sam, więc bez tego na liście stanęłoby kilka belek o tej samej nazwie. */
 async function zWolnaNazwa<T extends Tresc>(projekt: T): Promise<T> {
@@ -243,7 +268,18 @@ export async function nowaBelka(): Promise<void> {
 
 /** Nowa konstrukcja z prętów, także pusta kartka. */
 export async function nowaKonstrukcja(uklad: Uklad): Promise<void> {
-  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => zamien(nowa, null));
+  await nowaKonstrukcjaZPowrotem(uklad);
+}
+
+export async function nowaKonstrukcjaZPowrotem(uklad: Uklad): Promise<(() => void) | null> {
+  let wroc: (() => void) | null = null;
+
+  await zamienPoZapisie(() => zWolnaNazwa(uklad), (nowa) => {
+    wroc = powrot();
+    zamien(nowa, null);
+  });
+
+  return wroc;
 }
 
 /** Nowa ściana albo płyta, także pusta kartka. */

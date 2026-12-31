@@ -6,8 +6,11 @@
     "StronaOddajeMiejsce": "Strona z menu niczego nie rusza: po „Wróć” jest ten sam element w tym samym widoku.",
     "WidacToCoOtwarto": "Kto otworzył rygiel, słup albo stopę, widzi właśnie ten element, a nie inny, otwarty wcześniej.",
     "OtwartyDokumentZostaje": "Dokument, który wszedł na ekran, zostaje na nim. Nie zastępuje go rygiel z poprzedniej ramy ani cofnięta zmiana.",
-    "SlupPodBelkaNieGinie": "Zmiana w słupie pod belką zostaje na liście, gdy ktoś wróci do belki.",
-    "StopaPodSlupemNieGinie": "Zmiana w stopie pod słupem zostaje, gdy ktoś wróci do słupa: na ekranie, na liście albo w pytaniu o wersję.",
+    "BelkaNadSlupemNieGinie": "Zmiana w belce zostaje, gdy ktoś otworzy słup pod nią: na ekranie, na liście albo odłożona na dysku.",
+    "SlupPodBelkaNieGinie": "Zmiana w słupie pod belką zostaje, gdy ktoś wróci do belki albo pójdzie dalej do stopy: na ekranie, na liście albo odłożona na dysku.",
+    "StopaPodSlupemNieGinie": "Zmiana w stopie pod słupem zostaje, gdy ktoś wróci do słupa: na ekranie, na liście albo odłożona na dysku.",
+    "KazdyDokumentNaSwoimMiejscu": "Odpowiedź na pytanie o wersję zapisuje dokument, o który program pytał, a nie inny, który wszedł na ekran.",
+    "OsobnyOddajeWidok": "Po „Wróć” ze słupa pod belką albo ze stopy pod słupem jest ta zakładka, z której ktoś wyszedł.",
     "NaKartkachOtwartyDokument": "Na kartkach do druku jest dokument z ekranu, a nie belka, która została pod spodem.",
     "DrukujeszToCoWybrano": "Kartki powstają dopiero wtedy, gdy ktoś wybrał, co liczy.",
     "DrukCzekaNaKartki": "Na drukarkę idą tylko kartki ułożone do końca, z wczytanymi krojami.",
@@ -38,11 +41,11 @@
     ],
     "aplikacja/web/src/slup/otworz.ts": [
       "naSlup",
-      "otworzSlup",
       "skad",
       "otworzSlupRamy",
       "wrocDoRamy",
-      "otworzSlupPodBelka"
+      "otworzSlupPodBelka",
+      "wrocZeSlupa"
     ],
     "aplikacja/web/src/slup/z-belki.ts": [
       "otworzSlupPodpory"
@@ -81,8 +84,23 @@
       "KARTKI",
       "Powloka"
     ],
+    "aplikacja/web/src/api/obok.ts": [
+      "otworzObok",
+      "stad",
+      "powrotStad"
+    ],
+    "aplikacja/web/src/api/praca.ts": [
+      "rozpoznajTenDokument"
+    ],
     "aplikacja/web/src/api/zapis.ts": [
       "naEkranie",
+      "powrot",
+      "zamien",
+      "przypomnijONiezapisanej",
+      "zamienPoZapisie",
+      "odpowiedzNaPytanieOWersje",
+      "wrocPoZapisie",
+      "nowaKonstrukcjaZPowrotem",
       "rozwiazKonflikt"
     ],
     "aplikacja/web/src/api/pulpit.ts": [
@@ -166,26 +184,6 @@
       ],
       "lamie": "OtwartyDokumentZostaje",
       "konfiguracja": "Ekran-powroty.cfg"
-    },
-    {
-      "nazwa": "powrót do belki nie czeka na zapis słupa",
-      "gdzie": "slup/otworz.ts otworzSlupPodBelka, wroc",
-      "zamien": [
-        "  /\\ ~slupZmieniony \\/ Niecierpliwie\n",
-        ""
-      ],
-      "lamie": "SlupPodBelkaNieGinie",
-      "konfiguracja": "Ekran-osobne.cfg"
-    },
-    {
-      "nazwa": "powrót do słupa nie zapisuje stopy",
-      "gdzie": "stopa/otworz.ts wroc, await zapisz()",
-      "zamien": [
-        "skutek' = IF wraca = \"zapisuje starsza\" THEN",
-        "skutek' = IF stopaZmieniona THEN"
-      ],
-      "lamie": "StopaPodSlupemNieGinie",
-      "konfiguracja": "Ekran-osobne.cfg"
     },
     {
       "nazwa": "„Drukuj” w nagłówku nie znika przy pustym rysunku",
@@ -273,6 +271,51 @@
       ],
       "lamie": "ZlecenieNieGinie",
       "konfiguracja": "Ekran-kolejka.cfg"
+    },
+    {
+      "nazwa": "przejście nie sprawdza, czy ktoś zmienił dokument w trakcie zapisu",
+      "gdzie": "api/zapis.ts zamienPoZapisie, dokument().tresc !== tresc",
+      "zamien": [
+        "  /\\ IF ruszono\n     THEN ZapisujeJeszczeRaz /\\ naLiscie'",
+        "  /\\ IF FALSE\n     THEN ZapisujeJeszczeRaz /\\ naLiscie'"
+      ],
+      "lamie": "BelkaNadSlupemNieGinie"
+    },
+    {
+      "nazwa": "niezapisany dokument nie jest odkładany na dysk",
+      "gdzie": "api/zapis.ts zamienPoZapisie, odlozNiezapisana",
+      "zamien": [
+        "odlozone' = (odlozone \\cup {dok}) \\ NowyBezPracy(idzie)",
+        "odlozone' = odlozone \\ NowyBezPracy(idzie)"
+      ],
+      "lamie": "SlupPodBelkaNieGinie"
+    },
+    {
+      "nazwa": "powrót nie czeka na odpowiedź, więc zmiana stopy zostaje w pytaniu bez ekranu",
+      "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
+      "zamien": [
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+      ],
+      "lamie": "StopaPodSlupemNieGinie"
+    },
+    {
+      "nazwa": "powrót nie czeka na odpowiedź, więc „moja” zapisuje słup w miejscu stopy",
+      "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
+      "zamien": [
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+      ],
+      "lamie": "KazdyDokumentNaSwoimMiejscu"
+    },
+    {
+      "nazwa": "powrót z osobnego dokumentu zawsze otwiera 3D",
+      "gdzie": "api/zapis.ts powrot, widok",
+      "zamien": [
+        "THEN zPowrotem[idzie] ELSE \"3d\"",
+        "THEN \"3d\" ELSE \"3d\""
+      ],
+      "lamie": "OsobnyOddajeWidok"
     }
   ],
   "znane": {
@@ -295,14 +338,6 @@
     "OtwartyDokumentZostaje": {
       "konfiguracja": "Ekran.cfg",
       "co": "Dokument zmieniony w chwili, gdy kamera podjeżdża do rygla, zastępuje rygiel z poprzedniej ramy."
-    },
-    "SlupPodBelkaNieGinie": {
-      "konfiguracja": "Ekran-osobne-na-szybko.cfg",
-      "co": "Powrót do belki przed upływem 1,2 s gubi ostatnią zmianę słupa."
-    },
-    "StopaPodSlupemNieGinie": {
-      "konfiguracja": "Ekran-osobne-na-szybko.cfg",
-      "co": "Powrót do słupa nie sprawdza, czy stopa się zapisała. Przy pytaniu o wersję „moja” zapisuje słup w miejscu stopy."
     },
     "NaKartkachOtwartyDokument": {
       "konfiguracja": "Ekran.cfg",

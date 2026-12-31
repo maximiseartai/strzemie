@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import * as modulPowiadomien from '../src/api/powiadomienia.tsx';
 import { historia } from '../src/powloka/historia.ts';
 import { usePrzemieszczenia, zmienZadanie } from '../src/przemieszczenia/stan.ts';
 import { zadanieZBelki } from '../src/przemieszczenia/zadania.ts';
@@ -17,7 +18,9 @@ afterAll(() => program.zamknij());
 
 beforeEach(() => program.odNowa());
 
-const SPOKOJNIE = { widok: '3d', konflikt: false } as const;
+afterEach(() => vi.restoreAllMocks());
+
+const SPOKOJNIE = { widok: '3d', pytanieO: 'nic' } as const;
 
 async function idz(...kroki: readonly Akcja[]): Promise<string> {
   let skutek = '';
@@ -28,6 +31,8 @@ async function idz(...kroki: readonly Akcja[]): Promise<string> {
 }
 
 const RAMA_NA_EKRANIE = ['ZaczynaszPustaKartke', 'RysujeszPret'] as const satisfies readonly Akcja[];
+
+const nazwaElementu = (): string => dokument().tresc.nazwa;
 
 const miejsce = () => {
   const { strona, widok } = useWidok.getState();
@@ -86,23 +91,51 @@ describe('kamera podjeżdża do rygla, a w tej chwili zmienia się dokument', ()
   });
 });
 
+async function zmienionaStopa(): Promise<string> {
+  await idz('WybieraszBelke', 'OtwieraszObok', 'ZapisanyPrzedPrzejsciem', 'OtwieraszObok', 'ZapisanyPrzedPrzejsciem', 'ZmieniaszOsobny');
+
+  return nazwaElementu();
+}
+
 describe('powrót z osobnego dokumentu nie gubi pracy', () => {
-  it.fails('zmiana słupa pod belką i od razu „Wróć”: słup jest na liście', async () => {
-    expect(await idz('WybieraszBelke', 'OtwieraszSlupPodBelka', 'ZmieniaszSlup', 'WracaszDoBelki')).toBe('nic');
+  it('zmiana belki i od razu „Policz słup pod belką”: belka jest na liście', async () => {
+    await idz('WybieraszBelke', 'ZmieniaszOsobny');
+    const moja = nazwaElementu();
+    await idz('OtwieraszObok', 'ZapisanyPrzedPrzejsciem');
+    expect([nazwaElementu(), program.serwer.nazwy()]).toEqual([`Słup pod: ${moja}`, [moja]]);
   });
 
-  const ZMIENIONA_STOPA = ['WybieraszBelke', 'OtwieraszSlupPodBelka', 'OtwieraszStopePodSlupem', 'ZmieniaszStope', 'WracaszDoSlupa'] as const satisfies readonly Akcja[];
-
-  it.fails('serwer nie odpowiada: zmieniona stopa zostaje na ekranie, na liście albo odłożona', async () => {
-    expect(await idz(...ZMIENIONA_STOPA, 'StopyNieMaDokadZapisac')).toBe('nic');
+  it('zmiana słupa pod belką i od razu „Wróć”: słup jest na liście', async () => {
+    await idz('WybieraszBelke', 'OtwieraszObok', 'ZapisanyPrzedPrzejsciem', 'ZmieniaszOsobny');
+    const moja = nazwaElementu();
+    await idz('WracaszZOsobnego', 'ZapisanyPrzedPrzejsciem');
+    expect([nazwaElementu(), program.serwer.nazwy()]).toEqual(['Belka stropowa', [moja]]);
   });
 
-  it.fails('zmiana stopy dopisana, gdy powrót czeka na zapis, też zostaje', async () => {
-    expect(await idz(...ZMIENIONA_STOPA, 'ZmieniaszStope', 'StopaZapisanaPrzedPowrotem')).toBe('nic');
+  it('serwer nie odpowiada: po powrocie do słupa zmieniona stopa czeka odłożona, a program o niej mówi', async () => {
+    const powiadomienia = vi.spyOn(modulPowiadomien, 'powiadom');
+    const moja = await zmienionaStopa();
+    await idz('WracaszZOsobnego', 'NieMaDokadZapisac');
+    expect([...program.pamiec.wpisy.values()].filter((w) => w.includes(moja))).toHaveLength(1);
+    expect(powiadomienia.mock.lastCall?.[0]).toMatchObject({ opis: `W „${moja}” zostały niezapisane zmiany.`, przycisk: 'Wróć do tamtej' });
   });
 
-  it.fails('ktoś zmienił stopę w drugim oknie, a tu wybrano „moją”: na liście jest moja stopa, a nie słup', async () => {
-    expect(await idz(...ZMIENIONA_STOPA, 'StopaMaNowszaWersje', 'ZostawiaszSwoja')).toBe('nic');
+  it('zmiana stopy dopisana, gdy powrót czeka na zapis, też jest na liście', async () => {
+    await zmienionaStopa();
+    await idz('WracaszZOsobnego', 'ZmieniaszOsobny');
+    const najnowsza = nazwaElementu();
+    await idz('ZapisanyPrzedPrzejsciem', 'ZapisanyPrzedPrzejsciem');
+    expect(nazwaElementu()).toMatch(/^Słup pod: /u);
+    expect(program.serwer.nazwy()).toContain(najnowsza);
+  });
+
+  it.each([['ZostawiaszSwoja', (moja: string) => moja], ['BierzeszNowsza', () => 'Z innego okna']] as const)('ktoś zmienił stopę w drugim oknie, a powrót pyta o wersję: %s zapisuje stopę, a potem wraca do słupa', async (odpowiedz, naLiscie) => {
+    const moja = await zmienionaStopa();
+    await idz('WracaszZOsobnego', 'MaNowszaWersje');
+    expect(nazwaElementu()).toBe(moja);
+    await idz(odpowiedz, 'ZapisanyPrzedPrzejsciem');
+    expect(nazwaElementu()).toMatch(/^Słup pod: /u);
+    expect(program.serwer.nazwy()).toEqual([naLiscie(moja)]);
   });
 });
 

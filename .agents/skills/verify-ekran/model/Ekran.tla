@@ -3,12 +3,12 @@ EXTENDS Naturals, Sequences
 
 CONSTANTS Ruchy, Karty
 
-VARIABLES dok, strona, widok, pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, podjezdza, kartki, zlecenie, rusza, wybieraPdf, word, slupZmieniony, stopaZmieniona, wraca, konflikt, skutek
+VARIABLES dok, strona, widok, pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, podjezdza, kartki, zlecenie, rusza, wybieraPdf, word, niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl, skutek
 
 ekran == <<dok, strona, widok>>
 elementy == <<pret, slup, stopa, skadPret, skadSlup, skadStopa, wejscia, przedStrona, podjezdza>>
 druk == <<kartki, zlecenie, rusza, wybieraPdf, word>>
-praca == <<slupZmieniony, stopaZmieniona, wraca, konflikt>>
+praca == <<niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 vars == <<ekran, elementy, druk, praca, skutek>>
 
 Nigdzie == [strona |-> "nigdzie", widok |-> "3d", co |-> "nic"]
@@ -65,10 +65,16 @@ Init ==
   /\ rusza = {}
   /\ wybieraPdf = "nie"
   /\ word = "nie"
-  /\ slupZmieniony = FALSE
-  /\ stopaZmieniona = FALSE
-  /\ wraca = "nie"
-  /\ konflikt = FALSE
+  /\ niezapisane = {}
+  /\ naLiscie = {}
+  /\ odlozone = {}
+  /\ idzie = "nigdzie"
+  /\ probaPisze = FALSE
+  /\ ruszono = FALSE
+  /\ mojaWDrodze = FALSE
+  /\ pytanieO = "nic"
+  /\ zPowrotem = [d \in {"belka", "slup"} |-> "3d"]
+  /\ wyszedl = [d \in {"belka", "slup"} |-> "3d"]
   /\ skutek = "nic"
 
 ZaczynaszPustaKartke ==
@@ -138,6 +144,9 @@ ZmieniaszZakladke ==
   /\ strona \in {"dokument", "obrona"}
   /\ kartki = "brak"
   /\ ~podjezdza
+  /\ idzie = "nigdzie"
+  /\ ~mojaWDrodze
+  /\ pytanieO = "nic"
   /\ \E w \in Zakladki(Widoczny) : (w # widok \/ strona # "dokument") /\ widok' = w
   /\ strona' = "dokument"
   /\ wejscia' = IF Widoczny = "rysunek" THEN <<>> ELSE wejscia
@@ -460,121 +469,149 @@ WordZapisany ==
   /\ skutek' = IF word = "zapisuje" THEN "word" ELSE "word zlepiony"
   /\ UNCHANGED <<ekran, elementy, kartki, zlecenie, rusza, wybieraPdf, praca>>
 
-OtwieraszSlupPodBelka ==
+Osobne == {"belka", "slup", "stopa"}
+Nastepny(d) == IF d = "belka" THEN "slup" ELSE "stopa"
+Poprzedni(d) == IF d = "slup" THEN "belka" ELSE "slup"
+WracaDoPoprzedniego == dok \in {"slup", "stopa"} /\ idzie = Poprzedni(dok)
+
+NaOsobnym ==
   /\ "osobne" \in Ruchy
-  /\ dok = "belka"
-  /\ NaDokumencie
-  /\ dok' = "slup"
-  /\ widok' = "3d"
-  /\ slupZmieniony' = FALSE
+  /\ dok \in Osobne
+  /\ strona = "dokument"
+  /\ kartki = "brak"
+  /\ pytanieO = "nic"
+
+ZmieniaszOsobny ==
+  /\ NaOsobnym
+  /\ \/ idzie = "nigdzie" /\ ~mojaWDrodze /\ dok \notin niezapisane
+     \/ Niecierpliwie /\ ~ruszono /\ (mojaWDrodze \/ (idzie # "nigdzie" /\ (probaPisze \/ ~WracaDoPoprzedniego)))
+  /\ niezapisane' = niezapisane \cup {dok}
+  /\ odlozone' = odlozone \ {dok}
+  /\ ruszono' = (idzie # "nigdzie" \/ mojaWDrodze)
   /\ skutek' = "nic"
-  /\ UNCHANGED <<strona, elementy, druk, stopaZmieniona, wraca, konflikt>>
+  /\ UNCHANGED <<ekran, elementy, druk, naLiscie, idzie, probaPisze, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 
-ZmieniaszSlup ==
-  /\ dok = "slup"
-  /\ ~konflikt
-  /\ ~slupZmieniony
-  /\ slupZmieniony' = TRUE
+OsobnyZapisujeSieWTle ==
+  /\ NaOsobnym
+  /\ idzie = "nigdzie"
+  /\ ~mojaWDrodze
+  /\ dok \in niezapisane
+  /\ \/ niezapisane' = niezapisane \ {dok} /\ naLiscie' = naLiscie \cup {dok} /\ pytanieO' = "nic"
+     \/ "drugie okno" \in Ruchy /\ dok \in naLiscie /\ UNCHANGED <<niezapisane, naLiscie>> /\ pytanieO' = dok
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, druk, stopaZmieniona, wraca, konflikt>>
+  /\ UNCHANGED <<ekran, elementy, druk, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
 
-SlupZapisujeSieWTle ==
-  /\ dok = "slup"
-  /\ ~konflikt
-  /\ slupZmieniony
-  /\ slupZmieniony' = FALSE
+Ruszasz(dokad) ==
+  /\ NaOsobnym
+  /\ idzie = "nigdzie"
+  /\ ~mojaWDrodze
+  /\ idzie' = dokad
+  /\ probaPisze' = (dok \in niezapisane)
+  /\ ruszono' = FALSE
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, druk, stopaZmieniona, wraca, konflikt>>
+  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 
-WracaszDoBelki ==
-  /\ dok = "slup"
-  /\ ~konflikt
-  /\ ~slupZmieniony \/ Niecierpliwie
-  /\ dok' = "belka"
-  /\ slupZmieniony' = FALSE
-  /\ skutek' = IF slupZmieniony THEN "slup zginal" ELSE "nic"
-  /\ UNCHANGED <<strona, widok, elementy, druk, stopaZmieniona, wraca, konflikt>>
+OtwieraszObok == dok \in {"belka", "slup"} /\ Ruszasz(Nastepny(dok))
+WracaszZOsobnego == dok \in {"slup", "stopa"} /\ Ruszasz(Poprzedni(dok))
 
-OtwieraszStopePodSlupem ==
-  /\ dok = "slup"
-  /\ ~konflikt
-  /\ dok' = "stopa"
-  /\ widok' = "3d"
-  /\ stopaZmieniona' = FALSE
+WchodziNaEkran ==
+  /\ dok' = idzie
+  /\ idzie' = "nigdzie"
+  /\ widok' = IF WracaDoPoprzedniego THEN zPowrotem[idzie] ELSE "3d"
+  /\ zPowrotem' = IF WracaDoPoprzedniego THEN zPowrotem ELSE [zPowrotem EXCEPT ![dok] = widok]
+  /\ wyszedl' = IF WracaDoPoprzedniego THEN wyszedl ELSE [wyszedl EXCEPT ![dok] = widok]
+  /\ skutek' = IF WracaDoPoprzedniego /\ widok' # wyszedl[idzie] THEN "osobny oddal inny widok" ELSE "nic"
+  /\ probaPisze' = FALSE
+  /\ ruszono' = FALSE
+
+ZapisujeJeszczeRaz ==
+  /\ probaPisze' = (dok \in niezapisane)
+  /\ ruszono' = FALSE
   /\ skutek' = "nic"
-  /\ UNCHANGED <<strona, elementy, druk, slupZmieniony, wraca, konflikt>>
+  /\ UNCHANGED <<dok, widok, idzie, niezapisane, odlozone, zPowrotem, wyszedl>>
 
-ZmieniaszStope ==
-  /\ dok = "stopa"
-  /\ ~konflikt
-  /\ (wraca = "nie" /\ ~stopaZmieniona) \/ (wraca = "zapisuje" /\ Niecierpliwie)
-  /\ stopaZmieniona' = TRUE
-  /\ wraca' = IF wraca = "nie" THEN "nie" ELSE "zapisuje starsza"
-  /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, druk, slupZmieniony, konflikt>>
+NowyBezPracy(d) == IF WracaDoPoprzedniego THEN {} ELSE {d}
 
-StopaZapisujeSieWTle ==
-  /\ dok = "stopa"
-  /\ wraca = "nie"
-  /\ ~konflikt
-  /\ stopaZmieniona
-  /\ \/ stopaZmieniona' = FALSE /\ konflikt' = FALSE
-     \/ "drugie okno" \in Ruchy /\ stopaZmieniona' = TRUE /\ konflikt' = TRUE
-  /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, druk, slupZmieniony, wraca>>
+ZapisanyPrzedPrzejsciem ==
+  /\ idzie # "nigdzie"
+  /\ pytanieO = "nic"
+  /\ ~mojaWDrodze
+  /\ IF ruszono
+     THEN ZapisujeJeszczeRaz /\ naLiscie' = IF probaPisze THEN naLiscie \cup {dok} ELSE naLiscie
+     ELSE /\ WchodziNaEkran
+          /\ niezapisane' = niezapisane \ ((IF ruszono THEN {} ELSE {dok}) \cup NowyBezPracy(idzie))
+          /\ odlozone' = odlozone \ NowyBezPracy(idzie)
+          /\ naLiscie' = ((naLiscie \cup (niezapisane \cap {dok})) \ NowyBezPracy(idzie)) \cup ({idzie} \cap {"stopa"})
+  /\ UNCHANGED <<strona, elementy, druk, mojaWDrodze, pytanieO>>
 
-WracaszDoSlupa ==
-  /\ dok = "stopa"
-  /\ wraca = "nie"
-  /\ ~konflikt
-  /\ wraca' = "zapisuje"
-  /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, druk, slupZmieniony, stopaZmieniona, konflikt>>
-
-SlupWracaNaEkran ==
-  /\ dok' = "slup"
-  /\ widok' = "3d"
-  /\ wraca' = "nie"
-  /\ stopaZmieniona' = FALSE
-  /\ UNCHANGED <<strona, elementy, druk, slupZmieniony>>
-
-StopaZapisanaPrzedPowrotem ==
-  /\ wraca # "nie"
-  /\ SlupWracaNaEkran
-  /\ konflikt' = FALSE
-  /\ skutek' = IF wraca = "zapisuje starsza" THEN "stopa zginela" ELSE "nic"
-
-StopyNieMaDokadZapisac ==
+NieMaDokadZapisac ==
   /\ "bez serwera" \in Ruchy
-  /\ wraca # "nie"
-  /\ stopaZmieniona
-  /\ SlupWracaNaEkran
-  /\ konflikt' = FALSE
-  /\ skutek' = "stopa zginela"
+  /\ idzie # "nigdzie"
+  /\ pytanieO = "nic"
+  /\ ~mojaWDrodze
+  /\ probaPisze
+  /\ IF ruszono
+     THEN ZapisujeJeszczeRaz
+     ELSE /\ WchodziNaEkran
+          /\ niezapisane' = niezapisane \ NowyBezPracy(idzie)
+          /\ odlozone' = (odlozone \cup {dok}) \ NowyBezPracy(idzie)
+  /\ naLiscie' = IF ruszono THEN naLiscie ELSE naLiscie \ NowyBezPracy(idzie)
+  /\ UNCHANGED <<strona, elementy, druk, mojaWDrodze, pytanieO>>
 
-StopaMaNowszaWersje ==
+MaNowszaWersje ==
   /\ "drugie okno" \in Ruchy
-  /\ wraca # "nie"
-  /\ stopaZmieniona
-  /\ SlupWracaNaEkran
-  /\ konflikt' = TRUE
+  /\ idzie # "nigdzie"
+  /\ pytanieO = "nic"
+  /\ ~mojaWDrodze
+  /\ probaPisze
+  /\ dok \in naLiscie
+  /\ pytanieO' = dok
+  /\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE "nigdzie"
   /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
 
 ZostawiaszSwoja ==
-  /\ konflikt
-  /\ konflikt' = FALSE
-  /\ stopaZmieniona' = FALSE
-  /\ skutek' = IF dok = "stopa" THEN "nic" ELSE "stopa zginela"
-  /\ UNCHANGED <<ekran, elementy, druk, slupZmieniony, wraca>>
+  /\ pytanieO # "nic"
+  /\ pytanieO' = "nic"
+  /\ mojaWDrodze' = TRUE
+  /\ ruszono' = FALSE
+  /\ skutek' = IF dok = pytanieO THEN "nic" ELSE "zapisany w cudzym miejscu"
+  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, idzie, probaPisze, zPowrotem, wyszedl>>
+
+PoZapisieMojej ==
+  /\ mojaWDrodze' = FALSE
+  /\ probaPisze' = (idzie # "nigdzie" /\ dok \in niezapisane')
+  /\ ruszono' = (ruszono /\ idzie # "nigdzie")
+  /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, naLiscie, odlozone, idzie, zPowrotem, wyszedl>>
+
+MojaZapisana ==
+  /\ mojaWDrodze
+  /\ pytanieO' = pytanieO
+  /\ niezapisane' = IF ruszono THEN niezapisane ELSE niezapisane \ {dok}
+  /\ IF idzie = "nigdzie" \/ ruszono
+     THEN PoZapisieMojej
+     ELSE /\ WchodziNaEkran
+          /\ mojaWDrodze' = FALSE
+          /\ UNCHANGED <<strona, elementy, druk, naLiscie, odlozone>>
+
+MojaZnowuPrzegrywa ==
+  /\ "drugie okno" \in Ruchy
+  /\ mojaWDrodze
+  /\ niezapisane' = niezapisane
+  /\ pytanieO' = dok
+  /\ PoZapisieMojej
 
 BierzeszNowsza ==
-  /\ konflikt
-  /\ konflikt' = FALSE
-  /\ stopaZmieniona' = FALSE
-  /\ dok' = "stopa bez powrotu"
-  /\ widok' = "3d"
+  /\ pytanieO # "nic"
+  /\ pytanieO' = "nic"
+  /\ niezapisane' = niezapisane \ {pytanieO}
+  /\ dok' = pytanieO
+  /\ widok' = IF pytanieO = "belka" THEN widok ELSE "3d"
+  /\ probaPisze' = FALSE
+  /\ ruszono' = FALSE
   /\ skutek' = "nic"
-  /\ UNCHANGED <<strona, elementy, druk, slupZmieniony, wraca>>
+  /\ UNCHANGED <<strona, elementy, druk, naLiscie, odlozone, idzie, mojaWDrodze, zPowrotem, wyszedl>>
 
 Next ==
   \/ ZaczynaszPustaKartke
@@ -615,18 +652,16 @@ Next ==
   \/ RezygnujeszZPdf
   \/ KlikaszWord
   \/ WordZapisany
-  \/ OtwieraszSlupPodBelka
-  \/ ZmieniaszSlup
-  \/ SlupZapisujeSieWTle
-  \/ WracaszDoBelki
-  \/ OtwieraszStopePodSlupem
-  \/ ZmieniaszStope
-  \/ StopaZapisujeSieWTle
-  \/ WracaszDoSlupa
-  \/ StopaZapisanaPrzedPowrotem
-  \/ StopyNieMaDokadZapisac
-  \/ StopaMaNowszaWersje
+  \/ ZmieniaszOsobny
+  \/ OsobnyZapisujeSieWTle
+  \/ OtwieraszObok
+  \/ WracaszZOsobnego
+  \/ ZapisanyPrzedPrzejsciem
+  \/ NieMaDokadZapisac
+  \/ MaNowszaWersje
   \/ ZostawiaszSwoja
+  \/ MojaZapisana
+  \/ MojaZnowuPrzegrywa
   \/ BierzeszNowsza
 
 Spec == Init /\ [][Next]_vars
@@ -637,8 +672,12 @@ StopaOddajeMiejsce == skutek # "stopa oddala inne miejsce"
 StronaOddajeMiejsce == skutek # "strona oddala inne miejsce"
 WidacToCoOtwarto == skutek # "otwarty niewidoczny"
 OtwartyDokumentZostaje == skutek # "dokument podmieniony" /\ (dok # "rama" => ~pret)
-SlupPodBelkaNieGinie == skutek # "slup zginal"
-StopaPodSlupemNieGinie == skutek # "stopa zginela"
+Zostala(d) == d \in niezapisane => dok = d \/ d \in odlozone
+BelkaNadSlupemNieGinie == Zostala("belka")
+SlupPodBelkaNieGinie == Zostala("slup")
+StopaPodSlupemNieGinie == Zostala("stopa")
+KazdyDokumentNaSwoimMiejscu == skutek # "zapisany w cudzym miejscu"
+OsobnyOddajeWidok == skutek # "osobny oddal inny widok"
 NaKartkachOtwartyDokument == kartki # "brak" => NaKartkach = dok
 DrukujeszToCoWybrano == kartki # "brak" => dok # "startowa"
 DrukCzekaNaKartki == skutek # "druk nieulozony"

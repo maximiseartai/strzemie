@@ -33,7 +33,7 @@ export function slupPodBelka({ materialy, parametry, srodowisko, przekroj, nazwa
 }
 
 /** Rygiel z ramy ma prawdziwy słup, więc otwiera się ten. Zwykła belka dostaje nowy, a powrót prowadzi do niej. */
-export function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji): void {
+export async function otworzSlupPodpory(podpora: Podpora, reakcje: ZakresReakcji): Promise<void> {
   const { uklad, pret } = useUklad.getState();
   if (!uklad || !pret) {
     const { projekt } = useProjekt.getState();

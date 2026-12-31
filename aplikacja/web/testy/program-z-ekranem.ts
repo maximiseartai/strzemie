@@ -1,3 +1,4 @@
+import { setImmediate as nastepnyObrot } from 'node:timers/promises';
 import { createRoot, flushSync } from '@react-three/fiber';
 import { createElement } from 'react';
 import { vi } from 'vitest';
@@ -16,21 +17,21 @@ import { ID_SLUPA, ramaWKombinacjach, zestawienieRygli, type Uklad } from '@strz
 import { ustawEkran } from '../src/agent/ekran.ts';
 import { wykonaj } from '../src/agent/okno.ts';
 import type { Polecenie, Pulpit, Wiadomosc } from '../src/api/pulpit-umowa.ts';
-import { nowaKonstrukcja, otworzPlik, rozwiazKonflikt, useZapis, zapisz } from '../src/api/zapis.ts';
+import { powrotStad } from '../src/api/obok.ts';
+import { jestZapisany, nowaKonstrukcja, otworzPlik, rozwiazKonflikt, useZapis, zapisz } from '../src/api/zapis.ts';
 import { drukuj, useGotowosc } from '../src/druk/gotowosc.ts';
 import { pokazWObliczeniach } from '../src/obrona/otworz.ts';
 import { silyNaStope } from '../src/slup/na-stope.ts';
-import { otworzSlupRamy, usePowrot, wrocDoRamy } from '../src/slup/otworz.ts';
+import { otworzSlupRamy, wrocDoRamy } from '../src/slup/otworz.ts';
 import { wynikSlupa } from '../src/slup/wynik.ts';
 import { otworzSlupPodpory } from '../src/slup/z-belki.ts';
 import { analizaProjektu } from '../src/stan/analiza.ts';
-import { cofnijNaEkranie, dokument, migawka, otworzTresc } from '../src/stan/dokument.ts';
+import { cofnijNaEkranie, dokument, otworzTresc, zakoncz, zmienNazwe } from '../src/stan/dokument.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
 import { jestSamymSlupem, otworzUklad, useUklad, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
 import { otworzZakladke, useWidok, type WidokBelki } from '../src/stan/widok.ts';
 import { wydruk, type Wydruk } from '../src/stan/wydruk.ts';
 import { otworzStopeRamy, otworzZeSlupa, wroc } from '../src/stopa/otworz.ts';
-import { stanStopy } from '../src/stopa/stan.ts';
 import { otworzPretRamy, otworzRygielZKombinacja } from '../src/uklad/otworz.ts';
 import { ustaw } from '../src/uklad/stan.ts';
 import { ustawMiejsce } from '../src/uklad/widok.ts';
@@ -57,7 +58,7 @@ export function wymagany<T>(wartosc: T | null | undefined, co: string): T {
   return wartosc;
 }
 
-const zWyslane = z.object({ projekt: zJson, rewizja: z.number().optional() });
+const zWyslane = z.object({ projekt: zJson, rewizja: z.number().optional(), id: z.string().optional() });
 
 const zBody = z.string();
 
@@ -92,10 +93,12 @@ class Serwer {
 
   siec: Siec = 'działa';
 
-  brama: Promise<void> | null = null;
+  private przepustki = Number.POSITIVE_INFINITY;
+
+  private readonly czekaja: (() => void)[] = [];
 
   readonly odpowiedz = async (adres: string, { method = 'GET', body }: RequestInit = {}): Promise<Response> => {
-    await this.brama;
+    await this.przejdz();
 
     if (this.siec === 'nie odpowiada') throw new TypeError('fetch failed');
     const id = adres.split('/')[3];
@@ -107,11 +110,29 @@ class Serwer {
     const stary = id === undefined ? undefined : this.wpisy.get(id);
 
     if (stary && stary.rewizja !== wyslane.dane.rewizja) return Response.json({ aktualny: this.pokaz(stary) }, { status: 409 });
-    const nowy: Wpis = { id: id ?? `p${this.wpisy.size + 1}`, rewizja: (stary?.rewizja ?? 0) + 1, projekt: wyslane.dane.projekt };
+    const nowy: Wpis = { id: id ?? wymagany(wyslane.dane.id, 'numer nowego projektu'), rewizja: (stary?.rewizja ?? 0) + 1, projekt: wyslane.dane.projekt };
     this.wpisy.set(nowy.id, nowy);
 
     return Response.json(this.pokaz(nowy), { status: stary ? 200 : 201 });
   };
+
+  get ktosCzeka(): boolean { return this.czekaja.length > 0; }
+
+  zatrzymaj(): void {
+    this.przepustki = 0;
+  }
+
+  przepusc(ile = Number.POSITIVE_INFINITY): void {
+    const wpuszczeni = this.czekaja.splice(0, ile);
+    this.przepustki = ile - wpuszczeni.length;
+
+    for (const dalej of wpuszczeni) dalej();
+  }
+
+  private async przejdz(): Promise<void> {
+    if (this.przepustki > 0) this.przepustki -= 1;
+    else await new Promise<void>((dalej) => { this.czekaja.push(dalej); });
+  }
 
   zapiszZInnegoOkna(id: string, projekt: Json): void {
     const { rewizja } = wymagany(this.wpisy.get(id), 'projekt na liście');
@@ -158,9 +179,11 @@ export interface Widac {
   readonly stopa: boolean;
   readonly kartki: StanKartek;
   readonly wybieraPdf: string;
-  readonly konflikt: boolean;
+  readonly pytanieO: string;
   readonly skutek: string;
 }
+
+export type Cel = Pick<Widac, 'widok' | 'pytanieO'>;
 
 const NIC = 'nic';
 
@@ -191,7 +214,7 @@ export class Program {
 
   private pdf: { readonly tresc: Tresc; zmieniony: boolean } | null = null;
 
-  private moje: { readonly co: 'slup' | 'stopa'; readonly nazwa: string } | null = null;
+  private readonly moje = new Map<string, string>();
 
   private nrZmiany = 0;
 
@@ -199,7 +222,11 @@ export class Program {
 
   private zlecone: string[] = [];
 
-  private powrotStopy: { readonly koniec: Promise<void>; readonly pusc: () => void } | null = null;
+  private wDrodze: Promise<void> | null = null;
+
+  private dokad: 'dalej' | 'z powrotem' | null = null;
+
+  private zapytan = 0;
 
   async uruchom(): Promise<void> {
     const pulpit: Pulpit = {
@@ -224,20 +251,22 @@ export class Program {
     vi.stubGlobal('localStorage', this.pamiec);
     vi.stubGlobal('sessionStorage', new PamiecKarty());
     sluchajPulpitu(() => useWidok.setState({ notka: true }));
-    this.odNowa();
+    await this.odNowa();
   }
 
-  odNowa(): void {
+  async odNowa(): Promise<void> {
+    await this.dokonczWszystko();
     useWidok.setState({ notka: false });
     this.pokazKartki();
     vi.clearAllTimers();
     this.klatki.length = 0;
     this.serwer.wpisy.clear();
     this.serwer.siec = 'działa';
-    this.serwer.brama = null;
+    this.serwer.przepusc();
+    this.moje.clear();
     this.pamiec.clear();
     this.skutek = NIC;
-    [this.wybrana, this.ulozone, this.pdf, this.moje, this.zlecone, this.powrotStopy] = [false, null, null, null, [], null];
+    [this.wybrana, this.ulozone, this.pdf, this.zlecone, this.wDrodze, this.dokad] = [false, null, null, [], null, null];
     useZapis.setState({ okno: null, lista: null, brak: null, odrzucony: false, konflikt: null });
     ustaw({ otwierany: null });
     otworzUklad(RAMA);
@@ -248,12 +277,20 @@ export class Program {
     useWidok.setState({ strona: 'nowa', widok: '3d', panel: null, zaznaczenie: null, otwarte: null });
   }
 
+  private async dokonczWszystko(): Promise<void> {
+    this.serwer.siec = 'działa';
+    this.serwer.przepusc();
+
+    if (useZapis.getState().konflikt) await rozwiazKonflikt('nowsza');
+    await this.wDrodze;
+  }
+
   zamknij(): void {
     vi.useRealTimers();
     vi.unstubAllGlobals();
   }
 
-  async krok(akcja: Akcja, cel: Pick<Widac, 'widok' | 'konflikt'>): Promise<Widac> {
+  async krok(akcja: Akcja, cel: Cel): Promise<Widac> {
     this.skutek = NIC;
     const przed = trescKartek();
     const trwa = KROKI[akcja](this, cel);
@@ -262,7 +299,7 @@ export class Program {
 
     if (this.pdf && trescKartek() !== przed) this.pdf.zmieniony = true;
     this.pokazKartki();
-    this.sprawdzMojaZmiane();
+    this.sprawdzMojeZmiany();
     const po = this.widac();
 
     return this.kartki() === 'ukladaja' && this.zlecone.length > 1 && vi.getTimerCount() === 0 ? { ...po, skutek: this.poUlozeniuKartek() } : po;
@@ -272,11 +309,13 @@ export class Program {
     const { uklad, pret, slup, stopa } = useUklad.getState();
     const { strona, widok } = useWidok.getState();
     const belka = dokument().tresc.nazwa === Z_PLIKU ? 'z pliku' : this.wybrana ? 'belka' : 'startowa';
-    const zPretow = uklad && (uklad.prety.length === 0 ? 'pusta' : jestSamymSlupem(uklad) ? 'slup' : uklad.prety.length > 1 ? 'rama' : stanStopy().powrot?.sesja === dokument().sesja ? 'stopa' : 'stopa bez powrotu');
+    const zPretow = uklad && (uklad.prety.length === 0 ? 'pusta' : jestSamymSlupem(uklad) ? 'slup' : uklad.prety.length > 1 ? 'rama' : powrotStad() ? 'stopa' : 'stopa bez powrotu');
+
+    const dok = pret ? 'rama' : (zPretow ?? belka);
 
     return {
-      dok: pret ? 'rama' : (zPretow ?? belka), strona: strona === 'belka' ? 'dokument' : strona, widok, pret: pret !== null, slup: slup !== null, stopa: stopa !== null,
-      kartki: this.kartki(), wybieraPdf: this.pdf === null ? 'nie' : this.pdf.zmieniony ? 'po zmianie' : 'tak', konflikt: useZapis.getState().konflikt !== null, skutek: this.skutek,
+      dok, strona: strona === 'belka' ? 'dokument' : strona, widok, pret: pret !== null, slup: slup !== null, stopa: stopa !== null,
+      kartki: this.kartki(), wybieraPdf: this.pdf === null ? 'nie' : this.pdf.zmieniony ? 'po zmianie' : 'tak', pytanieO: useZapis.getState().konflikt === null ? 'nic' : dok, skutek: this.skutek,
     };
   }
 
@@ -328,36 +367,90 @@ export class Program {
     }
   }
 
-  nazwijPoSwojemu(co: 'slup' | 'stopa'): void {
+  nazwijPoSwojemu(): void {
     this.nrZmiany += 1;
-    this.moje = { co, nazwa: `Moja zmiana ${this.nrZmiany}` };
-    const { nazwa: nowa } = this.moje;
-    zmienUklad((u) => ({ ...u, nazwa: nowa }));
-    zakonczGestUkladu();
+    const nazwaZmiany = `Moja zmiana ${this.nrZmiany}`;
+    this.moje.set(this.widac().dok, nazwaZmiany);
+    zmienNazwe(nazwaZmiany);
+    zakoncz();
   }
 
-  zapiszStopeWInnymOknie(): void {
-    const { id } = wymagany(dokument().zrodlo, 'stopa na liście');
-    this.serwer.zapiszZInnegoOkna(id, zNazwa(uklad(), 'Stopa z innego okna'));
+  rusza(dokad: 'dalej' | 'z powrotem'): void {
+    this.serwer.zatrzymaj();
+    const { dok } = this.widac();
+    const idzie = dokad === 'z powrotem' ? wymagany(powrotStad(), 'droga powrotu').wroc() : dok === 'belka' ? slupPodBelka() : stopaPodSlupem();
+    this.dokad = dokad;
+    this.zapytan = this.zapytanWProbie();
+    this.wDrodze = Promise.all([this.wDrodze, idzie]).then(() => undefined);
   }
 
-  wracajZeStopy(): void {
-    const { promise, resolve } = Promise.withResolvers<void>();
-    this.serwer.brama = promise;
-    this.powrotStopy = { koniec: wroc(), pusc: resolve };
+  async proba(siec: Siec): Promise<void> {
+    this.serwer.siec = siec;
+    this.serwer.przepusc(this.zapytan);
+
+    if (await this.dopokiCosSieDzieje()) await this.poWejsciu(siec);
+    else this.zapytan = this.zapytanWProbie();
   }
 
-  async dokonczPowrotZeStopy(): Promise<void> {
-    const { koniec, pusc } = wymagany(this.powrotStopy, 'powrót ze stopy w toku');
-    pusc();
-    await koniec;
-    this.powrotStopy = null;
-    this.serwer.brama = null;
+  async trafNaNowszaWersje(): Promise<void> {
+    this.zapiszWInnymOknie();
+    this.serwer.przepusc(1);
+    await this.dopokiCosSieDzieje();
+
+    if (this.dokad === 'dalej') await this.poWejsciu('nie odpowiada');
+  }
+
+  zostawiasz(): void {
+    this.serwer.zatrzymaj();
+    this.zapytan = 1;
+    this.wDrodze = Promise.all([this.wDrodze, rozwiazKonflikt('moja')]).then(() => undefined);
+  }
+
+  async mojaDochodzi(pytanieO: string): Promise<void> {
+    if (pytanieO !== NIC) this.zapiszWInnymOknie();
+    this.serwer.przepusc(1);
+
+    if (await this.dopokiCosSieDzieje()) await this.poWejsciu('działa');
+    else this.zapytan = this.zapytanWProbie();
+  }
+
+  bierzesz(): void {
+    this.moje.delete(this.widac().dok);
+    this.zapytan = 0;
+    void rozwiazKonflikt('nowsza');
+  }
+
+  async zapiszWTle(pytanieO: string): Promise<void> {
+    if (pytanieO !== NIC) this.zapiszWInnymOknie();
+    await zapisz();
+  }
+
+  private zapytanWProbie(): number {
+    return (jestZapisany(dokument()) ? 0 : 1) + (this.dokad === 'dalej' ? 1 : 0);
+  }
+
+  private async dopokiCosSieDzieje(): Promise<boolean> {
+    const wDrodze = { doszlo: false };
+    void this.wDrodze?.then(() => { wDrodze.doszlo = true; });
+
+    do await nastepnyObrot();
+    while (!wDrodze.doszlo && !this.serwer.ktosCzeka && useZapis.getState().konflikt === null);
+
+    return wDrodze.doszlo;
+  }
+
+  private async poWejsciu(siec: Siec): Promise<void> {
+    await this.wDrodze;
+    [this.wDrodze, this.dokad] = [null, null];
     this.serwer.siec = 'działa';
+    this.serwer.przepusc();
+
+    if (siec === 'działa' && this.widac().dok === 'stopa') await zapisz();
   }
 
-  porzucasz(): void {
-    this.moje = null;
+  private zapiszWInnymOknie(): void {
+    const { tresc, zrodlo } = dokument();
+    this.serwer.zapiszZInnegoOkna(wymagany(zrodlo, 'dokument na liście').id, zNazwa(tresc, 'Z innego okna'));
   }
 
   private kartki(): StanKartek {
@@ -389,14 +482,11 @@ export class Program {
     return this.zlecone.length === 0 ? NIC : 'zgubione zlecenie';
   }
 
-  private sprawdzMojaZmiane(): void {
-    if (!this.moje || this.powrotStopy || useZapis.getState().konflikt) return;
-    const { co, nazwa: szukana } = this.moje;
-    const zostala = [dokument().tresc.nazwa, ...this.serwer.nazwy()].includes(szukana) || [...this.pamiec.wpisy].some(([klucz, praca]) => klucz.startsWith(ODLOZONE) && praca.includes(szukana));
+  private sprawdzMojeZmiany(): void {
+    const odlozone = [...this.pamiec.wpisy].flatMap(([klucz, praca]) => (klucz.startsWith(ODLOZONE) ? [praca] : []));
+    const jest = (szukana: string): boolean => [dokument().tresc.nazwa, ...this.serwer.nazwy()].includes(szukana) || odlozone.some((praca) => praca.includes(szukana));
 
-    if (zostala) return;
-    this.skutek = co === 'slup' ? 'slup zginal' : 'stopa zginela';
-    this.moje = null;
+    for (const [co, szukana] of this.moje) if (!jest(szukana)) this.skutek = `zginela zmiana: ${co}`;
   }
 }
 
@@ -429,30 +519,31 @@ async function agentZmienia(): Promise<void> {
   if (wynik.stan !== 'zrobiono') throw new Error(`Agent nie zmienił dokumentu: ${wynik.stan}.`);
 }
 
-function slupPodBelka(): void {
+function slupPodBelka(): Promise<void> {
   const { projekt } = useProjekt.getState();
   const wynik = analizaProjektu(projekt);
   const podpora = wymagany(projekt.belka.podpory[0], 'podpora');
 
   if (!wynik.ok) throw new Error('Belka się nie liczy.');
-  otworzSlupPodpory(podpora, wymagany(wynik.analiza.obwiednieReakcji.sgn.find((r) => r.idPodpory === podpora.id), 'reakcja'));
+
+  return otworzSlupPodpory(podpora, wymagany(wynik.analiza.obwiednieReakcji.sgn.find((r) => r.idPodpory === podpora.id), 'reakcja'));
 }
 
 async function stopaPodSlupem(): Promise<void> {
   const w = wynikSlupa(uklad(), ID_SLUPA);
 
   if (!w.ok) throw new Error('Słup się nie liczy.');
-  await otworzZeSlupa(wymagany(silyNaStope(w, dokument().tresc.nazwa, migawka()), 'siły na stopę'));
-  await zapisz();
+  await otworzZeSlupa(wymagany(silyNaStope(w, dokument().tresc.nazwa), 'siły na stopę'));
 }
 
-function slupPodRyglem(): void {
+function slupPodRyglem(): Promise<void> {
   const { projekt } = useProjekt.getState();
   const wynik = analizaProjektu(projekt);
   const podpora = wymagany(projekt.belka.podpory.find((p) => p.id === SLUP.at(-1)), 'podpora rygla na słupie');
 
   if (!wynik.ok) throw new Error('Rygiel się nie liczy.');
-  otworzSlupPodpory(podpora, wymagany(wynik.analiza.obwiednieReakcji.sgn.find((r) => r.idPodpory === podpora.id), 'reakcja'));
+
+  return otworzSlupPodpory(podpora, wymagany(wynik.analiza.obwiednieReakcji.sgn.find((r) => r.idPodpory === podpora.id), 'reakcja'));
 }
 
 function rygielZTabeli(): void {
@@ -462,7 +553,7 @@ function rygielZTabeli(): void {
   otworzRygielZKombinacja(uklad(), RYGIEL, wymagany(zestawienieRygli(r).find((w) => w.pret === RYGIEL), 'rygiel w zestawieniu').Mmax, 'największy moment');
 }
 
-type Krok = (p: Program, cel: Pick<Widac, 'widok' | 'konflikt'>) => void | Promise<void>;
+type Krok = (p: Program, cel: Cel) => void | Promise<void>;
 
 const ZAKLADKI: ReadonlyMap<string, WidokBelki> = new Map([['3d', '3d'], ['wykresy', 'wykresy'], ['proba', 'proba'], ['obliczenia', 'obliczenia']] as const);
 
@@ -509,35 +600,17 @@ const KROKI = {
   ZamykaszKartki: () => useWidok.setState({ notka: false }),
   WybieraszMiejsceNaPdf: (p) => p.wybierzMiejsceNaPdf(),
   RezygnujeszZPdf: (p) => p.zrezygnujZPdf(),
-  OtwieraszSlupPodBelka: () => slupPodBelka(),
-  ZmieniaszSlup: (p) => p.nazwijPoSwojemu('slup'),
-  SlupZapisujeSieWTle: () => zapisz(),
-  WracaszDoBelki: () => wymagany(usePowrot.getState().powrot, 'powrót do belki').wroc(uklad()),
-  OtwieraszStopePodSlupem: () => stopaPodSlupem(),
-  ZmieniaszStope: (p) => p.nazwijPoSwojemu('stopa'),
-  StopaZapisujeSieWTle: (p, { konflikt }) => {
-    if (konflikt) p.zapiszStopeWInnymOknie();
-
-    return zapisz();
-  },
-  WracaszDoSlupa: (p) => p.wracajZeStopy(),
-  StopaZapisanaPrzedPowrotem: (p) => p.dokonczPowrotZeStopy(),
-  StopyNieMaDokadZapisac: (p) => {
-    p.serwer.siec = 'nie odpowiada';
-
-    return p.dokonczPowrotZeStopy();
-  },
-  StopaMaNowszaWersje: (p) => {
-    p.zapiszStopeWInnymOknie();
-
-    return p.dokonczPowrotZeStopy();
-  },
-  ZostawiaszSwoja: () => rozwiazKonflikt('moja'),
-  BierzeszNowsza: (p) => {
-    p.porzucasz();
-
-    return rozwiazKonflikt('nowsza');
-  },
+  ZmieniaszOsobny: (p) => p.nazwijPoSwojemu(),
+  OsobnyZapisujeSieWTle: (p, { pytanieO }) => p.zapiszWTle(pytanieO),
+  OtwieraszObok: (p) => p.rusza('dalej'),
+  WracaszZOsobnego: (p) => p.rusza('z powrotem'),
+  ZapisanyPrzedPrzejsciem: (p) => p.proba('działa'),
+  NieMaDokadZapisac: (p) => p.proba('nie odpowiada'),
+  MaNowszaWersje: (p) => p.trafNaNowszaWersje(),
+  ZostawiaszSwoja: (p) => p.zostawiasz(),
+  MojaZapisana: (p) => p.mojaDochodzi(NIC),
+  MojaZnowuPrzegrywa: (p, { pytanieO }) => p.mojaDochodzi(pytanieO),
+  BierzeszNowsza: (p) => p.bierzesz(),
 } as const satisfies Readonly<Record<string, Krok>>;
 
 export type Akcja = keyof typeof KROKI;
