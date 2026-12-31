@@ -1,6 +1,6 @@
 /** Dostęp widoków do wyników. Wynik zależy tylko od projektu, więc pamiętamy go po referencji projektu. */
 import { useMemo } from 'react';
-import { analizuj, przekrojW, sladObliczen, sladPlyty, zapasBelki, type Krok, type Projekt, type StanPrzekroju, type WynikAnalizy, type WynikPlyty, type Zapas } from '@strzemie/silnik';
+import { analizuj, przekrojW, zapasBelki, type Projekt, type StanPrzekroju, type WynikAnalizy, type WynikPlyty, type Zapas } from '@strzemie/silnik';
 import { maBok, type Rzut } from '@strzemie/edycja/kierunki';
 import { useProjekt } from './projekt.ts';
 import { useUklad } from './uklad.ts';
@@ -64,9 +64,4 @@ export function usePrzekroj(): StanPrzekroju | null {
   const x = useXPrzekroju();
   const stan = useWidok((s) => s.stan);
   return useMemo(() => (wynik.ok ? przekrojW(wynik, stan, x) : null), [wynik, stan, x]);
-}
-
-export function useSlad(idSprawdzenia: string): Krok[] {
-  const wynik = useAnaliza();
-  return useMemo(() => (wynik.ok ? (jestPlyta(wynik) ? sladPlyty(wynik, idSprawdzenia) : sladObliczen(wynik, idSprawdzenia)) : []), [wynik, idSprawdzenia]);
 }

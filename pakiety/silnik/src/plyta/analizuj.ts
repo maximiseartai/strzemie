@@ -15,10 +15,11 @@ import { uwagiUnoszenia } from '../statyka/unoszenie.ts';
 import type { Analiza, IdStanu, Krok, PolaStanu, Sprawdzenie, Uwaga, WynikAnalizy } from '../wyniki.ts';
 import { modelPlyty } from './model.ts';
 import type { Plyta } from './schemat.ts';
+import { oIleWyrownano, porownajMomenty } from './porownanie.ts';
 import { bezSprawdzaniaRys, dWMiejscu, rozstawNaPole, rysyNieWymagane, sladWarunkuPlyty, warunkiPlyty } from './warunki.ts';
 
 /** Ten sam kształt co wynik belki, więc przyjmują go `przekrojW`, `zapasBelki`, `ugiecieWCzasie` i wykresy. Kroki daje `sladPlyty`. */
-export type WynikPlyty = (Extract<WynikAnalizy, { ok: true }> & { plyta: Plyta }) | Extract<WynikAnalizy, { ok: false }>;
+export type WynikPlyty = (Extract<WynikAnalizy, { ok: true }> & { plyta: Plyta; wyrownanie?: number }) | Extract<WynikAnalizy, { ok: false }>;
 
 /** Warunki dla belek, które w płycie nie mają sensu albo mają odpowiednik w `warunki.ts`. */
 const TYLKO_BELKA = new Set([
@@ -57,7 +58,8 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     sgn: obwiedniaReakcji(model, przypadki, 'sgn'), rownowaga: obwiedniaRownowagi(model, przypadkiRownowagi(model, przypadki)),
     charakterystyczna: obwiedniaReakcji(model, przypadki, 'charakterystyczna'), quasiStala: obwiedniaReakcji(model, przypadki, 'quasiStala'),
   };
-  const kontekst = { plyta, model, obwiednia: sgn };
+  const wyrownanie = model.wyrownaneMomenty ? oIleWyrownano(porownajMomenty(model, przypadki)) : 0;
+  const kontekst = { plyta, model, obwiednia: sgn, wyrownanie };
   const sprawdzenia = [
     ...[...nosnosc.sprawdzenia, ...nosnosc.graniczne].filter((s) => !TYLKO_BELKA.has(s.id)),
     ...warunkiPlyty(kontekst), ...sgu.sprawdzenia.filter((s) => !TYLKO_BELKA.has(s.id)),
@@ -76,7 +78,7 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     uwagi: [...uwagiZasiegu(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],
     pozar: null, krzywe: null, strop: null,
   };
-  const wynik = { ok: true, model, analiza, plyta } as const;
+  const wynik = { ok: true, model, analiza, plyta, ...(model.wyrownaneMomenty && { wyrownanie }) } as const;
   return { ...wynik, analiza: { ...analiza, sprawdzenia: analiza.sprawdzenia.map((s) => poPlytowemu(wynik, s)) } };
 }
 
@@ -120,5 +122,5 @@ function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
 
 /** Kroki obliczeń jednego sprawdzenia płyty, wspólnego z belką albo własnego. */
 export function sladPlyty(wynik: Extract<WynikPlyty, { ok: true }>, id: string): Krok[] {
-  return sladWarunkuPlyty({ plyta: wynik.plyta, model: wynik.model, obwiednia: wynik.analiza.sgn }, id) ?? sladObliczen(wynik, id).map((k) => ({ ...k, opis: oPlycie(k.opis) }));
+  return sladWarunkuPlyty({ plyta: wynik.plyta, model: wynik.model, obwiednia: wynik.analiza.sgn, wyrownanie: wynik.wyrownanie ?? 0 }, id) ?? sladObliczen(wynik, id).map((k) => ({ ...k, opis: oPlycie(k.opis) }));
 }

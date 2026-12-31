@@ -14,6 +14,7 @@ export interface Ocena {
   skrot: SkrotWyniku;
   /** Przekroczone warunki najgorszej sztuki. */
   sprawdzenia: Sprawdzenie[];
+  pytania: Sprawdzenie[];
 }
 
 export type ZlecenieStropu =

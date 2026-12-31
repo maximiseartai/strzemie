@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import type { Beton, Stal } from '../materialy.ts';
+import type { KlasaTablicy } from '../pozar/tablice.ts';
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { KlasaCementu, Parametry, Projekt } from '../schemat.ts';
 import type { Krok, Sytuacja } from '../wyniki.ts';
@@ -115,6 +116,7 @@ export interface DaneSlupa {
   kierunki: Record<Plaszczyzna, DaneKierunku>;
   zestawy: readonly ZestawSil[];
   opcje: OpcjeSlupa;
+  odpornosc?: KlasaTablicy;
 }
 
 /** Kroki dotyczące jednej rzeczy. Układ dokłada do nich węzły, pręty i siły do podświetlenia. */
@@ -124,7 +126,7 @@ export interface CzescSlupa {
 }
 
 export interface RozdzialSlupa {
-  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'konstrukcja';
+  id: 'dane' | 'sily' | 'smuklosc' | 'imperfekcje' | 'momenty' | 'zbrojenie' | 'nosnosc' | 'ukosne' | 'scinanie' | 'konstrukcja' | 'pozar';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

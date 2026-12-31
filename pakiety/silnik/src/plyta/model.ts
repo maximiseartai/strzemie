@@ -4,6 +4,7 @@ import { zaokraglijX, zbudujModel, type Model } from '../model.ts';
 import { poleKola, type PretWPrzekroju } from '../przekroj/prety.ts';
 import type { Projekt } from '../schemat.ts';
 import type { Plyta, PretyPlyty } from './schemat.ts';
+import { metodaDozwolona } from './wyrownanie.ts';
 
 /** Szerokość liczonego pasma, mm. */
 export const PASMO = 1000;
@@ -76,6 +77,11 @@ function zagesc(model: Model): Model {
 }
 
 export function modelPlyty(plyta: Plyta): Model {
+  const model = modelSprezysty(plyta);
+  return plyta.metoda === 'plastyczna' && metodaDozwolona(model) ? { ...model, wyrownaneMomenty: true } : model;
+}
+
+export function modelSprezysty(plyta: Plyta): Model {
   const model = zagesc(zbudujModel(projektPlyty(plyta)));
   const prety = pretyWPasmie(plyta.zbrojenie.prety, model.prety);
   return {

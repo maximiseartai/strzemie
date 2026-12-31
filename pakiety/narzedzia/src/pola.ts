@@ -43,7 +43,7 @@ export const POLA: Readonly<Record<string, Pole>> = {
   grubosc: ['grubość', 'mm'], narozaMogaSieUniesc: 'naroża mogą się unieść', kratownica: 'pręt kratownicy', skladanie: 'składanie sił', nr: ['która sztuka', BEZ],
 
   gammaC: ['γ_C', BEZ], gammaS: ['γ_S', BEZ], alfaCC: ['α_cc', BEZ], alfaCT: ['α_ct', BEZ], cotTheta: ['cot θ', BEZ], cotThetaMin: ['najmniejsze cot θ', BEZ], cotThetaMax: ['największe cot θ', BEZ], kombinacja: 'kombinacja', gammaGsup: ['γ_G niekorzystne', BEZ], gammaGinf: ['γ_G korzystne', BEZ], gammaQ: ['γ_Q', BEZ], ksi: ['ξ', BEZ], szachownica: 'przęsła na zmianę', wMax: ['graniczna rysa', 'mm'], ugiecieGraniczne: ['graniczne ugięcie L/n', BEZ],
-  pozar: 'pożar', wymagana: ['wymagana odporność R', 'min'], strony: 'grzane ściany', stalNaZimno: 'pręty obrobione na zimno', oslona: ['osłona', 'mm'],
+  pozar: 'pożar', wymagana: ['wymagana odporność R', 'min'], odpornosc: ['wymagana odporność R', 'min'], strony: 'grzane ściany', stalNaZimno: 'pręty obrobione na zimno', oslona: ['osłona', 'mm'],
 };
 
 export interface OpisPola {

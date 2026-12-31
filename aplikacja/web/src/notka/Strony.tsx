@@ -7,6 +7,7 @@ import css from './notka.module.css';
 export interface Sekcja {
   klucz: string;
   tytul: string | null;
+  rozdzial?: string;
   odNowejStrony?: boolean;
   /** Element, który swoją treść oddaje przez `Kawalki`. */
   tresc: ReactNode;
@@ -89,10 +90,11 @@ export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; 
 
 export function Strony({ sekcje, strony, projekt, data }: { sekcje: readonly Sekcja[]; strony: readonly Fragment[][]; projekt: string; data: string }) {
   const wgKlucza = new Map(sekcje.map((s) => [s.klucz, s]));
+  const rozdzial = ([pierwszy]: readonly Fragment[]) => (pierwszy ? wgKlucza.get(pierwszy.klucz)?.rozdzial : undefined);
   return strony.map((fragmenty, nr) => (
     // Kartki nie mają własnej tożsamości poza kolejnością.
     <article key={nr} className={css.strona} aria-label={`Strona ${nr + 1} z ${strony.length}`}>
-      <header className={css.naglowekStrony}><span>{projekt}</span><time>{data}</time></header>
+      <header className={css.naglowekStrony}><span>{projekt}</span>{rozdzial(fragmenty) ? <span>{rozdzial(fragmenty)}</span> : null}<time>{data}</time></header>
       <div className={css.tresc}>
         {fragmenty.map(({ klucz, od, do: doo }) => {
           const s = wgKlucza.get(klucz);

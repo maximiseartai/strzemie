@@ -54,7 +54,7 @@ interface Teczka {
     | { rodzaj: 'slup'; slup: Slup }
     | { rodzaj: 'stopa'; stopa: Stopa }))[];
   polaczenia: { id; z: { element; nr?; podpora }; do: { element; nr?; x? }; droga?; szerokosc? }[];
-  ustawienia: { droga: 'reakcja' | 'pasmo'; skladanie: 'zajecia' | 'uklad' };
+  ustawienia: { droga: 'reakcja' | 'pasmo'; skladanie: 'zajecia' | 'uklad'; odpornosc?: 30 | 60 | 90 | 120 | 180 | 240 };
 }
 ```
 
@@ -125,6 +125,54 @@ Nośność liczą `policzSlup` i `policzStope` z silnika. Do obu prowadzi jeden 
 
 Płyta ma już w ciężarze beton nad żebrem. Dlatego belka teowa, która stoi pod płytą z tej samej teczki, dostaje „Ciężar własny bez płyty”, czyli sam środnik pod nią. Belka bez teczki waży tyle co dotąd.
 
+## Opis obliczeń
+
+Strop oddaje się jako jeden dokument z pozycjami. Kolejność pozycji to kolejność sił, a numer nadaje `pozycjeStropu`, więc element dołożony ręcznie też go dostaje. Układ tabeli obciążeń jest wzięty z [notki programu do płyt](https://www.specbud.pl/uploads/reports/SPECBUD_PJZ_Notka.pdf), a punkt normy przy każdym kroku z [przykładów The Concrete Centre](https://www.concretecentre.com/TCC/media/TCCMediaLibrary/Events/Online%20course/CCIP_Worked_Examples_EC2.pdf).
+
+`zbierzObciazenia` składa tabelę z tych samych sił, które idą na styki. Suma tabeli jest więc równa sile na styku, a nie do niej podobna:
+
+- wiersz ma czynniki, których iloczyn daje wartość, na przykład 3,34 kN/m² · 2,553 m,
+- pierwszy czynnik siły z góry to suma z tabeli poprzedniej pozycji, a drugi to długość, z której podpora ją zbiera: reakcja podzielona przez obciążenie. Obok stoi długość z połowy przęseł, żeby było widać, ile daje ciągłość,
+- gdy obciążenie nie jest równe na całej długości, takiej długości nie ma i wiersz podaje samą reakcję,
+- γ jest z tej samej funkcji, która szuka kombinacji belki. Przy parze (6.10a) i (6.10b) tabela pokazuje gorszą i mówi, ile dała druga,
+- temperatura, moment i obciążenie trapezowe nie dają się zsumować. Tabela je wymienia, zamiast pomijać po cichu.
+
+## Płyta z wyrównaniem momentów
+
+`Plyta` ma pole `metoda`: sprężysta (brak pola) albo plastyczna. Druga to wzory z zajęć ([notatki 1](https://zanotowane.pl/1034/253/), [notatki 2](http://zanotowane.pl/230/6137/)), z rozpiętości w świetle żeber:
+
+| Miejsce | Moment |
+| --- | --- |
+| skrajne przęsło i pierwsza podpora od końca | p·l²/11 |
+| pozostałe przęsła i podpory | p·l²/16 |
+| środek pośredniego przęsła, góra | (g + q/4)·l²/8 minus średnia z momentów sąsiednich podpór |
+
+- **Wzory podają same szczyty, a silnik potrzebuje obwiedni.** `zWyrownaniem` składa ją z dwóch parabol: pełnego obciążenia o szczycie z tablicy i obciążenia g + q/4 zawieszonego na momentach podporowych. W świetle podpory moment jest stały. Test i Python sprawdzają, że przy pełnym obciążeniu równowaga nigdzie nie żąda więcej.
+- **Obwiednia wchodzi w jednym miejscu**, w `sgn/sytuacje.ts`. Dlatego nośność, zapas, wykres, wymiarowanie i pręty płyty nad żebrem idą za wyborem same.
+- **Sprężyste zostają** ścinanie, reakcje, siły na żebra, ugięcie i naprężenia. Metoda plastyczna dotyczy tylko nośności na zginanie.
+- **Warunki** (`plyta-wyrownanie`): co najmniej dwa przęsła bez wsporników, różne o najwyżej 20%, obciążenie równe na całej długości, płyta zespolona z żebrami, a z 5.6.2(2) stal klasy B albo C, x/d do 0,25 (od C55/67 do 0,15) i stosunek momentów podpory i przęsła od 0,5 do 2. Gdy któryś nie jest spełniony, program mówi który i liczy sprężyście.
+- **Pożar.** Wyrównanie o ponad 15% zabiera płycie ciągłej łagodniejszą kolumnę tablicy 5.8 (5.7.3(2)).
+- Na zajęciach pręty górne w przęśle dobiera się czasem na moment zastępczy, a źródła podają go różnie. Bierzemy M_min wprost, bo z niego i tak wynika obwiednia.
+
+## Wykaz stali płyty
+
+`wykazPlyty(wynik, szerokosc)` bierze z `wykazStali` belki kawałki prętów wzdłuż pasma: końce w podporach, zagięcia i zakłady tam, gdzie moment jest najmniejszy. Sam dokłada liczbę sztuk na szerokość płyty i pręty rozdzielcze pod każdą warstwą prętów głównych. Szerokość płyty liczy się w osiach ścian, tak jak w bilansie. Zakład prętów rozdzielczych to 15 średnic i co najmniej 200 mm, najmniejszy z 8.7.3(1), bo te pręty nie przenoszą obliczonego momentu.
+
+Rysunek i wykaz stoją w opisie obliczeń, przy przyjętym rozwiązaniu. Osobnej strony „Rozrysowanie prętów” płyta nie ma: jej pręty wpisuje się rozstawem, więc nie ma czego przeciągać.
+
+## Otulina i odporność ogniowa
+
+Otulinę każda pozycja liczy sama: przyczepność, trwałość i odchyłka (`otulina.ts` w silniku, jedna funkcja dla płyty, belki i słupa). Klasa REI jest jedna na strop, bo należy do budynku, a nie do żebra. Stoi w `ustawienia.odpornosc` i dochodzi do elementu tak jak siły: dostaje ją dopiero dokument, który idzie na ekran i do sprawdzeń. Klasa wpisana w samej belce jest ważniejsza.
+
+| Element | Czym sprawdzamy | Co przyjęto |
+| --- | --- | --- |
+| płyta | tablica 5.8, warunek `pozar-plyta` | Ciągła bierze kolumnę 4 tylko do R 60, od trzech przęseł i ze stali walcowanej na gorąco. W pozostałych przypadkach 5.7.3 stawia warunki prętom górnym, których nie sprawdzamy, więc przęsło liczy się jak swobodnie podparte |
+| belka | to samo co w pożarze belki: tablice 5.5 i 5.6 albo obliczenie | ustawienia jak po włączeniu pożaru: ogień z dołu i z boków |
+| słup | tablica 5.2a, warunek `pozar-slup` | wykorzystanie 0,7 zamiast policzonego, na co pozwala uwaga do 5.3.2(3). Poza zakresem tablicy (długość ponad 3 m, mimośród ponad 0,15·h, 4% stali) wynik jest pytaniem, a nie „spełnione” |
+| stopa | nic | leży w gruncie |
+
+Tablice 5.2a i 5.8 są przepisane z [angielskiego tekstu EN 1992-1-2:2004](https://www.phd.eng.br/wp-content/uploads/2015/12/en.1992.1.2.2004.pdf) i porównane z [Concise Eurocode 2](https://archive.org/download/ConciseEurocode2/Concise_Eurocode_2.pdf), bo polskie druki mają pomyłki. `Dobierz` nie zna pożaru: gdy brakuje otuliny, mówi o tym warunek.
+
 ## Co liczy się po zmianie
 
 Dwa poziomy, bo różnią się czasem kilkadziesiąt razy:
@@ -177,6 +225,8 @@ drogaDoGruntu(teczka, sily, { x, z }): { styki; glowna }
 bilans(sily): { polozono; naGruncie; pozaTeczka; powielone }
 policzWariant(rzut, zalozenia), dwaWarianty(hala)
 rzutTeczki(teczka), zRzutem(teczka, rzut), ustawGrubosc(teczka, id, h)
+pozycjeStropu(teczka, sily)                                               // „Poz. 1” do „Poz. n”, od góry w dół
+zbierzObciazenia(teczka, sily, id, nr)                                    // tabela obciążeń pozycji: działanie, γ, suma i skąd jest każda siła
 betonStropu(teczka, sily)                                                 // z prawdziwych wymiarów, a nie ze wstępnych
 stropHali()                                                               // przykład z Wrocławia, gotowy od razu
 wczytajDokument(json)                                                     // belka, układ albo teczka
@@ -208,6 +258,8 @@ projektZSilami(teczka, silySztuki): Projekt           // belka do otwarcia na ek
 | nośność 80 płyt na zginanie i ścinanie | całkowanie w 4000 warstw, wzór (6.2) | 233 | 0,0000004% |
 | warunki z 9.3 i otulina | przepisane z normy | 400 | zaokrąglenie |
 
+Tabele obciążeń sprawdza osobno `weryfikacja/opis_stropu.py`: 49 080 sum w tych samych 100 stropach, największa odchyłka 0,00000007%.
+
 Łańcuch z Wrocławia (`pakiety/strop/testy/wroclaw.test.ts`):
 
 | Styk | Źródło | Program |
@@ -234,12 +286,12 @@ Ten sam łańcuch wczytany z pliku pokazuje na ekranie 8,3 + 15,9 kN/m i 80,8 + 
 - Szerokości żebra w podwieszeniu. Rys. 9.7 pozwala rozłożyć strzemiona także na nią, więc liczymy ich za dużo, w hali z przykładu o około jedną trzecią.
 - Jednych prętów w dwóch miejscach. Górne pręty płyty i pręty w poprzek półki żebra to w naturze te same pręty, a w stropie wpisuje się je osobno.
 - Zginania płyty w poprzek podciągu. Płyta pracuje w jednym kierunku, więc przy podciągu warunek 6.2.4(5) mówi, że go nie doliczono.
-- Osiadania stopy i połączenia ze słupem. Rys, pożaru i zakotwienia słupa w stopie.
+- Osiadania stopy i połączenia ze słupem. Rys i zakotwienia słupa w stopie.
 - Ugięcia podciągu pod żebrem. Żebra leżą na nieruchomych podporach, jak na zajęciach. Dokładniej liczy to ruszt w pakiecie `uklady`.
 - Sił poziomych, skręcania i momentu, które jedna belka oddaje drugiej. Moment z belki dostaje tylko słup.
 - Ramy ze słupem nad belką i pod nią. Moment dostaje w całości słup pod belką, a siły z wyższych kondygnacji wpisuje się w słupie.
 - Zmniejszenia obciążenia użytkowego dużej powierzchni i wielu kondygnacji, αA i αn.
 - Rozpiętości efektywnej z rozpiętości w świetle, 5.3.2.2(1). Płyta we Wrocławiu ma przęsła 2,1 m przy żebrach co 2,25 m i takie trzeba wpisać. Obciążenie nad samym żebrem wtedy ginie, więc bilans się nie domknie.
 - Mniejszego współczynnika ciężaru w przęsłach bez obciążenia zmiennego (1,0·g we Wrocławiu).
-- Prętów górnych płyty nad podciągiem, który biegnie wzdłuż pasma, naroży i swobodnych krawędzi (9.3.1.3 i 9.3.1.4), wykazu stali i rysunku płyty.
+- Prętów górnych płyty nad podciągiem, który biegnie wzdłuż pasma, naroży i swobodnych krawędzi (9.3.1.3 i 9.3.1.4), i rysunku zbrojenia płyty w rzucie.
 - Płyty dwukierunkowej, otworów i żeber o różnym rozstawie w sąsiednich polach.

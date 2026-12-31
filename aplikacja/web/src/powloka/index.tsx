@@ -32,6 +32,7 @@ import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
 const Notka = lazy(() => import('../notka/index.tsx'));
+const OpisStropu = lazy(() => import('../opis/index.tsx'));
 
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
@@ -51,6 +52,7 @@ export default function Powloka() {
   const telefon = useUklad() === 'telefon';
   const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
+  const DoWydruku = strop ? OpisStropu : Notka;
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();
   useUpuszczonyPlik();
@@ -65,7 +67,7 @@ export default function Powloka() {
         {Dodatkowa ? <Granica><Suspense fallback={<Wczytywanie />}><Dodatkowa /></Suspense></Granica> : <Belka />}
         {telefon && strona !== 'nowa' ? <Zakladki /> : null}
       </div>
-      {notka ? <Granica><Suspense fallback={null}><Notka onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
+      {notka ? <Granica><Suspense fallback={null}><DoWydruku onZamknij={() => useWidok.setState({ notka: false })} /></Suspense></Granica> : null}
       <Projekty />
       <Konflikt cechy={CECHY} />
       <Porownanie cechy={CZESCI_BELKI} />

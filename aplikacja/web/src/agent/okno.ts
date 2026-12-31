@@ -193,7 +193,8 @@ export async function wykonaj({ kto, wazneDo, polecenie: p }: Zlecenie): Promise
       pobierzPlik(Uint8Array.from(atob(p.plik.base64), (z) => z.charCodeAt(0)), p.plik.typ, p.plik.nazwa);
       return zrobiono();
     case 'notka': {
-      if (!jestBelka(dokument().tresc)) return odmowa('Notkę z obliczeniami ma na razie tylko belka.');
+      const { tresc } = dokument();
+      if (!jestBelka(tresc) && !(jestTeczka(tresc) && !useUklad.getState().zeStropu)) return odmowa('Do druku jest na razie notka belki i opis całego stropu.');
       useWidok.setState({ strona: 'belka', notka: true });
       return zrobiono();
     }

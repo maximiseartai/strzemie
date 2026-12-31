@@ -59,6 +59,7 @@ export function pekajacy(model: Model, sekcja: Sekcja, rozciagana: Strona): { ge
 }
 
 export interface Model {
+  wyrownaneMomenty?: true;
   projekt: Projekt;
   geometria: Geometria;
   /** Beton w chwili obciążenia, t₀. Przed 28. dniem jest słabszy od swojej klasy. Bierze go każde sprawdzenie nośności, rys i ugięcia. */

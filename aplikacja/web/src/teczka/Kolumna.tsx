@@ -1,7 +1,8 @@
 /** Lewy pasek stropu: czy wytrzyma, z czego się składa i co niesie zaznaczona rzecz. */
 import { useEffect, useRef, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { Check, CircleAlert, Hourglass, Lightbulb, Plus, Trash2, Unlink } from 'lucide-react';
+import { Check, CircleAlert, Flame, Hourglass, Lightbulb, Plus, Trash2, Unlink } from 'lucide-react';
+import { KLASY_TABLIC } from '@strzemie/silnik';
 import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
@@ -33,6 +34,7 @@ export function Kolumna({ telefon, zestawienie }: { telefon: boolean; zestawieni
         <Lista t={t} />
         {telefon ? null : <Zaznaczona t={t} />}
         <Przekazywanie t={t} />
+        <Odpornosc t={t} />
       </section>
     </>
   );
@@ -76,6 +78,8 @@ function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werd
   if (bez.length > 0) return dobrze(`${nazwy(bez)} nie ${bez.length > 1 ? 'mają' : 'ma'} jeszcze prętów`, 'Bez nich program podaje tylko siły.');
   const sprawdzone = stany.filter((s) => s.wytezenie !== null);
   if (sprawdzone.length === 0) return dobrze('Nic nie obciąża tego stropu');
+  const pytanie = stany.flatMap((s) => (s.ocena?.pytania ?? []).map((q) => ({ e: s.e, q })))[0];
+  if (pytanie) return dobrze(`Bez pożaru strop spełnia warunki`, `${nazwaElementu(pytanie.e)}: ${zMalej(pytanie.q.opis)}`);
   // O stopie nigdy nie mówimy, że wytrzyma, bo osiadania nikt tu nie liczy.
   if (sprawdzone.some((s) => s.e.rodzaj === 'stopa')) return dobrze(sprawdzone.length === stany.length ? 'Cały strop spełnia warunki' : `${nazwy(sprawdzone)} spełniają warunki`, 'Osiadania i połączenia stopy ze słupem program nie sprawdza.');
   return dobrze(`${nazwy(sprawdzone)} ${sprawdzone.length > 1 ? 'wytrzymają' : 'wytrzyma'}`);
@@ -303,6 +307,29 @@ function Przekazywanie({ t }: { t: Teczka }) {
     </div>
   );
 }
+const NIE_SPRAWDZAJ = 'nie';
+function Odpornosc({ t }: { t: Teczka }) {
+  const otwarte = useStrop((s) => s.otwarte === 'ogien');
+  const { odpornosc } = t.ustawienia;
+  if (t.elementy.length === 0) return null;
+  const wybierz = (v: string) => {
+    zmienTeczke((q) => {
+      const { odpornosc: _, ...reszta } = q.ustawienia;
+      const klasa = KLASY_TABLIC.find((k) => String(k) === v);
+      return { ...q, ustawienia: klasa === undefined ? reszta : { ...reszta, odpornosc: klasa } };
+    });
+    zakonczGestTeczki();
+  };
+  return (
+    <div className={css.przekazywanie}>
+      <Wiersz znak={Flame} nazwa="Odporność ogniowa" streszczenie={odpornosc === undefined ? 'nie sprawdzana' : `REI ${odpornosc}`} klawisz="O" otwarty={otwarte} onZmiana={(o) => ustaw({ otwarte: o ? 'ogien' : null })}>
+        <Wybor nazwa="Wymagana klasa odporności ogniowej" wartosc={odpornosc === undefined ? NIE_SPRAWDZAJ : String(odpornosc)} opcje={[{ wartosc: NIE_SPRAWDZAJ, etykieta: 'Nie sprawdzaj' }, ...KLASY_TABLIC.map((k) => ({ wartosc: String(k), etykieta: `REI ${k}` }))]} onZmiana={wybierz} />
+        <p>Dotyczy płyty, belek i słupów. Stopa jest w gruncie, więc ogień jej nie sięga.</p>
+      </Wiersz>
+    </div>
+  );
+}
+
 /** Osobno, bo porównanie liczy siły całego stropu dwa razy, a potrzebne jest dopiero po otwarciu wiersza. */
 function Drogi({ t }: { t: Teczka }) {
   const zdanie = zdanieDrog(t);

@@ -295,6 +295,9 @@
 .tabela .doLewej {
   text-align: left;
 }
+.tabela .lamany {
+  white-space: normal;
+}
 .tabela .podWierszem {
   border-top: 0;
 }

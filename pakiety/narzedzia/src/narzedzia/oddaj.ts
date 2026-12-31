@@ -39,7 +39,7 @@ export const oddaj = narzedzie({
   tytul: 'Link, plik i notka',
   dostep: 'widok',
   opis: [
-    'Oddaje otwarty dokument: link z całym projektem, plik (json, csv z siłami, dxf z rysunkiem prętów, saf do innych programów) albo podgląd notki z obliczeniami w oknie.',
+    'Oddaje otwarty dokument: link z całym projektem, plik (json, csv z siłami, dxf z rysunkiem prętów, saf do innych programów) albo podgląd notki belki lub opisu całego stropu w oknie.',
     'Plik pobiera się w oknie Strzemienia. Niczego nie wysyła w sieć i nie drukuje. Mówi, czego format nie przeniósł. Do Robota nie zapisuje.',
   ].join(' '),
   wejscie: z.object({ wersja: zWersjaArgumentu.optional(), format: z.enum(['link', 'json', 'csv', 'dxf', 'saf', 'notka']), element: z.string().max(40).optional().describe('belka ze stropu albo ramy, dla csv i dxf') }),
@@ -52,7 +52,7 @@ export const oddaj = narzedzie({
     }
     if (format === 'notka') {
       zrobione(await otoczenie.okno.wykonaj({ co: 'notka', wersja: m.wersja }, otoczenie));
-      return { wersja: m.wersja, uwagi: ['Podgląd notki jest otwarty w oknie. Drukuje użytkownik.'] };
+      return { wersja: m.wersja, uwagi: ['Podgląd do druku jest otwarty w oknie. Drukuje użytkownik.'] };
     }
     const p = await plik(format, m);
     if (m.bezOkna) {

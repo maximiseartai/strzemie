@@ -5,13 +5,14 @@ import type { Projekt } from '@strzemie/silnik';
 import { edytuj, zmienRaz } from '../dane/edycja.ts';
 import { SREDNICE } from '../dane/opisy.ts';
 import { Liczba, Pole } from '../dane/pola.tsx';
-import { liczba } from '../format.ts';
+import { liczba, zapis } from '../format.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { zamknijPret } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Dodaj, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { Dodaj, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakRzutu } from '../ui/znaki.tsx';
-import type { PasmoPlyty } from './elementy.ts';
+import { metodyPasma, type PasmoPlyty } from './elementy.ts';
+import { jednakoweMomenty, najwiekszeMomenty } from './momenty.ts';
 import css from './pola.module.css';
 
 export function ZRzutu() {
@@ -43,6 +44,7 @@ export function PretyPlyty() {
   const ustawRozdzielcze = (z: Partial<typeof rozdzielcze>) => (p: Projekt): Projekt => ({ ...p, zbrojenie: { ...p.zbrojenie, rozdzielcze: { ...rozdzielcze, ...z } } as Projekt['zbrojenie'] });
   return (
     <>
+      <Momenty />
       <ul className={css.prety} aria-label="Pręty płyty">
         {prety.map((g) => {
           const zmien = (z: Partial<Prety>) => zmienPrety((lista) => lista.map((q) => (q.id === g.id ? { ...q, ...z } : q)));
@@ -62,6 +64,28 @@ export function PretyPlyty() {
       </Przyciski>
       <Pole nazwa="Otulina" jednostka="mm" wartosc={otulina} miejsca={0} krok={5} min={5} max={100} uwagi="zbrojenie.otulina" onZmiana={(v) => edytuj('otulina', (p) => ({ ...p, zbrojenie: { ...p.zbrojenie, otulina: v } }))} />
     </>
+  );
+}
+
+const METODY = [
+  { wartosc: 'sprezysta', etykieta: 'Sprężyście', dymek: 'Momenty belki ciągłej, dla najgorszego ustawienia obciążenia.' },
+  { wartosc: 'plastyczna', etykieta: 'Po wyrównaniu', dymek: 'Wzory ql²/11 i ql²/16. Przekrój nad żebrem się obraca i oddaje część momentu przęsłu.' },
+] as const;
+
+function Momenty() {
+  const projekt = useProjekt((s) => s.projekt) as unknown as Projekt & Pick<PasmoPlyty, 'metoda'>;
+  const m = metodyPasma(projekt);
+  if (!m || projekt.belka.podpory.length < 3) return null;
+  const { metoda = 'sprezysta' } = projekt;
+  return (
+    <div className={css.momenty}>
+      <Segmenty nazwa="Momenty w płycie" wartosc={metoda} opcje={METODY} onZmiana={(v) => zmienRaz((p) => ({ ...p, metoda: v }))} />
+      {metoda === 'plastyczna' && !m.dozwolona ? <p role="alert" data-zle="">{m.powod}</p> : null}
+      <table aria-label="Momenty obiema metodami">
+        <thead><tr><th scope="col">kNm</th><th scope="col">Sprężyście</th><th scope="col">Po wyrównaniu</th></tr></thead>
+        <tbody>{najwiekszeMomenty(jednakoweMomenty(m.miejsca)).map((w) => <tr key={w.nazwa}><th scope="row">{w.nazwa}</th><td>{zapis(w.sprezysty, 2)}</td><td>{zapis(w.wyrownany, 2)}</td></tr>)}</tbody>
+      </table>
+    </div>
   );
 }
 

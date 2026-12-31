@@ -10,6 +10,7 @@ import {
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu } from '@strzemie/uklady';
 import { bezPretowPlyty } from './nad-zebrem.ts';
 import { ukladSlupa, ukladStopy } from './na-uklad.ts';
+import { bezOdpornosci } from './odpornosc.ts';
 import type { Element, Slup, Stopa, Teczka } from './schemat.ts';
 import { policzSily, type Sily, type SilySztuki } from './sily.ts';
 import { sprawdzElement, type WynikElementu } from './sprawdz.ts';
@@ -18,6 +19,11 @@ import { ustawGrubosc } from './zbuduj.ts';
 export type CoDobrac = 'prety' | 'wymiaryIPrety';
 
 export function dobierzStrop(teczka: Teczka, co: CoDobrac): Teczka {
+  const dobrana = dobierzBezOgnia(bezOdpornosci(teczka), co);
+  return { ...dobrana, ustawienia: teczka.ustawienia };
+}
+
+function dobierzBezOgnia(teczka: Teczka, co: CoDobrac): Teczka {
   const start = policzSily(teczka);
   if (!start.ok) return teczka;
   const odGory = [...new Set([...start.sztuki.values()].map((s) => s.sztuka.element.id))];

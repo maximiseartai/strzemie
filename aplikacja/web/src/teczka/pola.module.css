@@ -6,6 +6,34 @@
   padding: 0 0 var(--o-2);
   list-style: none;
 }
+.momenty {
+  display: grid;
+  gap: var(--o-2);
+}
+.momenty table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.momenty :is(th, td) {
+  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  border-bottom: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  font-weight: 400;
+  text-align: right;
+}
+.momenty :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.momenty thead th {
+  color: var(--tekst-2);
+}
+.momenty td {
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+}
+.momenty p[data-zle] {
+  color: var(--zle);
+}
 .rozstaw {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

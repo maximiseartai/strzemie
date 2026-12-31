@@ -11,6 +11,7 @@ import type { Przypadek } from '../statyka/belka.ts';
 import { obwiedniaSgn } from '../statyka/kombinacje.ts';
 import { zmniejszNadPodporami } from '../statyka/moment-podporowy.ts';
 import type { Krok, NosnosciBok, Obwiednia, Sprawdzenie, StatusSprawdzenia, Sytuacja, Tablica, Uwaga, Zapas } from '../wyniki.ts';
+import { zWyrownaniem } from '../plyta/wyrownanie.ts';
 import { sprawdzeniaGraniczne, uwagiGraniczne } from './granice.ts';
 import { nosnosciWzdluz, type NosnosciWzdluz, type RodzajNosnosci } from './index.ts';
 import { pl, tex } from './wspolne.ts';
@@ -37,7 +38,8 @@ export interface NosnoscSytuacji extends NosnosciWzdluz {
 export function nosnoscWSytuacjach(model: Model, przypadki: readonly Przypadek[]): NosnoscSytuacji[] {
   const wyjatkowa = przypadki.some((p) => TABELA_ODDZIALYWAN[p.dzialanie].grupa === 'wyjatkowe');
   const policz = (m: Model, sytuacja: Sytuacja): NosnoscSytuacji => {
-    const sgn = zmniejszNadPodporami(m, przypadki, obwiedniaSgn(m, przypadki));
+    const sprezysta = zmniejszNadPodporami(m, przypadki, obwiedniaSgn(m, przypadki));
+    const sgn = m.wyrownaneMomenty ? zWyrownaniem(m, sprezysta) : sprezysta;
     const wzdluz = nosnosciWzdluz(m, sgn, przypadki);
     return { ...wzdluz, sytuacja, model: m, sgn, graniczne: sprawdzeniaGraniczne({ model: m, przypadki, analiza: { sgn, ...wzdluz } }) };
   };

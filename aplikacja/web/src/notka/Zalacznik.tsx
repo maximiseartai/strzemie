@@ -1,4 +1,5 @@
 /** Pełny tok obliczeń jednego warunku. Każdy krok jest osobną częścią, więc wzór nigdy nie przełamuje się między kartkami. */
+import type { ReactNode } from 'react';
 import type { Krok, Sprawdzenie } from '@strzemie/silnik';
 import { wykorzystanie, zJednostka } from '../format.ts';
 import { useKroki } from '../obliczenia/kroki.ts';
@@ -9,23 +10,26 @@ import { Kawalki } from './Strony.tsx';
 import css from './notka.module.css';
 
 export function Zalacznik({ s }: { s: Sprawdzenie }) {
-  const kroki = useKroki(s.id);
+  return <Kawalki>{czesciWarunku(s, useKroki(s.id))}</Kawalki>;
+}
+
+export function czesciWarunku(s: Sprawdzenie, [pierwszy, ...reszta]: readonly Krok[], naglowek: ReactNode = null): ReactNode[] {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
-  const [pierwszy, ...reszta] = kroki;
-  return (
-    <Kawalki>
+  return [
+    <div key={s.id}>
+      {naglowek}
       <div className={css.poczatekSladu}>
         <p>
           <strong>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}, {wykorzystanie(s.wytezenie)}{s.x === null ? '' : ` w x = ${zJednostka(s.x, 'polozenie')}`}.</strong> <Tekst>{s.opis}</Tekst>
         </p>
         {pierwszy ? <KrokSladu k={pierwszy} /> : null}
       </div>
-      {reszta.map((k, i) => <KrokSladu key={i} k={k} />)}
-    </Kawalki>
-  );
+    </div>,
+    ...reszta.map((k, i) => <KrokSladu key={`${s.id}-${i}`} k={k} />),
+  ];
 }
 
-function KrokSladu({ k }: { k: Krok }) {
+export function KrokSladu({ k }: { k: Krok }) {
   return (
     <div className={css.krok}>
       <div><Tekst>{k.opis}</Tekst> <i>{k.punkt}</i></div>

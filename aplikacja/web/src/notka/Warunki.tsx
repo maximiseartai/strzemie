@@ -25,7 +25,7 @@ export function SkrotWarunkow({ projekt, sprawdzenia, rady, gesto }: { projekt: 
     <Tabela gesto={gesto}>
       {wiersze.map((s) => (
         <Wiersz
-          key={s.id} s={s} dopisek={s.ile > 1 ? `, najgorsze z ${s.ile}` : ''}
+          key={s.id} s={s} calosc="cała belka" dopisek={zIlu(s.ile)}
           rada={zRada.has(s.id) ? [s.opis, przyjeteZdecydowalo(s, projekt)?.tekst].filter(Boolean).join(' ') : null}
         />
       ))}
@@ -54,11 +54,14 @@ function wysokoscWiersza(s: Sprawdzenie): number {
   return linii(nazwa, ZNAKOW.nazwa) * LINIA + SWIATLO + (wymagaZdania(s) ? linii(s.opis.length, ZNAKOW.wiersz) * LINIA + SWIATLO / 2 : 0);
 }
 
-export function WszystkieWarunki({ sprawdzenia }: { sprawdzenia: readonly Sprawdzenie[] }) {
+export function WszystkieWarunki({ sprawdzenia, calosc = 'cała belka', tytul }: { sprawdzenia: readonly (Sprawdzenie & { ile?: number })[]; calosc?: string; tytul?: string }) {
   return (
     <Kawalki>
-      {porcjeNaKartke(sprawdzenia, wysokoscWiersza, NA_TABELE).map((p) => (
-        <Tabela key={p[0]!.id}>{p.map((s) => <Wiersz key={s.id} s={s} dopisek="" rada={wymagaZdania(s) ? s.opis : null} />)}</Tabela>
+      {porcjeNaKartke(sprawdzenia, wysokoscWiersza, NA_TABELE).map((p, i) => (
+        <div key={p[0]!.id}>
+          {tytul && i === 0 ? <h3>{tytul}</h3> : null}
+          <Tabela>{p.map((s) => <Wiersz key={s.id} s={s} calosc={calosc} dopisek={zIlu(s.ile)} rada={wymagaZdania(s) ? s.opis : null} />)}</Tabela>
+        </div>
       ))}
     </Kawalki>
   );
@@ -75,7 +78,9 @@ function Tabela({ gesto = false, children }: { gesto?: boolean; children: ReactN
   );
 }
 
-function Wiersz({ s, dopisek, rada }: { s: Sprawdzenie; dopisek: string; rada: string | null }) {
+const zIlu = (ile = 1): string => (ile > 1 ? `, najgorsze z ${ile}` : '');
+
+function Wiersz({ s, calosc, dopisek, rada }: { s: Sprawdzenie; calosc: string; dopisek: string; rada: string | null }) {
   const para = zapiszPare(s.wartosc, s.granica, s.jednostka);
   const czesc = Number.isFinite(s.wytezenie) ? Math.min(Math.max(s.wytezenie, 0), 1) : 0;
   if (!widoczny(s)) {
@@ -90,7 +95,7 @@ function Wiersz({ s, dopisek, rada }: { s: Sprawdzenie; dopisek: string; rada: s
       <tr data-status={jestPytaniem(s) ? 'pytanie' : s.status}>
         <th scope="row">{s.nazwa}{dopisek} <i>{s.punkt}</i></th>
         <td>{para.wartosc} {relacja(s.wartosc, s.granica, s.warunek)} {para.granica}</td>
-        <td>{s.x === null ? 'cała belka' : zJednostka(s.x, 'polozenie')}</td>
+        <td>{s.x === null ? calosc : zJednostka(s.x, 'polozenie')}</td>
         <td><span className={css.miernik}><span style={{ width: `${czesc * 100}%` }} /></span><b>{wykorzystanie(s.wytezenie)}</b></td>
         <td className={css.ocena}>{ocena(s)}</td>
       </tr>

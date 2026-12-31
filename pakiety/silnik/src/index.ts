@@ -65,6 +65,9 @@ export { dwieDrogi, sredniceZTablicy, type DrogaUproszczona, type DwieDrogi } fr
 export { sciankiNaBelce, type Scianki } from './sgu/scianki.ts';
 export { CZASY, ugiecieWCzasie, type CzescWCzasie, type OpcjeCzasu, type UgiecieWCzasie } from './sgu/w-czasie.ts';
 export * from './pozar/index.ts';
+export { KLASY_TABLIC, type KlasaTablicy } from './pozar/tablice.ts';
+export { odlegloscOsiPlyty, odlegloscOsiSlupa, ogienPlyty, ogienSlupa, TABLICA_5_2A, TABLICA_5_8 } from './pozar/plyty-i-slupy.ts';
+export { otulinaBelki, otulinaPlyty, otulinaSlupa, type SkladnikiOtuliny } from './otulina.ts';
 export * from './strop/index.ts';
 export { naprezeniaStyczne, type SilyPrzekroju } from './sgu/naprezenia-styczne.ts';
 export { naprezeniaGlowne, poleNiezarysowane, poleWMiejscu, type NaprezeniaGlowne, type SilyPunktu, type StanPunktu } from './sgu/naprezenia-glowne.ts';

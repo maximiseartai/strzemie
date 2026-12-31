@@ -37,14 +37,14 @@ export function ukladSlupa(t: Teczka, s: SilySztuki, zbrojenie?: ZbrojenieSlupa)
   const { stalPodluzna, beton: betonStropu, kruszywo: kruszywoStropu } = materialyStropu(t);
   const { beton = betonStropu, kruszywo = kruszywoStropu, wiek, cement, ...element } = slup.ustawienia ?? {};
   const prety = slup.zbrojenie ?? zbrojenie;
-  const { skladanie } = t.ustawienia;
+  const { skladanie, odpornosc } = t.ustawienia;
   const zestawy = zestawySil(s.przekroje!, skladanie, slup.parametry);
   const u = slupNaPodporach({
     nazwa: slup.nazwa, wysokosc: slup.wysokosc, przekroj: slup.przekroj, dol: slup.podstawa === 'utwierdzenie' ? 'utwierdzony' : 'przegub', gora: 'przegub',
     beton, stal: stalPodluzna, parametry: slup.parametry, ...(prety && { zbrojenie: prety }),
     // Układ liczy moment głowicy zgodnie z zegarem, a strop tak, jak działa na stopę.
     sily: zestawy.map((z) => ({ nazwa: NAZWA_ZESTAWU[z.id], N: z.Ndol, M: 0 - z.M })),
-    element: { udzialDlugotrwaly: udzialDlugotrwaly(s, t), ...bezPustych(element) },
+    element: { udzialDlugotrwaly: udzialDlugotrwaly(s, t), ...(odpornosc !== undefined && { odpornosc }), ...bezPustych(element) },
   });
   return { ...u, materialy: u.materialy.map((m) => (m.rodzaj === 'beton' ? { ...m, kruszywo, ...(wiek !== undefined && { wiek }), ...(cement && { cement }) } : m)) };
 }

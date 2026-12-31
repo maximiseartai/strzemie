@@ -1,13 +1,15 @@
 /** Ślad obliczeń słupa. Kroki dopisują te same funkcje, które liczą, a tu są tylko ułożone w kolejności z zajęć. */
 import type { Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { MaterialyGraniczne } from '../przekroj/ukosnie.ts';
+import { ogienSlupa } from '../pozar/plyty-i-slupy.ts';
+import type { KlasaTablicy } from '../pozar/tablice.ts';
 import { pl, tex } from '../sgn/wspolne.ts';
 import type { Krok } from '../wyniki.ts';
 import type { CzescSlupa, DaneSlupa, RozdzialSlupa, ZestawSil } from './dane.ts';
 import { warunkiKonstrukcyjne } from './konstrukcja.ts';
 import { opiszMimosrody, opiszMoment, opiszSmuklosc } from './momenty.ts';
 import { nosnoscPrzySile, opiszNosnosc } from './nosnosc.ts';
-import { KIERUNKI, kierunekSily, przygotuj, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
+import { KIERUNKI, kierunekSily, przygotuj, slupWOgniu, wektor, type UkosneSlupa, type WynikKierunku, type WynikSlupa } from './ocena.ts';
 import type { GeometriaSlupa } from './przekroj.ts';
 import { scinanieSlupa } from './scinanie.ts';
 import { opiszWymiarowanie, wymiarujSlup } from './wymiarowanie.ts';
@@ -57,7 +59,14 @@ export function krokiSlupa(dane: DaneSlupa, wynik: WynikSlupa, nr = wynik.miarod
       return { nazwa: `Ścinanie ${kierunekSily(dane.kierunki[q].nazwa)}`, kroki };
     })),
     rozdzial('konstrukcja', 'Pręty i strzemiona', [{ nazwa: 'Warunki', kroki: warunki }]),
+    ...(dane.odpornosc === undefined ? [] : [krokiOgnia(dane, wynik, dane.odpornosc)]),
   ];
+}
+
+function krokiOgnia(dane: DaneSlupa, { geometria, zestawy }: WynikSlupa, wymagana: KlasaTablicy): RozdzialSlupa {
+  const kroki: Krok[] = [];
+  const { opis } = ogienSlupa(slupWOgniu(dane, geometria, zestawy, wymagana), kroki);
+  return { id: 'pozar', tytul: 'Pożar', uwaga: kroki.length === 0 ? opis : null, czesci: [{ nazwa: 'Tablica 5.2a', kroki }] };
 }
 
 function krokiMaterialow({ beton, stal, parametry: { alfaCC } }: DaneSlupa, m: MaterialyGraniczne): Krok[] {

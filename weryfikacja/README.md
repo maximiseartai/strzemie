@@ -43,6 +43,8 @@ cd weryfikacja && uv run stopa.py # naprężenia pod stopą, momenty i przebicie
 npx tsx weryfikacja/porownaj-stopa.ts
 cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
 npx tsx weryfikacja/porownaj-strop.ts
+cd weryfikacja && uv run opis_stropu.py # tabele obciążeń z opisu stropu, składnik po składniku
+npx tsx weryfikacja/porownaj-opis-stropu.ts
 npx tsx weryfikacja/porownaj-roznica.ts   # czy program wskazuje prawdziwy powód różnicy, do minuty, bez Pythona
 ```
 
@@ -65,6 +67,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/lico.json` | 100 belek ciągłych z 230 podporami pośrednimi |
 | `odniesienie/przemieszczenia.json` | 160 belek, ram i kratownic z siłami, temperaturą i osiadaniami |
 | `odniesienie/metody.json` | po 60 belek i ram dla metody przemieszczeń klasycznie, macierzowo, nośności granicznej i drgań |
+| `odniesienie/opis-stropu.json` | tabele obciążeń każdej pozycji w 100 losowych stropach, obiema drogami, otulina 400 elementów z tablicami pożarowymi i momenty 200 płyt po wyrównaniu |
 | `odniesienie/skrecanie.json` | 43 przekroje z rozwiązaniem zamkniętym i 10 profili z siatki trójkątów |
 | `odniesienie/wyboczenie.json` | 120 prętów o przekrojach z `klocki.json`, w dwóch płaszczyznach podpartych różnie |
 | `odniesienie/przedzialy.json` | 80 belek, ram i kratownic: siły w siedmiu przekrojach każdego pręta i reakcje |

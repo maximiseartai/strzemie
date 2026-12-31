@@ -51,7 +51,7 @@ function Powrot() {
 const DO_ZMIANY: readonly [RegExp, GrupaSlupa, string][] = [[/^slupCzySciana$/, 'ksztalt', 'Zmień kształt'], [/^(otulina|rozstaw|srednicaStrzemion|odcinek|pretyTrzymane)/, 'zbrojenie', 'Zmień strzemiona i otulinę'], [/^scinanie/, 'zbrojenie', 'Zagęść strzemiona']];
 
 /** Czego program w słupie nie sprawdza. */
-const NIE_SPRAWDZAMY = 'Bez rys, pożaru i zakotwienia w stopie.';
+const nieSprawdzamy = (zPozarem: boolean): string => `Bez rys${zPozarem ? '' : ', pożaru'} i zakotwienia w stopie.`;
 
 function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   const { sprawdzenia } = w.s.wynik;
@@ -79,7 +79,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         </Przyciski>
         <Dobor idPreta={idPreta} />
       </div>
-      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{NIE_SPRAWDZAMY}</p>
+      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{nieSprawdzamy(w.e.odpornosc !== undefined)}</p>
       <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
     </Collapsible.Root>
   );

@@ -2,11 +2,12 @@
  * Sprawdzenia elementów i ich stan. Siły całego stropu liczą się przy każdym ruchu, a sprawdzenia trwają kilkadziesiąt razy dłużej, więc
  * powtarza się je tylko tam, gdzie zmienił się dokument elementu albo siła, którą dostaje.
  */
-import { analizuj, analizujPlyte, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
+import { analizuj, analizujPlyte, type KlasaTablicy, type Obciazenie, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy, type WynikPlyty } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu, type StopaUkladu, type WynikSlupaUkladu } from '@strzemie/uklady';
 import { zapisPlyty, zPretamiPlyty } from './nad-zebrem.ts';
 import { materialyStropu, slupNad, ukladSlupa, ukladStopy } from './na-uklad.ts';
 import { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
+import { belkaZOdpornoscia, plytaZOdpornoscia } from './odpornosc.ts';
 import { policzSily, skrajneStyku, type Sily, type SilySztuki } from './sily.ts';
 import { zestawySil } from './slup.ts';
 import { ileSztuk, nazwaElementu, type Element, type Teczka } from './schemat.ts';
@@ -50,7 +51,7 @@ export function projektZSilami(teczka: Teczka, sily: SilySztuki): Projekt | null
       ]),
     ];
   });
-  return { ...podstawa, zbrojenie: zPretamiPlyty(teczka, sily, podstawa.zbrojenie), obciazenia: [...podstawa.obciazenia, ...zeStykow] };
+  return belkaZOdpornoscia(teczka, { ...podstawa, zbrojenie: zPretamiPlyty(teczka, sily, podstawa.zbrojenie), obciazenia: [...podstawa.obciazenia, ...zeStykow] });
 }
 
 /** Jedna wersja sił elementu. Sztuki, które dostają to samo, liczą się raz. */
@@ -83,6 +84,7 @@ export type SkrotWyniku = Pick<WynikElementu, 'rodzaj' | 'wejscie' | 'miarodajny
 interface Wejscie {
   dokument: SilySztuki['dokument'];
   skladanie: Teczka['ustawienia']['skladanie'];
+  odpornosc: KlasaTablicy | null;
   sily: { nry: number[]; liczby: string }[];
 }
 
@@ -111,10 +113,10 @@ function wejscie(teczka: Teczka, sily: Extract<Sily, { ok: true }>, element: Ele
     }).join('&') + zReszty(s);
     wersje.set(liczby, [...(wersje.get(liczby) ?? []), s.sztuka.nr]);
   }
-  return { dokument: sily.sztuki.get(`${element.id}#0`)!.dokument, skladanie, sily: [...wersje].map(([liczby, nry]) => ({ nry, liczby })) };
+  return { dokument: sily.sztuki.get(`${element.id}#0`)!.dokument, skladanie, odpornosc: teczka.ustawienia.odpornosc ?? null, sily: [...wersje].map(([liczby, nry]) => ({ nry, liczby })) };
 }
 
-const teSame = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.sily.length === b.sily.length
+const teSame = (a: Wejscie, b: Wejscie): boolean => a.dokument === b.dokument && a.skladanie === b.skladanie && a.odpornosc === b.odpornosc && a.sily.length === b.sily.length
   && a.sily.every((s, i) => s.liczby === b.sily[i]!.liczby && s.nry.length === b.sily[i]!.nry.length && s.nry.every((n, k) => n === b.sily[i]!.nry[k]));
 
 const NIC = { wytezenie: 0, decyduje: null } as const;
@@ -143,7 +145,7 @@ export function sprawdzElement(teczka: Teczka, sily: Sily, id: string): WynikEle
   const naj = (wersje: WynikSztuk[]) => wersje.reduce((n, v, i) => (v.wytezenie > wersje[n]!.wytezenie ? i : n), 0);
   switch (element.rodzaj) {
     case 'plyta': {
-      const wynik = analizujPlyte(element.plyta);
+      const wynik = analizujPlyte(plytaZOdpornoscia(teczka, element.plyta));
       return { rodzaj: 'plyta', wejscie: w, miarodajny: 0, wersje: [{ nry: Array.from({ length: ileSztuk(element) }, (_, i) => i), wynik, ...ocenaBelki(wynik) }] };
     }
     case 'belka': {
@@ -185,7 +187,7 @@ export function stanElementu(teczka: Teczka, sily: Sily, sprawdzone: Sprawdzone,
   const w = sprawdzone.get(id);
   if (!w) return { stan: 'nieaktualny', powod: 'Jeszcze niesprawdzony.' };
   const teraz = wejscie(teczka, sily, element);
-  if (!teSame(w.wejscie, teraz)) return { stan: 'nieaktualny', powod: w.wejscie.dokument === teraz.dokument ? 'Zmieniły się siły, które dostaje.' : 'Zmienił się sam element.' };
+  if (!teSame(w.wejscie, teraz)) return { stan: 'nieaktualny', powod: w.wejscie.dokument !== teraz.dokument ? 'Zmienił się sam element.' : w.wejscie.odpornosc !== teraz.odpornosc ? 'Zmieniła się odporność ogniowa.' : 'Zmieniły się siły, które dostaje.' };
   const { decyduje, wytezenie, blad } = w.wersje[w.miarodajny]!;
   return wytezenie > 1 ? { stan: 'przekroczony', powod: decyduje?.opis ?? blad ?? 'Tego elementu nie da się policzyć.' } : { stan: 'policzony', powod: decyduje?.opis ?? 'Nic nie obciąża tego elementu.' };
 }

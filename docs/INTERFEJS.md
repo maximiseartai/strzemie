@@ -246,8 +246,13 @@ Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Ka
 - **Płyta, żebro i podciąg otwierają się jak belka**, tą samą drogą co rygiel ramy: te same cztery widoki i strzałka powrotu. Obciążenia z góry są w nich do oglądania, a długość i podpory zmienia się na rzucie. Otwiera się sztuka, która niesie najwięcej. Płyta ma zamiast sztuk rozstaw, „⌀8 co 190”, z suwakiem.
 - **Słup i stopa otwierają się na swoich ekranach**, tą samą strzałką w obie strony. Nie powstaje osobny projekt: dokumentem zostaje strop, każda zmiana od razu się w nim zapisuje, a po powrocie to jeden krok cofania. Siły należą do stropu, więc są szare i nie da się ich chwycić. Znika też to, co w stropie nie ma sensu: wspornik, ława i przekrój słupa na ekranie stopy. „Policz stopę” otwiera stopę spod tego słupa, a nie nową.
 - **Dobierz** idzie od płyty po stopę i zmienia wymiary tylko tam, gdzie pręty nie wystarczą. Potem jedno zdanie mówi, które wymiary są nowe. „Same pręty” żadnego nie ruszają. Oba to jeden krok cofania.
+- **Dwie metody w płycie.** Nad prętami płyty stoi wybór „Sprężyście” albo „Po wyrównaniu”, a pod nim oba momenty obok siebie, w najbardziej obciążonym przęśle i nad podporą. Komplet miejsc jest w opisie obliczeń.
+- **Odporność ogniowa** to jeden wiersz pod listą, dla całego stropu. Każdy element pokazuje potem to samo, co pokazałby otwarty osobno. Gdy tablica nie obejmuje słupa, zdanie na górze mówi „Bez pożaru strop spełnia warunki” i dlaczego.
 - **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
 - **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
+- **Opis obliczeń** (katalog `opis/`) otwiera `Drukuj`: założenia, a potem pozycja za pozycją, zawsze w tej samej kolejności rozdziałów. To te same kartki A4 co notka. Pod „Pozycje” wybiera się, co ma w nim być i czy wystarczy skrót, czy potrzebne są pełne kroki. Kroki dają te same funkcje co ekran Obliczenia, więc drugiego opisu nie ma. Litery są takie, jakie wybrano na ekranie Obliczenia, μ albo A₀. Ten sam krok, na przykład f_cd, stoi w pozycji raz. U góry każdej kartki stoi pozycja i rozdział, bo w pełnych krokach jeden rozdział zajmuje czasem kilka kartek. Ostatnia kartka mówi, czego program nie sprawdził i co trzeba dopisać samemu.
+- **Skąd jest liczba.** Tabela obciążeń każdej następnej pozycji zaczyna się od sumy poprzedniej, z numerem pozycji i podpory, a poprzednia kończy statykę tabelą „Co idzie do następnych pozycji”. Obejrzane wydruki innych programów i zeszyt The Concrete Centre takiego powiązania nie mają. Wzięliśmy z nich układ tabeli obciążeń i punkt normy przy każdym kroku.
+- **Pręty płyty** w opisie to przekrój wzdłuż pasma, a pod nim te same pręty wyciągnięte jeden pod drugim. Numer w kółku jest ten sam na rysunku i w wykazie. Liczba sztuk obejmuje całą szerokość płyty, więc masę można porównać z wykazem z projektu.
 
 ### Ściana i płyta
 
@@ -475,7 +480,7 @@ Strop:
 
 ## Strony i widoki
 
-Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
+Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy, a stopa trzy, bo ma też własne Obliczenia. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` tylko do belki i stropu. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
 2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
@@ -539,7 +544,7 @@ Wykładowca klika liczbę przy belce i od razu ma ją zmienną, w proponowanym z
 Student dostaje link albo plik i wpisuje numer z listy. Widzi belkę, dane i puste pola. Wyniku program sam nie pokazuje: mówi o nim dopiero przycisk „Pokaż w programie, z wynikami”. Największe zdanie wskazuje pierwszą pomyłkę. Zła odpowiedź ma znak i pogrubienie, bez czerwieni, bo czerwony znaczy przekroczenie.
 Na telefonie belka stoi przed polami na wyniki, a to, co się rozdaje, na końcu.
 
-Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notce, przy założeniach. Na żadnym ekranie.
+Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w notce przy założeniach, a w opisie stropu na ostatniej kartce. Na żadnym ekranie.
 
 ### Gdzie wpiąć nowe rzeczy
 
@@ -584,6 +589,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
 | `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |
+| `opis/` | opis obliczeń stropu do druku. `tresc.ts` zbiera wyniki pozycji, `pozycja.tsx` układa rozdziały, `brakuje.ts` mówi, co trzeba dopisać. Kartki i ich podział są z `notka/` |
 | `powierzchnia/` | ściana i płyta. `model.ts` zmienia dokument czystymi funkcjami, `licz.ts` liczy wszystko, co widać, w wątku z `pracownik.ts`, `rozmieszczenie.ts` mówi rysunkowi i ręce, gdzie co stoi, a `gesty.ts` zamienia ruch na zmiany |
 | `przekroj/`, `obliczenia/` | przekrój z naprężeniami i rdzeniem, ślad obliczeń i ugięcie w czasie |
 | `klocki/` | dowolny przekrój z klocków: układanie, rdzeń, naprężenia, dobór wymiaru |

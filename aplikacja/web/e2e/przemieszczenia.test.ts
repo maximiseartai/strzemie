@@ -254,3 +254,10 @@ test('wypadkowa: strzałka z kątem, a klik prowadzi do szkicu ze składowymi', 
   await wybierz(page, 'Układ', 'Belka na trzech podporach');
   await expect(page.getByRole('group', { name: 'Przemieszczenie punktu' }).getByRole('button', { name: /^δ/ })).toHaveCount(0);
 });
+
+test('klik w wypadkową kończy się przy szkicu także wtedy, gdy krok rozwija się długo', async ({ page }) => {
+  await otworz(page, 'Rama z przegubem');
+  await page.addStyleTag({ content: '* { transition: height 2s linear !important; }' });
+  await page.getByRole('group', { name: 'Przemieszczenie punktu' }).getByRole('button', { name: /^δ/ }).click();
+  await expect(krok(page, 'wynik').getByRole('img', { name: /^Punkt B przesuwa się/ })).toBeInViewport({ ratio: 1 });
+});

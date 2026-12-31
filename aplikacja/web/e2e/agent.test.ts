@@ -47,6 +47,10 @@ test('od rozmowy do ekranu: agent tworzy strop, zmienia go, dobiera pręty, poka
   await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await expect.poll(async () => ((await serwer.projekt()) as unknown as Teczka).elementy?.find((e) => e.id === 'slup')).toHaveProperty('slup.zbrojenie');
 
+  await a.wolaj('oddaj', { format: 'notka' });
+  await expect(page.getByRole('region', { name: 'Podgląd opisu' }).getByText(/Z pomocą agenta AI \(Claude Code\).*obciążenie zmienne 5 → 3 kN\/m²/)).toBeVisible();
+  await page.getByRole('button', { name: 'Zamknij opis' }).click();
+
   const ekran = await a.wolaj('ekran', { wersja: dobrany.wersja, otworz: 'zebro' });
   expect(ekran.otwartyElement).toMatch(/^zebro/);
   const wOtwartym = await a.wolaj('zmien', { wersja: ekran.wersja, dzialania: [{ co: 'ustaw', element: 'zebro', gdzie: 'przekroj.h', wartosc: 550 }] });

@@ -1,7 +1,6 @@
 /** Warunki konstrukcyjne słupa: 9.5, odstępy prętów z 8.2 i otulina z 4.4.1. Załącznik krajowy zostawia wartości zalecane. */
-import { DOMYSLNE } from '../domyslne.ts';
 import { minOdstepPretow } from '../przekroj/prety.ts';
-import { MOCNY_BETON, OTULINA_TRWALOSC } from '../sgn/konstrukcja.ts';
+import { otulinaSlupa } from '../otulina.ts';
 import { pl, sprawdzenie, tex, texKrotko as t, wGore, zeroJedynkowe } from '../sgn/wspolne.ts';
 import type { Krok, Sprawdzenie } from '../wyniki.ts';
 import type { DaneSlupa } from './dane.ts';
@@ -32,20 +31,16 @@ export interface WarunkiSlupa {
 }
 
 /** Same granice, bez pytania, czy słup je spełnia. Korzysta z nich też dobór. @param NEd największa siła ściskająca, kN */
-export function granicePretow({ beton28: { fck }, zbrojenie, kruszywo, srodowisko, stal, parametry }: DaneSlupa, g: GeometriaSlupa, NEd: number): WarunkiSlupa {
+export function granicePretow(dane: DaneSlupa, g: GeometriaSlupa, NEd: number): WarunkiSlupa {
+  const { kruszywo, stal, parametry } = dane;
   const srednice = g.prety.map((p) => p.srednica);
   const [najgrubszy, najcienszy] = [Math.max(...srednice), Math.min(...srednice)];
-  const { ekspozycja, okresUzytkowania = DOMYSLNE.okresUzytkowania } = srodowisko;
-  const klasa = (fck >= MOCNY_BETON[ekspozycja] ? 3 : 4) + (okresUzytkowania === 100 ? 2 : 0);
-  const trwalosc = OTULINA_TRWALOSC[ekspozycja][klasa - 1]!;
-  const odchylka = zbrojenie.odchylkaOtuliny ?? DOMYSLNE.odchylkaOtuliny;
-  const fiS = zbrojenie.strzemiona.srednica;
-  const gruby = kruszywo > 32 ? 5 : 0;
+  const { trwalosc, przyczepnosc, odchylka, wymagana: otulina } = otulinaSlupa(dane, srednice);
   const rozstaw = Math.min(ILE_SREDNIC * najcienszy, g.h, g.b, NAJWIEKSZY_ROZSTAW);
   return {
     AsMin: Math.max((Z_SILY * Math.max(0, NEd) * 1e3) / (stal.fyk / parametry.gammaS), RHO_MIN * g.A), AsMax: RHO_MAX * g.A, rozstaw, rozstawPrzyKoncach: PRZY_KONCACH * rozstaw, odcinek: Math.max(g.h, g.b),
     srednicaStrzemion: Math.max(6, najgrubszy / 4),
-    trwalosc, przyczepnosc: Math.max(fiS, najgrubszy - fiS) + gruby, odchylka, otulina: Math.max(fiS + gruby, najgrubszy + gruby - fiS, trwalosc, 10) + odchylka,
+    trwalosc, przyczepnosc, odchylka, otulina,
     odstep: minOdstepPretow(najgrubszy, kruszywo),
   };
 }
