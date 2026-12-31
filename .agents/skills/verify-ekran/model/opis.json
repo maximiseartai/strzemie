@@ -8,6 +8,7 @@
     "ZakladkaIstnieje": "Otwarta zakładka zawsze należy do tego, co widać. Rama nie stoi na „Próbie”, której nie ma.",
     "PodjazdNieZabieraEkranu": "Rygiel albo słup, do którego podjeżdża kamera, otwiera się tylko wtedy, gdy ktoś dalej patrzy na ten sam rysunek.",
     "OtwartyDokumentZostaje": "Dokument, który wszedł na ekran, zostaje na nim. Nie zastępuje go rygiel z poprzedniej ramy ani cofnięta zmiana.",
+    "KlikniecieWMenuCosRobi": "Kliknięcie w otwarte menu zawsze coś robi: otwiera się ta pozycja, którą ktoś nacisnął, także gdy menu dopiero się pojawia albo agent zmienia dokument.",
     "BelkaNadSlupemNieGinie": "Zmiana w belce zostaje, gdy ktoś otworzy słup pod nią: na ekranie, na liście albo odłożona na dysku.",
     "SlupPodBelkaNieGinie": "Zmiana w słupie pod belką zostaje, gdy ktoś wróci do belki albo pójdzie dalej do stopy: na ekranie, na liście albo odłożona na dysku.",
     "StopaPodSlupemNieGinie": "Zmiana w stopie pod słupem zostaje, gdy ktoś wróci do słupa: na ekranie, na liście albo odłożona na dysku.",
@@ -166,6 +167,10 @@
     "aplikacja/pulpit/src/main.ts": [
       "zapiszPdf",
       "zapiszGotowyPdf"
+    ],
+    "aplikacja/web/src/powloka/Naglowek.tsx": [
+      "Rozwiniete",
+      "Belka"
     ]
   },
   "mutacje": [
@@ -301,8 +306,8 @@
       "nazwa": "powrót nie czeka na odpowiedź, więc zmiana stopy zostaje w pytaniu bez ekranu",
       "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
       "zamien": [
-        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
-        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, menu, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, menu, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
       ],
       "lamie": "StopaPodSlupemNieGinie"
     },
@@ -310,8 +315,8 @@
       "nazwa": "powrót nie czeka na odpowiedź, więc „moja” zapisuje słup w miejscu stopy",
       "gdzie": "api/zapis.ts wrocPoZapisie, odpowiedzNaPytanieOWersje",
       "zamien": [
-        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
-        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
+        "  /\\ pytanieO' = dok\n  /\\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE \"nigdzie\"\n  /\\ skutek' = \"nic\"\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<ekran, elementy, druk, menu, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>",
+        "  /\\ pytanieO' = dok\n  /\\ WchodziNaEkran\n  /\\ wyszlo' = {}\n  /\\ UNCHANGED <<strona, elementy, druk, menu, niezapisane, naLiscie, odlozone, mojaWDrodze>>"
       ],
       "lamie": "KazdyDokumentNaSwoimMiejscu"
     },
@@ -423,10 +428,25 @@
       ],
       "lamie": "ZlecenieNieGinie",
       "konfiguracja": "Ekran-druk.cfg"
+    },
+    {
+      "nazwa": "puszczenie nie trafia w naciśniętą pozycję, choć nic się nie ruszyło",
+      "gdzie": "powloka/Naglowek.tsx Pozycja",
+      "zamien": [
+        "menu.nacisk = GdzieLezaPozycje\n",
+        "menu.nacisk # GdzieLezaPozycje\n"
+      ],
+      "lamie": "KlikniecieWMenuCosRobi",
+      "konfiguracja": "Ekran-menu-spokojne.cfg"
     }
   ],
-  "znane": {},
-  "potwierdzono": "fea271eccef6",
+  "znane": {
+    "KlikniecieWMenuCosRobi": {
+      "konfiguracja": "Ekran-menu.cfg",
+      "co": "Kliknięcie w menu przepada, gdy między naciśnięciem a puszczeniem menu dorośnie albo agent dopisze pozycję."
+    }
+  },
+  "potwierdzono": "4c9c2ed2bd48",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "2b12be85cb841846",
     "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
@@ -508,6 +528,8 @@
     "aplikacja/web/src/docx/Przycisk.tsx#PrzyciskWorda": "ddaea97fa3c6619c",
     "aplikacja/web/src/docx/index.ts#pobierzDoWorda": "db526f43371c58d1",
     "aplikacja/pulpit/src/main.ts#zapiszPdf": "7f49016c7d32cb06",
-    "aplikacja/pulpit/src/main.ts#zapiszGotowyPdf": "39f10981d88bb8d2"
+    "aplikacja/pulpit/src/main.ts#zapiszGotowyPdf": "39f10981d88bb8d2",
+    "aplikacja/web/src/powloka/Naglowek.tsx#Rozwiniete": "b2fc9b0181a12c23",
+    "aplikacja/web/src/powloka/Naglowek.tsx#Belka": "756b61fff816c57a"
   }
 }

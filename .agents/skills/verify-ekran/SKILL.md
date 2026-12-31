@@ -1,11 +1,11 @@
 ---
 name: verify-ekran
-description: "Sprawdza każdą kolejność zdarzeń na ekranie: zakładki, otwarcie rygla, słupa i stopy, „Wróć”, strony z menu, polecenia aplikacji na komputer, podgląd kartek, druk, PDF i Worda. Sięgnij po to, gdy zmieniasz widok.ts, uklad/powrot.ts, otworz.ts w slup, stopa, uklad albo obrona, gotowosc.ts, pulpit.ts, docx, zapiszPdf w main.ts, gdy `npm run modele` mówi o ekranie, albo gdy ktoś zgłasza zły powrót lub zły wydruk."
+description: "Sprawdza każdą kolejność zdarzeń na ekranie: zakładki, otwarcie rygla, słupa i stopy, „Wróć”, strony z menu, kliknięcie w otwarte menu, polecenia aplikacji na komputer, podgląd kartek, druk, PDF i Worda. Sięgnij po to, gdy zmieniasz widok.ts, Naglowek.tsx, uklad/powrot.ts, otworz.ts w slup, stopa, uklad albo obrona, gotowosc.ts, pulpit.ts, docx, zapiszPdf w main.ts, gdy `npm run modele` mówi o ekranie, albo gdy ktoś zgłasza zły powrót lub zły wydruk."
 ---
 
 # Czy widać to, co otwarto, i czy drukuje się to, co widać
 
-Komputer przechodzi wszystkie kolejności kliknięć w czterech małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
+Komputer przechodzi wszystkie kolejności kliknięć w sześciu małych światach. Na papierze i na ekranie nie może stać nic, czego człowiek nie otworzył.
 
 ## Obietnice
 
@@ -17,6 +17,7 @@ Komputer przechodzi wszystkie kolejności kliknięć w czterech małych światac
 | `ZakladkaIstnieje` | Otwarta zakładka należy do tego, co widać. | Rama stoi na „Próbie”, której nie ma, i żadna zakładka nie jest podświetlona. |
 | `PodjazdNieZabieraEkranu` | Element, do którego podjeżdża kamera, otwiera się tylko wtedy, gdy ktoś dalej patrzy na ten sam rysunek. | Ktoś wszedł w obliczenia, a po chwili ekran przeskakuje na rygiel. |
 | `OtwartyDokumentZostaje` | Dokument, który wszedł na ekran, zostaje na nim. | Otwarty plik zastępuje rygiel z poprzedniej ramy. |
+| `KlikniecieWMenuCosRobi` | Otwiera się ta pozycja menu, którą ktoś nacisnął: także gdy menu dopiero się pojawia albo agent zmienia dokument. | Kliknięcie ginie albo otwiera się sąsiednia strona. |
 | `BelkaNadSlupemNieGinie`, `SlupPodBelkaNieGinie`, `StopaPodSlupemNieGinie` | Zmiana zostaje, gdy ktoś przejdzie z belki do słupa, ze słupa do stopy albo z powrotem: na ekranie, na liście albo odłożona na dysku. | Ginie praca, a program nic nie mówi. |
 | `KazdyDokumentNaSwoimMiejscu` | „Zostaw moją” zapisuje dokument, o który program pytał. | Słup zapisuje się w miejscu stopy i giną obie wersje stopy. |
 | `OsobnyOddajeWidok` | Powrót do belki albo słupa oddaje zakładkę, z której ktoś wyszedł. | Szuka miejsca, w którym pracował. |
@@ -45,6 +46,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 | `uklad/otworz.ts`, `uklad/otwarty-pret.ts`, `slup/otworz.ts`, `stopa/otworz.ts`, `obrona/otworz.ts`, `agent/ekran.ts` | Człowiek, pytanie „Przed obroną” i agent otwierają tymi samymi funkcjami, więc każdy daje adres. |
 | `slup/z-belki.ts` `otworzSlupPodpory` | Słup otwarty z rygla to słup tej samej ramy. Słup pod zwykłą belką to osobny dokument. |
 | `powloka/Paski.tsx` `wroc` | Powrót ze strony z menu zmienia tylko stronę. |
+| `powloka/Naglowek.tsx` `Rozwiniete`, `Belka` | Menu rośnie 180 ms i przyjmuje już kliknięcia, a jego pozycje zależą od dokumentu. |
 | `uklad/otworz.ts` `otworzPretRamy`, `odwolajGdyZmieniSieEkran`, `uklad/widok.ts`, `kamera/ekran.ts` `gdyDojedzie` | Między dwuklikiem a otwarciem jedzie kamera. Zmiana dokumentu, strony, widoku, elementu albo podgląd kartek od razu odwołuje otwarcie. |
 | `api/obok.ts`, `slup/otworz.ts` `otworzSlupPodBelka`, `stopa/otworz.ts` `otworzZeSlupa` | Słup pod belką i stopa pod słupem to osobne dokumenty. W obie strony idzie się tą samą drogą: przez `zamienPoZapisie`. |
 | `api/praca.ts` `rozpoznajTenDokument` | Droga powrotu należy do dokumentu, także po „Weź nowszą”, gdy zmienia się sesja. |
@@ -64,7 +66,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 
 ## Światy
 
-`Ruchy` w pliku `.cfg` mówią, co wolno robić. W `powroty` są wszystkie drogi do elementu naraz: rysunek, tabela, „Przed obroną”, agent, plik i cofanie. W `osobne` jest pośpiech, brak serwera i drugie okno. W `druk` agent zmienia dokument, ktoś otwiera plik, cofa z menu i zleca druk razem z PDF. `Ekran.cfg` to najkrótsza droga na wykres.
+`Ruchy` w pliku `.cfg` mówią, co wolno robić. W `powroty` są wszystkie drogi do elementu naraz: rysunek, tabela, „Przed obroną”, agent, plik i cofanie. W `osobne` jest pośpiech, brak serwera i drugie okno. W `druk` agent zmienia dokument, ktoś otwiera plik, cofa z menu i zleca druk razem z PDF. W `menu` jest samo otwarte menu: pojawia się i dostaje pozycję od agenta, a w `menu-spokojne` ktoś czeka, aż ono stanie. `Ekran.cfg` to najkrótsza droga na wykres.
 
 ## Gdy obietnica pada
 
@@ -73,7 +75,7 @@ Wynik czytaj przez umiejętność `/statechart` z modelem `model/Ekran.tla`, kon
 3. Test też pada: to błąd programu. Popraw program, nie obietnicę.
 4. Test przechodzi albo `model-ekran.test.ts` pokazuje inny ekran: model kłamie. Popraw krok w `Ekran.tla`.
 
-Znanych naruszeń nie ma. Gdy znajdziesz nowe, a naprawa musi poczekać, wpisz je do `znane` w `opis.json` i zapisz test jako `it.fails`. Po naprawie taki test robi się czerwony: zmień go na `it`, popraw krok w modelu i usuń wpis. Mutacja zostaje.
+Znane naruszenie jest jedno i dotyczy menu. Gdy znajdziesz nowe, a naprawa musi poczekać, wpisz je do `znane` w `opis.json` i zapisz test jako `it.fails`. Po naprawie taki test robi się czerwony: zmień go na `it`, popraw krok w modelu i usuń wpis. Mutacja zostaje.
 
 Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem kod.
 
@@ -83,6 +85,8 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Prawego paska, zaznaczenia i chowania pasków (`powloka/Krawedz.tsx`, `powloka/uklad.ts`).
 - Tego, co dzieje się w środku stron: rozmowy w `obrona/stan.ts`, drogi obliczeń w lewym pasku (`droga/stan.ts`) i zadania w `przemieszczenia/stan.ts`. O tym, że „Cofnij” na stronie „Mechanika budowli” cofa najpierw zadanie, jest test w `model-ekran-znaleziska.test.ts`.
 - Drugiego okna kartek: rozrysowania prętów, rysunku zbrojenia i zadań. Biorą te same zlecenia i to samo wydanie, ale model ma jedno okno.
+- Menu na prawdziwych funkcjach tą samą drogą co reszta, bo potrzebuje przeglądarki.
+- Paska z boku, który wjeżdża z brzegu. Nie jest warstwą nad ekranem, ale w ruchu też przesuwa przyciski.
 - Wyglądu kartek. Test mówi, kiedy rusza druk, a nie jak wygląda. To sprawdza `e2e/wydruk-gotowy.test.ts`.
 - Zmiany samej treści ramy w czasie podjazdu. Odwołuje go tak samo jak inny dokument, a pilnuje tego test w `model-ekran-znaleziska.test.ts`.
 - „Cofasz” to w modelu cofanie aż do pustej kartki, a „rysujesz” to cała policzona rama. Zapis w tle jest jednym krokiem, bo jego środek sprawdza `verify-zapis`.

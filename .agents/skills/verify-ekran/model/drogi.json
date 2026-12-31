@@ -1,4 +1,4 @@
-{"model":"05f06668df8048bf","swiaty":[
+{"model":"8ddfc1e6a6446502","swiaty":[
 {"swiat":"Ekran-druk.cfg","poczatek":{"dok":"startowa","strona":"nowa","widok":"3d","pret":false,"slup":false,"stopa":false,"podjezdza":"nic","kartki":"brak","doZapisania":0,"pytanieO":"nic","skutek":"nic","wyszlo":[]},"drogi":[
 [["WybieraszBelke",{"dok":"belka","strona":"dokument"}],["KlikaszDrukujWNaglowku",{"kartki":"ukladaja"}],["KartkiUlozone",{"kartki":"gotowe"}],["ZapisujeszPdf",{}],["ZmieniaszZakres",{"kartki":"ukladaja"}],["KlikaszDrukuj",{}],["PdfWPamieci",{"doZapisania":1}],["KartkiUlozone",{"kartki":"gotowe"}],["AgentZmieniaDokument",{"kartki":"ukladaja","wyszlo":["zdanie"]}],["KartkiUlozone",{"kartki":"gotowe"}],["RuszajaZlecenia",{}]],
 [["WybieraszBelke",{"dok":"belka","strona":"dokument"}],["KlikaszDrukujWNaglowku",{"kartki":"ukladaja"}],["KartkiUlozone",{"kartki":"gotowe"}],["ZapisujeszPdf",{}],["ZmieniaszZakres",{"kartki":"ukladaja"}],["KlikaszDrukuj",{}],["PdfWPamieci",{"doZapisania":1}],["KartkiUlozone",{"kartki":"gotowe"}],["RuszajaZlecenia",{"wyszlo":["druk"]}]],

@@ -3,14 +3,14 @@ EXTENDS Naturals, Sequences
 
 CONSTANTS Ruchy, Karty, Wersji
 
-VARIABLES dok, strona, widok, pret, slup, stopa, powrot, wejscie, przedStrona, podjezdza, kartki, wersja, czekaja, budzik, pdf, doZapisania, word, wyszlo, niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl, skutek
+VARIABLES dok, strona, widok, pret, slup, stopa, powrot, wejscie, przedStrona, podjezdza, kartki, wersja, czekaja, budzik, pdf, doZapisania, word, wyszlo, niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl, menu, skutek
 
 ekran == <<dok, strona, widok>>
 otwarte == <<pret, slup, stopa, powrot, wejscie, przedStrona>>
 elementy == <<otwarte, podjezdza>>
 druk == <<kartki, wersja, czekaja, budzik, pdf, doZapisania, word>>
 praca == <<niezapisane, naLiscie, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
-vars == <<ekran, elementy, druk, wyszlo, praca, skutek>>
+vars == <<ekran, elementy, druk, wyszlo, praca, menu, skutek>>
 
 Miejsce(s, w) == [strona |-> s, widok |-> w]
 Zestawienie == Miejsce("dokument", "obliczenia")
@@ -59,7 +59,7 @@ Otwiera(co, adres) ==
   /\ OdwolujePodjazd
   /\ strona' = "dokument"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, druk, praca>>
+  /\ UNCHANGED <<dok, druk, praca, menu>>
 
 SkutekOtwarcia(co) == IF Widoczne(dok, pret', slup', stopa') = co THEN "nic" ELSE "otwarty niewidoczny"
 
@@ -103,6 +103,13 @@ PodgladZnika(dodatkowo) ==
   /\ wyszlo' = Odwolane \cup dodatkowo
   /\ UNCHANGED <<wersja, pdf, doZapisania, word>>
 
+BezMenu == [otwarte |-> FALSE, rosnie |-> FALSE, dopisane |-> FALSE, nacisk |-> <<>>]
+
+RosnacPrzesuwaPozycje == TRUE
+ListaZmieniaSieWReku == TRUE
+
+GdzieLezaPozycje == <<RosnacPrzesuwaPozycje /\ menu.rosnie, ListaZmieniaSieWReku /\ menu.dopisane>>
+
 Init ==
   /\ dok = "startowa"
   /\ strona = "nowa"
@@ -132,6 +139,7 @@ Init ==
   /\ pytanieO = "nic"
   /\ zPowrotem = [d \in {"belka", "slup"} |-> "3d"]
   /\ wyszedl = [d \in {"belka", "slup"} |-> "3d"]
+  /\ menu = BezMenu
   /\ skutek = "nic"
 
 ZaczynaszPustaKartke ==
@@ -142,7 +150,7 @@ ZaczynaszPustaKartke ==
   /\ widok' = "3d"
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<elementy, druk, praca>>
+  /\ UNCHANGED <<elementy, druk, praca, menu>>
 
 WybieraszBelke ==
   /\ "belka" \in Ruchy
@@ -152,7 +160,7 @@ WybieraszBelke ==
   /\ strona' = "dokument"
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<widok, elementy, druk, praca>>
+  /\ UNCHANGED <<widok, elementy, druk, praca, menu>>
 
 RysujeszPret ==
   /\ dok = "pusta"
@@ -160,7 +168,7 @@ RysujeszPret ==
   /\ dok' = "rama"
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, widok, elementy, druk, praca>>
+  /\ UNCHANGED <<strona, widok, elementy, druk, praca, menu>>
 
 NaAdres ==
   /\ strona' = IF strona = "dokument" THEN powrot.strona ELSE strona
@@ -185,7 +193,7 @@ Cofasz ==
   /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<druk, praca>>
+  /\ UNCHANGED <<druk, praca, menu>>
 
 CofaszPodKartkami ==
   /\ "menu" \in Ruchy
@@ -196,7 +204,7 @@ CofaszPodKartkami ==
   /\ PodgladZnika({"zdanie"})
   /\ ElementZnika
   /\ skutek' = "nic"
-  /\ UNCHANGED <<podjezdza, praca>>
+  /\ UNCHANGED <<podjezdza, praca, menu>>
 
 OtwieraszPlik ==
   /\ "plik" \in Ruchy
@@ -212,7 +220,7 @@ OtwieraszPlik ==
   /\ przedStrona' = NieWchodzil
   /\ OdwolujePodjazd
   /\ skutek' = "nic"
-  /\ UNCHANGED <<widok, praca>>
+  /\ UNCHANGED <<widok, praca, menu>>
 
 ZmieniaszZakladke ==
   /\ "zakladki" \in Ruchy
@@ -227,7 +235,7 @@ ZmieniaszZakladke ==
   /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, druk, praca>>
+  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, druk, praca, menu>>
 
 Podjezdza(co) ==
   /\ NaDokumencie
@@ -237,7 +245,7 @@ Podjezdza(co) ==
   /\ podjezdza' = co
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, otwarte, druk, praca>>
+  /\ UNCHANGED <<ekran, otwarte, druk, praca, menu>>
 
 OtwieraszRygielZRysunku == "rygiel" \in Ruchy /\ Podjezdza("rygiel")
 OtwieraszSlupZRysunku == "slup" \in Ruchy /\ Podjezdza("slup")
@@ -298,7 +306,7 @@ WchodziszDoObrony ==
   /\ OdwolujePodjazd
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, druk, praca>>
+  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, druk, praca, menu>>
 
 WychodziszZObrony ==
   /\ strona = "obrona"
@@ -308,7 +316,7 @@ WychodziszZObrony ==
   /\ przedStrona' = NieWchodzil
   /\ skutek' = IF przedStrona = NieWchodzil \/ ToSamoMiejsce(przedStrona, Widac(strona', widok', Widoczny)) THEN "nic" ELSE "strona oddala inne miejsce"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca, menu>>
 
 ZObrony(co, adres) ==
   /\ dok = "rama"
@@ -342,13 +350,13 @@ AgentPokazujeOtwartaStope ==
   /\ przedStrona' = NieWchodzil
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca, menu>>
 
 Wraca(zle) ==
   /\ NaAdres
   /\ skutek' = IF ToSamoMiejsce(wejscie, Widac(strona', widok', Widoczne(dok, pret', slup', stopa'))) THEN "nic" ELSE zle
   /\ wyszlo' = {}
-  /\ UNCHANGED <<dok, przedStrona, podjezdza, druk, praca>>
+  /\ UNCHANGED <<dok, przedStrona, podjezdza, druk, praca, menu>>
 
 WracaszZRygla == NaDokumencie /\ Widoczny = "rygiel" /\ Wraca("rygiel oddal inny widok")
 WracaszZeSlupa == NaDokumencie /\ Widoczny = "slup" /\ Wraca("slup oddal inne miejsce")
@@ -363,7 +371,7 @@ OtwieraszKartki ==
           /\ wyszlo' = {"zdanie"}
      ELSE /\ kartki' = "ukladaja"
           /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, otwarte, wersja, czekaja, budzik, pdf, doZapisania, word, praca>>
+  /\ UNCHANGED <<ekran, otwarte, wersja, czekaja, budzik, pdf, doZapisania, word, praca, menu>>
 
 KlikaszDrukujWNaglowku == "druk" \in Ruchy /\ strona # "nowa" /\ Wydruk # "nic" /\ OtwieraszKartki
 MenuDrukuje == "menu" \in Ruchy /\ OtwieraszKartki
@@ -373,7 +381,7 @@ Zlecasz(co) ==
   /\ co \notin Zamowione(czekaja)
   /\ doZapisania = <<>>
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, budzik, doZapisania, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, budzik, doZapisania, word, praca, menu>>
   /\ WykonajNastepne(Append(czekaja, [co |-> co, wersja |-> wersja]), pdf, {})
 
 KlikaszDrukuj == "druk" \in Ruchy /\ Zlecasz("druk")
@@ -385,20 +393,20 @@ KartkiUlozone ==
   /\ budzik' = TRUE
   /\ wyszlo' = {}
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, wersja, czekaja, pdf, doZapisania, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, wersja, czekaja, pdf, doZapisania, word, praca, menu>>
 
 RuszajaZlecenia ==
   /\ budzik
   /\ budzik' = FALSE
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, doZapisania, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, doZapisania, word, praca, menu>>
   /\ WykonajNastepne(czekaja, pdf, {})
 
 PdfWPamieci ==
   /\ pdf.trwa
   /\ doZapisania' = Append(doZapisania, [pdf EXCEPT !.trwa = FALSE])
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, budzik, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, budzik, word, praca, menu>>
   /\ WykonajNastepne(czekaja, Nic, {})
 
 WybieraszMiejsceNaPdf ==
@@ -406,14 +414,14 @@ WybieraszMiejsceNaPdf ==
   /\ doZapisania' = Tail(doZapisania)
   /\ wyszlo' = {IF Head(doZapisania).wersja = Head(doZapisania).kliknieta /\ Head(doZapisania).ulozona THEN "pdf" ELSE "pdf inny niz podglad"}
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, word, praca, menu>>
 
 RezygnujeszZPdf ==
   /\ doZapisania # <<>>
   /\ doZapisania' = Tail(doZapisania)
   /\ wyszlo' = {}
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, word, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, word, praca, menu>>
 
 ZmieniaszZakres ==
   /\ "zakres" \in Ruchy
@@ -421,7 +429,7 @@ ZmieniaszZakres ==
   /\ doZapisania = <<>>
   /\ NowaWersja
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, praca>>
+  /\ UNCHANGED <<ekran, elementy, praca, menu>>
 
 AgentZmieniaDokument ==
   /\ "zmiana agenta" \in Ruchy
@@ -429,14 +437,14 @@ AgentZmieniaDokument ==
   /\ kartki # "brak"
   /\ NowaWersja
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, praca>>
+  /\ UNCHANGED <<ekran, elementy, praca, menu>>
 
 ZamykaszKartki ==
   /\ kartki # "brak"
   /\ doZapisania = <<>>
   /\ PodgladZnika({})
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, praca>>
+  /\ UNCHANGED <<ekran, elementy, praca, menu>>
 
 KlikaszWord ==
   /\ "word" \in Ruchy
@@ -445,14 +453,14 @@ KlikaszWord ==
   /\ word' = [wersja |-> wersja, kliknieta |-> wersja, ulozona |-> kartki = "gotowe", trwa |-> TRUE]
   /\ wyszlo' = {}
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, doZapisania, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, doZapisania, praca, menu>>
 
 WordZapisany ==
   /\ word.trwa
   /\ word' = Nic
   /\ wyszlo' = {IF word.wersja = word.kliknieta /\ word.ulozona THEN "word" ELSE "word zlepiony"}
   /\ skutek' = "nic"
-  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, doZapisania, praca>>
+  /\ UNCHANGED <<ekran, elementy, kartki, wersja, czekaja, budzik, pdf, doZapisania, praca, menu>>
 
 Osobne == {"belka", "slup", "stopa"}
 Nastepny(d) == IF d = "belka" THEN "slup" ELSE "stopa"
@@ -475,7 +483,7 @@ ZmieniaszOsobny ==
   /\ ruszono' = (idzie # "nigdzie" \/ mojaWDrodze)
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, naLiscie, idzie, probaPisze, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, naLiscie, idzie, probaPisze, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 
 OsobnyZapisujeSieWTle ==
   /\ NaOsobnym
@@ -486,7 +494,7 @@ OsobnyZapisujeSieWTle ==
      \/ "drugie okno" \in Ruchy /\ dok \in naLiscie /\ UNCHANGED <<niezapisane, naLiscie>> /\ pytanieO' = dok
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, odlozone, idzie, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
 
 Ruszasz(dokad) ==
   /\ NaOsobnym
@@ -497,7 +505,7 @@ Ruszasz(dokad) ==
   /\ ruszono' = FALSE
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, niezapisane, naLiscie, odlozone, mojaWDrodze, pytanieO, zPowrotem, wyszedl>>
 
 OtwieraszObok == dok \in {"belka", "slup"} /\ Ruszasz(Nastepny(dok))
 WracaszZOsobnego == dok \in {"slup", "stopa"} /\ Ruszasz(Poprzedni(dok))
@@ -532,7 +540,7 @@ ZapisanyPrzedPrzejsciem ==
           /\ odlozone' = odlozone \ NowyBezPracy(idzie)
           /\ naLiscie' = ((naLiscie \cup (niezapisane \cap {dok})) \ NowyBezPracy(idzie)) \cup ({idzie} \cap {"stopa"})
   /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, elementy, druk, mojaWDrodze, pytanieO>>
+  /\ UNCHANGED <<strona, elementy, druk, menu, mojaWDrodze, pytanieO>>
 
 NieMaDokadZapisac ==
   /\ "bez serwera" \in Ruchy
@@ -547,7 +555,7 @@ NieMaDokadZapisac ==
           /\ odlozone' = (odlozone \cup {dok}) \ NowyBezPracy(idzie)
   /\ naLiscie' = IF ruszono THEN naLiscie ELSE naLiscie \ NowyBezPracy(idzie)
   /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, elementy, druk, mojaWDrodze, pytanieO>>
+  /\ UNCHANGED <<strona, elementy, druk, menu, mojaWDrodze, pytanieO>>
 
 MaNowszaWersje ==
   /\ "drugie okno" \in Ruchy
@@ -560,7 +568,7 @@ MaNowszaWersje ==
   /\ idzie' = IF WracaDoPoprzedniego THEN idzie ELSE "nigdzie"
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, niezapisane, naLiscie, odlozone, probaPisze, ruszono, mojaWDrodze, zPowrotem, wyszedl>>
 
 ZostawiaszSwoja ==
   /\ pytanieO # "nic"
@@ -569,7 +577,7 @@ ZostawiaszSwoja ==
   /\ ruszono' = FALSE
   /\ skutek' = IF dok = pytanieO THEN "nic" ELSE "zapisany w cudzym miejscu"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, niezapisane, naLiscie, odlozone, idzie, probaPisze, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, niezapisane, naLiscie, odlozone, idzie, probaPisze, zPowrotem, wyszedl>>
 
 PoZapisieMojej ==
   /\ mojaWDrodze' = FALSE
@@ -577,7 +585,7 @@ PoZapisieMojej ==
   /\ ruszono' = (ruszono /\ idzie # "nigdzie")
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<ekran, elementy, druk, naLiscie, odlozone, idzie, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<ekran, elementy, druk, menu, naLiscie, odlozone, idzie, zPowrotem, wyszedl>>
 
 MojaZapisana ==
   /\ mojaWDrodze
@@ -588,7 +596,7 @@ MojaZapisana ==
      ELSE /\ WchodziNaEkran
           /\ mojaWDrodze' = FALSE
           /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, elementy, druk, naLiscie, odlozone>>
+  /\ UNCHANGED <<strona, elementy, druk, menu, naLiscie, odlozone>>
 
 MojaZnowuPrzegrywa ==
   /\ "drugie okno" \in Ruchy
@@ -607,7 +615,59 @@ BierzeszNowsza ==
   /\ ruszono' = FALSE
   /\ skutek' = "nic"
   /\ wyszlo' = {}
-  /\ UNCHANGED <<strona, elementy, druk, naLiscie, odlozone, idzie, mojaWDrodze, zPowrotem, wyszedl>>
+  /\ UNCHANGED <<strona, elementy, druk, menu, naLiscie, odlozone, idzie, mojaWDrodze, zPowrotem, wyszedl>>
+
+RuchWMenu ==
+  /\ "menu belki" \in Ruchy
+  /\ NaDokumencie
+  /\ dok = "rama"
+  /\ wyszlo' = {}
+
+OtwieraszMenu ==
+  /\ RuchWMenu
+  /\ ~menu.otwarte
+  /\ menu.nacisk = <<>>
+  /\ menu' = [BezMenu EXCEPT !.otwarte = TRUE, !.rosnie = TRUE]
+  /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, praca>>
+
+MenuUroslo ==
+  /\ RuchWMenu
+  /\ "szybko" \in Ruchy \/ menu.nacisk = <<>>
+  /\ menu.rosnie
+  /\ menu' = [menu EXCEPT !.rosnie = FALSE]
+  /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, praca>>
+
+AgentDopisujePozycje ==
+  /\ "agent w menu" \in Ruchy
+  /\ RuchWMenu
+  /\ menu.otwarte
+  /\ ~menu.dopisane
+  /\ menu' = [menu EXCEPT !.dopisane = TRUE]
+  /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, praca>>
+
+NaciskaszPozycje ==
+  /\ RuchWMenu
+  /\ menu.otwarte
+  /\ menu.nacisk = <<>>
+  /\ menu' = [menu EXCEPT !.nacisk = GdzieLezaPozycje]
+  /\ skutek' = "nic"
+  /\ UNCHANGED <<ekran, elementy, druk, praca>>
+
+PuszczaszPozycje ==
+  /\ RuchWMenu
+  /\ menu.nacisk # <<>>
+  /\ IF menu.otwarte /\ menu.nacisk = GdzieLezaPozycje
+     THEN /\ strona' = "obrona"
+          /\ przedStrona' = Tu
+          /\ menu' = BezMenu
+          /\ skutek' = "nic"
+          /\ UNCHANGED <<dok, widok, pret, slup, stopa, powrot, wejscie, podjezdza, druk, praca>>
+     ELSE /\ menu' = [menu EXCEPT !.nacisk = <<>>]
+          /\ skutek' = "klikniecie przepadlo"
+          /\ UNCHANGED <<ekran, elementy, druk, praca>>
 
 Next ==
   \/ ZaczynaszPustaKartke
@@ -662,6 +722,11 @@ Next ==
   \/ MojaZapisana
   \/ MojaZnowuPrzegrywa
   \/ BierzeszNowsza
+  \/ OtwieraszMenu
+  \/ MenuUroslo
+  \/ AgentDopisujePozycje
+  \/ NaciskaszPozycje
+  \/ PuszczaszPozycje
 
 Spec == Init /\ [][Next]_vars
 
@@ -673,6 +738,7 @@ WidacToCoOtwarto == skutek # "otwarty niewidoczny"
 PodjazdNieZabieraEkranu == skutek # "podjazd zabral ekran"
 ZakladkaIstnieje == strona = "dokument" => widok \in Zakladki(Widoczny)
 OtwartyDokumentZostaje == dok # "rama" => ~pret /\ ~slup /\ ~stopa
+KlikniecieWMenuCosRobi == skutek # "klikniecie przepadlo"
 Zostala(d) == d \in niezapisane => dok = d \/ d \in odlozone
 BelkaNadSlupemNieGinie == Zostala("belka")
 SlupPodBelkaNieGinie == Zostala("slup")
