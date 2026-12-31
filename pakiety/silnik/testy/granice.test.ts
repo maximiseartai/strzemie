@@ -7,14 +7,18 @@ import { rozstawBokow } from '../src/sgu/boki.ts';
 import { belkaNaPodporach, liniowe, losowe, policz, sila, swobodna, wspornik } from './pomoc.ts';
 
 const FCD = 30 / 1.4;
+
 const FYD = 500 / 1.15;
+
 const sprawdz = (p: Projekt, id: string) => policz(p).jedno(id);
+
 const g = (q: number, L: number) => [liniowe('g', 'G', q, 0, L)];
 
 describe('stare projekty', () => {
   it('wczytują się bez nowych pól i dają te same wyniki co z wartościami domyślnymi wpisanymi jawnie', () => {
     const stary = nowyProjekt();
     expect(zProjekt.parse(stary)).toEqual(stary);
+
     const jawny: Projekt = {
       ...stary,
       belka: {
@@ -27,6 +31,7 @@ describe('stare projekty', () => {
       zbrojenie: { ...stary.zbrojenie, odchylkaOtuliny: 10 },
       obciazenia: stary.obciazenia.map((o): Obciazenie => (o.rodzaj === 'liniowe' ? { ...o, poziom: 'gora' } : o)),
     };
+
     expect(zProjekt.parse(jawny)).toEqual(jawny);
     expect(policz(jawny).analiza.sprawdzenia).toEqual(policz(stary).analiza.sprawdzenia);
   });
@@ -55,11 +60,14 @@ describe('zakotwienie w utwierdzeniu', () => {
   // połowa odstępu 4 fi 20 w 300 mm: ((300 − 66 − 20)/3 − 20)/2 = 25,7 mm, więc α2 = 1 − 0,15·5,67/20 = 0,9575.
   const fbd = (2.25 * 0.7 * 0.7 * 0.3 * 30 ** (2 / 3)) / 1.4;
   const alfa2 = 1 - (0.15 * (((300 - 66 - 20) / 3 - 20) / 2 - 20)) / 20;
+
   const belka = (zakotwienie?: number, szerokosc = 0) => wspornik(2.5, g(40, 2.5), (p) => {
     p.zbrojenie.prety = [p.zbrojenie.prety[1]!];
     p.belka.podpory[0]!.szerokosc = szerokosc;
+
     if (zakotwienie !== undefined) p.belka.podpory[0]!.zakotwienie = zakotwienie;
   });
+
   // Bez prętów dolnych: x = A_s·f_yd/(0,8095·b·f_cd), z = d − 0,416·x.
   const As = 400 * Math.PI;
   const x = (As * FYD) / ((17 / 21) * 300 * FCD);
@@ -110,6 +118,7 @@ describe('pręty na podporze i w narożach', () => {
 
   it('nad podporą belki ciągłej brak prętów górnych wykrywa zginanie i zbrojenie minimalne', () => {
     const ciagla = (zmien?: (p: Projekt) => void) => belkaNaPodporach([0, 6, 12], 12, g(20, 12), zmien);
+
     for (const id of ['zginanie', 'zbrojenieMinimalne']) {
       expect(sprawdz(ciagla(bezGornych), id), id).toMatchObject({ status: 'przekroczone', x: 6 });
       expect(sprawdz(ciagla(), id).status, id).not.toBe('przekroczone');
@@ -141,11 +150,40 @@ describe('obciążenie od dołu, 6.2.1(9)', () => {
     expect(sprawdz(p, 'podwieszenie').wartosc).toBeCloseTo((10 * 135e3) / (1000 / 3) / FYD, 6);
   });
 
+  it.each([[0, 2 * (500 / 3)], [100, 100 + 2 * (500 / 3)], [250, 500], [600, 500]])('żebro szerokie na %s mm podnoszą strzemiona na długości %s mm, rys. 9.7', (szerokoscZebra_mm, dlugosc) => {
+    const p = swobodna(6, [{ ...sila('P', 'G', 3, 100), poziom: 'dolna_polka', szerokoscZebra_mm } as Obciazenie]);
+    expect(sprawdz(p, 'podwieszenie').wartosc).toBeCloseTo((10 * 135e3) / dlugosc / FYD, 6);
+  });
+
+  it('strzemiona, które podnoszą wąskie żebro, podnoszą też szersze, także zagęszczone tylko obok niego', () => {
+    const r = losowe(17);
+    const bilans = { przechodzi: 0, nie: 0 };
+
+    for (let k = 0; k < 60; k++) {
+      const [L, x, obok, P, dzialanie] = [6, r.miedzy(0.3, 5.7), r.miedzy(0.1, 0.4), r.miedzy(40, 260), r.z(['G', 'A'] as const)];
+
+      const wytezenie = (szerokoscZebra_mm: number) => sprawdz(swobodna(L, [
+        { ...sila('P', dzialanie, x, P), poziom: 'dolna_polka', szerokoscZebra_mm } as Obciazenie, liniowe('g', 'G', 10, 0, L),
+      ], (p) => {
+        const [od, dokad] = [Math.max(0.05, x - obok), Math.min(L - 0.05, x + obok)];
+        p.zbrojenie.strzemiona = ([[0, od, 250], [od, dokad, 80], [dokad, L, 250]] as const).map(([odX, doX, rozstaw], i) => ({ id: `s${i}`, odX, doX, srednica: 8, ramiona: 2, rozstaw }));
+      }), 'podwieszenie').wytezenie;
+
+      const przechodzi = wytezenie(0) <= 1;
+      bilans[przechodzi ? 'przechodzi' : 'nie']++;
+
+      if (przechodzi) expect(wytezenie(300), `belka ${k}, x = ${x}`).toBeLessThanOrEqual(1);
+    }
+
+    expect(Math.min(bilans.przechodzi, bilans.nie)).toBeGreaterThan(10);
+  });
+
   it('siły zawieszonej od dołu nie zmniejsza bliskość podpory', () => {
     const V = (poziom: 'gora' | 'dolna_polka') => policz(swobodna(6, [{ ...sila('P', 'G', 0.6, 200), poziom } as Obciazenie], (p) => {
       for (const s of p.belka.podpory) s.zakotwienie = 1000;
       p.zbrojenie.strzemiona = [];
     })).analiza.VEdMiarodajne[0]!;
+
     expect(V('dolna_polka')).toBeCloseTo(1.35 * 180, 6);
     expect(V('gora')).toBeLessThan(0.6 * V('dolna_polka'));
   });
@@ -165,11 +203,14 @@ describe('beton przed 28. dniem, 3.1.2(6)', () => {
 
   it('nośność maleje razem z betonem, a zbrojenie minimalne i otulina dalej zależą od klasy', () => {
     const [mlody, dojrzaly] = [3, 28].map((wiek) => policz(swobodna(6, g(20, 6), (p) => { p.srodowisko.wiekObciazenia = wiek; })));
+
     for (const id of ['zginanie', 'scinanie', 'docisk']) expect(mlody!.jedno(id).granica, id).toBeLessThanOrEqual(dojrzaly!.jedno(id).granica);
     expect(mlody!.jedno('zginanie').granica).toBeLessThan(dojrzaly!.jedno('zginanie').granica);
+
     for (const id of ['zbrojenieMinimalne', 'stopienStrzemion', 'otulina', 'klasaBetonu', 'sgu-as-min-dol']) {
       expect(mlody!.jedno(id).granica, id).toBeCloseTo(dojrzaly!.jedno(id).granica, 9);
     }
+
     const uwaga = (w: typeof mlody) => w!.analiza.uwagi.find((u) => u.pole === 'srodowisko.wiekObciazenia');
     expect(uwaga(mlody)!.tresc).toContain('60%');
     expect(uwaga(dojrzaly)).toBeUndefined();
@@ -182,6 +223,7 @@ describe('trwałość', () => {
   it('klasa betonu zależy od najostrzejszej z klas ekspozycji, tablica E.1N', () => {
     const klasa = (beton: Projekt['materialy']['beton'], glowna: Projekt['srodowisko']['ekspozycja'], dodatkowa: Projekt['srodowisko']['ekspozycjaDodatkowa'] = []) =>
       w((p) => { p.materialy.beton = beton; p.srodowisko.ekspozycja = glowna; p.srodowisko.ekspozycjaDodatkowa = dodatkowa; }).jedno('klasaBetonu');
+
     expect(klasa('C20/25', 'XD3')).toMatchObject({ status: 'przekroczone', granica: 35 });
     expect(klasa('C20/25', 'XD3').opis).toContain('C35/45');
     expect(klasa('C35/45', 'XD3').status).toBe('spelnione');
@@ -206,11 +248,13 @@ describe('trwałość', () => {
   it('obciążenia dynamiczne i wyjątkowe wymagają stali klasy C', () => {
     const stal = (gatunek: Projekt['materialy']['stalPodluzna'], dzialanie: Obciazenie['dzialanie']) =>
       policz(swobodna(6, [sila('P', dzialanie, 3, 30)], (p) => { p.materialy.stalPodluzna = gatunek; })).jedno('klasaStali');
+
     for (const d of ['suwnica', 'wyjatkowe'] as const) {
       expect(stal('B500A', d)).toMatchObject({ status: 'przekroczone', granica: 7.5 });
       expect(stal('B500B', d).status).toBe('przekroczone');
       expect(stal('B500SP', d).status).toBe('spelnione');
     }
+
     expect(stal('B500A', 'A').status).toBe('nieDotyczy');
   });
 });
@@ -219,8 +263,10 @@ describe('smukłość w poziomie, 5.9(3)', () => {
   it('belka 150 × 900 mm o rozpiętości 14 m może się przechylić na bok', () => {
     const waska = (stezona?: boolean) => swobodna(14, g(6, 14), (p) => {
       p.przekroj = { ksztalt: 'prostokat', b: 150, h: 900 };
+
       if (stezona !== undefined) p.belka.stezonaZBoku = stezona;
     });
+
     // (5.40a) mówi tylko, kiedy przechylania wolno nie liczyć. Za tą granicą rozstrzyga policzona stateczność.
     const s = sprawdz(waska(), 'smukloscBoczna');
     expect(s).toMatchObject({ grupa: 'nosnosc', status: 'nieDotyczy' });
@@ -260,6 +306,7 @@ describe('docisk nad podporą', () => {
       p.belka.podpory.forEach((q, i) => { q.szerokosc = i === 1 ? 100 : 400; });
       p.zbrojenie.strzemiona[0]!.rozstaw = 80;
     }), 'docisk');
+
     expect(s).toMatchObject({ x: 6, status: 'przekroczone' });
     expect(s.wartosc).toBeCloseTo(607.5e3 / (100 * 300), 6);
     expect(s.granica).toBeCloseTo(0.88 * FCD, 9);
@@ -270,6 +317,7 @@ describe('pręty boczne wysokiej belki, 7.3.3(3)', () => {
   const wysoka = (h: number, boczne: number) => sprawdz(swobodna(9, g(20, 9), (p) => {
     p.przekroj = { ksztalt: 'prostokat', b: 400, h };
     p.belka.stezonaZBoku = true;
+
     if (boczne > 0) p.zbrojenie.prety.push({ id: 'b', polozenie: 'bok', warstwa: 1, liczba: boczne, srednica: 12, odX: 0, doX: 9 });
   }), 'sgu-boki');
 
@@ -310,6 +358,7 @@ describe('dziwne dane', () => {
 
   it('belka wielokrotnie przeciążona dalej ma skończone ugięcie, a wynik nie jest zielony', () => {
     const p = belkaNaPodporach([0, 6, 12], 12, g(200, 12), (q) => { q.zbrojenie.prety = [q.zbrojenie.prety[0]!]; q.belka.przyrostGraniczny = 500; });
+
     for (const id of ['sgu-ugiecie-1', 'sgu-przyrost-1']) {
       expect(Number.isFinite(sprawdz(p, id).wartosc), id).toBe(true);
       expect(sprawdz(p, id).status, id).toBe('przekroczone');
@@ -326,10 +375,12 @@ describe('dziwne dane', () => {
   it('200 losowych belek z brakami i skrajnymi wymiarami: żadnej wartości NaN i żadnego wyjątku', () => {
     const r = losowe(5);
     let policzone = 0;
+
     for (let k = 0; k < 200; k++) {
       const L = r.z([0.8, 2, 6, 14]);
       const osie = [...new Set(Array.from({ length: r.z([1, 2, 3]) }, () => r.z([0, L, Math.round(r.miedzy(0, L) * 100) / 100])))].sort((a, b) => a - b);
       const poziom = r.z(['gora', 'dolna_polka'] as const);
+
       const p = belkaNaPodporach(osie, L, [
         { ...liniowe('q', r.z(['G', 'A', 'snieg', 'wiatr']), r.miedzy(-10, 60), 0, L, r.miedzy(-10, 60)), poziom } as Obciazenie,
         { ...sila('P', r.z(['G', 'A', 'suwnica', 'wyjatkowe']), r.miedzy(0, L), r.miedzy(-50, 150)), poziom, mimosrod: r.z([0, 0, 80]) } as Obciazenie,
@@ -341,15 +392,20 @@ describe('dziwne dane', () => {
         q.zbrojenie.strzemiona = q.zbrojenie.strzemiona.filter(() => r.los() < 0.7);
         q.belka.podpory.forEach((s) => { s.wiezy.obrot = r.z(['wolny', 'zablokowany']); s.szerokosc = r.z([0, 20, 250]); });
       });
+
       const w = analizuj(p);
+
       if (!w.ok) continue;
       policzone++;
+
       for (const s of w.analiza.sprawdzenia) {
         expect([s.wartosc, s.granica, s.wytezenie].some(Number.isNaN), `belka ${k}, ${s.id}`).toBe(false);
         expect(s.opis, `belka ${k}, ${s.id}`).not.toMatch(/NaN|Infinity|undefined/);
       }
+
       for (const u of w.analiza.uwagi) expect(u.tresc).not.toMatch(/NaN|Infinity|undefined/);
     }
+
     expect(policzone).toBeGreaterThan(100);
   });
 });
@@ -359,31 +415,40 @@ describe('ślad nowych warunków', () => {
     'granicaBelki', 'smukloscBoczna', 'docisk', 'podwieszenie', 'pretyNadPodpora', 'pretyWNarozach', 'klasaBetonu', 'klasaStali',
     'zakotwienieWUtwierdzeniu', 'odrywanie', 'sgu-boki', 'sgu-przyrost-1', 'sgu-beton-quasi-stala', 'sgu-ugiecie-1',
   ];
+
   it('każdy warunek, który dotyczy belki, ma czytelne kroki bez dziur, a wartość sprawdzenia jest wśród nich', () => {
     const widziane = new Set<string>();
+
     const belki: Projekt[] = [
       ...PRZYKLADY.map((p) => p.projekt),
       wspornik(2.5, [{ ...liniowe('g', 'G', 40, 0, 2.5), poziom: 'dolna_polka' } as Obciazenie]),
       swobodna(9, [...g(60, 9), sila('U', 'wyjatkowe', 3, 50)], (p) => { p.przekroj = { ksztalt: 'prostokat', b: 400, h: 1200 }; p.srodowisko.wiekObciazenia = 5; }),
       belkaNaPodporach([0, 3, 9], 9, [liniowe('g', 'G', 5, 0, 9), liniowe('q', 'A', 20, 0, 9)]),
     ];
+
     for (const p of belki) {
       const w = analizuj(p);
+
       if (!w.ok) throw new Error('statyka');
+
       for (const id of NOWE) {
         const s = w.analiza.sprawdzenia.find((q) => q.id === id);
+
         if (!s || (s.status === 'nieDotyczy' && id !== 'sgu-beton-quasi-stala')) continue;
         widziane.add(id);
         const slad = sladObliczen(w, id);
+
         for (const k of slad) {
           expect(k.podstawienie + k.wzor, `${p.nazwa}, ${id}, ${k.symbol}`).not.toMatch(/\d\.\d|NaN|Infinity|undefined/);
           expect([k.opis.length > 20, k.punkt.length > 0, Number.isFinite(k.wynik)], `${id}, ${k.symbol}`).toEqual([true, true, true]);
         }
+
         const wartosci = slad.map((k) => k.wynik);
         const jest = (v: number) => wartosci.some((q) => Math.abs(q - v) <= 1e-9 * Math.abs(v));
         expect(jest(s.wartosc) || jest(s.granica), `${p.nazwa}, ${id}: ${s.wartosc} / ${s.granica} w ${wartosci.join(', ')}`).toBe(true);
       }
     }
+
     expect([...widziane].sort()).toEqual([...NOWE].sort());
   });
 });

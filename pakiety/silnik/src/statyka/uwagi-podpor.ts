@@ -59,7 +59,7 @@ export function uwagiPodpor(model: Model, sgn: Obwiednia): Uwaga[] {
 
   uwagi.push(...zaMiekkie(model, sgn));
 
-  if (przestrzen && strefyPodpor(projekt).length > 0) {
+  if (przestrzen && strefyPodpor(model).length > 0) {
     uwagi.push({
       poziom: 'informacja', pole: 'belka.podpory',
       tresc: 'Nad podporami pośrednimi program bierze tu moment z osi podpory, choć norma pozwala go zmniejszyć (5.3.2.2). Robi tak, gdy belka zgina się też w bok albo ma siłę wzdłuż. Wynik jest po bezpiecznej stronie.',

@@ -2,10 +2,11 @@
 import {
   BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, HemisphereLight, Matrix4, Mesh, MeshLambertMaterial, OrthographicCamera, Scene, ShapeUtils, SRGBColorSpace, Vector2, Vector3, WebGLRenderer,
 } from 'three';
-import { naKrawedzi, zakresNaKrawedzi, type Otwor, type Powierzchnia, type Punkt, type Siatka } from '@strzemie/powierzchnie';
+import { naKrawedzi, zakresNaKrawedzi, type Powierzchnia, type Punkt, type Siatka } from '@strzemie/powierzchnie';
 import { naHex } from '../ui/kolor.ts';
-import { osieKamery, type Kamera } from '../uklad/kamera.ts';
+import { osieKamery, type Kamera } from '../kamera/rzut.ts';
 import { krawedz, naZewnatrz } from './model.ts';
+import { naroza } from './otwory.ts';
 import { PODPARCIE, wSwiat } from './przestrzen.ts';
 
 export interface Rysunek3D {
@@ -114,13 +115,17 @@ export interface Bufor {
 }
 type Trojka = readonly [number, number, number];
 
-const BOKI_KOLA = 40;
-export const naroza = (o: Otwor): Punkt[] => (o.ksztalt === 'kolo' ? Array.from({ length: BOKI_KOLA }, (_, i) => ({ x: o.x + o.r * Math.cos((2 * Math.PI * i) / BOKI_KOLA), y: o.y + o.r * Math.sin((2 * Math.PI * i) / BOKI_KOLA) })) : o.naroza);
 
 function pisz(miejsca: number[], kolory: number[]) {
   const w = (praca: Powierzchnia['praca'], q: Punkt, h: number): Trojka => { const v = wSwiat(praca, q, h); return [v.x, v.y, v.z]; };
   const trojkat = (a: Trojka, b: Trojka, c: Trojka, k: Barwa) => { miejsca.push(...a, ...b, ...c); kolory.push(...k, ...k, ...k); };
   return { w, trojkat, sciana: (a: Trojka, b: Trojka, c: Trojka, d: Trojka, k: Barwa) => { trojkat(a, b, c, k); trojkat(a, c, d, k); } };
+}
+
+export function trojkatyZDziurami(petle: readonly (readonly Punkt[])[]): [number, number, number][] {
+  const [obrys, ...dziury] = petle.map((n) => n.map((q) => new Vector2(q.x, q.y)));
+
+  return ShapeUtils.triangulateShape(obrys!, dziury) as [number, number, number][];
 }
 
 /** Kształt wprost z dokumentu, więc idzie za ręką bez czekania na obliczenia. */
@@ -131,8 +136,7 @@ export function brylaKsztaltu(p: Powierzchnia): Bufor {
   const h = p.grubosc / 2000;
   const k = BETON();
   const wszystkie = petle.flat();
-  const V = petle.map((n) => n.map((q) => new Vector2(q.x, q.y)));
-  for (const [a, b, c] of ShapeUtils.triangulateShape(V[0]!, V.slice(1)) as [number, number, number][]) for (const z of [h, -h]) trojkat(w(p.praca, wszystkie[a]!, z), w(p.praca, wszystkie[b]!, z), w(p.praca, wszystkie[c]!, z), k);
+  for (const [a, b, c] of trojkatyZDziurami(petle)) for (const z of [h, -h]) trojkat(w(p.praca, wszystkie[a]!, z), w(p.praca, wszystkie[b]!, z), w(p.praca, wszystkie[c]!, z), k);
   for (const n of petle) n.forEach((a, i) => { const b = n[(i + 1) % n.length]!; sciana(w(p.praca, a, h), w(p.praca, b, h), w(p.praca, b, -h), w(p.praca, a, -h), k); });
   return { miejsca, kolory };
 }

@@ -1,6 +1,6 @@
 /** Zmiany belki wykonywane z panelu danych. Każda zwraca projekt zgodny ze schematem, więc zapis nigdy go nie odrzuci. */
 import {
-  doOsi, geometriaPrzekroju, nowaPodpora, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
+  nowaPodpora, oparcieWProjekcie, przegubNadPodpora, RODZAJE_PRZEGUBOW, trzyma, rozpietosciPrzesel, ukladStatyczny, zaokraglijX, zmienUklad, type GrupaPretow, type Obciazenie, type Podpora, type Projekt, type PrzegubBelki,
   type RodzajObciazenia, type StrefaStrzemion, type Strop, type ZmianaUkladu,
 } from '@strzemie/silnik';
 import { cofnij, useProjekt, zakonczGest, zmienProjekt } from '../stan/projekt.ts';
@@ -98,15 +98,15 @@ export function zmienDlugosc(p: Projekt, nowa: number): Projekt {
  * podpory dalej na prawo jadą razem z końcem belki.
  */
 export function zmienSwiatlo(p: Projekt, zmiana: { przeslo: number; ln: number } | { podpora: string; szerokosc: number }): Projekt {
-  const { h } = geometriaPrzekroju(p.przekroj);
   const przesla = rozpietosciPrzesel(p);
   const szerokosc = (s: Podpora) => ('podpora' in zmiana && zmiana.podpora === s.id ? zmiana.szerokosc : s.szerokosc);
+  const doOsi = (s: Podpora) => oparcieWProjekcie(p, { ...s, szerokosc: szerokosc(s) }).doOsiTeoretycznej_m;
   const osie = new Map<string, number>();
   let os = przesla[0]?.lewa.x ?? 0;
   if (przesla[0]) osie.set(przesla[0].lewa.id, os);
   for (const [i, { lewa, prawa, ln }] of przesla.entries()) {
     const swiatlo = 'przeslo' in zmiana && zmiana.przeslo === i ? zmiana.ln : ln;
-    os += Math.max(swiatlo + doOsi(h, szerokosc(lewa)) + doOsi(h, szerokosc(prawa)), MIN_ODSTEP_PODPOR);
+    os += Math.max(swiatlo + doOsi(lewa) + doOsi(prawa), MIN_ODSTEP_PODPOR);
     osie.set(prawa.id, os);
   }
   const przed = przesla.at(-1)?.prawa.x ?? 0;

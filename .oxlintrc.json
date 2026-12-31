@@ -71,6 +71,7 @@
     "repo/ostrzezenia-rachunku": "error",
     "repo/jedno-zero": "error",
     "repo/symbole-ze-slownika": "error",
+    "repo/jedna-kamera": "error",
     "import/default": "off",
     "import/no-unassigned-import": [
       "error",

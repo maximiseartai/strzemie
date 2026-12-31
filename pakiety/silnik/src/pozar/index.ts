@@ -23,10 +23,15 @@ import { odpryskiwanie, uwagiZakresu } from './zakres.ts';
 import { nosnoscZginania } from './zginanie.ts';
 
 export { KLASY_R, POZAR_PO_WLACZENIU, zPozar, type KlasaR, type UstawieniaPozaru } from './ustawienia.ts';
+
 export { CZAS_MAX, KROK_KLATKI, LICZBA_KLATEK, klatkaPola, przebiegTemperatury, type PoleTemperatury } from './pole.ts';
+
 export { ZALOZENIA_NA } from './zakres.ts';
+
 export type { BelkaNaZimno } from './wzdluz.ts';
+
 export type { PrzebiegStali, RamieStrzemienia } from './przekroj.ts';
+
 export type { OdczytTablicy, WierszTablicy } from './tablice.ts';
 
 /** `odpryskiwanie` to zginanie po utracie otuliny pręta narożnego. */
@@ -102,21 +107,26 @@ function policz(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru)
   const naroznik = strona === 'gora' && ustawienia.strony === 'trzy' ? null : pretNarozny(model, strona);
   const rozciaganych = Math.max(...model.sekcje.map((s) => s.prety.filter(czyRozciagany(model.geometria.h, strona)).length));
   const bezPreta = naroznik && odpryskiwanie(model, rozciaganych).bezPreta ? policzZginanie(o, zginanie.belka, zimna, w.lbd, naroznik) : null;
+
   const przebieg: AnalizaPozarowa['przebieg'] = {
     zginanie: wykresZginania(model, zginanie),
     scinanie: wykres(model, scinanie, 'kN', (i, k) => {
       const { sila: { pelna, wOdleglosciD } } = scinanie;
       const v = scinanie.nosnosc(i, k);
+
       return pelna[i]! * v.VRd > wOdleglosciD[i]! * v.VRdmax ? pelna[i]! : wOdleglosciD[i]!;
     }),
     skrecanie: skrecanie && wykres(model, skrecanie, 'kNm', skrecanie.TEd),
     odpryskiwanie: bezPreta && wykresZginania(model, bezPreta),
   };
+
   // Przy równych czasach, np. gdy wszystkie przekraczają 240 minut, decyduje mniejszy zapas na końcu.
   const postacie = (['zginanie', 'scinanie', 'skrecanie', 'odpryskiwanie'] as const).flatMap((id) => {
     const p = przebieg[id];
+
     return p ? [{ id, ...p, naKoncu: p.mnoznik.at(-1)! }] : [];
   });
+
   const najgorsza = postacie.reduce((a, b) => (b.czas < a.czas || (b.czas === a.czas && b.naKoncu < a.naKoncu) ? b : a));
 
   const dane = belkaDoTablicy(o, zimna, w);
@@ -125,6 +135,7 @@ function policz(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru)
   const wyniki = { o, w, bezPreta, tablica };
   const powod = 'powod' in dane ? dane.powod : '';
   const ocena = ocen(wyniki, przebieg, najgorsza.czas, ustawienia.wymagana, powod);
+
   return {
     ...wyniki,
     analiza: {
@@ -132,6 +143,7 @@ function policz(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru)
       prety: model.prety.map((grupa) => grupa.map(o.pret)),
       strzemiona: model.projekt.zbrojenie.strzemiona.map((_, i) => {
         const sekcja = model.sekcje.find((s) => s.strzemiona?.indeksStrefy === i);
+
         return sekcja ? punktStrzemienia(o, sekcja, polePretow(model, sekcja, 'dol') > 0 ? 'dol' : 'gora') : null;
       }),
       sily: w.sily,
@@ -151,6 +163,7 @@ function policz(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru)
 /** Klatka, w której nośność jest już wyczerpana, a gdy nigdy nie jest, ostatnia. */
 const klatkaWyczerpania = (mnoznik: Tablica): number => {
   const k = mnoznik.findIndex((m) => m < 1);
+
   return k < 0 ? mnoznik.length - 1 : k;
 };
 
@@ -158,12 +171,14 @@ function wykres(model: Model, p: { mnoznik: Tablica; stacja: Uint16Array; czas: 
   const k = klatkaWyczerpania(p.mnoznik);
   const i = p.stacja[k]!;
   const skutek = skutekW(i, k);
+
   return { czas: p.czas, x: model.x[i]!, skutek, nosnosc: p.mnoznik.map((m) => (Number.isFinite(m) ? m * skutek : Infinity)), jednostka, mnoznik: p.mnoznik, przeguby: [] };
 }
 
 function wykresZginania(model: Model, z: ZginanieWPozarze): NosnoscWCzasie {
   const g = z.klatki[klatkaWyczerpania(z.mnoznik)]!;
   const glowny = glownyPrzegub(g);
+
   return {
     ...wykres(model, z, 'kNm', () => (glowny ? sumaSkutkow(z, g) : 0)),
     przeguby: g.przeguby.map((p) => ({ x: model.x[p.stacja]!, strona: p.strona })).sort((a, b) => a.x - b.x),
@@ -182,8 +197,10 @@ const sumaSkutkow = (z: ZginanieWPozarze, g: NosnoscGraniczna): number =>
 /** Skrajny pręt warstwy najbliższej krawędzi: grzeje się z dwóch stron i pierwszy traci otulinę. */
 function pretNarozny({ prety, geometria: { h } }: Model, strona: Strona): Pret | null {
   const odKrawedzi = (p: Pret) => (strona === 'dol' ? p.y : h - p.y);
+
   return prety.flat().filter(czyRozciagany(h, strona)).reduce<Pret | null>((a, p) => {
     const blizej = a ? odKrawedzi(a) - odKrawedzi(p) : Infinity;
+
     return blizej > 1e-9 || (blizej > -1e-9 && Math.abs(p.z) > Math.abs(a!.z)) ? p : a;
   }, null);
 }
@@ -191,32 +208,45 @@ function pretNarozny({ prety, geometria: { h } }: Model, strona: Strona): Pret |
 function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: PrzekrojWOgniu, { sgn, nosnosci }: BelkaNaZimno, { sily, skrecanie }: WynikWzdluz): BelkaWTablicy | { powod: string } {
   const { x, geometria, beton, projekt: { belka, parametry } } = model;
   const { h, bw, A } = geometria;
+
   if (belka.przeguby?.length || belka.podpory.some((p) => !trzyma(p.wiezy.pion))) return { powod: 'Tablice normy nie obejmują belek z przegubami ani z łyżwą. Zostaje obliczenie.' };
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
   const wysieg = Math.max(podpory[0]!.x, belka.dlugosc - podpory.at(-1)!.x);
+
   if (podpory.length < 2 || wysieg > h / 1000) return { powod: 'Tablice normy nie obejmują wsporników. Zostaje obliczenie.' };
+
   if (geometria.otwor) return { powod: 'Tablice normy nie obejmują skrzynek. Zostaje obliczenie.' };
+
   if (!wTablicach(beton.fck)) return { powod: `Tablice normy nie obejmują betonu ${nazwaBetonu(beton)}. Zostaje obliczenie.` };
 
   // Wykorzystanie prętów w przęśle: moment z pożaru względem nośności na zimno. Skręcanie zajmuje te same pręty.
   let najgorsza = 0;
   let wykorzystanie = 0;
+
   for (let i = 0; i < x.length; i++) {
     const zginanie = nosnosci.MRdDol[i]! > 0 ? Math.max(0, sily.Mmax[i]!) / nosnosci.MRdDol[i]! / parametry.gammaS : 0;
     const u = Math.max(zginanie, skrecanie?.wykorzystanie(i, 0).prety ?? 0);
+
     if (u > wykorzystanie) [najgorsza, wykorzystanie] = [i, u];
   }
+
   const rozciagane = model.sekcje[model.sekcjaStacji[najgorsza]!]!.prety.filter(czyRozciagany(h, 'dol'));
+
   if (rozciagane.length === 0) return { powod: 'W przęśle nie ma dolnych prętów, więc nie ma czego porównać z tablicą.' };
   const obrys = obrysPrzekroju(geometria);
+
   const boki = (y: number) => {
     const wiersz = obrys.filter((p) => y >= p.y0 && y <= p.y1);
+
     return { od: Math.min(...wiersz.map((p) => p.z0)), do: Math.max(...wiersz.map((p) => p.z1)) };
   };
+
   const doBoku = (p: Pret) => {
     const b = boki(p.y);
+
     return Math.min(b.do - p.z, p.z - b.od) + oslona;
   };
+
   const osie = rozciagane.map((p) => ({ As: p.As, y: p.y, a: Math.min(p.y + oslona, doBoku(p), strony === 'cztery' ? h - p.y + oslona : Infinity) }));
   const As = osie.reduce((s, p) => s + p.As, 0);
   const najnizej = Math.min(...osie.map((p) => p.y));
@@ -227,6 +257,7 @@ function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: Prz
   const dEff = polka ? (polka.grubosc + polka.y1) / 2 : null;
 
   const ciagla = podpory.length > 2;
+
   return {
     uklad: ciagla ? 'ciagla' : 'swobodna', strony, wapienne: kruszywo === 'wapienne', fck: beton.fck,
     b: pas.do - pas.od + 2 * oslona, bw: bw + 2 * oslona, h: h + (strony === 'cztery' ? 2 : 1) * oslona, Ac: A, dEff,
@@ -242,9 +273,11 @@ function belkaDoTablicy({ model, ustawienia: { strony, oslona, kruszywo } }: Prz
 /** Warunek tablicy 5.7 przy pierwszych podporach pośrednich, 5.6.3(6). */
 function duzeScinanie({ x, projekt: { belka } }: Model, { Vmin, Vmax }: Obwiednia, VRdmax: Tablica): boolean {
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
+
   return ([[0, 1], [podpory.length - 1, podpory.length - 2]] as const).some(([skrajna, posrednia]) => {
     if (zamocowana(podpory[skrajna]!)) return false;
     const i = [x.indexOf(podpory[posrednia]!.x), x.lastIndexOf(podpory[posrednia]!.x)];
+
     return i.some((k) => k >= 0 && Math.max(Vmax[k]!, -Vmin[k]!) > (2 / 3) * VRdmax[k]!);
   });
 }
@@ -254,11 +287,13 @@ function goraWystarcza(model: Model): boolean {
   const { x, projekt: { belka } } = model;
   const podpory = belka.podpory.map((p) => p.x).sort((a, b) => a - b);
   const pole = (i: number) => polePretow(model, model.sekcje[model.sekcjaStacji[i]!]!, 'gora');
+
   return podpory.slice(1, -1).every((os, k) => [podpory[k]!, podpory[k + 2]!].every((sasiad) => {
     const l = Math.abs(sasiad - os);
     const wPrzesle = (v: number) => (v - os) * (sasiad - os) >= 0 && Math.abs(v - os) <= 0.3 * l;
     const stacje = [...x.keys()].filter((i) => wPrzesle(x[i]!));
     const nadPodpora = Math.max(...stacje.filter((i) => Math.abs(x[i]! - os) < 1e-6).map(pole));
+
     return stacje.every((i) => pole(i) >= nadPodpora * (1 - (2.5 * Math.abs(x[i]! - os)) / l) - 1e-6);
   }));
 }
@@ -266,6 +301,7 @@ function goraWystarcza(model: Model): boolean {
 // --- Ocena ---
 
 const wDol5 = (v: number): number => Math.floor(v / 5) * 5;
+
 const wGore5 = (v: number): number => Math.ceil(v / 5 - 1e-9) * 5;
 
 /** Czas dla czytelnika: w dół do 5 minut, bo dokładniejszy udawałby pewność, której metoda nie daje. */
@@ -275,18 +311,22 @@ function ocen(
   { o, w, bezPreta, tablica }: Omit<Policzone, 'analiza'>, przebieg: AnalizaPozarowa['przebieg'], czas: number, wymagana: KlasaR | null, powodBezTablicy: string,
 ): Pick<AnalizaPozarowa, 'spelnia' | 'zdanie' | 'sprawdzenia' | 'uwagi'> {
   const czasem = `W pożarze nośność wystarcza na ${naOkolo(czas)}, licząc uproszczoną metodą normy`;
+
   if (wymagana === null) return { spelnia: null, zdanie: `${czasem}.`, sprawdzenia: [], uwagi: [] };
 
   const x = (p: NosnoscWCzasie) => `x = ${pl(p.x, 2)} m`;
   const wspolne = { grupa: 'nosnosc', warunek: 'min', jednostka: 'min', granica: wymagana } as const;
+
   const obliczone = (id: PostacWPozarze, nazwa: string, punkt: string, p: NosnoscWCzasie, dobrze: string, zle: () => string): Sprawdzenie => sprawdzenie({
     ...wspolne, id: `pozar-${id}`, nazwa, punkt, x: p.x, wartosc: Math.floor(p.czas),
     // Przy czasie obciętym do 240 minut stosunek czasów nic nie mówi, więc liczy się zapas nośności.
     wytezenie: p.czas >= CZAS_MAX ? Math.min(wymagana / CZAS_MAX, 1 / p.mnoznik.at(-1)!) : wymagana / p.czas,
     opis: { dobrze, zle: p.czas < wymagana ? zle() : '' },
   });
+
   const klatka = wymagana / KROK_KLATKI;
   const { zginanie: M, scinanie: V, skrecanie: T, odpryskiwanie: S } = przebieg;
+
   const obliczenie = [
     obliczone('zginanie', 'Zginanie w pożarze', '4.2.4, 6.1', M,
       `Pręty utrzymają moment przez ${naOkolo(M.czas)}. Najbliżej wyczerpania jest ${x(M)}.`, () => radaNaZginanie(o, w.zginanie, klatka)),
@@ -303,6 +343,7 @@ function ocen(
   const wiersz = tablica?.odczyt.wiersze.find((q) => q.klasa >= wymagana);
   const klasa = tablica?.odczyt.klasa ?? 0;
   const zTablicy = { ...wspolne, id: 'pozar-tablica', nazwa: 'Tablica odporności ogniowej', punkt: `5.6, tabl. ${wiersz?.tablica ?? '5.5'}` } as const;
+
   const odczyt = tablica && wiersz
     ? sprawdzenie({
       ...zTablicy, wartosc: klasa, x: null,
@@ -318,25 +359,30 @@ function ocen(
   const spelnia = zObliczenia || zTablic;
   // Druga droga, która nie wystarczyła, nie jest błędem belki, więc nie może świecić na czerwono.
   const zbedne = (s: Sprawdzenie, tresc: string): Sprawdzenie => (spelnia && s.status === 'przekroczone' ? { ...s, status: 'nieDotyczy', wytezenie: 0, opis: tresc } : s);
+
   const sprawdzenia = [
     ...obliczenie.map((s) => zbedne(s, `Obliczenie daje ${naOkolo(s.wartosc)}, ale klasę R ${wymagana} potwierdza tablica normy. Obie drogi są równoprawne.`)),
     zbedne(odczyt, `Z tablicy wychodzi ${klasa > 0 ? `tylko R ${klasa}` : 'mniej niż R 30'}, ale klasę R ${wymagana} potwierdza obliczenie. Obie drogi są równoprawne.`),
   ];
 
   const najgorsze = obliczenie.reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
+
   const uwagi: Uwaga[] = !zObliczenia && zTablic ? [{
     poziom: 'ostrzezenie', pole: 'pozar',
     tresc: `Tablica normy daje tej belce R ${klasa}, a obliczenie ${naOkolo(czas)}. Norma uznaje obie drogi, ale belkę warto poprawić. ${najgorsze.opis}`,
   }] : [];
+
   const zdanie = zObliczenia ? `${czasem}. Wymagane jest ${wymagana}.`
     : zTablic ? `Belka ma wymaganą klasę R ${wymagana} według tablicy normy. Obliczenie daje ${naOkolo(czas)}.`
       : `${czasem}, a wymagane jest ${wymagana}. ${najgorsze.opis}`;
+
   return { spelnia, zdanie, sprawdzenia, uwagi };
 }
 
 // --- Rady ---
 
 const BEZ_OGNIA = 'Belka nie unosi tego obciążenia nawet bez ognia. Najpierw popraw jej zwykłą nośność.';
+
 const NAZWA: Record<Strona, string> = { dol: 'dolne', gora: 'górne' };
 
 /** Pręty odsunięte od powierzchni tak, jakby otulina urosła o `mm`. */
@@ -347,17 +393,21 @@ function radaNaZginanie(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number):
   const { model } = o;
   const g = z.klatki[klatka]!;
   const p = glownyPrzegub(g);
+
   if (!p || z.mnoznik[0]! < 1) return BEZ_OGNIA;
   const { h } = model.geometria;
   const wx = `x = ${pl(model.x[p.stacja]!, 2)} m`;
   const { prety, pelne } = z.prety(p.stacja, p.strona, klatka);
   const jest = z.nosnosc(p.stacja, p.strona, klatka);
   const potrzeba = jest + (1 - g.mnoznik) / p.waga;
+
   if (p.strona === 'gora' && nosnoscZginania(o, pelne.prety, 'gora', klatka).MRd >= potrzeba) {
     return `Pręty górne kończą się w ${wx} za wcześnie, bo w pożarze moment przechodzi z przęsła na podpory. Przedłuż je.`;
   }
+
   const rady: string[] = [];
   const { otulina } = model.projekt.zbrojenie;
+
   if (p.strona === 'dol') {
     for (let mm = 5; mm <= 40; mm += 5) {
       if (nosnoscZginania(o, glebiej(prety, h, mm), p.strona, klatka).MRd < potrzeba) continue;
@@ -365,36 +415,51 @@ function radaNaZginanie(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number):
       break;
     }
   }
+
   const n = nosnoscZginania(o, prety, p.strona, klatka);
   const rozciagane = prety.filter(czyRozciagany(h, p.strona));
   const naMm2 = n.F > 0 ? n.F / rozciagane.reduce((s, q) => s + q.As, 0) : 0;
   const brakuje = naMm2 > 0 ? ((potrzeba - jest) * 1e3) / (n.z * naMm2) : Infinity;
   const jestPretow = rozciagane.reduce((s, q) => s + q.As, 0);
+
   if (brakuje <= jestPretow) rady.push(`dodaj w ${wx} pręty ${NAZWA[p.strona]}, około ${ilePretow(brakuje, srednicaStrony(model, p.strona))}`);
+
   if (rady.length === 0) return `Pręty ${NAZWA[p.strona]} w ${wx} nagrzewają się za mocno. Zwiększ szerokość belki i otulinę albo osłoń belkę.`;
   const zdanie = rady.join(' albo ');
+
   return `Pręty ${NAZWA[p.strona]} za szybko się nagrzewają: ${zdanie}. Pomoże też szersza belka.`;
 }
+
+const NAJGESTSZE_Z_RADY = 50;
 
 function radaNaScinanie({ model }: PrzekrojWOgniu, { scinanie }: WynikWzdluz, klatka: number): string {
   if (scinanie.mnoznik[0]! < 1) return BEZ_OGNIA;
   const { strzemiona: strefy } = model.projekt.zbrojenie;
   // Każda strefa ma inną siłę, więc każda dostaje własny rozstaw.
   const rozstawy = new Map<number, number>();
+
   for (let i = 0; i < model.x.length; i++) {
     const { sekcja: { strzemiona: s } } = scinanie.dane(i);
-    const v = scinanie.nosnosc(i, klatka);
-    const V = scinanie.sila.wOdleglosciD[i]!;
+    const wytrzyma = ({ VRd, VRdmax }: Pick<ReturnType<typeof scinanie.nosnosc>, 'VRd' | 'VRdmax'>) => scinanie.sila.wOdleglosciD[i]! <= VRd && scinanie.sila.pelna[i]! <= VRdmax;
+
+    if (wytrzyma(scinanie.nosnosc(i, klatka))) continue;
     const wx = `x = ${pl(model.x[i]!, 2)} m`;
-    if (scinanie.sila.pelna[i]! > v.VRdmax) return `Środnik w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki albo otulinę.`;
-    if (V <= v.VRd) continue;
+    const najwiecejBetonu = s ? scinanie.poZageszczeniu(i, klatka, s.rozstaw / NAJGESTSZE_Z_RADY).VRdmax : scinanie.nosnosc(i, klatka).VRdmax;
+
+    if (scinanie.sila.pelna[i]! > najwiecejBetonu) return `Środnik w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki albo otulinę.`;
+
     if (!s) return `Beton w ${wx} pęknie ukośnie, a nie ma tam strzemion. Dodaj strzemiona albo zwiększ szerokość belki.`;
-    const rozstaw = Math.floor((s.rozstaw * v.VRds) / V / 10) * 10;
-    if (rozstaw < 50) return `Strzemiona w ${wx} prawie całkiem słabną, więc samo zagęszczenie nie wystarczy. Zwiększ otulinę albo osłoń belkę.`;
+    let rozstaw = Math.ceil(s.rozstaw / 10) * 10 - 10;
+
+    while (rozstaw >= NAJGESTSZE_Z_RADY && !wytrzyma(scinanie.poZageszczeniu(i, klatka, s.rozstaw / rozstaw))) rozstaw -= 10;
+
+    if (rozstaw < NAJGESTSZE_Z_RADY) return `Strzemiona w ${wx} prawie całkiem słabną, więc samo zagęszczenie nie wystarczy. Zwiększ otulinę albo osłoń belkę.`;
     rozstawy.set(s.indeksStrefy, Math.min(rozstaw, rozstawy.get(s.indeksStrefy) ?? Infinity));
   }
+
   const zdania = [...Map.groupBy(rozstawy, ([, rozstaw]) => rozstaw)].map(([rozstaw, lista]) =>
     `do ${rozstaw} mm ${lista.map(([nr]) => `od ${pl(strefy[nr]!.odX, 2)} do ${pl(strefy[nr]!.doX, 2)} m`).join(' i ')}`);
+
   return `Strzemiona za szybko słabną. Zagęść je ${zdania.join(', ')}. Pomoże też grubsza otulina.`;
 }
 
@@ -403,20 +468,33 @@ function radaNaSkrecanie(o: PrzekrojWOgniu, { skrecanie, scinanie }: WynikWzdluz
   const i = skrecanie!.stacja[klatka]!;
   const wx = `x = ${pl(o.model.x[i]!, 2)} m`;
   const { beton, strzemiona, prety } = skrecanie!.wykorzystanie(i, klatka);
-  const { sekcja: { strzemiona: s } } = scinanie.dane(i);
+  const { sekcja: { strzemiona: s }, ustawienia: { cotTheta: cot } } = scinanie.dane(i);
+
+  const przyRozstawie = (rozstaw: number): boolean => {
+    const kat = scinanie.katPoZageszczeniu(i, s!.rozstaw / rozstaw);
+
+    return Math.max(strzemiona * (rozstaw / s!.rozstaw) * (cot / kat), beton * ((kat + 1 / kat) / (cot + 1 / cot)), prety * (kat / cot)) <= 1;
+  };
+
   if (beton >= strzemiona && beton >= prety) return `Beton w ${wx} za bardzo się nagrzewa, więc gęstsze strzemiona nie pomogą. Zwiększ szerokość belki.`;
+
   if (prety > strzemiona) return `Prętów podłużnych w ${wx} nie wystarcza na skręcanie i zginanie razem. Dodaj pręty w narożach albo zwiększ otulinę.`;
-  const rozstaw = s ? Math.floor(s.rozstaw / strzemiona / 10) * 10 : 0;
-  return rozstaw >= 50 ? `Strzemiona w ${wx} za szybko słabną. Zagęść je do najwyżej ${rozstaw} mm. Pomoże też grubsza otulina.`
+  let rozstaw = s ? Math.ceil(s.rozstaw / 10) * 10 - 10 : 0;
+
+  while (rozstaw >= NAJGESTSZE_Z_RADY && !przyRozstawie(rozstaw)) rozstaw -= 10;
+
+  return rozstaw >= NAJGESTSZE_Z_RADY ? `Strzemiona w ${wx} za szybko słabną. Zagęść je do najwyżej ${rozstaw} mm. Pomoże też grubsza otulina.`
     : `Dodaj w ${wx} grubsze zamknięte strzemiona i zwiększ otulinę albo szerokość belki.`;
 }
 
 function radaTablicy(model: Model, { brakuje, brakujeOsi, klasa }: { brakuje: string | null; brakujeOsi: number; klasa: number }, wymagana: KlasaR): string {
   const { otulina } = model.projekt.zbrojenie;
+
   const rady = [
     ...(brakuje ? [`Potrzebna jest ${brakuje}.`] : []),
     ...(brakujeOsi > 0 ? [`Pręty leżą o ${pl(Math.ceil(brakujeOsi))} mm za płytko, więc zwiększ otulinę z ${pl(otulina)} do ${pl(wGore5(otulina + brakujeOsi))} mm.`] : []),
   ];
+
   return `${rady.join(' ')} To wymagania tablicy dla R ${Math.max(klasa, wymagana)}.`;
 }
 
@@ -429,12 +507,17 @@ function radaTablicy(model: Model, { brakuje, brakujeOsi, klasa }: { brakuje: st
 export function sladPozaru(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru, id: IdSprawdzeniaPozaru): Krok[] {
   const { o, w, bezPreta, tablica, analiza } = policz(model, zimna, ustawienia);
   const slad: Krok[] = [];
+
   if (id === 'pozar-tablica') {
     const klasa = ustawienia.wymagana === null ? undefined : tablica?.odczyt.wiersze.find((q) => q.klasa >= ustawienia.wymagana!)?.klasa;
+
     if (tablica) odczytajTablice(tablica.dane, slad, klasa);
+
     return slad;
   }
+
   const chwila = (czas: number) => (ustawienia.wymagana ?? Math.min(CZAS_MAX, Math.max(KROK_KLATKI, wDol5(czas)))) / KROK_KLATKI;
+
   switch (id) {
     case 'pozar-zginanie':
       sladZginania(o, w.zginanie, chwila(w.zginanie.czas), slad);
@@ -451,7 +534,9 @@ export function sladPozaru(model: Model, zimna: BelkaNaZimno, ustawienia: Ustawi
     default:
       id satisfies never;
   }
+
   const czas = analiza.przebieg[id.slice('pozar-'.length) as PostacWPozarze]?.czas;
+
   if (czas !== undefined && slad.length > 0) {
     slad.push({
       symbol: 't_{fi}', punkt: '2.4.2, 4.2', jednostka: 'min', wynik: czas,
@@ -460,6 +545,7 @@ export function sladPozaru(model: Model, zimna: BelkaNaZimno, ustawienia: Ustawi
       wzor: String.raw`R_{fi}(t_{fi}) = E_{d,fi}`, podstawienie: tex(czas),
     });
   }
+
   return slad;
 }
 
@@ -478,6 +564,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
   const { x } = o.model;
   const g = z.klatki[klatka]!;
   const glowny = glownyPrzegub(g);
+
   if (!glowny) return;
   const redystrybucja = g.przeguby.length > 1;
   sladOgnia(o, klatka, slad);
@@ -493,6 +580,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
   const kolejne = [glowny, ...g.przeguby.filter((p) => p !== glowny)];
   const skladniki: string[] = [];
   let suma = 0;
+
   for (const [i, p] of kolejne.entries()) {
     const kroki: Krok[] = [];
     const { prety, pelne } = z.prety(p.stacja, p.strona, klatka);
@@ -501,6 +589,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
     const MRd = z.nosnosc(p.stacja, p.strona, klatka);
     suma += waga * MRd;
     skladniki.push(String.raw`${tex(waga, 3)} \cdot ${tex(MRd, 2)}`);
+
     if (i > 0) {
       slad.push({
         symbol: `M_{Rd,fi,${i + 1}}`, punkt: '6.1, 4.2.4', jednostka: 'kNm', wynik: MRd,
@@ -511,6 +600,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
       slad.push(...kroki);
     }
   }
+
   if (redystrybucja) {
     slad.push({
       symbol: 'M_{Rd,fi,razem}', punkt: 'załącznik E.3, równowaga', jednostka: 'kNm', wynik: suma,
@@ -518,6 +608,7 @@ function sladZginania(o: PrzekrojWOgniu, z: ZginanieWPozarze, klatka: number, sl
       wzor: String.raw`M_{Rd,fi,razem} = \sum \alpha_i \cdot M_{Rd,fi,i}`, podstawienie: skladniki.join(' + '),
     });
   }
+
   const R = redystrybucja ? suma : z.nosnosc(glowny.stacja, glowny.strona, klatka);
   slad.push({
     symbol: String.raw`\frac{E_{d,fi}}{R_{d,fi}}`, punkt: '2.4.1(2) (2.3)', jednostka: '', wynik: E / R,

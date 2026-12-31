@@ -5,6 +5,7 @@
 import { DOMYSLNE } from '../domyslne.ts';
 import type { Model, Sekcja } from '../model.ts';
 import { zaokraglijX } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta } from '../podpory.ts';
 import type { Podpora } from '../schemat.ts';
 import { otulinaPlyty } from '../otulina.ts';
@@ -191,15 +192,17 @@ interface Oparcie {
   znak: 1 | -1;
   /** Oś drugiej podpory, m. */
   sasiad: number;
+  lico: number;
   /** Płyta kończy się na tej podporze. */
   skrajna: boolean;
 }
 
-function oparcia({ belka: { podpory, dlugosc } }: Plyta): Oparcie[] {
-  const od = [...podpory].sort((a, b) => a.x - b.x);
+function oparcia(model: Model): Oparcie[] {
+  const od = [...model.projekt.belka.podpory].sort((a, b) => a.x - b.x);
   return od.flatMap((podpora, i) => ([1, -1] as const).flatMap((znak) => {
     const sasiad = od[i + znak];
-    return sasiad ? [{ podpora, znak, sasiad: sasiad.x, skrajna: (znak > 0 ? podpora.x : dlugosc - podpora.x) <= podpora.szerokosc / 2000 + 1e-9 }] : [];
+    const { lico_m, belkaBiegnieTylkoW } = oparcieWModelu(model, podpora);
+    return sasiad ? [{ podpora, znak, sasiad: sasiad.x, lico: lico_m[znak], skrajna: belkaBiegnieTylkoW === znak }] : [];
   }));
 }
 
@@ -210,9 +213,8 @@ const dolneWPrzesle = (model: Model, { podpora, sasiad }: Oparcie): number => {
 };
 
 /** O ile pręt wchodzi za lico podpory, mm. */
-function zaLicem({ belka, zbrojenie }: Plyta, { podpora, znak, skrajna }: Oparcie, g: { odX: number; doX: number }): number {
+function zaLicem({ belka, zbrojenie }: Plyta, { podpora, znak, lico, skrajna }: Oparcie, g: { odX: number; doX: number }): number {
   if (skrajna && (znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc)) return dlugoscZaLicem(podpora, zbrojenie.otulina);
-  const lico = podpora.x + (znak * podpora.szerokosc) / 2000;
   return (znak > 0 ? lico - g.odX : g.doX - lico) * 1000;
 }
 
@@ -225,7 +227,7 @@ const dochodzi = (plyta: Plyta, o: Oparcie, g: { odX: number; doX: number }, zap
 
 const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
   const opis = { id: 'plyta-doprowadzeniePretow', nazwa: 'Pręty dolne doprowadzone do podpór', grupa: 'konstrukcja', punkt: '9.3.1.2(1), 9.2.1.5', warunek: 'min', jednostka: 'cm²/m' } as const;
-  const n = najgorszy(oparcia(plyta).flatMap((o) => {
+  const n = najgorszy(oparcia(model).flatMap((o) => {
     const wPolowie = dolneWPrzesle(model, o);
     if (wPolowie === 0) return [];
     const czesc = o.skrajna ? 0.5 : 0.25;
@@ -251,7 +253,7 @@ const doprowadzeniePretow: Warunek = ({ plyta, model }, slad) => {
 
 const zakotwienieNaPodporze: Warunek = ({ plyta, model, obwiednia }, slad) => {
   const opis = { id: 'plyta-zakotwienieNaPodporze', nazwa: 'Zakotwienie prętów na podporze skrajnej', grupa: 'konstrukcja', punkt: '9.3.1.2(1), 9.2.1.4(2) (9.3)', warunek: 'max', jednostka: 'mm' } as const;
-  const skrajne = oparcia(plyta).filter((o) => o.skrajna && oparta(o.podpora));
+  const skrajne = oparcia(model).filter((o) => o.skrajna && oparta(o.podpora));
   if (skrajne.length === 0) return nieDotyczy({ ...opis, opis: 'Płyta nie kończy się na podporze przegubowej.' });
   if (skrajne.every((o) => o.podpora.szerokosc === 0)) return nieDotyczy({ ...opis, opis: 'Podpory skrajne mają szerokość 0. Wpisz szerokość podparcia, żeby sprawdzić zakotwienie.' });
   const warunki = warunkiGrup(model);
@@ -298,11 +300,11 @@ const zakotwienieNaPodporze: Warunek = ({ plyta, model, obwiednia }, slad) => {
 
 const pretyPrzyKrawedzi: Warunek = ({ plyta, model, obwiednia }, slad) => {
   const opis = { id: 'plyta-pretyPrzyKrawedzi', nazwa: 'Pręty górne przy krawędzi', grupa: 'konstrukcja', punkt: '9.3.1.2(2)', warunek: 'min', jednostka: 'kNm/m' } as const;
-  const n = najgorszy(oparcia(plyta).filter((o) => o.skrajna && oparta(o.podpora)).flatMap((o) => {
+  const n = najgorszy(oparcia(model).filter((o) => o.skrajna && oparta(o.podpora)).flatMap((o) => {
     let M = 0;
     model.x.forEach((x, i) => { if ((x - o.podpora.x) * (x - o.sasiad) <= 1e-9) M = Math.max(M, obwiednia.Mmax[i]!); });
     if (M <= 0) return [];
-    const zasieg = o.podpora.x + o.znak * (o.podpora.szerokosc / 2000 + 0.2 * Math.abs(o.sasiad - o.podpora.x));
+    const zasieg = o.lico + o.znak * 0.2 * Math.abs(o.sasiad - o.podpora.x);
     const dosc = new Set(plyta.zbrojenie.prety.flatMap((g, nr) => (g.polozenie === 'gora' && dochodzi(plyta, o, g, 1e-6)
       && (o.znak > 0 ? g.doX >= zasieg - 1e-6 : g.odX <= zasieg + 1e-6) ? [nr] : [])));
     const os = zaokraglijX(o.podpora.x);
@@ -329,9 +331,10 @@ const pretyPrzyKrawedzi: Warunek = ({ plyta, model, obwiednia }, slad) => {
   });
 };
 
-const granicaPlyty: Warunek = ({ plyta, model: { geometria: { h } } }, slad) => {
+const granicaPlyty: Warunek = ({ model }, slad) => {
+  const { h } = model.geometria;
   const opis = { id: 'plyta-granicaPlyty', nazwa: 'Płyta czy belka', grupa: 'nosnosc', punkt: '5.3.1(4)', warunek: 'min', jednostka: '' } as const;
-  const n = najgorszy(oparcia(plyta).filter((o) => o.znak > 0), (o) => -(o.sasiad - o.podpora.x));
+  const n = najgorszy(oparcia(model).filter((o) => o.znak > 0), (o) => -(o.sasiad - o.podpora.x));
   if (!n) return nieDotyczy({ ...opis, opis: 'Płyta nie ma przęsła między podporami.' });
   const L = n.sasiad - n.podpora.x;
   slad?.push({

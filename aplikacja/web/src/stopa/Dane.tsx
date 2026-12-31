@@ -18,7 +18,10 @@ import {
   zmienBryle, zmienElement, zmienZestaw, zRamy, type Bryla, type Ksztalt,
 } from './model.ts';
 import { wymiary } from './opis.ts';
+import { SlabszaWarstwa } from './SlabszaWarstwa.tsx';
 import { useStopa, type Grupa } from './stan.ts';
+import { Miejscowosc, Posadzka } from './Teren.tsx';
+import { UwagiGrupy } from './Uwagi.tsx';
 import css from './dane.module.css';
 import cssDanych from '../dane/dane.module.css';
 
@@ -32,8 +35,8 @@ export function DaneStopy({ u }: { u: Uklad }) {
   const V = Math.max(...sily.map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem.V : (s.zRamy?.razem.V ?? s.stale.V + s.zmienne.V))));
   return (
     <div>
-      <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={wymiary(e.stopa)} {...wiersz('ksztalt')}><PolaKsztaltu u={u} /></Wiersz>
-      <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={e.grunt.rodzaj === 'opor' ? zJednostka(e.grunt.q, 'nacisk') : `φ = ${zapis(e.grunt.fi, 0)}°, c = ${zJednostka(e.grunt.c, 'nacisk')}`} {...wiersz('grunt')}><PolaGruntu u={u} /></Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={wymiary(e.stopa)} {...wiersz('ksztalt')}><PolaKsztaltu u={u} /><UwagiGrupy u={u} pole="stopa" /></Wiersz>
+      <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={e.grunt.rodzaj === 'opor' ? zJednostka(e.grunt.q, 'nacisk') : `φ = ${zapis(e.grunt.fi, 0)}°, c = ${zJednostka(e.grunt.c, 'nacisk')}`} {...wiersz('grunt')}><PolaGruntu u={u} /><UwagiGrupy u={u} pole="grunt" /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Siły ze słupa" streszczenie={`${sily.length > 1 ? `${sily.length} ${odmiana(sily.length, 'zestaw', 'zestawy', 'zestawów')}, ` : ''}V = ${zJednostka(V, 'sila')}`} {...wiersz('sily')}><PolaSil u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.zbrojenie} nazwa="Zbrojenie" streszczenie={e.stopa.rodzaj === 'lawa' ? (r.ok ? `⌀${z.B.srednica} co ${zJednostka(r.wynik.prety.B.rozstaw, 'wymiar')}` : `⌀${z.B.srednica}`) : `${z.L.liczba}⌀${z.L.srednica} i ${z.B.liczba}⌀${z.B.srednica}`} {...wiersz('zbrojenie')}><PolaZbrojenia u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${e.beton}, ${e.stal}`} {...wiersz('materialy')}>
@@ -84,8 +87,9 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
       {(['L', 'B'] as const).filter((k) => !lawa || k === 'B').map((k) => { const naj = zakresPrzesuniecia(u, k); return <Metry key={k} nazwa={lawa ? 'Przesunięcie' : `Przesunięcie wzdłuż ${k}`} wartosc={stopa.przesuniecie[k]} zakres={[-naj, naj]} zmien={(q, v) => ustawPrzesuniecie(q, { ...stopaZ(q).stopa.przesuniecie, [k]: v })} />; })}
       <Podtytul>W gruncie</Podtytul>
       <Metry nazwa="Głębokość spodu" wartosc={stopa.glebokosc} zakres={[wysokosc(stopa), 10]} zmien={ustawGlebokosc} />
+      <Miejscowosc u={u} />
       <PoleUkladu nazwa="Ciężar zasypki" jednostka="kN/m³" krok={0.5} miejsca={1} min={0} max={30} wartosc={stopa.zasypka} zmien={(q, zasypka) => zmienBryle(q, { zasypka })} />
-      <PoleUkladu nazwa="Posadzka nad stopą" jednostka="kPa" krok={0.5} miejsca={1} min={0} max={100} wartosc={stopa.naziom ?? 0} zmien={(q, naziom) => zmienBryle(q, { naziom })} />
+      <Posadzka u={u} zeStropu={zeStropu} />
       {zeStropu ? null : <Metry nazwa="Siły podano nad spodem" wartosc={stopa.poziomSil ?? wysokosc(stopa)} zakres={[wysokosc(stopa), 20]} zmien={(q, poziomSil) => zmienBryle(q, { poziomSil })} />}
     </>
   );
@@ -135,6 +139,7 @@ function PolaGruntu({ u }: { u: Uklad }) {
           {nieobowiazkowe('cu', 'Sprawdź bez odpływu', 'Wytrzymałość bez odpływu', g.cu, 60, 'kPa', 1000)}
           {nieobowiazkowe('woda', 'Woda gruntowa', 'Od terenu do wody', g.woda, 1, 'm', 50, 0.1)}
           {nieobowiazkowe('ciezarPod', 'Inny grunt pod stopą', 'Ciężar pod stopą', g.ciezarPod, g.ciezar, 'kN/m³', 30, 0.5)}
+          <SlabszaWarstwa u={u} grunt={g} />
           {nieobowiazkowe('tarcie', 'Własny kąt tarcia pod stopą', 'Kąt tarcia pod stopą', g.tarcie, Math.round((2 / 3) * g.fi), '°', 50)}
         </>
       )}

@@ -6,15 +6,16 @@ import type { PointerEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { rzutTeczki, ustawGrubosc, zRzutem, type Teczka } from '@strzemie/strop';
 import { odwolajGestTeczki, useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
-import { naPlaszczyznie, obroc, osieKamery, przesunKamere, przybliz, useKamera, zatrzymajKamere, type Px } from '../uklad/kamera.ts';
+import { reka, useKamera } from '../kamera/ekran.ts';
+import type { Trzyma } from '../kamera/reka.ts';
+import { naPlaszczyznie, osieKamery, type Px } from '../kamera/rzut.ts';
 import { bryly, trafiona, type BrylaElementu, type Bryly } from './geometria.ts';
 import { miejsceLinii, przesunLinie, type Linia, type Rodzaj } from './linie.ts';
 import { polacz, przyjmie } from './polaczenia.ts';
 import { odznacz, postawSile, silyStropu, strop, ustaw, zaznaczSztuke, type SztukaNaEkranie } from './stan.ts';
 
 type Gest =
-  | { co: 'obrot'; az: number; el: number }
-  | { co: 'przesun' }
+  | { co: 'obraz'; trzyma: Trzyma }
   | { co: 'sila'; dx: number; dy: number }
   | { co: 'grubosc'; id: string; h: number }
   | { co: 'linia'; linia: Linia; /** O ile palec nie trafił w środek linii, m. */ odchylka: number }
@@ -24,7 +25,6 @@ type Gest =
 interface WReku {
   gest: Gest;
   od: Px;
-  ostatnio: Px;
   prog: number;
   ruszyl: boolean;
 }
@@ -34,9 +34,7 @@ const PROG = { mysz: 4, dotyk: 10 } as const;
 /** Tyle pikseli to 10 mm grubości. Płyta ma na ekranie kilka pikseli, więc w jej skali nie dałoby się jej chwycić. */
 const PX_NA_CENTYMETR = 6;
 
-const palce = new Map<number, Px>();
 let wReku: WReku | null = null;
-let szczypta: { odstep: number; srodek: Px } | null = null;
 let ekran: { element: HTMLElement; rzut: boolean } | null = null;
 export const podlaczEkran = (e: typeof ekran): void => { ekran = e; };
 
@@ -69,8 +67,7 @@ function naPodlodze(b: Bryly, gdzie: Px): { x: number; z: number } | null {
 // ---------------------------------------------------------------- początek
 
 function zacznij(cel: Element | null, gdzie: Px, e: PointerEvent): Gest {
-  const { az, el } = kamera();
-  if (e.button === 1 || e.button === 2) return { co: 'przesun' };
+  if (e.button === 1 || e.button === 2) return { co: 'obraz', trzyma: 'przesuniecie' };
   const liczba = cel?.closest<SVGElement>('[data-wymiar]')?.dataset['wymiar'];
   if (liczba) return { co: 'wymiar', wymiar: JSON.parse(liczba) as { linie: Rodzaj; nr: number } };
   const chwyt = cel?.closest<SVGElement>('[data-chwyt]')?.dataset;
@@ -95,7 +92,7 @@ function zacznij(cel: Element | null, gdzie: Px, e: PointerEvent): Gest {
     case 'reakcja': return { co: 'reakcja', z: { element: chwyt['element']!, nr: Number(chwyt['nr']), podpora: chwyt['podpora']! } };
     default:
   }
-  return ekran!.rzut ? { co: 'przesun' } : { co: 'obrot', az, el };
+  return { co: 'obraz', trzyma: ekran!.rzut ? 'przesuniecie' : 'obrot' };
 }
 
 const naOsi = (gdzie: Px, l: Linia): number => {
@@ -104,23 +101,16 @@ const naOsi = (gdzie: Px, l: Linia): number => {
 };
 
 function nacisnij(e: PointerEvent): void {
-  if (!ekran || (e.target instanceof Element && e.target.closest('button, input'))) return;
+  if (!ekran || !reka.przyjmie(e) || (e.target instanceof Element && e.target.closest('button, input'))) return;
   const gdzie = miejscePx(e);
   if (document.activeElement instanceof HTMLElement && document.activeElement !== ekran.element) document.activeElement.blur();
   ekran.element.dataset['mysz'] = '';
   ekran.element.focus({ preventScroll: true });
-  ekran.element.setPointerCapture(e.pointerId);
-  palce.set(e.pointerId, gdzie);
-  zatrzymajKamere();
-  if (palce.size === 2) {
-    przerwij();
-    const [a, b] = [...palce.values()] as [Px, Px];
-    szczypta = { odstep: Math.hypot(a[0] - b[0], a[1] - b[1]), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] };
-    return;
-  }
-  if (palce.size > 2) return;
+  reka.poloz(e, 'rzecz');
+  if (reka.oburacz) return przerwij();
   const gest = zacznij(e.target instanceof Element ? e.target : null, gdzie, e);
-  wReku = { gest, od: gdzie, ostatnio: gdzie, prog: PROG[e.pointerType === 'touch' ? 'dotyk' : 'mysz'], ruszyl: false };
+  if (gest.co === 'obraz') reka.trzymaj(gest.trzyma);
+  wReku = { gest, od: gdzie, prog: PROG[e.pointerType === 'touch' ? 'dotyk' : 'mysz'], ruszyl: false };
 }
 
 function przerwij(): void {
@@ -134,14 +124,8 @@ function przerwij(): void {
 function rusz(e: PointerEvent): void {
   if (!ekran) return;
   const gdzie = miejscePx(e);
-  if (palce.has(e.pointerId)) palce.set(e.pointerId, gdzie);
-  if (szczypta) {
-    if (palce.size !== 2) return;
-    const [a, b] = [...palce.values()] as [Px, Px];
-    const nowa = { odstep: Math.hypot(a[0] - b[0], a[1] - b[1]), srodek: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] as const };
-    przybliz(szczypta.srodek, nowa.odstep / szczypta.odstep);
-    przesunKamere(nowa.srodek[0] - szczypta.srodek[0], nowa.srodek[1] - szczypta.srodek[1]);
-    szczypta = nowa;
+  if (reka.rusz(e)) {
+    if (reka.ruszyla && strop().ciagnie !== 'obraz') ustaw({ ciagnie: 'obraz' });
     return;
   }
   if (!wReku) return void (e.pointerType === 'mouse' && wskaz(gdzie));
@@ -149,13 +133,8 @@ function rusz(e: PointerEvent): void {
   const pierwszy = !wReku.ruszyl;
   wReku.ruszyl = true;
   const { gest, od } = wReku;
-  if (pierwszy) ustaw({ ciagnie: gest.co === 'obrot' || gest.co === 'przesun' || gest.co === 'wymiar' ? 'obraz' : gest.co });
+  if (pierwszy) ustaw({ ciagnie: gest.co === 'obraz' || gest.co === 'wymiar' ? 'obraz' : gest.co });
   switch (gest.co) {
-    case 'obrot':
-      obroc(gest.az - (gdzie[0] - od[0]) * 0.008, gest.el + (gdzie[1] - od[1]) * 0.006);
-      if (strop().kamera !== null) ustaw({ kamera: null });
-      break;
-    case 'przesun': przesunKamere(gdzie[0] - wReku.ostatnio[0], gdzie[1] - wReku.ostatnio[1]); break;
     case 'sila': {
       const b = brylyTeraz();
       const p = b && naPodlodze(b, gdzie);
@@ -179,7 +158,6 @@ function rusz(e: PointerEvent): void {
     case 'reakcja': ustaw({ przenoszona: { z: gest.z, kursor: gdzie, cel: celReakcji(gest.z, gdzie) } }); break;
     default:
   }
-  wReku.ostatnio = gdzie;
 }
 
 /** Element, na którym wyląduje strzałka. Na belce siła staje co 5 cm, a płyta kładzie się na niej całą długością. */
@@ -210,21 +188,20 @@ function wskaz(gdzie: Px): void {
 
 function pusc(e: PointerEvent): void {
   const przerwany = e.type === 'pointercancel';
-  palce.delete(e.pointerId);
-  if (szczypta) { if (palce.size === 0) szczypta = null; return; }
+  reka.pusc(e);
   const w = wReku;
-  if (!w) return;
+  if (!w) return strop().ciagnie === null ? undefined : ustaw({ ciagnie: null });
   if (przerwany) return przerwij();
   wReku = null;
   const { przenoszona } = strop();
   ustaw({ ciagnie: null, przenoszona: null });
-  if (w.ruszyl) {
+  if (w.ruszyl || (w.gest.co === 'obraz' && reka.ruszyla)) {
     if (przenoszona?.cel) { const { z, cel } = przenoszona; zmienTeczke((t) => polacz(t, z, cel) ?? t); }
     zakonczGestTeczki();
     return;
   }
   if (w.gest.co === 'wymiar') { const [x, y] = w.od; ustaw({ wymiar: { ...w.gest.wymiar, x, y } }); return; }
-  if (e.button !== 0 || ekran!.rzut || w.gest.co !== 'obrot') return;
+  if (e.button !== 0 || ekran!.rzut || w.gest.co !== 'obraz') return;
   const b = brylyTeraz();
   const trafil = b && podKursorem(b, w.od);
   if (!b || !trafil) odznacz();

@@ -43,6 +43,7 @@ Program nie zawiera AI, losowości bez jawnego ziarna ani zapytań do zewnętrzn
 - Krok z polem `nazwa` pokazuje na ekranie samą nazwę, a `opis` ma w dymku. Bez niej `opis` stoi obok wzoru.
 - Każda funkcja, która liczy wartość do notki, przyjmuje opcjonalny `slad?: Krok[]` i dopisuje do niego kroki w tej samej ścieżce kodu. Nie ma osobnej funkcji, która opisuje obliczenia.
 - Testy porównują z wartością z normy, książki albo wzoru zamkniętego, nigdy z wynikiem samego silnika.
+- Element dokumentu (podpora, obciążenie, pręt, połączenie) albo zmienia wynik, albo program nazywa go w uwagach. Pilnuje tego `cicheElementy` z `pakiety/silnik/testy/ciche-elementy.ts` w silniku, układach, powierzchniach i stropie. Nowy pakiet z dokumentem dostaje taki sam test.
 
 ## Ostrzeżenia rachunku
 
@@ -76,6 +77,7 @@ Układ może się policzyć i mimo to mieć ostrzeżenie: część obciążenia 
 // przekroj/pasma-klockow.ts prawdziwy kształt: suma dodanych minus odjęte, podzielona na pasma dokładnie w miejscach przecięć. Z niego są część
 //                           odcięta, szerokość, obrys, otoczka i to, które klocki na siebie zachodzą
 // przekroj/naprezenia-klockow.ts  σ i τ w dowolnych osiach, punkty do sprawdzenia, znajdzWymiar z warunku σ ≤ f
+// przekroj/wolny-brzeg.ts   w którą stronę może ścinać w danym punkcie: na wolnej ściance tylko wzdłuż niej, w wolnym narożu wcale
 // przekroj/wytezenie.ts     naprężenie zredukowane Hubera i Treski, odkształcenia
 // przekroj/scinanie-klockow.ts  środek ścinania i skręcanie metodą elementów brzegowych, około 30 ms, więc po puszczeniu klocka
 // przekroj/klocki-kroki.ts  kroki od pola do niezmienników i rdzeń na dwa sposoby
@@ -109,6 +111,10 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                     a wykres z osi zostaje w `sgn.nadPodporami`. Rysy i naprężenia biorą przez `sgu/uklady.ts` ten sam moment w licu ze swoją kombinacją, a stany
 //                     do oglądania mają wtedy własne `nadPodporami`. Ugięcie to całka z pełnego wykresu, więc zostaje przy osi. Pożar, belka zginana też w bok
 //                     i użytkowalność belki, która na podporze tylko leży, biorą moment z osi, po bezpiecznej stronie
+// oparcie.ts             oparcieWModelu(model, podpora): lico, oś teoretyczna, krawędzie podpory i to, czy belka się na niej kończy, 5.3.2.2(1). Jedyny właściciel,
+//                     pilnuje go `narzedzia/lint/wlasciciele.ts`. Podpora skrajna: min(h; t)/2. Pośrednia ma jedną oś dla dwóch przęseł, więc w środku: t/2.
+//                     W płycie oś to zawsze środek podpory, bo strop podaje ją z rzutu (`model.osPodpor`, `oparcieWPlycie`).
+//                     W utwierdzonym końcu przekrój krytyczny leży w osi, tak dla momentu, jak dla siły poprzecznej
 // statyka/rozpietosc.ts        rozpietosciPrzesel(projekt): światło każdego przęsła z rozstawu osi i szerokości podpór, 5.3.2.2(1), i krok l_eff
 // statyka/uklad-przesel.ts     ukladPrzesel(model, siła, stacja, znak): które przęsła są obciążone, gdy w tym miejscu jest najwięcej
 
@@ -123,9 +129,13 @@ function zlozStan(przypadki, wspolczynniki): { sily; ugiecie; reakcje }
 //                     Pręty na zginanie samej płyty podaje `zbrojenie.polki.zginaniePlyty`, cm²/m w jednej warstwie, i wtedy warunek liczy 6.2.4(5). Bez tego
 //                     pola opis warunku mówi, że zginania nie doliczono. Belka sama go nie zna: w stropie jest to zbrojenie górne płyty nad żebrem
 // sgn/scinanie.ts     nosnoscScinania(model, sekcja, sily: { VEd; MEd; TEd }, slad?): { VRdc; VRds; VRdmax; VRd; cotTheta; al }
+//                     Przy podporze są dwie siły: `VEd`, pełna w licu, na beton i `VEdNaStrzemiona` z odległości d. cot θ dla warunku, projektowania i rady wybiera
+//                     tylko `cotKratownicy`: przy nim strzemiona i beton są wykorzystane tak samo
 // sgn/skrecanie.ts    nosnoscSkrecania(model, sekcja, cotTheta, slad?): { TRdc; TRdmax; TRdsStrzemiona; TRdsPodluzne; TRd; tef; Ak; uk; rury; udzialy }
 // sgn/konstrukcja.ts  sprawdzeniaKonstrukcyjne(model, obwiednia): Sprawdzenie[]
 // sgn/granice.ts      warunki poza nośnością przekroju: tarcza, smukłość boczna, docisk, podwieszenie, pręty górne. Nowy warunek dopisuje się do WARUNKI
+// sgn/podwieszenie.ts  zasiegPodwieszenia_m(h, szerokoscZebra_mm): dokąd od osi żebra sięgają strzemiona, które je podnoszą, rys. 9.7. Szerokość żebra stoi przy sile
+//                     (`szerokoscZebra_mm`), a w stropie wpisuje ją styk. Warunek liczy strzemiona na całej tej długości, a nie w każdym jej punkcie osobno
 // sgn/sytuacje.ts     nośność osobno w sytuacji zwykłej i wyjątkowej (2.4.2.4), w każdym miejscu zostaje gorsza. Współczynniki materiałów daje
 //                     wspolczynnikiMaterialow(parametry, sytuacja), także ekranowi. `analiza.sytuacjaSgn` mówi, z której jest stan `sgn`
 // zapas.ts            zapasBelki(wynik): Zapas, dokładny, z drugiego sprawdzenia. W trakcie przeciągania wystarcza `analiza.zapas`

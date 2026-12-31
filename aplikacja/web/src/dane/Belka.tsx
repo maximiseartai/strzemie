@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import { Plus } from 'lucide-react';
-import { DOMYSLNE, oparta, rodzajPodpory, RODZAJE_PODPOR, rozpietosciPrzesel, trzyma, type Podpora } from '@strzemie/silnik';
+import { DOMYSLNE, oparcieWProjekcie, oparta, rodzajPodpory, RODZAJE_PODPOR, rozpietosciPrzesel, trzyma, type Podpora } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -143,7 +143,7 @@ const WierszPodpory = memo(function WierszPodpory({ s, nr, zaznaczony, jedyna }:
 function SzczegolyPodpory({ s }: { s: Podpora }) {
   const otulina = useProjekt((st) => st.projekt.zbrojenie.otulina);
   // Pręty kotwi się w podporze tylko tam, gdzie belka się kończy.
-  const skrajna = useProjekt(({ projekt: { belka } }) => Math.min(s.x, belka.dlugosc - s.x) <= s.szerokosc / 2000);
+  const skrajna = useProjekt(({ projekt }) => oparcieWProjekcie(projekt, s).belkaBiegnieTylkoW !== null);
   const zmien = (pole: string, z: Partial<Podpora>) => edytuj(`podpora:${s.id}:${pole}`, zmienPodpore(s.id, z));
   const wroc = (klucz: 'zakotwienie' | 'kotwa' | 'wBok' | 'zespolona') => zmienRaz((p) => ({ ...p, belka: { ...p.belka, podpory: p.belka.podpory.map((q) => (q.id === s.id ? bez(q, klucz) : q)) } }));
   return (

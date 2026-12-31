@@ -5,7 +5,7 @@
  * Trwa sekundy, więc uruchamia się go na życzenie. Czego nie da się naprawić, zostaje przekroczone.
  */
 import {
-  analizuj, analizujPlyte, dobierzPretyStopy, dobierzRozstaw, dobierzSlup, dobierzStope, dobierzZbrojenie, OPCJE_DOBORU_STOPY, poleKola, wymiarujPlyte, type DaneSlupa, type DaneStopy, type Plyta, type Projekt, type Propozycja, type PrzekrojSlupa, type Sprawdzenie, type WynikAnalizy, type ZbrojenieSlupa,
+  analizuj, analizujPlyte, dobierzPretyStopy, dobierzRozstaw, dobierzSlup, dobierzStope, dobierzZbrojenie, OPCJE_DOBORU_STOPY, poleKola, wymiarujPlyte, type DaneSlupa, type DaneStopy, type Plyta, type Projekt, type Propozycja, type PrzekrojSlupa, type Sprawdzenie, type WynikAnalizy, type ZbrojenieSlupa, zasiegPodwieszenia_m,
 } from '@strzemie/silnik';
 import { ID_SLUPA, ID_STOPY, policzSlupUkladu, policzStopeUkladu } from '@strzemie/uklady';
 import { bezPretowPlyty } from './nad-zebrem.ts';
@@ -137,14 +137,14 @@ const NAJGESCIEJ = 70;
 const OSTATECZNIE = 50;
 /** Gęstsze strzemiona zmieniają też kąt krzyżulców, a z nim tę część, którą zajmuje ścinanie. Po dwóch, trzech krokach liczba się ustala. */
 const KROKOW = 5;
-/** Strzemiona, które podnoszą żebra do góry podciągu, na h/3 po obu stronach każdego z nich, rys. 9.7. */
+/** Strzemiona, które podnoszą żebra do góry podciągu, po obu stronach każdego z nich, rys. 9.7. */
 function podwieszone(p: Projekt): Strzemiona {
   const { zbrojenie: { strzemiona }, przekroj: { h }, belka: { dlugosc } } = p;
-  const miejsca = [...new Set(p.obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.poziom === 'dolna_polka' ? [o.x] : [])))];
-  if (miejsca.length === 0) return strzemiona;
-  const obok = Math.ceil(h / 3 / 50) * 0.05;
+  const miejsca = new Map(p.obciazenia.flatMap((o) => (o.rodzaj === 'sila' && o.poziom === 'dolna_polka' ? [[o.x, zasiegPodwieszenia_m(h, o.szerokoscZebra_mm)] as const] : [])));
+  if (miejsca.size === 0) return strzemiona;
   let strefy = strzemiona;
-  for (const x of miejsca) {
+  for (const [x, zasieg] of miejsca) {
+    const obok = Math.ceil((zasieg * 1000) / 50 - 1e-9) * 0.05;
     const samoToZebro = p.obciazenia.map((o) => (o.rodzaj === 'sila' && o.x !== x ? { ...o, poziom: 'gora' as const } : o));
     for (let i = 0; i < KROKOW; i++) {
       const w = analizuj(zeStrzemionami({ ...p, obciazenia: samoToZebro }, strefy));
