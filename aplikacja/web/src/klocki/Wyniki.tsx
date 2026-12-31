@@ -10,6 +10,7 @@ import { useKlocki, zaznacz } from './stan.ts';
 import { nazwaKlocka } from './uklad.ts';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
+import { MomentZDefinicji } from './Wyprowadzenie.tsx';
 import css from './klocki.module.css';
 
 interface Wiersz {
@@ -157,7 +158,7 @@ export function Droga({ p }: { p: PrzekrojKlockow }) {
         <Przycisk znak={Calculator} aria-expanded={otwarta} onClick={() => otworz(!otwarta)}>Wzory i podstawienia</Przycisk>
         {otwarta ? <Przycisk znak={GraduationCap} aria-pressed={nauka} onClick={() => uczSie(!nauka)}>Krok po kroku</Przycisk> : null}
       </Przyciski>
-      {otwarta ? <Tok kroki={kroki} nauka={nauka} /> : null}
+      {otwarta ? <><Tok kroki={kroki} nauka={nauka} /><MomentZDefinicji p={p} /></> : null}
     </section>
   );
 }

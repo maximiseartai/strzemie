@@ -144,6 +144,8 @@ Student ma kilka schematów śniegu i wiatru, z których działa najwyżej jeden
 
 Relacje z zajęć w tym zapisie: stałe „i” to zwykłe przypadki `G`, użytkowe „lub” to przypadki bez grupy, śnieg i wiatr „albo” to jedna grupa na każde pochodzenie.
 
+Użytkowe dachu (kategoria H) nie działa razem ze śniegiem ani z wiatrem na dachu, PN-EN 1991-1-1, 3.3.2(1). Tej relacji nikt nie wpisuje: dana `NA_DACHU_OSOBNO` w silniku dzieli każdą regułę kombinacji na dwie, raz bez klimatu i raz bez użytkowego dachu. Bierze ją belka, rama, strop i płyta, bo wszystkie szukają najgorszego układu tą samą funkcją. Wiatr, który w swoim schemacie nie obciąża prętów z użytkowym dachu, działa razem z nim. Gdy tylko część schematów wiatru z jednej grupy omija dach, cała grupa zostaje razem, co jest po bezpiecznej stronie.
+
 **Rygiel podzielony węzłami** jest jeden (`ciagi.ts`): biegnie prosto, z tym samym przekrojem i sztywnym połączeniem, aż do podpory, słupa albo zastrzału od spodu. Goły węzeł i słup stojący na ryglu go nie kończą. Kombinacje, zestawienie, element żelbetowy i podpisy obwiedni biorą cały rygiel, więc wstawiony węzeł nie zmienia żadnej liczby. Słup na razie dzieli się na pręty.
 
 **Kombinacja wyjątkowa** (6.11b) wchodzi do obwiedni nośności sama, gdy rama ma przypadek `wyjatkowe`. Działa jeden naraz, z mnożnikiem 1.

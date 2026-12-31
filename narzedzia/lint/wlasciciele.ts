@@ -29,6 +29,17 @@ export const ZASADY: readonly ZasadaZWlascicielem[] = [
     zamiast: 'zasiegPodwieszenia_m',
     wyjatki: new Map([['pakiety/metody/src/figury.ts', 'środek ciężkości trójkąta']]),
   },
+  {
+    zasada: 'które obciążenia zmienne działają razem, PN-EN 1990, 6.4.3.2, i PN-EN 1991-1-1, 3.3.2(1)',
+    wlasciciel: 'pakiety/silnik/src/statyka/kombinacje.ts',
+    zakazane: /\bgammaQ\b.*\bpsi0\b|\bpsi0\b.*\bgammaQ\b/u,
+    zamiast: 'najgorszyUkladStanu albo wyborSzkodliwych',
+    wyjatki: new Map([
+      ['pakiety/powierzchnie/src/zbrojenie.ts', 'wypisuje każdy układ do kratownicy, a zgodność z właścicielem sprawdza kombinacje.test.ts'],
+      ['pakiety/strop/src/zebranie.ts', 'tabela pokazuje osobno 6.10a i 6.10b, a zgodność z właścicielem sprawdza zebranie.test.ts'],
+      ['pakiety/silnik/src/statyka/tablice.ts', 'tablice mają jedno obciążenie zmienne, więc nie ma czego łączyć'],
+    ]),
+  },
 ];
 
 const ZRODLA = /^(?:pakiety\/[^/]+|aplikacja\/[^/]+)\/src\/.*\.tsx?$/u;

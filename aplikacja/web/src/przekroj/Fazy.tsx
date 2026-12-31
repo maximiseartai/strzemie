@@ -12,7 +12,7 @@ import { fazaTeraz, opisFazy, wierszeFaz, type NumerFazy } from './fazy.ts';
 import { wierszePretow, zginanyUkosnie, type Wiersz } from './odczyt.ts';
 import { useSzerokosc } from './szerokosc.ts';
 import { obrysBetonu, poleWykresu, skalaWykresu, utworzUklad, type Kolumna, type Uklad } from './uklad.ts';
-import type { Format } from './zapisz.ts';
+import type { Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
 import rdzen from './rdzen.module.css';
@@ -20,7 +20,7 @@ import wlasne from './fazy.module.css';
 
 interface Props {
   uchwyt: UchwytDymkow;
-  onZapisz: (svg: SVGSVGElement, format: Format) => void;
+  onZapisz: (svg: SVGSVGElement, sposob: Sposob) => void;
 }
 
 export default function Fazy(props: Props) {
@@ -70,7 +70,7 @@ function Porownanie({ uchwyt, onZapisz, przekroj, fazy, faza2, teraz }: Props & 
           </tbody>
         </table>
       </div>
-      <Przyciski><ZapisRysunku onZapisz={(format) => onZapisz(rysunek.current!, format)} /></Przyciski>
+      <Przyciski><ZapisRysunku onZapisz={(sposob) => onZapisz(rysunek.current!, sposob)} /></Przyciski>
     </>
   );
 }

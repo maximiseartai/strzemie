@@ -88,7 +88,7 @@ export function Zadane({ u, p, miejsce, ostatnie, udzielona, onOdpowiedz, onDale
   const ocena = udzielona && ocen(p, udzielona);
   const odkryte = ocena !== null;
   const zLiczba = p.odpowiedz.rodzaj === 'liczba';
-  const { wObliczeniach: dzial } = p.krok.miejsce;
+  const dzial = ocena?.miejsce.wObliczeniach ?? null;
 
   useEffect(() => { (odkryte ? przyciskDalej : zLiczba ? pole : tresc).current?.focus({ preventScroll: true }); }, [odkryte, zLiczba, przyciskDalej, pole, tresc]);
 

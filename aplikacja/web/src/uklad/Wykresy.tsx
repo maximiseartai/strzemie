@@ -2,6 +2,7 @@
 import { useMemo, type PointerEvent } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
+import { Rysunki } from '../druk/Rysunki.tsx';
 import { Pusto } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
@@ -15,6 +16,7 @@ import { kadruj, rozmiesc } from './rozmieszczenie.ts';
 import { ustaw as ustawRysowanie, useRysowanie } from './stan.ts';
 import { TabeleKonstrukcji } from './Tabele.tsx';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
+import { WykresyNaPapierze } from './WykresyNaPapierze.tsx';
 import { wskaz } from './wskazywanie.ts';
 import { WyboczenieRamy } from './Wyboczenie.tsx';
 import { obwiedniaPretow, wykresPretow, type WykresNaPrecie } from './wykres.ts';
@@ -34,7 +36,7 @@ const najwiekszaRzedna = (u: Uklad, id: Wielkosc, telefon: boolean): number => (
 
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
-  const { wynik: w } = useWidziany(u);
+  const { co, wynik: w } = useWidziany(u);
   const zamiast = useRysowanie((s) => s.zamiastWykresow);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
@@ -48,7 +50,7 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
 
   return (
     <div className={css.zTabela}>
-      <PasekWykresow teraz={null} />
+      <PasekWykresow teraz={null}><Rysunki tresc={() => <WykresyNaPapierze u={u} w={w} co={co} />} nazwa={u.nazwa} /></PasekWykresow>
       <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>
@@ -89,11 +91,12 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
   };
 
   const linie = !k ? [] : (w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie')).map((q) => zLiczbamiNaRysunku(q, szer));
+  const tytul = w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa;
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, konceNajwiekszego(u, w.naj[id].pret), linie.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (
     <figure className={css.wykres}>
-      <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
+      <figcaption>{tytul}, {jednostka}</figcaption>
       <div ref={podlacz} className={css.pole}>
         {r ? (
           <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>

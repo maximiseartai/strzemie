@@ -42,6 +42,8 @@ export interface Praca {
   razem: number;
 }
 
+export const rozmiarPracy = ({ mnozenia, sprezyny, ogrzania, osiadania }: Praca): number => [...mnozenia.flatMap((q) => q.figury), ...sprezyny, ...ogrzania, ...osiadania].reduce((s, q) => s + Math.abs(q.wklad), 0);
+
 const WSZYSTKIE: readonly WielkoscMnozona[] = ['M', 'Mbok', 'T', 'N', 'V', 'Vbok'];
 
 /** Siła węzła w osiach jego podpory. */

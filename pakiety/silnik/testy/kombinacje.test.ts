@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, ukladPrzesel, zbudujModel, type IdOddzialywania, type IdStanu, type Model, type Obciazenie, type Parametry, type Projekt } from '../src/index.ts';
 import { TABELA_ODDZIALYWAN } from '../src/dane/oddzialywania.ts';
-import { przypadkiPodstawowe, type Przypadek } from '../src/statyka/belka.ts';
-import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombinacje.ts';
+import { przypadkiPodstawowe, przypadkiRownowagi, type Przypadek } from '../src/statyka/belka.ts';
+import { obwiedniaReakcji, obwiedniaRownowagi, obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombinacje.ts';
 import { belkaNaPodporach, liniowe as rozlozone, przegubowe } from './pomoc.ts';
 
 const { obwiednie, obciazenia_ruchome, kombinacje } = JSON.parse(
@@ -163,8 +163,30 @@ describe('wybór obciążenia wiodącego', () => {
     expect(w([['A', 4], ['C', 3], ['snieg', 2]])).toEqual({ w: expect.closeTo(12, 9), mnozniki: [1.5, 1.5, 0.75] });
   });
 
-  it('dach kategorii H z psi0 = 0 może być wiodący', () => {
-    expect(w([['H', 4], ['snieg', 1]])).toEqual({ w: expect.closeTo(6.75, 9), mnozniki: [1.5, 0.75] });
+  it('użytkowe dachu nie działa razem ze śniegiem ani z wiatrem, 1991-1-1, 3.3.2(1)', () => {
+    expect(w([['H', 4], ['snieg', 1]])).toEqual({ w: expect.closeTo(1.5 * 4, 9), mnozniki: [1.5, 0] });
+    expect(w([['H', 2], ['snieg', 3], ['wiatr', 1]])).toEqual({ w: expect.closeTo(1.5 * 3 + 1.5 * 0.6, 9), mnozniki: [0, 1.5, 0.9] });
+  });
+
+  it('strop pod dachem działa i z użytkowym dachu, i ze śniegiem, ale nie z oboma naraz', () => {
+    expect(w([['B', 3], ['H', 2], ['snieg', 1]])).toEqual({ w: expect.closeTo(1.5 * (3 + 2), 9), mnozniki: [1.5, 1.5, 0] });
+    expect(w([['B', 3], ['H', 1], ['snieg', 4]])).toEqual({ w: expect.closeTo(1.5 * 4 + 1.5 * 0.7 * 3, 9), mnozniki: [expect.closeTo(1.05, 9), 0, 1.5] });
+  });
+});
+
+const wspornikowyDach = (dzialania: readonly IdOddzialywania[]) => belka(9, [2, 7], [liniowe('g', 'G', 3, 0, 9), ...([['H', 5], ['snieg', 4], ['wiatr', -6]] as const).flatMap(([d, q]) => (dzialania.includes(d) ? [liniowe(d, d, q, 0, 2), liniowe(`${d}2`, d, q / 2, 2, 9)] : []))]);
+
+function skrajneReakcje(dzialania: readonly IdOddzialywania[]): number[] {
+  const { model, przypadki } = policz(wspornikowyDach(dzialania));
+
+  return [obwiedniaRownowagi(model, przypadkiRownowagi(model, przypadki)), obwiedniaReakcji(model, przypadki, 'charakterystyczna'), obwiedniaReakcji(model, przypadki, 'sgn')].flatMap((r) => r.flatMap((p) => [p.Rmax, -p.Rmin]));
+}
+
+describe('użytkowe dachu w równowadze i użytkowalności', () => {
+  it('reakcje biorą większą z dwóch: bez użytkowego dachu i bez śniegu z wiatrem', () => {
+    const [razem, klimat, uzytkowe] = [skrajneReakcje(['H', 'snieg', 'wiatr']), skrajneReakcje(['snieg', 'wiatr']), skrajneReakcje(['H'])];
+
+    razem.forEach((v, i) => expect(v, String(i)).toBeCloseTo(Math.max(klimat[i]!, uzytkowe[i]!), 9));
   });
 });
 
@@ -178,6 +200,9 @@ describe('obwiednia i pełny przegląd układów', () => {
       liniowe('g', 'G', 8, 0, 12), sila('G2', 'G', 0, 15),
       liniowe('q', 'B', 10, 0, 12), liniowe('s', 'snieg', 5, 0, 12), { id: 'm', nazwa: 'm', dzialanie: 'wiatr', rodzaj: 'moment', x: 7, M: 20 },
     ], { kombinacja: '6.10' })],
+    ['dach ze śniegiem, wiatrem i użytkowym H, nad stropem B', belka(11, [0, 5, 11], [
+      liniowe('g', 'G', 6, 0, 11), liniowe('h', 'H', 2.4, 0, 11), liniowe('s', 'snieg', 4, 0, 11), liniowe('w', 'wiatr', -3, 0, 11), sila('P', 'B', 8, 12),
+    ])],
   ];
 
   it.each(przyklady)('%s', (_, projekt) => {
@@ -190,11 +215,15 @@ describe('obwiednia i pełny przegląd układów', () => {
       ? [{ wiodace, sup: gammaGsup, lead: () => gammaQ }]
       : [{ wiodace, sup: gammaGsup, lead: (d: IdOddzialywania) => gammaQ * psi0(d) }, { wiodace, sup: ksi * gammaGsup, lead: () => gammaQ }]);
 
+    const bity = (dzialania: readonly IdOddzialywania[]) => przypadki.reduce((s, p, k) => (dzialania.includes(p.dzialanie) ? s | (1 << k) : s), 0);
+    const [dach, klimat] = [bity(['H']), bity(['snieg', 'wiatr'])];
+
     for (let i = 0; i < model.x.length; i += 7) {
       for (const [sila, min, max] of [['M', 'Mmin', 'Mmax'], ['V', 'Vmin', 'Vmax']] as const) {
         let [najmniej, najwiecej] = [Infinity, -Infinity];
         for (const { wiodace, sup, lead } of warianty) {
           for (let uklad = 0; uklad < 2 ** przypadki.length; uklad++) {
+            if ((uklad & dach) !== 0 && (uklad & klimat) !== 0) continue;
             let suma = 0;
             przypadki.forEach((p, k) => {
               const wlaczony = (uklad >> k) & 1;

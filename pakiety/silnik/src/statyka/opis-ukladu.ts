@@ -1,6 +1,7 @@
-import { TABELA_ODDZIALYWAN } from '../dane/oddzialywania.ts';
+import { TABELA_ODDZIALYWAN, ZDANIE_O_DACHU } from '../dane/oddzialywania.ts';
 import type { Model } from '../model.ts';
 import type { Przypadek } from './belka.ts';
+import { uzytkoweDachuOsobno } from './kombinacje.ts';
 import { podzialZginania, type Odcinek } from './uklad.ts';
 import { pl } from '../zapis.ts';
 
@@ -81,5 +82,5 @@ export function opisUkladu(model: Model, przypadki: readonly Przypadek[], mnozni
 
   const przechyl = dzialajacy?.zUkladu?.przechyl;
 
-  return `${zdanie([...gdzie.values()])}${przechyl ? `. Rama ma ${przechyl}` : ''}.`;
+  return `${zdanie([...gdzie.values()])}${przechyl ? `. Rama ma ${przechyl}` : ''}.${uzytkoweDachuOsobno(przypadki) ? ` ${ZDANIE_O_DACHU}` : ''}`;
 }

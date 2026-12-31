@@ -89,7 +89,7 @@ describe('ocena odpowiedzi', () => {
       const zle = ocen(p, o.rodzaj === 'liczba' ? { rodzaj: 'liczba', wartosc: 2 * o.wlasciwa.wartosc } : { rodzaj: 'wybor', nr: zla(p) });
 
       expect(dobrze.wynik, p.id).toBe('dobrze');
-      expect(zle, p.id).toMatchObject({ wynik: 'zle', odpowiedz: odpowiedzSlownie(o), miejsce: p.krok.miejsce });
+      expect(zle, p.id).toMatchObject({ wynik: 'zle', odpowiedz: odpowiedzSlownie(o), miejsce: (o.rodzaj === 'zmiana' ? o.przed : p.krok).miejsce });
       expect(zle.dlaczego.length, p.id).toBeGreaterThan(10);
 
       if (o.rodzaj === 'liczba') expect(p.krok.tekst, `${p.id}: krok kończy się tą samą liczbą`).toBe(o.wlasciwa.tekst);

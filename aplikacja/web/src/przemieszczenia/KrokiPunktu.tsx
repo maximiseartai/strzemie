@@ -12,6 +12,8 @@ import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { krokPracy } from './KrokPracy.tsx';
+import { krokRedukcyjny } from './KrokRedukcyjny.tsx';
 import { wKolorze } from './kolory-stanow.ts';
 import { jednostkaRuchu, literaTex, nazwaKierunku, ruch, W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
@@ -65,6 +67,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
         </>
       ),
     },
+    ...(zdjete.length > 0 && samaPrzyczyna === 'sily' ? krokRedukcyjny({ podstawa, naPodstawowym: zadanie, zdjete, kierunek, co }) : []),
     {
       id: 'mnozenie', tytul: 'Mnożenie wykresów', wynik: praca.mnozenia.length > 0 ? `\\frac{${tex4(zginanie * EI)}}{${litery}}` : '0',
       pytanie: praca.mnozenia.length > 0 ? { co: `${co} \\cdot ${litery}`, wartosc: zginanie * EI, jednostka: '' } : undefined,
@@ -102,6 +105,7 @@ export function KrokiPunktu({ podstawa, wynik, punkt, kierunek }: { podstawa: Po
         </>
       ),
     },
+    ...(samaPrzyczyna === 'sily' ? krokPracy(zadanie.wynik, kratownica, litery) : []),
   ];
   return <Kroki kroki={kroki} />;
 }
