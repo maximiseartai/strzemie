@@ -212,19 +212,14 @@
       "nazwa": "awaria poprzedniego liczenia zostaje przy nowym",
       "gdzie": "pekanie.ts poBadaniu, ruch",
       "zamien": [
-        "ELSE IF w.ruch = \"brak\" THEN z.ruch ELSE [co |-> w.ruch, belka |-> b]",
-        "ELSE IF w.ruch = \"brak\" THEN z.ruch ELSE [co |-> w.ruch, belka |-> z.belka]"
+        "IF w.ruch = \"brak\" THEN NIC ELSE",
+        "IF w.ruch = \"brak\" THEN z.ruch ELSE"
       ],
       "lamie": "FilmuNieMaNaprawde",
       "konfiguracja": "Pekanie-szeroko.cfg"
     }
   ],
-  "znane": {
-    "FilmuNieMaNaprawde": {
-      "konfiguracja": "Pekanie-szeroko.cfg",
-      "co": "Wracasz do belki, której pierwsze liczenie się wywróciło, a drugie trwa: stoi „Filmu nie ma, bo nie udało się go policzyć”, choć film zaraz będzie."
-    }
-  },
+  "znane": {},
   "potwierdzono": "909dd007a788",
   "skroty": {
     "aplikacja/web/src/stan/pekanie.ts#nowoOtwarta": "d6685bc9868da62e",

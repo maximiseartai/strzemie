@@ -114,7 +114,7 @@ it('kod wątku się nie wczytał: belka zostaje bez próby, a następna dostaje 
   expect(ekran()).toMatchObject({ belka: 'krucha', stan: 'pytanie' });
 });
 
-it.fails('„Filmu nie ma” nie stoi, gdy film tej belki właśnie liczy się drugi raz', () => {
+it('„Filmu nie ma” nie stoi, gdy film tej belki właśnie liczy się drugi raz', () => {
   zacznijOdNowa('slaba');
   const wrocDoPierwszej = migawka();
   otworz('mocna');

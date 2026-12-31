@@ -99,9 +99,11 @@ function wlacz(pokaz: Pokaz, od: PoczatekFilmu): Pokaz {
 function zFilmem(z: Zapis, { bezRuchu }: Pick<Okolicznosci, 'bezRuchu'>): Zapis {
   const { ruch, wiadomo } = z;
 
-  if (ruch === null || (wiadomo.stan !== 'czekaNaFilm' && wiadomo.stan !== 'bezFilmu')) return z;
+  if (wiadomo.stan !== 'czekaNaFilm' && wiadomo.stan !== 'bezFilmu') return z;
   const { proba, podWlasnymCiezarem, wybor, filmOd } = wiadomo;
   const wspolne: PoPytaniu = { proba, podWlasnymCiezarem, wybor, filmOd };
+
+  if (ruch === null) return { ...z, wiadomo: { ...wspolne, stan: 'czekaNaFilm' } };
 
   if (!jestRuchem(ruch)) return { ...z, wiadomo: { ...wspolne, stan: 'bezFilmu', dlaczego: ruch } };
   const pokaz = utworzPokaz({ proba, ...ruch }, KROTKIE_DOJSCIE, podWlasnymCiezarem);
@@ -113,7 +115,7 @@ export function poBadaniu(z: Zapis, badanie: Badanie, okolicznosci: Okolicznosci
   const nieoceniona = z.wiadomo.stan === 'liczy' || z.wiadomo.stan === 'bezOceny';
   const wiadomo = nieoceniona ? ocen(z, badanie, okolicznosci) : z.wiadomo;
 
-  return zFilmem({ ...z, wiadomo, ruch: jestRuchem(z.ruch) ? z.ruch : (badanie.ruch ?? z.ruch) }, okolicznosci);
+  return zFilmem({ ...z, wiadomo, ruch: jestRuchem(z.ruch) ? z.ruch : badanie.ruch }, okolicznosci);
 }
 
 export const poWskazaniu = (z: Zapis, x: number): Zapis => (z.wiadomo.stan === 'pytanie' ? { ...z, wiadomo: { ...z.wiadomo, x } } : z);

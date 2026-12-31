@@ -34,7 +34,8 @@ PoZmianie(z, b, wGescie) ==
   IN [NowoOtwarta(b) EXCEPT !.poprzednia = JakaByla(z), !.pomiar = IF wGescie \/ pomiar = b THEN pomiar ELSE NIC]
 
 ZFilmem(z) ==
-  IF z.ruch = NIC \/ z.stan \notin {"czekaNaFilm", "bezFilmu"} THEN z
+  IF z.stan \notin {"czekaNaFilm", "bezFilmu"} THEN z
+  ELSE IF z.ruch = NIC THEN [z EXCEPT !.stan = "czekaNaFilm"]
   ELSE IF z.ruch.co = "jest" THEN [z EXCEPT !.stan = "film", !.film = [belka |-> z.ruch.belka, koniec |-> z.filmOd = "poWszystkim"], !.filmOd = NIC]
   ELSE [z EXCEPT !.stan = "bezFilmu"]
 
@@ -50,7 +51,7 @@ Ocen(s, b, w) ==
 
 NowszyRuch(z, b, w) ==
   IF z.ruch # NIC /\ z.ruch.co = "jest" THEN z.ruch
-  ELSE IF w.ruch = "brak" THEN z.ruch ELSE [co |-> w.ruch, belka |-> b]
+  ELSE IF w.ruch = "brak" THEN NIC ELSE [co |-> w.ruch, belka |-> b]
 
 OInnej(s, b) == s.zapis.belka # b
 
