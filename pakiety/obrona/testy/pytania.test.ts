@@ -44,6 +44,15 @@ describe('odpowiedzi zgadzają się ze wzorami', () => {
     expect(po.wartosc / przed.wartosc).toBeCloseTo(250 / 100, 6);
   });
 
+  it('wyższy rygiel z tymi samymi prętami: nośność rośnie jak ramię sił, 6.1', () => {
+    const { przed, opcje: warianty } = odpowiedz('rygiel-co-pomoze', 'najwieksza');
+    const [As, fyd, b, fcd] = [4 * Math.PI * 100, 500 / 1.15, 350, 30 / 1.4];
+    const ramie = (h: number): number => h - 25 - 8 - 10 - (As * fyd) / (2 * b * fcd);
+
+    expect(warianty[1]!.ile.wartosc / przed!.wartosc / (ramie(700) / ramie(600))).toBeCloseTo(1, 1);
+    expect(warianty[2]!.ile.wartosc).toBeGreaterThan(warianty[1]!.ile.wartosc);
+  });
+
   it('najmniejsze zbrojenie rygla to 0,26·f_ctm/f_yk·b·d, 9.2.1.1(1)', () => {
     const [b, d, fctm] = [350, 600 - 25 - 8 - 10, 0.3 * 30 ** (2 / 3)];
 

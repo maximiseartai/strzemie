@@ -11,7 +11,7 @@ export type Zaznaczenie = CzescBelki;
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona =
-  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana' | 'agent';
+  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana' | 'obrona' | 'agent';
 /** `rzut` ma tylko strop, a `klimat` tylko rama. */
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut' | 'klimat';
 
@@ -70,6 +70,8 @@ interface StanWidoku {
   pytanie: { x: number | null } | null;
   notka: boolean;
 }
+
+export type SkadPrzyszedl = Pick<StanWidoku, 'strona' | 'widok'>;
 
 export const useWidok = create<StanWidoku>(() => ({
   strona: 'belka',
@@ -153,6 +155,8 @@ export function otworzZakladke(widok: WidokBelki): void {
 export function przelaczNaWykresach(co: Exclude<NaWykresach, 'wykresy'>): void {
   useWidok.setState((s) => ({ x: null, naWykresach: s.naWykresach === co ? 'wykresy' : co }));
 }
+
+export const WYMIAROWANIE = 'wymiarowanie';
 
 export function pokazObliczenia(sprawdzenie: string): void {
   useWidok.setState({ strona: 'belka', widok: 'obliczenia', sprawdzenie, otwarte: null, x: null });

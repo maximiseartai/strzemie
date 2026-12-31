@@ -111,6 +111,12 @@ export function odpowiedzSlownie(o: Odpowiedz): string {
   }
 }
 
+export function liczbyZmiany({ odpowiedz: o }: Pytanie): readonly (Liczba | null)[] {
+  if (o.rodzaj === 'zmiana') return [o.przed, o.po];
+
+  return o.rodzaj === 'najwieksza' ? [o.przed, ...o.opcje.map((q) => q.ile)] : [];
+}
+
 const NA_STYKU = 0.03;
 
 const NA_PROCENTY = 100;

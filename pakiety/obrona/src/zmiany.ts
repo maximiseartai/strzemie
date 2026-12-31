@@ -56,12 +56,14 @@ export function cienszePrety(u: Uklad, id: string, g: Grupa): Zmieniony | null {
 
 const O_ILE_MM = 100;
 
+const zPretamiRygla = (u: Uklad, id: string, zbrojenie: Projekt['zbrojenie']): Uklad => zmienRygiel(u, id, (p) => ({ ...p, zbrojenie }));
+
 export function innaWysokosc(u: Uklad, id: string, znak: 1 | -1): Zmieniony | null {
-  const { przekroj } = rygiel(u, id);
+  const { przekroj, zbrojenie } = rygiel(u, id);
 
   if (!('h' in przekroj)) return null;
 
-  return Zadana.liczba(przekroj.h + znak * O_ILE_MM, 'mm', (h) => zmienRygiel(u, id, (p) => ({ ...p, przekroj: { ...przekroj, h } })));
+  return Zadana.liczba(przekroj.h + znak * O_ILE_MM, 'mm', (h) => zPretamiRygla(zmienRygiel(u, id, (p) => ({ ...p, przekroj: { ...przekroj, h } })), id, zbrojenie));
 }
 
 const MOCNIEJSZY = { 'C20/25': 'C30/37', 'C25/30': 'C35/45', 'C30/37': 'C40/50', 'C35/45': 'C45/55', 'C40/50': 'C50/60' } as const;
@@ -92,7 +94,7 @@ export function cienszePretySlupa(u0: Uklad, id: string): Zmieniony | null {
 export function wyzszySlup(u: Uklad, id: string): Zmieniony | null {
   const s = przekrojSlupa(u, pret(u, id));
 
-  return s?.ksztalt === 'prostokat' ? Zadana.liczba(s.h + O_ILE_MM, 'mm', (h) => ustawPrzekroj(u, id, { ...s, h })) : null;
+  return s?.ksztalt === 'prostokat' ? Zadana.liczba(s.h + O_ILE_MM, 'mm', (h) => zmienZbrojenie(ustawPrzekroj(u, id, { ...s, h }), id, () => zSlupem(u, id).e.zbrojenie)) : null;
 }
 
 const PRZEGUB = { x: 'zablokowany', y: 'zablokowany', z: 'zablokowany', wokolX: 'wolny', wokolY: 'wolny', wokolZ: 'wolny' } as const;
