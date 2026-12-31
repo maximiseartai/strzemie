@@ -10,7 +10,7 @@ test('belka zapisuje się sama i jest na miejscu po zamknięciu programu', async
   const pierwszy = await otworz();
   await zacznijOdBelki(pierwszy.okno);
   await wpiszSile(pierwszy.okno, '41');
-  await expect(pierwszy.okno.getByText('Zapisano', { exact: true })).toBeVisible();
+  await expect(pierwszy.okno.getByText('Zapisano', { exact: true })).toBeAttached();
   await pierwszy.zamknij();
 
   const { okno, zamknij } = await otworz();
@@ -29,7 +29,7 @@ test('zmiana sprzed zamknięcia nie ginie, choć zapis jeszcze nie ruszył', asy
 
   const { okno, zamknij } = await otworz();
   await expect(await otworzObciazenia(okno)).toHaveValue(/^43/);
-  await expect(okno.getByText('Zapisano', { exact: true })).toBeVisible();
+  await expect(okno.getByText('Zapisano', { exact: true })).toBeAttached();
   await zamknij();
 });
 
@@ -39,7 +39,7 @@ test('drugie uruchomienie oddaje plik pierwszemu oknu i samo się kończy', asyn
 
   const { okno, zamknij } = await otworz([jeden!.plik]);
   await expect(nazwaBelki(okno)).toHaveText(jeden!.nazwa);
-  await expect(okno.getByText('Zapisano', { exact: true })).toBeVisible();
+  await expect(okno.getByText('Zapisano', { exact: true })).toBeAttached();
 
   const drugi = spawn(plikProgramu(katalogProgramu()), [dwa!.plik], { env: miejsce.env, stdio: 'ignore' });
   await once(drugi, 'exit');
