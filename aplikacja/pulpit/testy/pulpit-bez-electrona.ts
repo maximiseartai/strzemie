@@ -76,5 +76,3 @@ await import('../src/main.ts');
 await wybierzMiejsceGdyDokumentSieZmienil();
 
 process.stdout.write(wPliku());
-
-process.exit(0);
