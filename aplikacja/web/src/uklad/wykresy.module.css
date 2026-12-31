@@ -26,6 +26,9 @@
   position: relative;
   min-height: 0;
 }
+.rysunek {
+  pointer-events: auto;
+}
 .pret {
   stroke: var(--tekst);
   stroke-width: 2.5;
@@ -63,6 +66,6 @@
   .wykresy[data-ile='1'] {
     grid-auto-rows: 18rem;
     grid-template-rows: none;
-    height: auto;
+    overflow: auto;
   }
 }

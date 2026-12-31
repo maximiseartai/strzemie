@@ -1,13 +1,18 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
 import { Pusto } from '../ui/index.tsx';
 import { useKamera } from './kamera.ts';
+import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { jestKratownica } from './model.ts';
+import { Wskazanie } from './Nakladka.tsx';
 import { kadruj, rozmiesc } from './rozmieszczenie.ts';
-import { wykresPretow } from './wykres.ts';
-import { jestObliczona, wynikRamy, type Obliczona, type Wielkosc } from './wynik.ts';
+import { ustaw as ustawRysowanie } from './stan.ts';
+import { useKombinacja, useWidziany } from './useWidziany.ts';
+import { wskaz } from './wskazywanie.ts';
+import { obwiedniaPretow, wykresPretow } from './wykres.ts';
+import { jestObliczona, type Obliczona, type Wielkosc } from './wynik.ts';
 import css from './wykresy.module.css';
 import cssRysunku from './rysunek.module.css';
 
@@ -20,11 +25,12 @@ const wys0 = (id: Wielkosc, telefon: boolean): number => (id === 'M' && !telefon
 
 export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
-  const w = wynikRamy(u);
+  const { wynik: w } = useWidziany(u);
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
   return (
-    <div className={css.wykresy} data-ile={widoczne.length}>
+    // Na telefonie wykresy się przewijają, więc klawiatura też musi umieć je przewinąć.
+    <div className={css.wykresy} data-ile={widoczne.length} {...(telefon && { tabIndex: 0, role: 'region', 'aria-label': 'Wykresy' })}>
       {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
     </div>
   );
@@ -49,19 +55,28 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
   const [az, el] = [useKamera((s) => s.az), useKamera((s) => s.el)];
   const k = useMemo(() => (szer > 0 ? kadruj(bez, { lewo: 0, prawo: szer, gora: 0, dol: wys }, { az, el }, true, rzedna + 24, false) : null), [bez, szer, wys, az, el, rzedna]);
   const r = k && rozmiesc(bez, k, telefon);
-  const linie = k ? wykresPretow(u, w, k, id, rzedna, 'wszystkie') : [];
+  const miejsce = useKombinacja(u, w);
+  const swoje = miejsce?.gdzie.co === id ? miejsce : null;
+  const wskazTu = (e: PointerEvent<SVGSVGElement>) => {
+    if (!k || !w.obwiednia) return;
+    const pole = e.currentTarget.getBoundingClientRect();
+    ustawRysowanie({ wskazane: wskaz(u, w.obwiednia, k, [e.clientX - pole.left, e.clientY - pole.top], id, rzedna) });
+  };
+  const linie = !k ? [] : w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie');
   return (
     <figure className={css.wykres}>
-      <figcaption>{nazwa}, {jednostka}</figcaption>
+      <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
       <div ref={ref} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${Math.abs(w.naj[id].wartosc).toFixed(1).replace('.', ',')} ${jednostka} w pręcie ${w.naj[id].pret}`} className={cssRysunku.nakladka}>
+          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${Math.abs(w.naj[id].wartosc).toFixed(1).replace('.', ',')} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!]; return <line key={p.id} className={css.pret} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />; })}
             {r.podpory.map((p) => <g key={p.wezel} className={css.podpora} transform={p.transform}><path className={css.podloze} d={p.znak.podloze} /><path d={p.znak.kreski + p.znak.naBelce} /><path className={css.bryly} d={p.znak.bryly} /></g>)}
             {linie.flatMap((q) => q.podpisy.map((p) => <text key={`${q.pret}${p.x}${p.y}`} className={cssRysunku.rzedna} x={p.x} y={p.y} textAnchor={p.kotwica}>{p.tekst}</text>))}
+            {k && swoje ? <Wskazanie u={u} k={k} w={w} m={swoje} wysokosc={rzedna} /> : null}
           </svg>
         ) : null}
+        {k && swoje ? <DymekKombinacji u={u} k={k} w={w} m={swoje} wysokosc={rzedna} lewo={0} prawo={szer} /> : null}
       </div>
     </figure>
   );

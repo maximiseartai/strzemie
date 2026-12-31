@@ -61,12 +61,13 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
 }
 
 function NaStope({ w, idPreta }: Props) {
-  const { otworz } = naStope;
+  const { otworz, otworzWRamie } = naStope;
   const zeStropu = useZeStropu();
-  if (zeStropu ? !zeStropu.naStope : !otworz || podstawa(w.u, w.e.prety) === null) return null;
-  // W stropie stopa już jest, więc nie powstaje druga, osobna.
+  const wezel = podstawa(w.u, w.e.prety);
+  if (zeStropu ? !zeStropu.naStope : !otworz || !otworzWRamie || wezel === null) return null;
+  // Strop i rama z obwiednią mają stopy u siebie, więc nie powstaje osobny dokument z przepisanymi siłami.
   const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz?.(sily); };
-  return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? naNowa}>Policz stopę</Przycisk></div>;
+  return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? (w.u.obwiednia ? () => otworzWRamie?.(wezel!) : naNowa)}>Policz stopę</Przycisk></div>;
 }
 
 // ---------------------------------------------------------------- wysokość i długość wyboczeniowa

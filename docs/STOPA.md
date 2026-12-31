@@ -35,7 +35,7 @@ interface DaneStopy {
 interface SilyStopy { V; H: { L; B }; M: { L; B } }
 interface ZestawSilStopy {
   id; nazwa; sytuacja;
-  sily: { rodzaj: 'charakterystyczne'; stale: SilyStopy; zmienne: SilyStopy; psi0? } | { rodzaj: 'obliczeniowe'; razem: SilyStopy; srednia? };
+  sily: { rodzaj: 'charakterystyczne'; stale: SilyStopy; zmienne: SilyStopy; psi0?; zRamy? } | { rodzaj: 'obliczeniowe'; razem: SilyStopy; srednia? };
 }
 ```
 
@@ -75,7 +75,7 @@ interface ElementStopa {
   stopa;                                  // jak w DaneStopy, bez słupa
   grunt; beton; stal; ciezar; kruszywo; parametry;
   wspolczynniki?; opcje?;                 // tylko to, co ktoś zmienił
-  sily: ZestawSilStopy[];                 // co najmniej jeden
+  sily?: ZestawSilStopy[];                // co najmniej jeden. Brak = z obwiedni ramy
   skadSily?: { nazwa; uwaga? };           // gdy oddał je słup
 }
 nowaStopa({ slup, stopa, grunt, sily, ... }): Uklad        // samodzielna, z kawałkiem słupa
@@ -84,7 +84,7 @@ slupStopy(uklad, element), zmienSlupStopy(uklad, element, slup)
 ```
 
 - **Przekrój słupa ma jednego właściciela: pręt, który stoi w tym węźle.** Osobne pole ze wskazaniem słupa nie jest potrzebne, bo pręt wynika z węzła, a po podziale słupa na dwa pręty wskazanie i tak by się zepsuło.
-- **Siły stopa trzyma u siebie.** Zestaw dla gruntu to pary stałe i zmienne z różnych układów obciążeń, więc nie jest jednym stanem konstrukcji. Słup oddaje je przy przejściu (`stan/na-stope.ts`). Stopa, która sama czyta reakcje ramy, to następny krok: `sily` staną się wtedy nieobowiązkowe, bez zmiany wersji.
+- **Siły samodzielnej stopy są u niej.** Zestaw dla gruntu to pary stałe i zmienne z różnych układów obciążeń, więc nie jest jednym stanem konstrukcji. Słup oddaje je przy przejściu (`stan/na-stope.ts`). Stopa w ramie nie ma pola `sily` i czyta je z obwiedni przy każdym przeliczeniu ([ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), „Kombinacje i obwiednia całej ramy”). Jej zestaw ma `zRamy`: gotową kombinację obliczeniową, której stopa nie składa drugi raz z innych współczynników.
 - **Wersja dokumentu zostaje 1**, bo nowy rodzaj elementu nie zmienia znaczenia żadnego starego pola. Dokumenty sprzed stopy czytają się tak samo.
 - Czy słup mieści się na stopie, sprawdzają obliczenia, a nie zapis. Inaczej dokument z za grubym słupem nie dałby się otworzyć i poprawić.
 - Sztywność gruntu do `podpora.wiezy` wymaga modułu podłoża, którego tu nie ma.

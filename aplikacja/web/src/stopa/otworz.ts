@@ -1,10 +1,11 @@
-/** Droga do stopy ze słupa i powrót tam, skąd ktoś przyszedł. Stopę ze stropu otwiera `teczka/otworz.ts`, bo należy do niego. */
+/** Droga do stopy ze słupa i z ramy, i powrót tam, skąd ktoś przyszedł. Stopę ze stropu otwiera `teczka/otworz.ts`, bo należy do niego. */
+import type { SilyStopy } from '@strzemie/silnik';
 import { nowaKonstrukcja, zapisz } from '../api/zapis.ts';
 import { powiadom } from '../api/powiadomienia.tsx';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
-import { useUklad } from '../stan/uklad.ts';
-import { useWidok } from '../stan/widok.ts';
-import { policzona, stopaPodSlup } from './model.ts';
+import { pokazStope, useUklad, zmienUklad } from '../stan/uklad.ts';
+import { useWidok, type WidokBelki } from '../stan/widok.ts';
+import { policzona, stopaPodSlup, zeStopaRamy } from './model.ts';
 import { odNowa, stanStopy } from './stan.ts';
 
 const NA_BRYLE = { strona: 'belka', widok: '3d', panel: null, otwarte: null, zaznaczenie: null, x: null, xPrzypiety: null, sprawdzenie: null } as const;
@@ -20,7 +21,28 @@ export async function otworzZeSlupa({ nazwa, slup, beton, zestawy, uwaga, wroc }
   if (!r.ok) powiadom({ tytul: 'Stopy nie da się jeszcze policzyć', opis: r.uwagi[0]!.tresc });
 }
 
+/** Widok ramy, z którego otwarto stopę. */
+let skad: WidokBelki = '3d';
+
+/** Stopa pod słupem ramy na ekranie. Dokument zostaje ten sam, a stopa bierze siły z jego obwiedni. @param sily zestaw, od którego zaczynają rysunki */
+export function otworzStopeRamy(wezel: string, sily?: SilyStopy): void {
+  // Ze słupa wraca się do zestawienia, w którym stoją siły tej stopy.
+  skad = useUklad.getState().slup === null ? useWidok.getState().widok : 'obliczenia';
+  pokazStope(wezel);
+  zmienUklad((u) => zeStopaRamy(u, wezel));
+  const r = policzona(useUklad.getState().uklad!);
+  const ta = (a: SilyStopy, b: SilyStopy) => Math.hypot(a.V - b.V, a.H.L - b.H.L, a.H.B - b.H.B, a.M.L - b.M.L, a.M.B - b.M.B) < 1e-3;
+  const nr = sily && r.ok ? r.wynik.kombinacje.findIndex((k) => ta(k.obliczeniowe.slup, sily)) : -1;
+  odNowa({ kombinacja: nr < 0 ? null : nr });
+  useWidok.setState(NA_BRYLE);
+}
+
 export async function wroc(): Promise<void> {
+  if (useUklad.getState().stopa !== null) {
+    pokazStope(null);
+    useWidok.setState({ ...NA_BRYLE, widok: skad });
+    return;
+  }
   const { powrot } = stanStopy();
   if (!powrot) return;
   // Powrót podmienia dokument, a ostatnia zmiana czeka jeszcze na zapis.

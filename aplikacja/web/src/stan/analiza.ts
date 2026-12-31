@@ -18,7 +18,10 @@ export function analizaProjektu(projekt: Projekt): WynikAnalizy {
   let wynik = pamiec.get(projekt);
   if (!wynik) {
     const { pret } = useUklad.getState();
-    wynik = pret ? pret.popraw(pret.analizuj?.(projekt) ?? analizuj(projekt, undefined, pret.sily(projekt) ?? undefined)) : analizuj(projekt);
+    if (pret) {
+      const sily = pret.analizuj ? null : pret.sily(projekt);
+      wynik = pret.popraw(pret.analizuj?.(projekt) ?? analizuj(projekt, undefined, sily ?? undefined, sily ? pret.pokazany?.(sily) : undefined));
+    } else wynik = analizuj(projekt);
     pamiec.set(projekt, wynik);
   }
   return wynik;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { betonKlasy, OPCJE_STOPY, PARAMETRY_PL, policzStope, SILY_ZEROWE, stalGatunku, WSPOLCZYNNIKI_GRUNTU_PL, zStopa, type SilyStopy } from '@strzemie/silnik';
 import {
-  GOTOWE, ID_STOPY, nowaStopa, policzStopeUkladu, slupNaPodporach, slupStopy, wczytajDokument, WERSJA_UKLADU, wstawWezel, zbudujGotowy, zmienSlupStopy, zUklad, type ElementStopa, type IdGotowego, type Uklad,
+  GOTOWE, ID_STOPY, nowaStopa, policzStopeUkladu, slupNaPodporach, slupStopy, wczytajDokument, WERSJA_UKLADU, wstawWezel, zbudujGotowy, zmienSlupStopy, zUklad, type ElementStopa, type IdGotowego, type StopaZSilami, type Uklad,
 } from '../src/index.ts';
 
 const sily = (V: number, HL = 0, ML = 0): SilyStopy => ({ V, H: { L: HL, B: 0 }, M: { L: ML, B: 0 } });
@@ -16,7 +16,7 @@ const olsztyn = () => nowaStopa({
   grunt: { rodzaj: 'parametry', ciezar: 20.2, fi: 15.9, c: 21.7, cu: 76.1 },
   sily: [{ id: 'z1', nazwa: 'Zestaw 1', sytuacja: 'trwala', sily: { rodzaj: 'charakterystyczne', stale: sily(783, 76, 6), zmienne: sily(90, 42, 41) } }],
 });
-const stopaZ = (u: Uklad) => u.elementy![0] as ElementStopa;
+const stopaZ = (u: Uklad) => u.elementy![0] as StopaZSilami;
 const zeZmiana = (u: Uklad, zmiana: Partial<ElementStopa>): Uklad => ({ ...u, elementy: [{ ...stopaZ(u), ...zmiana }] });
 
 describe('zapis', () => {
@@ -35,7 +35,7 @@ describe('zapis', () => {
     }
   });
 
-  it('węzeł musi istnieć i mieć jedną stopę, a siły muszą być podane', () => {
+  it('węzeł musi istnieć i mieć jedną stopę, a pusta lista sił nie jest brakiem sił', () => {
     const u = olsztyn();
     const zle = (v: unknown) => zUklad.safeParse(v).error?.issues.map((i) => i.message);
     expect(zle(zeZmiana(u, { wezel: 'nie ma' }))).toEqual(['Stopa stopa stoi w węźle nie ma, którego nie ma.']);

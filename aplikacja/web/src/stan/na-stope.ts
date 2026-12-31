@@ -15,5 +15,8 @@ export interface SilyZeSlupa {
   wroc: () => void;
 }
 
-/** Wpisuje je `powloka/`, gdy ekran stopy istnieje. null = słup pokazuje same siły, bez przycisku. */
-export const naStope: { otworz: ((sily: SilyZeSlupa) => void) | null } = { otworz: null };
+/**
+ * Wpisuje je `powloka/`, gdy ekran stopy istnieje. null = słup pokazuje same siły, bez przycisku. `otworzWRamie` nie przenosi żadnych sił: stopa
+ * staje w dokumencie ramy i czyta je z obwiedni.
+ */
+export const naStope: { otworz: ((sily: SilyZeSlupa) => void) | null; otworzWRamie: ((wezel: string) => void) | null } = { otworz: null, otworzWRamie: null };

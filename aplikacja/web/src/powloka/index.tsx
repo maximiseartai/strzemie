@@ -33,6 +33,7 @@ const Notka = lazy(() => import('../notka/index.tsx'));
 
 uruchomZapis();
 naStope.otworz = (sily) => void import('../stopa/otworz.ts').then((m) => m.otworzZeSlupa(sily));
+naStope.otworzWRamie = (wezel) => void import('../stopa/otworz.ts').then((m) => m.otworzStopeRamy(wezel));
 
 const CECHY = { belki: [...CZESCI_BELKI, CECHA_POZARU], konstrukcji: CZESCI_KONSTRUKCJI, stropu: CZESCI_STROPU, powierzchni: CZESCI_POWIERZCHNI };
 

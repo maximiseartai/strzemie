@@ -11,14 +11,23 @@ export { wolneRuchy, type UkladZmienny, type Wyznaczalnosc } from './statyka/nie
 export { temperaturaZPomiarow, wstawWezel, zmienMiare, zmienUklad, type ZmianaUkladu } from './zmiany.ts';
 export { katyKierunku, obciazenieWiezi, zdejmijWiez, type WiezUkladu } from './wiezi.ts';
 export { pracaWirtualna, type SkladnikiPracy } from './praca.ts';
-export { belkaZUkladu, przypadkiElementu, ukladZBelki } from './belka.ts';
+export { belkaZUkladu, mnoznikiElementu, przypadkiElementu, ukladZBelki } from './belka.ts';
 export { wyboczenie, type OpcjeWyboczenia, type Wyboczenie } from './statyka/wyboczenie.ts';
 export { drugiRzad, powiekszenieMomentu, type DrugiRzad, type KrokDrugiegoRzedu } from './drugi-rzad.ts';
 export { przechylRamy, type Przechyl } from './imperfekcje.ts';
+export {
+  parametryWRamie, ramaWKombinacjach, skladKombinacji, stanKombinacjiRamy, type KombinacjaRamy, type RamaWKombinacjach, type SkladnikKombinacji, type Strona, type WynikRamy,
+} from './rama.ts';
+export {
+  miejscePreta, obwiedniaRamy, silyOdpowiadajace, skrajnaNaPrecie, skrajnaWMiejscu, type MiejscePreta, type ObwiedniaPreta, type ObwiedniaRamy, type SilaPreta, type SilaSkrajna,
+} from './obwiednia.ts';
 export { SZTYWNOSC_RYGLI, type DlugoscWyboczeniowa, type PodatnoscWezla, type SchematWyboczenia } from './dlugosc.ts';
-export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
+export { dobierzZbrojenieSlupa, krokiSlupaUkladu, policzSlupUkladu, zestawZKombinacji, type SlupUkladu, type WynikSlupaUkladu } from './slup.ts';
 export { ID_SLUPA, slupNaPodporach, slupZSilami, type KoniecSlupa, type SilyNaGlowicy, type SilyWpisane } from './gotowy-slup.ts';
-export { ID_STOPY, nowaStopa, policzStopeUkladu, slupStopy, zmienSlupStopy, type StopaUkladu } from './stopa.ts';
+export {
+  silyNaStope, wezlyStop, zestawienieRygli, zestawienieSlupow, zestawienieStop, type KomorkaZestawienia, type SkrajnaSlupa, type SkrajnaStopy, type ZestawienieRygla, type ZestawienieSlupa, type ZestawienieStopy,
+} from './zestawienia.ts';
+export { ID_STOPY, nowaStopa, policzStopeUkladu, silyZRamy, slupStopy, zmienSlupStopy, type StopaUkladu, type StopaZSilami } from './stopa.ts';
 export * from './gotowe.ts';
 export { jestKratownica, krokiUkladu, przekrojRittera, rachunek, wypadkoweObciazen, type Czesc, type Dzialanie, type Kawalek, type PrzekrojRittera, type Rachunek, type Rozdzial } from './kroki/index.ts';
 export { rozdzialDrugiegoRzedu, rozdzialSilyKrytycznej } from './kroki/statecznosc.ts';

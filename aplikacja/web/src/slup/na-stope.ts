@@ -1,6 +1,6 @@
 /** Siły z podstawy słupa dla stopy. Bierze je z reakcji podpory, więc w ramie wchodzą do nich też siły z innych prętów tego węzła. */
 import { silyZReakcji, SILY_ZEROWE, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
-import { reakcjaWezla, type SlupUkladu, type Uklad } from '@strzemie/uklady';
+import { ramaWKombinacjach, reakcjaWezla, silyNaStope as silyStopy, type SlupUkladu, type Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
 import { konce, pret } from '../uklad/model.ts';
@@ -36,29 +36,14 @@ export function silyNaStope({ u, e, s }: PoliczonySlup, nazwa: string, wroc: () 
   const wezel = podstawa(u, e.prety);
   if (wezel === null) return null;
   const przypadki = zPrzypadkow(s, wezel);
-  const { zestawy } = s.dane;
-  const wpisane = e.zestawy === 'wpisane';
-  // Rachunek ramy dzieli obciążenia zmienne na przęsła, a każdy kawałek pamięta, skąd jest.
-  const zrodla = wpisane ? [] : s.rama.model.uklad.przypadki.map((p) => p.dzialanie === 'G');
-  const stale = suma(przypadki.flatMap((sily, i) => (zrodla[i] ? [{ sily, k: 1 }] : [])));
-  const wszystkie = zestawy.map((z, nr): ZestawSilStopy => {
-    const wspolne = { id: z.id, nazwa: z.nazwa, sytuacja: z.sytuacja };
-    if (wpisane) return { ...wspolne, sily: { rodzaj: 'obliczeniowe', razem: suma(przypadki.map((sily, i) => ({ sily, k: s.mnozniki[nr]![i]! }))) } };
-    const { gammaQ } = e.parametry;
-    const zmienne = suma(przypadki.flatMap((sily, i) => (zrodla[i] ? [] : [{ sily, k: s.mnozniki[nr]![i]! / (z.sytuacja === 'wyjatkowa' ? 1 : gammaQ || 1) }])));
-    return { ...wspolne, sily: { rodzaj: 'charakterystyczne', stale, zmienne } };
-  });
-  return { nazwa, slup: wRzucie(u, e.prety[0]!), beton: betonSlupa(u, e.prety[0]!).beton, zestawy: skrajne(wszystkie, wpisane), uwaga: uwagaDrugiegoRzedu(s), wroc };
+  const wpisane = () => s.dane.zestawy.map(({ id, nazwa: zestaw, sytuacja }, nr): ZestawSilStopy => ({ id, nazwa: zestaw, sytuacja, sily: { rodzaj: 'obliczeniowe', razem: suma(przypadki.map((sily, i) => ({ sily, k: s.mnozniki[nr]![i]! }))) } }));
+  return { nazwa, slup: wRzucie(u, e.prety[0]!), beton: betonSlupa(u, e.prety[0]!).beton, zestawy: e.zestawy === 'wpisane' ? wpisane() : zRamy(u, e, s, wezel), uwaga: uwagaDrugiegoRzedu(s), wroc };
 }
 
-const razem = ({ sily }: ZestawSilStopy): SilyStopy => (sily.rodzaj === 'obliczeniowe' ? sily.razem : suma([{ sily: sily.stale, k: 1 }, { sily: sily.zmienne, k: 1 }]));
-/** Z kilkunastu zestawów słupa stopie wystarczą te, które mają którąś siłę największą albo najmniejszą. Wpisane idą wszystkie, bo ktoś je wybrał. */
-function skrajne(zestawy: readonly ZestawSilStopy[], wpisane: boolean): ZestawSilStopy[] {
-  if (wpisane) return [...zestawy];
-  const cele: ((s: SilyStopy) => number)[] = [(s) => s.V, (s) => -s.V, (s) => s.M.L, (s) => -s.M.L, (s) => s.M.B, (s) => -s.M.B];
-  const wybrane = new Set(cele.map((f) => zestawy.reduce((a, b) => (f(razem(b)) > f(razem(a)) + 1e-6 ? b : a))));
-  const klucz = (z: ZestawSilStopy) => JSON.stringify(razem(z), (_, v: unknown) => (typeof v === 'number' ? Math.round(v * 100) / 100 + 0 : v));
-  return [...new Map([...wybrane].map((z) => [klucz(z), z])).values()];
+/** Te same układy, które stoją w zestawieniu sił ramy, razem z przechyłem, jeżeli słup go ma. */
+function zRamy(u: PoliczonySlup['u'], { parametry }: PoliczonySlup['e'], { przechyl }: SlupUkladu, wezel: string): ZestawSilStopy[] {
+  const r = ramaWKombinacjach(u, parametry, przechyl?.sposob ?? null);
+  return r.ok ? silyStopy(r, wezel).map(({ id, nazwa, sytuacja, sily }) => ({ id, nazwa, sytuacja, sily })) : [];
 }
 
 /** W słupie przechyłowym drugi rząd dochodzi też do podstawy, a stopa dostaje siły z pierwszego. */

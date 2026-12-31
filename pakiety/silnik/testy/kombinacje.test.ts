@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { nowyProjekt, ukladPrzesel, zbudujModel, type IdOddzialywania, type IdStanu, type Model, type Obciazenie, type Parametry, type Projekt } from '../src/index.ts';
 import { TABELA_ODDZIALYWAN } from '../src/dane/oddzialywania.ts';
-import { przypadkiPodstawowe } from '../src/statyka/belka.ts';
+import { przypadkiPodstawowe, type Przypadek } from '../src/statyka/belka.ts';
 import { obwiedniaSgn, wspolczynnikiStanu, zlozStan } from '../src/statyka/kombinacje.ts';
 import { belkaNaPodporach, liniowe as rozlozone, przegubowe } from './pomoc.ts';
 
@@ -318,5 +318,42 @@ describe('układ przęseł', () => {
   it('jedno przęsło i sam ciężar nie mają czego wybierać', () => {
     expect(ukladPrzesel(zbudujModel(belkaNaPodporach([0, 6], 6, [rozlozone('q', 'A', 12, 0, 6)])), 'M', 5, 1)).toBeNull();
     expect(ukladPrzesel(trzy((p) => { p.obciazenia.pop(); }), 'M', 5, 1)).toBeNull();
+  });
+});
+
+describe('schematy, które się wykluczają, i wersje tej samej konstrukcji', () => {
+  // Belka 6 m, siły w środku: moment w środku = P·L/4 = 1,5·P.
+  const sily = (lista: [string, IdOddzialywania, number][]) => policz(belka(6, [0, 6], lista.map(([id, dzialanie, P]) => sila(id, dzialanie, 3, P))));
+  const srodek = ({ model, przypadki }: ReturnType<typeof sily>, zmien: (p: Przypadek, k: number) => Partial<Przypadek>) => {
+    const lista = przypadki.map((p, k): Przypadek => ({ ...p, ...zmien(p, k) }));
+    const o = obwiedniaSgn(model, lista);
+    return { lista, model, max: o.Mmax[model.x.indexOf(3)]!, min: o.Mmin[model.x.indexOf(3)]! };
+  };
+  const zGrupa = (p: Przypadek) => (p.idObciazenia.startsWith('S') ? { grupa: 'snieg' } : {});
+
+  it('z grupy działa tylko najgorszy schemat', () => {
+    const b = sily([['S1', 'snieg', 10], ['S2', 'snieg', 14], ['S3', 'snieg', -20]]);
+    expect(srodek(b, () => ({})).max).toBeCloseTo(1.5 * 1.5 * 24, 9);
+    expect(srodek(b, zGrupa).max).toBeCloseTo(1.5 * 1.5 * 14, 9);
+    expect(srodek(b, zGrupa).min).toBeCloseTo(1.5 * 1.5 * -20, 9);
+  });
+  it('schemat z grupy działa w całości, także z przęsłem, które odciąża', () => {
+    const p = policz(belka(12, [0, 6, 12], [rozlozone('S1', 'snieg', 10, 0, 12), rozlozone('S2', 'snieg', 5, 0, 12)]));
+    const wPrzesle = (przypadki: Przypadek[]) => obwiedniaSgn(p.model, przypadki).Mmax[p.model.x.indexOf(2.25)]!;
+    // Belka dwuprzęsłowa: 0,0703·q·L² w miejscu 0,375·L przy pełnym obciążeniu, a więcej, gdy obciążone jest samo przęsło.
+    expect(wPrzesle(p.przypadki.map((q) => ({ ...q, ...zGrupa(q) })))).toBeCloseTo((1.5 * 9 * 10 * 36) / 128, 6);
+    expect(wPrzesle(p.przypadki)).toBeGreaterThan(1.5 * 0.09 * 15 * 36);
+  });
+  it('wersje się nie mieszają, a użytkowalność bierze pierwszą', () => {
+    const b = sily([['G', 'G', 10], ['Q', 'A', 10], ['G', 'G', 10], ['Q', 'A', 10]]);
+    const razy = [1, 1, 1.2, 0.5];
+    // Pierwszy przypadek to zerowy ciężar własny, który należy do każdej wersji.
+    const { lista, model, max } = srodek(b, (p, k) => (k === 0 ? {} : { wersja: k <= 2 ? 'prosta' : 'prawo', ...zlozStan([p], [razy[k - 1]!]) }));
+    const [prosta, prawo] = [[10, 10], [12, 5]].map(([G, Q]) => 1.5 * Math.max(1.35 * G! + 0.7 * 1.5 * Q!, 0.85 * 1.35 * G! + 1.5 * Q!)) as [number, number];
+    expect(max).toBeCloseTo(Math.max(prosta, prawo), 9);
+    expect(obwiedniaSgn(model, lista.map((p) => (p.wersja === 'prosta' ? { ...p, ...zlozStan([p], [0.1]) } : p))).Mmax[model.x.indexOf(3)]).toBeCloseTo(prawo, 9);
+    const M = (stan: IdStanu) => zlozStan(lista, wspolczynnikiStanu(model, lista, stan)).sily.M[model.x.indexOf(3)]!;
+    expect(M('charakterystyczna')).toBeCloseTo(1.5 * 20, 9);
+    expect(M('teraz')).toBeCloseTo(1.5 * 20, 9);
   });
 });

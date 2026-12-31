@@ -1,11 +1,12 @@
 /** Co ktoś teraz rysuje i na co patrzy. Nie należy do dokumentu i nie jest zapisywane. */
 import { create } from 'zustand';
-import type { Uklad } from '@strzemie/uklady';
+import type { StanKombinacji } from '@strzemie/silnik';
+import type { KombinacjaRamy, Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
 import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
 import type { NowaPodpora } from './podpory.ts';
 import type { IdZaczatku } from './zaczatki.ts';
-import type { Wielkosc } from './wynik.ts';
+import type { Wielkosc, Wskazane } from './obwiednia.ts';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
 
@@ -13,6 +14,21 @@ export type Zaznaczenie =
   | { co: 'wezly' | 'prety'; ids: readonly string[] }
   | { co: 'obciazenie' | 'lacznik'; ids: readonly [string] }
   | { co: 'skrzyzowanie'; ids: readonly []; gdzie: Skrzyzowanie };
+
+/** Co jest na rysunku: obwiednia kombinacji, jeden schemat albo wszystkie obciążenia naraz, bez współczynników. */
+export type Pokaz = 'obwiednia' | 'razem' | { schemat: string };
+/** Schemat, którego już nie ma, i obwiednia, której rama nie ma, ustępują temu, co jest. */
+export function coWidac(u: Pick<Uklad, 'obwiednia' | 'przypadki'>, pokaz: Pokaz | null): Pokaz {
+  if (typeof pokaz === 'object' && pokaz !== null && u.przypadki.some((p) => p.id === pokaz.schemat)) return pokaz;
+  return u.obwiednia ? 'obwiednia' : 'razem';
+}
+
+/** Schemat, na który idzie nowe obciążenie: ten, na który ktoś patrzy. Rama bez obwiedni nie dzieli obciążeń na schematy ręką użytkownika. */
+export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
+  const co = coWidac(u, rysowanie().pokaz);
+  if (typeof co === 'object') return co.schemat;
+  return u.obwiednia ? (u.przypadki.find((p) => p.dzialanie !== 'G') ?? u.przypadki.find((p) => !p.ciezarWlasny))?.id : undefined;
+}
 
 /** Miejsce, w którym wyląduje koniec pręta, i to, do czego się przyciągnął. */
 export interface Cel extends Punkt {
@@ -65,6 +81,14 @@ interface Rysowanie {
   moment: number;
   kolory: Wielkosc | null;
   wykres: Wielkosc | null;
+  /** null = obwiednia, gdy rama ją ma. */
+  pokaz: Pokaz | null;
+  /** Z których kombinacji jest obwiednia. */
+  stanObwiedni: StanKombinacji;
+  /** Miejsce na wykresie obwiedni pod kursorem albo palcem. null = największa wartość w ramie. */
+  wskazane: Wskazane | null;
+  /** Kombinacja komórki zestawienia, na której stoi kursor albo fokus. */
+  zTabeli: KombinacjaRamy | null;
   widok: IdWidoku | null;
   otwarte: 'ksztalt' | 'prety' | 'obciazenia' | null;
   wpis: Wpis | null;
@@ -82,9 +106,11 @@ interface Rysowanie {
 
 const NA_START: Rysowanie = {
   narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false,
-  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, widok: 'bok',
+  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', wskazane: null, zTabeli: null, widok: 'bok',
   otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null,
 };
+/** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */
+export const Z_OBWIEDNIA = { wykres: 'M', kolory: null } as const satisfies Partial<Rysowanie>;
 export const useRysowanie = create<Rysowanie>(() => NA_START);
 export const rysowanie = (): Rysowanie => useRysowanie.getState();
 export const ustaw = (z: Partial<Rysowanie>): void => useRysowanie.setState(z);

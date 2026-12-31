@@ -1,9 +1,11 @@
 /** Skróty stopy. Litery grup i cyfry kierunków są te same co w belce, a cofanie i paski obsługuje powłoka. */
 import { useEffect } from 'react';
 import type { IdWidoku } from '../scena/kadr.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { wPolu } from '../uklad/klawisze.ts';
 import { patrz } from './kadr.ts';
+import { wroc } from './otworz.ts';
 import { stanStopy, ustaw, type Grupa } from './stan.ts';
 import { odwolajRuch } from './Uchwyt.tsx';
 
@@ -19,6 +21,9 @@ function klawisz(e: KeyboardEvent): void {
     if (odwolajRuch()) zrobione();
     else if (!wPolu(e.target) && useWidok.getState().panel === null && useWidok.getState().strona === 'belka' && stanStopy().otwarte !== null) {
       ustaw({ otwarte: null });
+      zrobione();
+    } else if (!wPolu(e.target) && useWidok.getState().panel === null && useUklad.getState().stopa !== null) {
+      void wroc();
       zrobione();
     }
     return;

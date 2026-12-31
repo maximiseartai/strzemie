@@ -3,6 +3,7 @@ import { osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, t
 import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { rzut, rzutKierunku, type Kamera, type Px } from './kamera.ts';
 import { konce, miedzy } from './model.ts';
+import type { Obwiednie } from './obwiednia.ts';
 import { bezZer } from './rozmieszczenie.ts';
 import type { Najwieksza, Obliczona, Wielkosc } from './wynik.ts';
 
@@ -80,7 +81,10 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
       });
     return { pret: p.id, d, podpisy: gotowe.map((g) => g.podpis), wagi: gotowe.map((g) => g.waga) };
   });
-  // Tam, gdzie spotykają się pręty, podpisy wchodziłyby na siebie. Zostaje większa wartość.
+  return bezNachodzacych(wykresy);
+}
+/** Tam, gdzie spotykają się pręty, podpisy wchodziłyby na siebie. Zostaje większa wartość. */
+function bezNachodzacych(wykresy: readonly (WykresNaPrecie & { wagi: number[] })[]): WykresNaPrecie[] {
   const wszystkie = wykresy.flatMap((w) => w.podpisy.map((q, i) => ({ q, waga: w.wagi[i]!, pole: poleTekstu(q) }))).sort((a, b) => b.waga - a.waga);
   const zostaja = new Set<unknown>();
   const zajete: ReturnType<typeof poleTekstu>[] = [];
@@ -98,6 +102,52 @@ function poleTekstu({ x, y, tekst, kotwica }: WykresNaPrecie['podpisy'][number])
 }
 const f = (v: number): number => Math.round(v * 10) / 10;
 
+/** Miejsce na pręcie i na krzywej: stopa na osi pręta, szczyt na wykresie, px. Wykres i kursor pytają o to samo. */
+export interface NaKrzywej {
+  stopa: Px;
+  szczyt: Px;
+}
+/** Ile px ma jednostka siły i w którą stronę pręta rośnie wykres. Moment leży po stronie rozciąganej. */
+export function ukladPreta(u: Uklad, k: Kamera, nr: number, co: Wielkosc, naj: number, wysokosc: number): { L: number; punkt: (x: number, v: number) => NaKrzywej; wPoprzek: Px } {
+  const p = u.prety[nr]!;
+  const [A, B] = konce(u, p);
+  const { L, osie } = osiePreta(A, B, p.obrot);
+  const os = wiersz(osie, 1);
+  const [ex, ey] = rzutKierunku({ ...k, s: 1 }, { x: os[0], y: os[1], z: os[2] });
+  const znak = co === 'M' ? -1 : 1;
+  const E = rzut(k);
+  return {
+    L, wPoprzek: [ex * znak, ey * znak],
+    punkt: (x, v) => { const [px, py] = E(miedzy(A, B, x / L)); const h = naj > 0 ? (znak * v * wysokosc) / naj : 0; return { stopa: [px, py], szczyt: [px + ex * h, py + ey * h] }; },
+  };
+}
+
+/** Obwiednia na pręcie: pole od osi do największej wartości i pole od osi do najmniejszej. */
+export function obwiedniaPretow(u: Uklad, w: Obliczona, o: Obwiednie, k: Kamera, co: Wielkosc, wysokosc: number): WykresNaPrecie[] {
+  const naj = Math.abs(w.naj[co].wartosc);
+  if (naj < 1e-6) return [];
+  const wykresy = u.prety.map((p, nr): WykresNaPrecie & { wagi: number[] } => {
+    const { L, punkt } = ukladPreta(u, k, nr, co, naj, wysokosc);
+    const { x, sily } = o.prety[nr]!;
+    const [a, b] = [punkt(0, 0).stopa, punkt(L, 0).stopa];
+    const pole = (t: ArrayLike<number>) => `M${[a, ...Array.from(x, (v, i) => punkt(v, t[i]!).szczyt), b].map(([px, py]) => `${f(px)} ${f(py)}`).join('L')}Z`;
+    const dlugosc = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const swoje = dlugosc < 40 ? [] : o.podpisy[co].filter((q) => q.nr === nr && Math.abs(q.wartosc) >= NIEWIDOCZNE * naj);
+    const podpisy = swoje.map((q) => {
+      const { stopa, szczyt } = punkt(co === 'N' ? L / 2 : q.x, q.wartosc);
+      const [dx, dy] = [szczyt[0] - stopa[0], szczyt[1] - stopa[1]];
+      const h = Math.hypot(dx, dy) || 1;
+      const cofnij = co === 'N' ? 0 : q.x < 1e-6 ? 14 : q.x > L - 1e-6 ? -14 : 0;
+      return {
+        x: szczyt[0] + (dx / h) * 11 + ((b[0] - a[0]) / dlugosc) * cofnij, y: szczyt[1] + (dy / h) * 11 + ((b[1] - a[1]) / dlugosc) * cofnij + 4,
+        tekst: bezZer(co === 'M' ? Math.abs(q.wartosc) : q.wartosc, 1), kotwica: dx / h > 0.5 ? 'start' as const : dx / h < -0.5 ? 'end' as const : 'middle' as const,
+      };
+    });
+    return { pret: p.id, d: pole(sily[co]!.max) + pole(sily[co]!.min), podpisy, wagi: swoje.map((q) => Math.abs(q.wartosc)) };
+  });
+  return bezNachodzacych(wykresy);
+}
+
 /** W ramie przestrzennej pręt zgina się w dwóch płaszczyznach. Rysujemy tę, w której bardziej. */
 function wPlaszczyznie(w: Obliczona, nr: number, co: Wielkosc): Skladowa {
   if (co === 'N') return 'N';
@@ -108,6 +158,11 @@ function wPlaszczyznie(w: Obliczona, nr: number, co: Wielkosc): Skladowa {
 
 /** Trzy siły zaznaczonego pręta, każda największa na jego długości. */
 export function silyPreta(w: Obliczona, nr: number): Record<Wielkosc, Najwieksza['wartosc']> {
+  if (w.obwiednia) {
+    const s = w.obwiednia.skrajne[nr]!;
+    const wieksza = (q: Wielkosc) => (Math.abs(s[q].min) > Math.abs(s[q].max) ? s[q].min : s[q].max);
+    return { M: Math.abs(wieksza('M')), V: Math.abs(wieksza('V')), N: wieksza('N') };
+  }
   const naj = (s: Skladowa) => { const { min, max } = skrajne(w.policzony, w.teraz, nr, s); return Math.abs(min.wartosc) > Math.abs(max.wartosc) ? min.wartosc : max.wartosc; };
   return { M: Math.abs(naj(wPlaszczyznie(w, nr, 'M'))), V: Math.abs(naj(wPlaszczyznie(w, nr, 'V'))), N: naj('N') };
 }

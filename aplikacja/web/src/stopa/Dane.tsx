@@ -6,15 +6,16 @@ import type { Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { Liczba } from '../dane/pola.tsx';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
-import { zapis, zJednostka } from '../format.ts';
+import { odmiana } from '../dane/opisy.ts';
+import { liczba, zapis, zJednostka } from '../format.ts';
 import { useZeStropu, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakGruntu } from '../ui/znaki.tsx';
 import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { KLAWISZ, otworzGrupe } from './klawisze.ts';
 import {
-  bezPochodzenia, dodajZestaw, ksztalt, policzona, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, wysokosc, zakresBoku, zakresPrzesuniecia, zakresWysokosci,
-  zmienBryle, zmienElement, zmienZestaw, type Bryla, type Ksztalt,
+  bezPochodzenia, dodajZestaw, ksztalt, policzona, silyZ, slupZ, stopaZ, ustawBok, ustawGlebokosc, ustawKsztalt, ustawPrzesuniecie, ustawSlup, ustawWysokosc, usunZestaw, wysokosc, zakresBoku, zakresPrzesuniecia, zakresWysokosci,
+  zmienBryle, zmienElement, zmienZestaw, zRamy, type Bryla, type Ksztalt,
 } from './model.ts';
 import { wymiary } from './opis.ts';
 import { useStopa, type Grupa } from './stan.ts';
@@ -27,12 +28,13 @@ export function DaneStopy({ u }: { u: Uklad }) {
   const r = policzona(u);
   const { zbrojenie: z } = e.stopa;
   const wiersz = (id: Exclude<Grupa, 'warunki'>) => ({ klawisz: KLAWISZ[id], otwarty: otwarte === id, onZmiana: (o: boolean) => otworzGrupe(o ? id : null) });
-  const V = Math.max(...e.sily.map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem.V : s.stale.V + s.zmienne.V)));
+  const sily = silyZ(u);
+  const V = Math.max(...sily.map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem.V : (s.zRamy?.razem.V ?? s.stale.V + s.zmienne.V))));
   return (
     <div>
       <Wiersz znak={ZNAK_GRUPY.przekroj} nazwa="Kształt" streszczenie={wymiary(e.stopa)} {...wiersz('ksztalt')}><PolaKsztaltu u={u} /></Wiersz>
       <Wiersz znak={ZnakGruntu} nazwa="Grunt" streszczenie={e.grunt.rodzaj === 'opor' ? zJednostka(e.grunt.q, 'nacisk') : `φ = ${zapis(e.grunt.fi, 0)}°, c = ${zJednostka(e.grunt.c, 'nacisk')}`} {...wiersz('grunt')}><PolaGruntu u={u} /></Wiersz>
-      <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Siły ze słupa" streszczenie={`${e.sily.length > 1 ? `${e.sily.length} zestawy, ` : ''}V = ${zJednostka(V, 'sila')}`} {...wiersz('sily')}><PolaSil u={u} /></Wiersz>
+      <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Siły ze słupa" streszczenie={`${sily.length > 1 ? `${sily.length} ${odmiana(sily.length, 'zestaw', 'zestawy', 'zestawów')}, ` : ''}V = ${zJednostka(V, 'sila')}`} {...wiersz('sily')}><PolaSil u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.zbrojenie} nazwa="Zbrojenie" streszczenie={e.stopa.rodzaj === 'lawa' ? (r.ok ? `⌀${z.B.srednica} co ${zJednostka(r.wynik.prety.B.rozstaw, 'wymiar')}` : `⌀${z.B.srednica}`) : `${z.L.liczba}⌀${z.L.srednica} i ${z.B.liczba}⌀${z.B.srednica}`} {...wiersz('zbrojenie')}><PolaZbrojenia u={u} /></Wiersz>
       <Wiersz znak={ZNAK_GRUPY.materialy} nazwa="Materiały" streszczenie={`${e.beton}, ${e.stal}`} {...wiersz('materialy')}>
         <PoleWyboruUkladu nazwa="Beton" wartosc={e.beton} opcje={KLASY_BETONU.map((k) => ({ wartosc: k, etykieta: k }))} onZmiana={(beton) => zmienUklad((q) => zmienElement(q, { beton }))} />
@@ -57,11 +59,12 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
   const slup = slupZ(u);
   const rodzaj = ksztalt(stopa);
   const lawa = rodzaj === 'lawa';
-  // Słup należy do stropu, a ława stoi pod ścianą, więc żadnego z nich nie zmienia się tutaj.
+  // Słup należy do stropu albo do ramy i tam się go zmienia, a ława stoi pod ścianą.
   const zeStropu = useZeStropu() !== null;
+  const skadSlup = zeStropu ? 'Ze stropu' : zRamy(u) ? 'Z ramy' : null;
   return (
     <>
-      <WyborZRysunku nazwa="Rodzaj stopy" wartosc={rodzaj} odRazu={3} opcje={zeStropu ? OPCJE_KSZTALTU.filter((k) => k.wartosc !== 'lawa') : OPCJE_KSZTALTU} onZmiana={(k) => zmienUklad((q) => ustawKsztalt(q, k))} />
+      <WyborZRysunku nazwa="Rodzaj stopy" wartosc={rodzaj} odRazu={3} opcje={skadSlup ? OPCJE_KSZTALTU.filter((k) => k.wartosc !== 'lawa') : OPCJE_KSZTALTU} onZmiana={(k) => zmienUklad((q) => ustawKsztalt(q, k))} />
       {stopa.stopnie.map((s, i) => (
         <div key={i} className={css.pola}>
           {stopa.stopnie.length > 1 ? <Podtytul>{i === 0 ? 'Dolny stopień' : stopa.stopnie.length > 2 ? `Stopień ${i + 1}` : 'Górny stopień'}</Podtytul> : null}
@@ -71,8 +74,8 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
         </div>
       ))}
       <Podtytul>{lawa ? 'Ściana' : 'Słup'}</Podtytul>
-      {lawa || zeStropu ? null : <PoleWyboruUkladu nazwa="Przekrój" wartosc={slup.ksztalt} opcje={[{ wartosc: 'prostokat', etykieta: 'Prostokątny' }, { wartosc: 'kolo', etykieta: 'Okrągły' }]} onZmiana={(k) => zmienUklad((q) => ustawSlup(q, k === 'kolo' ? { ksztalt: 'kolo', srednica: slup.ksztalt === 'kolo' ? slup.srednica : Math.max(slup.L, slup.B) } : { ksztalt: 'prostokat', L: slup.ksztalt === 'kolo' ? slup.srednica : slup.L, B: slup.ksztalt === 'kolo' ? slup.srednica : slup.B }))} />}
-      {zeStropu ? <p className={css.podane}><span>Ze stropu</span><span>{slup.ksztalt === 'kolo' ? `⌀${zJednostka(slup.srednica, 'wymiar')}` : `${zapis(slup.L, 0)} × ${zJednostka(slup.B, 'wymiar')}`}</span></p> : slup.ksztalt === 'kolo' ? <Milimetry nazwa="Średnica" wartosc={slup.srednica} zmien={(q, srednica) => ustawSlup(q, { ksztalt: 'kolo', srednica })} /> : (
+      {lawa || skadSlup ? null : <PoleWyboruUkladu nazwa="Przekrój" wartosc={slup.ksztalt} opcje={[{ wartosc: 'prostokat', etykieta: 'Prostokątny' }, { wartosc: 'kolo', etykieta: 'Okrągły' }]} onZmiana={(k) => zmienUklad((q) => ustawSlup(q, k === 'kolo' ? { ksztalt: 'kolo', srednica: slup.ksztalt === 'kolo' ? slup.srednica : Math.max(slup.L, slup.B) } : { ksztalt: 'prostokat', L: slup.ksztalt === 'kolo' ? slup.srednica : slup.L, B: slup.ksztalt === 'kolo' ? slup.srednica : slup.B }))} />}
+      {skadSlup ? <p className={css.podane}><span>{skadSlup}</span><span>{slup.ksztalt === 'kolo' ? `⌀${zJednostka(slup.srednica, 'wymiar')}` : `${zapis(slup.L, 0)} × ${zJednostka(slup.B, 'wymiar')}`}</span></p> : slup.ksztalt === 'kolo' ? <Milimetry nazwa="Średnica" wartosc={slup.srednica} zmien={(q, srednica) => ustawSlup(q, { ksztalt: 'kolo', srednica })} /> : (
         <>
           {lawa ? null : <Milimetry nazwa="Wzdłuż L" wartosc={slup.L} zmien={(q, L) => ustawSlup(q, { ...slup, L })} />}
           <Milimetry nazwa={lawa ? 'Grubość' : 'Wzdłuż B'} wartosc={slup.B} zmien={(q, B) => ustawSlup(q, { ...slup, B })} />
@@ -148,10 +151,10 @@ const wpisz = (s: SilyStopy, w: WierszSil, v: number): SilyStopy => { if (w.kier
 
 /** Siły ze stropu: te same liczby, tylko do oglądania. */
 function PodaneSily({ u }: { u: Uklad }) {
-  const kierunki = (['L', 'B'] as const).filter((k) => stopaZ(u).sily.some(({ sily: s }) => s.rodzaj === 'charakterystyczne' && Math.abs(s.stale.M[k]) + Math.abs(s.zmienne.M[k]) + Math.abs(s.stale.H[k]) + Math.abs(s.zmienne.H[k]) > 0.05));
+  const kierunki = (['L', 'B'] as const).filter((k) => silyZ(u).some(({ sily: s }) => s.rodzaj === 'charakterystyczne' && Math.abs(s.stale.M[k]) + Math.abs(s.zmienne.M[k]) + Math.abs(s.stale.H[k]) + Math.abs(s.zmienne.H[k]) > 0.05));
   return (
     <>
-      {stopaZ(u).sily.map(({ id, nazwa, sily: s }) => (s.rodzaj !== 'charakterystyczne' ? null : (
+      {silyZ(u).map(({ id, nazwa, sily: s }) => (s.rodzaj !== 'charakterystyczne' ? null : (
         <section key={id} className={css.zestaw} aria-label={nazwa}>
           <Podtytul>{nazwa}</Podtytul>
           <div className={css.sily} data-kolumny={2}>
@@ -169,21 +172,22 @@ function PodaneSily({ u }: { u: Uklad }) {
 
 function PolaSil({ u }: { u: Uklad }) {
   const zeStropu = useZeStropu() !== null;
-  return zeStropu ? <PodaneSily u={u} /> : <WpisaneSily u={u} />;
+  return zeStropu ? <PodaneSily u={u} /> : zRamy(u) ? <SilyZRamy sily={silyZ(u)} /> : <WpisaneSily u={u} />;
 }
 function WpisaneSily({ u }: { u: Uklad }) {
   const e = stopaZ(u);
   const zmien = (id: string, f: (z: ZestawSilStopy) => ZestawSilStopy, gest: string | null = null) => zmienUklad((q) => bezPochodzenia(zmienZestaw(q, id, f)), gest);
   const lawa = e.stopa.rodzaj === 'lawa';
   const jednostka = lawa ? '/m' : '';
+  const sily = silyZ(u);
   return (
     <>
       {e.skadSily?.uwaga ? <p>{e.skadSily.uwaga}</p> : null}
-      {e.sily.map((z) => {
+      {sily.map((z) => {
         const kolumny = z.sily.rodzaj === 'charakterystyczne' ? [{ klucz: 'stale', nazwa: 'Stałe', s: z.sily.stale }, { klucz: 'zmienne', nazwa: 'Zmienne', s: z.sily.zmienne }] : [{ klucz: 'razem', nazwa: 'Obliczeniowe', s: z.sily.razem }];
         return (
           <section key={z.id} className={css.zestaw} aria-label={z.nazwa}>
-            {e.sily.length > 1 ? <div className={cssDanych.podtytul}><h3>{z.nazwa}</h3><Przycisk znak={Trash2} ikona={`Usuń: ${z.nazwa}`} onClick={() => zmienUklad((q) => usunZestaw(q, z.id))} /></div> : null}
+            {sily.length > 1 ? <div className={cssDanych.podtytul}><h3>{z.nazwa}</h3><Przycisk znak={Trash2} ikona={`Usuń: ${z.nazwa}`} onClick={() => zmienUklad((q) => usunZestaw(q, z.id))} /></div> : null}
             <Segmenty
               nazwa={`Rodzaj sił, ${z.nazwa}`} wartosc={z.sily.rodzaj} opcje={[{ wartosc: 'charakterystyczne', etykieta: 'Stałe i zmienne' }, { wartosc: 'obliczeniowe', etykieta: 'Obliczeniowe' }]}
               onZmiana={(rodzaj) => { if (rodzaj !== z.sily.rodzaj) zmien(z.id, naRodzaj); }}
@@ -196,7 +200,7 @@ function WpisaneSily({ u }: { u: Uklad }) {
                   {kolumny.map((k) => (
                     <Liczba
                       key={k.klucz} nazwa={`${w.nazwa}, ${k.nazwa.toLowerCase()}`} jednostka={`${w.jednostka}${jednostka}`} bezJednostki={kolumny.length > 1} wartosc={odczytaj(k.s, w)} miejsca={2} krok={w.kierunek === null ? 10 : 1} {...(w.kierunek === null ? { min: 0 } : {})}
-                      onZmiana={(v) => zmien(z.id, (q) => ({ ...q, sily: { ...q.sily, [k.klucz]: wpisz(q.sily[k.klucz as keyof typeof q.sily] as unknown as SilyStopy, w, v) } as ZestawSilStopy['sily'] }), `sily:${z.id}:${w.id}:${k.klucz}`)}
+                      onZmiana={(v) => zmien(z.id, (q) => ({ ...q, sily: { ...bezRamy(q.sily), [k.klucz]: wpisz(q.sily[k.klucz as keyof typeof q.sily] as unknown as SilyStopy, w, v) } as ZestawSilStopy['sily'] }), `sily:${z.id}:${w.id}:${k.klucz}`)}
                       onKoniec={zakonczGestUkladu}
                     />
                   ))}
@@ -213,6 +217,31 @@ function WpisaneSily({ u }: { u: Uklad }) {
     </>
   );
 }
+/** Siły poprawione ręką nie są już kombinacją, którą wybrała rama. */
+function bezRamy(s: ZestawSilStopy['sily']): ZestawSilStopy['sily'] {
+  if (s.rodzaj !== 'charakterystyczne') return s;
+  const { zRamy: _, ...reszta } = s;
+  return reszta;
+}
+
+/** W wąskiej kolumnie mieszczą się tylko oznaczenia z zajęć. */
+const SKROTY: readonly (readonly [string, string])[] = [
+  ['Największa siła', 'N max'], ['Najmniejsza siła', 'N min'], ['Największy moment', 'M max'], ['Najmniejszy moment', 'M min'], ['Największy nacisk pod krawędzią', 'q max'], ['Najmniejszy nacisk pod krawędzią', 'q min'], ['rama prosta', 'prosta'], ['przechył ', ''],
+];
+const krotko = (nazwa: string): string => SKROTY.reduce((t, [pelna, skrot]) => t.replace(pelna, skrot), nazwa);
+
+/** Zestawy z obwiedni ramy. Zmienia się je w ramie, więc tutaj są tylko do czytania. */
+function SilyZRamy({ sily }: { sily: readonly ZestawSilStopy[] }) {
+  return (
+    <table className={css.zRamy}>
+      <thead><tr><th scope="col">Zestaw</th><th scope="col">V, kN</th><th scope="col">M, kNm</th><th scope="col">H, kN</th></tr></thead>
+      <tbody>
+        {sily.map((z) => { const s = z.sily.rodzaj === 'obliczeniowe' ? z.sily.razem : (z.sily.zRamy?.razem ?? z.sily.stale); return <tr key={z.id}><th scope="row">{krotko(z.nazwa)}</th><td>{liczba(s.V, 'sila')}</td><td>{liczba(s.M.L, 'moment')}</td><td>{liczba(s.H.L, 'sila')}</td></tr>; })}
+      </tbody>
+    </table>
+  );
+}
+
 /** Te same liczby w drugim zapisie. Z obliczeniowych robią się stałe, bo nie wiadomo, jaka ich część jest zmienna. */
 function naRodzaj(z: ZestawSilStopy): ZestawSilStopy {
   const { sily: s } = z;

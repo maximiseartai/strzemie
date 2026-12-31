@@ -31,11 +31,14 @@ type Policzona = Extract<WynikAnalizy, { ok: true }>;
 const NOSNOSCI: readonly RodzajNosnosci[] = ['zginanie', 'scinanie', 'skrecanie', 'scinanieISkrecanie'];
 
 /**
- * @param zUkladu siły belki, która jest prętem większej konstrukcji, na stacjach `zbudujModel(projekt, uproszczenia).x`. Policzyła je rama, więc
- * podpory z projektu mówią tylko, gdzie belka się opiera. Brak = belka liczy je sama.
+ * @param zUkladu siły belki, która jest prętem większej konstrukcji, na stacjach jej modelu. Policzyła je rama, więc podpory z projektu mówią
+ * tylko, gdzie belka się opiera, a siła podłużna i zginanie w bok w przypadkach wystarczą, żeby sprawdzenia je wzięły. Brak = belka liczy siły sama.
+ * @param pokazany mnożniki `zUkladu` w układzie, który ma pokazać stan `sgn`, na przykład w kombinacji wybranej w ramie. Sprawdzenia biorą i tak
+ * obwiednię. Brak = układ z największym momentem
  */
-export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?: readonly Przypadek[]): WynikAnalizy {
-  const model = zbudujModel(projekt, uproszczenia);
+export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?: readonly Przypadek[], pokazany?: Float64Array): WynikAnalizy {
+  const { N, bok } = zUkladu?.[0]?.sily ?? {};
+  const model = zbudujModel(projekt, uproszczenia, { N: Boolean(N), bok: Boolean(bok) });
   const statyka = silyBelki(model, zUkladu);
   if (!statyka.ok) {
     const { blad } = statyka;
@@ -46,7 +49,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?
   const { sgn } = nosnosc;
   const pozar = projekt.pozar ? pozarBelki(model, { przypadki, ...nosnosc.trwala }, projekt.pozar) : null;
   const uzytkowanie = przygotujUzytkowanie(model, przypadki);
-  const { stany, reakcje } = policzStany(model, przypadki, uzytkowanie, nosnosc.sytuacjaSgn);
+  const { stany, reakcje } = policzStany(model, przypadki, uzytkowanie, nosnosc.sytuacjaSgn, pokazany);
   const sgu = sprawdzeniaSgu(uzytkowanie);
   const obwiednieReakcji = {
     sgn: obwiedniaReakcji(model, przypadki, 'sgn'),
@@ -133,11 +136,11 @@ export function sladObliczen({ model, analiza, zUkladu }: Policzona, idSprawdzen
 }
 
 /** Stany do oglądania na belce: konkretne układy obciążeń. Sprawdzenia korzystają z obwiedni, bo jeden układ nie jest najgorszy wszędzie. */
-function policzStany(belka: Model, przypadki: Przypadek[], uzytkowanie: Uzytkowanie, sytuacjaSgn: Sytuacja | null): Pick<Analiza, 'stany' | 'reakcje'> {
+function policzStany(belka: Model, przypadki: Przypadek[], uzytkowanie: Uzytkowanie, sytuacjaSgn: Sytuacja | null, pokazany?: Float64Array): Pick<Analiza, 'stany' | 'reakcje'> {
   const obliczeniowa = sytuacjaSgn ? wSytuacji(belka, sytuacjaSgn) : belka;
   const licz = (stan: IdStanu, pola: (wspolczynniki: Float64Array, sily: SilyWewnetrzne, model: Model) => PolaStanu): { pola: PolaStanu; reakcje: Reakcja[] } => {
     const model = stan === 'sgn' ? obliczeniowa : belka;
-    const wspolczynniki = wspolczynnikiStanu(model, przypadki, stan);
+    const wspolczynniki = stan === 'sgn' && pokazany ? pokazany : wspolczynnikiStanu(model, przypadki, stan);
     const { sily, reakcje } = zlozStan(przypadki, wspolczynniki);
     return { pola: pola(wspolczynniki, sily, model), reakcje };
   };

@@ -185,6 +185,22 @@ Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad
 - **Czego nie sprawdzamy**, mówi jedno zdanie obok odpowiedzi: przy ramie, że liczy się jak sprężysta, przy ryglu, że bez ugięcia z rysami i smukłości, przy słupie, że bez rys, pożaru i zakotwienia w stopie. O pręcie, którego nośności program nie liczy, nigdy nie mówimy „wytrzyma”.
 - **Na telefonie** pod rysunkiem jest jedno miejsce: narzędzie, a potem zaznaczona rzecz. Palec trafia w węzeł z większej odległości niż mysz, a dwa palce przesuwają i przybliżają rysunek.
 
+### Rama z obwiednią
+
+Podstawa: [ARCHITEKTURA-UKLADY.md](ARCHITEKTURA-UKLADY.md), rozdział „Kombinacje i obwiednia całej ramy”. Dotyczy ramy, której dokument ma pole `obwiednia`: karta „Rama z projektu”, przycisk „Obwiednia kombinacji” przy każdej innej ramie albo pierwszy dodany schemat. Pozostałe ramy wyglądają i liczą się jak dotąd.
+
+- **Pierwszy widok to obwiednia momentów** na jasnych prętach, bez obciążeń i wymiarów, bo należą do schematów. Zdanie podaje największą wartość ze wszystkich kombinacji.
+- **Lista schematów jest kluczem kombinacji.** Po lewej stoją STA1, EKSP1, SN1, WIATR1, tak jak w projektach na studiach. Przy tych, które działają we wskazanym miejscu, stoi mnożnik, a reszta blednie. Bez kursora lista mówi o miejscu z największą wartością. Osobnej tabeli z setkami kombinacji nie ma.
+- **Kursor na wykresie** podaje wartość ze znakiem i jej kombinację, i przyciąga się do podpisanych wartości. Na telefonie robi to dotknięcie, a dymek stoi u góry, bo przy palcu zasłaniałby ramę.
+- **Schemat** pokazuje swoje obciążenie i swój wykres, bez współczynników. Obciążenie położone przy wybranym schemacie należy do niego, a położone przy obwiedni do pierwszego zmiennego i ekran tam przechodzi. Esc wraca do obwiedni.
+- **Relacje mają wartości z pochodzenia**: stałe zawsze razem, użytkowe dowolnie, śnieg i wiatr jeden naraz. Razem z przechyłem i współczynnikami stoją w zakładce `Norma`, więc kto ich nie szuka, ten ich nie widzi.
+- **Obliczenia** to trzy tabele: rygle, słupy, stopy. Każda liczba ma własną kombinację. Klik otwiera rygiel, słup albo stopę z tą kombinacją, a powrót prowadzi do tabeli. Element i tak sprawdza wszystkie zestawy, więc tabela niczego za nikogo nie wybiera. Mimośród stoi przy słupie tylko dla porównania z zajęciami.
+- **Nic się nie przepisuje.** Rygiel, słup i stopa czytają siły z ramy przy każdej zmianie, a dokument ich nie przechowuje.
+- **Duża rama** liczy obwiednię w osobnym wątku. Do tego czasu na ekranie stoi poprzednia, a w trakcie ruchu ręki liczy się tylko najnowsza.
+- **Na telefonie** wykresy i tabele mają cały ekran pod zdaniem, a schematy i narzędzia stoją pod rysunkiem w widoku 3D.
+
+Co wzięliśmy z innych programów: z Robota i RFEM-a relacje gotowe od pochodzenia obciążenia, zamiast tabeli do wypełnienia; z Soldisa wartość w punkcie podpisaną swoją kombinacją; ze SCIA podział na „razem” i „jeden naraz” oraz klucz kombinacji. SkyCiv ostrzega, że obwiednia nie jest jednym stanem obciążenia, i dlatego w naszych tabelach siły towarzyszące są zawsze z tej samej kombinacji co skrajna. Nasze jest to, że kluczem jest sama lista schematów, a z liczby w tabeli wchodzi się do elementu.
+
 ### Słup
 
 Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
@@ -196,7 +212,7 @@ Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofa
 - **Znak momentu.** Dodatni, gdy siła leży na prawo od osi albo bliżej patrzącego. Prawa strona wykresu, przekroju i słupa to ta sama strona.
 - **Siła w ręku.** Odsunięcie strzałki od osi to mimośród. Przerywana linia przez słup to droga siły: im dalej od osi, tym większy w tym miejscu moment. W osi siła się zatrzaskuje, Alt wyłącza zatrzask i daje dokładność 1 mm.
 - **Pręt w ręku.** Wzdłuż boku zmienia się liczba prętów, w poprzek średnica. Różowa obwódka mówi, że pręt się chwyta, a jego środek, czy jest rozciągany. Poprzednia krzywa zostaje kropkowana do puszczenia, więc widać, o ile urosła.
-- **Zestawy.** `N max`, `M max`, `M min`, jak na zajęciach. Pośrednie z ramy są pod przyciskiem, chyba że któryś decyduje.
+- **Zestawy.** `N max`, `M max`, `M min`, jak na zajęciach. Pośrednie z ramy są pod przyciskiem, chyba że któryś decyduje. Słup otwarty z zestawienia ramy zaczyna od zestawu z klikniętej komórki.
 - **Próba.** Wszystkie siły rosną od zera. Punkt odchodzi od prostej, bo drugi rząd rośnie szybciej niż siła. Oś kończy się wyboczeniem, które leży zwykle kilka razy dalej niż koniec nośności, więc kropkowana część osi ma własną podziałkę.
 - **Przekrój stoi na środku**, dlatego w prawym pasku słupa nie ma zakładki `Przekrój`.
 
@@ -213,7 +229,7 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Zdanie** mówi „Stopa spełnia warunki”, nigdy „wytrzyma”, a obok stoi, czego program nie sprawdza: osiadania i połączenia ze słupem.
 - **Dobierz najmniejszą** liczy w osobnym wątku i jest jednym krokiem cofania. Ciemny jest wtedy, gdy stopa czegoś nie spełnia.
 - **Współczynniki z polskiego załącznika do Eurokodu 7** nie są potwierdzone u źródła. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
-- **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest osobnym dokumentem.
+- **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
 - **Na telefonie** wymiary stoją w wierszu pod rysunkiem, a na nim pojawia się tylko ten, który ktoś właśnie zmienia.
 
 ### Strop
@@ -279,7 +295,7 @@ Na rysunku konstrukcji litery grup należą do niej, a reszta działa tak samo.
 | ⌘A | wszystkie węzły |
 | Enter | otwiera zaznaczony rygiel jak belkę |
 | Delete | usuwa zaznaczone |
-| Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, a w otwartym ryglu powrót do konstrukcji |
+| Esc | cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie, grupa, schemat, a w otwartym ryglu powrót do konstrukcji |
 
 Na stopie K, G, O, Z i M otwierają kształt, grunt, siły, zbrojenie i materiały, a 0 do 3 kierunki. Tab przechodzi przez uchwyty, strzałki je przesuwają, z Alt drobniej.
 
@@ -394,6 +410,13 @@ Konstrukcja z prętów:
 | Konstrukcja, czyli powrót z rygla | lewy, początek paska | `arrow-left` |
 | Powiel w głąb | lewy, przy płaskiej ramie | własny `w-glab` |
 | Połącz, Połóż na | lewy, po kliknięciu skrzyżowania | `combine`, `layers-2` |
+| Obwiednia kombinacji | lewy, obok następnego kroku, gdy rama ma obciążenie zmienne | własny `wykresy` |
+| Obwiednia, STA1, EKSP1, SN1, WIATR1 | lewy, lista schematów | własny `wykresy`, a schemat ma symbol z projektu |
+| Schemat, czyli nowy | lewy, pod listą schematów | `plus` |
+| Połóż obciążenie, Powiel, Usuń schemat | lewy, przy wybranym schemacie | `obciazenie`, `copy-plus`, `trash-2` |
+| Zestawienie sił rygli, słupów i stóp | góra, `Obliczenia` | `calculator` |
+| Każda rama osobno: prosta, w prawo, w lewo | Obliczenia, przy tabeli słupów | `layers-2` |
+| Relacje, przechył, współczynniki kombinacji | prawy, `Norma` | `book-open` |
 | Kolory, wykres na konstrukcji, Patrz | prawy, `Widok` | jak w belce |
 
 Stopa:
@@ -543,7 +566,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | `strop/` | obciążenie zebrane z warstw stropu, w grupie Obciążenia i w notce |
 | `schemat/`, `wykresy/` | schemat z przeciąganiem i wykresy na wspólnej osi |
 | `scena/` | bryła 3D |
-| `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel |
+| `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
 | `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |

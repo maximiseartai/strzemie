@@ -16,6 +16,8 @@ import type { GrupaDanych } from './widok.ts';
 export interface OtwartyPret {
   /** Nazwa z rysunku, na przykład „Rygiel BC”. */
   nazwa: string;
+  /** Mnożniki `sily` w kombinacji, z którą otwarto rygiel z zestawienia. Pokazuje ją stan obliczeniowy. Brak = ta z największym momentem. */
+  pokazany?(sily: readonly Przypadek[]): Float64Array | undefined;
   /** Belka z siłami, od której zaczyna się praca. */
   poczatek: Projekt;
   /** Wpisuje zmienioną belkę do dokumentu, z którego jest, i oddaje ją z siłami po tej zmianie. Ta sama belka = siły zostały. */
@@ -78,11 +80,13 @@ interface StanUkladu {
   pret: OtwartyPret | null;
   /** Słup konstrukcji otwarty we własnym widoku, po nazwie pręta. Zmienia od razu ten dokument, więc cofa się tak jak rysunek. */
   slup: string | null;
+  /** Węzeł, w którym stoi stopa otwarta we własnym widoku. Tak jak słup, zmienia od razu ten dokument. */
+  stopa: string | null;
   zeStropu: ZeStropu | null;
 }
 
 const LIMIT_HISTORII = 200;
-const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null, zeStropu: null };
+const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null, stopa: null, zeStropu: null };
 
 export const useUklad = create<StanUkladu>(() => PUSTY);
 
@@ -166,7 +170,15 @@ export function slupNaEkranie({ uklad, pret, slup }: Pick<StanUkladu, 'uklad' | 
 }
 export const jestSamymSlupem = ({ prety, elementy }: Pick<Uklad, 'prety' | 'elementy'>): boolean => prety.length === 1 && prety[0]!.id === SAM && elementy?.[0]?.rodzaj === 'slup';
 export const useSlupNaEkranie = (): string | null => useUklad(slupNaEkranie);
-export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, gest: null });
+export const pokazSlup = (slup: string | null): void => useUklad.setState({ slup, stopa: null, gest: null });
+
+/** Element stopy, która jest na ekranie. Samodzielna stopa to dokument z kawałkiem słupa, a stopa w ramie musi być otwarta. */
+export function stopaNaEkranie({ uklad, pret, slup, stopa }: Pick<StanUkladu, 'uklad' | 'pret' | 'slup' | 'stopa'>): string | null {
+  if (!uklad?.elementy || pret || slup !== null) return null;
+  const stopy = uklad.elementy.flatMap((e) => (e.rodzaj === 'stopa' ? [e] : []));
+  return (uklad.prety.length === 1 && !uklad.obwiednia ? stopy[0] : stopy.find((e) => e.wezel === stopa))?.id ?? null;
+}
+export const pokazStope = (stopa: string | null): void => useUklad.setState({ stopa, slup: null, gest: null });
 
 export function otworzPret(pret: OtwartyPret): void {
   // Najpierw siły, potem belka: pierwszy widok, który o nią zapyta, musi już wiedzieć, skąd je wziąć.

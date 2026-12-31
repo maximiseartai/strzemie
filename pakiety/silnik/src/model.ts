@@ -5,7 +5,7 @@
 import { DOMYSLNE } from './domyslne.ts';
 import { betonKlasy, betonWWieku, betonZBadan, betonZKruszywem, stalGatunku, type Beton, type Stal } from './materialy.ts';
 import { geometriaPrzekroju, type Geometria, type Strona } from './przekroj/geometria.ts';
-import { przestrzenBelki, type Przestrzen } from './przekroj/kierunek.ts';
+import { przestrzenBelki, trzymanaZBoku, type Przestrzen } from './przekroj/kierunek.ts';
 import { kawalkiPreta, type KawalekPreta } from './przekroj/kawalki.ts';
 import { poleKola, rozmiescPrety, type PretWPrzekroju } from './przekroj/prety.ts';
 import { rozciaganaPolka, rozpietosciZastepcze, wysiegi, zwezPolke, type RozpietosciZastepcze, type ZwezonaPolka } from './przekroj/wspolpraca.ts';
@@ -108,13 +108,16 @@ export interface Uproszczenia {
   calaPolka?: boolean;
 }
 
-export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false, calaPolka = false }: Uproszczenia = {}): Model {
+/** @param zRamy siły, które belce daje rama, choć na samej belce nic nie leży w tych kierunkach */
+export function zbudujModel(projekt: Projekt, { pelzanieLiniowe = false, betonPo28Dniach = false, calaPolka = false }: Uproszczenia = {}, zRamy: Partial<Pick<Przestrzen, 'N' | 'bok'>> = {}): Model {
   const L = projekt.belka.dlugosc;
   const { beton: klasa, betonZBadan: zBadan, cement = DOMYSLNE.cement, rodzajKruszywa = DOMYSLNE.rodzajKruszywa } = projekt.materialy;
   const beton28 = betonZKruszywem(zBadan ? betonZBadan(zBadan) : betonKlasy(klasa), rodzajKruszywa);
   const geometria = geometriaPrzekroju(projekt.przekroj);
   const prety = rozmiescPrety(projekt, geometria);
-  const przestrzen = przestrzenBelki(projekt);
+  const zObciazen = przestrzenBelki(projekt);
+  const przestrzen: Przestrzen | null = zRamy.N || zRamy.bok
+    ? { bok: zRamy.bok || (zObciazen?.bok ?? false), N: zRamy.N || (zObciazen?.N ?? false), trzymana: trzymanaZBoku(projekt) } : zObciazen;
   const rozpietosci = wysiegi(projekt.przekroj).length > 0 ? rozpietosciZastepcze(projekt) : [];
   // Belka zginana też w bok liczy cały podany przekrój, a o zbyt szerokiej półce mówi uwaga.
   const zwezone = calaPolka || przestrzen ? [] : rozpietosci.map((r) => ({ odX: r.odX, doX: r.doX, polki: zwezonePolki(projekt, r) }));

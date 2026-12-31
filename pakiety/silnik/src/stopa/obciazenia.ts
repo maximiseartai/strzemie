@@ -121,10 +121,10 @@ export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): Kombinacj
         obliczeniowe: stanPodstawy(dane, ciezar, sily.razem, g), charakterystyczne,
       }));
     }
-    const { stale, zmienne, psi0 = 1 } = sily;
+    const { stale, zmienne, psi0 = 1, zRamy } = sily;
     const pary: [G: number, Q: number][] = [];
     const dodaj = (G: number, Q: number) => { if (!pary.some(([a, b]) => a === G && b === Q)) pary.push([G, Q]); };
-    if (!puste(zmienne)) {
+    if (!puste(zmienne) && !zRamy) {
       dodaj(sup, kombinacja === '6.10ab' && !wyjatkowa ? psi0 * q : q);
       if (kombinacja === '6.10ab' && !wyjatkowa && psi0 !== 1) dodaj(ksi * sup, q);
       dodaj(inf, q);
@@ -133,10 +133,19 @@ export function kombinacjeStopy(dane: DaneStopy, ciezar: CiezarStopy): Kombinacj
     dodaj(inf, 0);
     const zQ = stanPodstawy(dane, ciezar, razy(stale, 1, zmienne, 1), 1);
     const bezQ = stanPodstawy(dane, ciezar, stale, 1);
-    return pary.map(([G, Q]): KombinacjaStopy => ({
+    const skladane = pary.map(([G, Q]): KombinacjaStopy => ({
       zestaw, sytuacja, gammaCiezaru: G, mnozniki: { G, Q }, nazwa: `${mnoznik(G)}G${Q ? ` + ${mnoznik(Q)}Q` : ''}`,
       obliczeniowe: stanPodstawy(dane, ciezar, razy(stale, G, zmienne, Q), G), charakterystyczne: Q ? zQ : bezQ,
     }));
+    if (!zRamy) return skladane;
+    // Gdy jedno stałe w ramie szkodzi, a drugie pomaga, mają różne mnożniki i siły nie rozpisują się na G i Q.
+    const rozpisane = razy(zRamy.razem, 1, razy(stale, zRamy.G, zmienne, q), -1);
+    const jednaPara = [rozpisane.V, rozpisane.H.L, rozpisane.H.B, rozpisane.M.L, rozpisane.M.B].every((v) => Math.abs(v) < 1e-3);
+    const kombinacjaRamy: KombinacjaStopy = {
+      zestaw, sytuacja, gammaCiezaru: zRamy.G, mnozniki: jednaPara ? { G: zRamy.G, Q: q } : null, nazwa: 'kombinacja z ramy',
+      obliczeniowe: stanPodstawy(dane, ciezar, zRamy.razem, zRamy.G), charakterystyczne: zQ,
+    };
+    return [kombinacjaRamy, ...skladane];
   });
 }
 

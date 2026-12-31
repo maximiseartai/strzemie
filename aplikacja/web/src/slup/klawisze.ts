@@ -1,8 +1,9 @@
 /** Skróty słupa: te same litery i cyfry co w belce. */
 import { useEffect } from 'react';
-import { jestSamymSlupem, pokazSlup, slupNaEkranie, useUklad } from '../stan/uklad.ts';
+import { jestSamymSlupem, slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
+import { wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 
 const GRUPA: Partial<Record<string, GrupaSlupa>> = { d: 'wysokosc', b: 'wysokosc', k: 'ksztalt', p: 'ksztalt', m: 'materialy', z: 'zbrojenie', o: 'sily' };
@@ -18,7 +19,7 @@ function klawisz(e: KeyboardEvent): void {
     // Najpierw prawy pasek, a tym zajmuje się powłoka.
     if (useWidok.getState().panel !== null) return;
     if (otwarte !== null) otworzGrupe(null);
-    else if (!jestSamymSlupem(stan.uklad!)) pokazSlup(null);
+    else if (!jestSamymSlupem(stan.uklad!)) wrocDoRamy();
     else return;
     return zrobione();
   }

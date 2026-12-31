@@ -7,7 +7,7 @@ import { nastepnyTyp, usun, zespol, type Os } from './model.ts';
 import { ustawPodpore } from './podpory.ts';
 import { pretPod, traf } from './przyciaganie.ts';
 import { otworzPretRamy } from './otworz.ts';
-import { odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
+import { naKtorySchemat, odlozPioro, rysowanie, ustaw, zaznacz, type Narzedzie } from './stan.ts';
 import { patrz } from './widok.ts';
 import { otworzDlugosc, otworzWartosc } from './wpisy.ts';
 
@@ -19,7 +19,10 @@ const GRUPA = { k: 'ksztalt', p: 'prety', o: 'obciazenia' } as const;
 
 export function wybierzNarzedzie(narzedzie: Narzedzie | null): void {
   odlozPioro();
-  ustaw({ narzedzie, zaznaczone: null, wpis: null });
+  const { uklad } = useUklad.getState();
+  // Obciążenie należy do schematu, więc obwiednia ustępuje temu, na który ono trafi.
+  const schemat = uklad?.obwiednia && (narzedzie === 'sila' || narzedzie === 'rozlozone' || narzedzie === 'moment') ? naKtorySchemat(uklad) : undefined;
+  ustaw({ narzedzie, zaznaczone: null, wpis: null, wskazane: null, ...(schemat !== undefined && { pokaz: { schemat } }) });
 }
 
 export function usunZaznaczone(): void {
@@ -33,12 +36,13 @@ export const usunPodpory = (ids: readonly string[]): void => zmienUklad((u) => u
 
 /** Esc cofa po jednym poziomie: ciąg prętów, zaznaczenie, narzędzie. */
 function zamknij(): boolean {
-  const { od, zaznaczone, narzedzie, otwarte, ostatni } = rysowanie();
+  const { od, zaznaczone, narzedzie, otwarte, ostatni, pokaz } = rysowanie();
   if (od) odlozPioro();
   else if (narzedzie === 'pret' && ostatni?.samZamkniety) ustaw({ ostatni: { ...ostatni, samZamkniety: false } });
   else if (zaznaczone) zaznacz(null);
   else if (narzedzie) ustaw({ narzedzie: null, blokada: null });
   else if (otwarte) ustaw({ otwarte: null });
+  else if (typeof pokaz === 'object' && pokaz !== null) ustaw({ pokaz: null });
   else return false;
   return true;
 }

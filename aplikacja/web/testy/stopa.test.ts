@@ -36,7 +36,7 @@ describe('siła w ręku', () => {
 
   it('wartości V i H zostają, a siła nie wypada poza stopę', () => {
     const po = ustawMimosrod(u, 0, { L: 9, B: 0 });
-    const [przed, teraz] = [stopaZ(u).sily[0]!.sily, stopaZ(po).sily[0]!.sily];
+    const [przed, teraz] = [stopaZ(u).sily![0]!.sily, stopaZ(po).sily![0]!.sily];
     if (przed.rodzaj !== 'charakterystyczne' || teraz.rodzaj !== 'charakterystyczne') throw new Error();
     expect([teraz.stale.V, teraz.stale.H, teraz.zmienne]).toEqual([przed.stale.V, przed.stale.H, przed.zmienne]);
     expect(mimosrod(po, 0).L).toBeLessThan(1.3);

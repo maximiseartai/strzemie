@@ -4,10 +4,12 @@
  * W osiach układu L leży wzdłuż x, a B wzdłuż z, tak jak w `silyZReakcji`.
  */
 import {
-  betonKlasy, nowyProjekt, OPCJE_STOPY, PARAMETRY_PL, policzStope, stalGatunku, WSPOLCZYNNIKI_GRUNTU_PL, zStopa, type DaneStopy, type KlasaBetonu, type Stopa, type Uwaga, type WynikStopy,
+  betonKlasy, nowyProjekt, OPCJE_STOPY, PARAMETRY_PL, policzStope, stalGatunku, WSPOLCZYNNIKI_GRUNTU_PL, zStopa, type DaneStopy, type KlasaBetonu, type Stopa, type Uwaga, type WynikStopy, type ZestawSilStopy,
 } from '@strzemie/silnik';
 import { element } from './belka.ts';
+import { parametryWRamie, ramaWKombinacjach, type RamaWKombinacjach } from './rama.ts';
 import { zUklad, type ElementStopa, type Pret, type PrzekrojUkladu, type Uklad } from './schemat.ts';
+import { silyNaStope } from './zestawienia.ts';
 
 export const ID_STOPY = 'stopa';
 const [WEZEL, GLOWICA, SLUP] = ['podstawa', 'slup', 'slup'] as const;
@@ -50,26 +52,39 @@ export function zmienSlupStopy(uklad: Uklad, { wezel }: Pick<ElementStopa, 'weze
   return p ? { ...uklad, przekroje: uklad.przekroje.map((s) => (s.id === p.przekroj ? przekrojSlupa(s.id, slup, obrocony(p)) : s)) } : uklad;
 }
 
+/** Stopa, o której siłach już wiadomo, także gdy dał je dopiero rachunek ramy. */
+export type StopaZSilami = ElementStopa & { sily: ZestawSilStopy[] };
+
 export type StopaUkladu =
-  | { ok: true; element: ElementStopa; dane: DaneStopy; wynik: WynikStopy }
+  | { ok: true; element: StopaZSilami; dane: DaneStopy; wynik: WynikStopy }
   /** Stopa, której nie da się policzyć, na przykład mniejsza od słupa. `pole` uwagi zaczyna się od `stopa`. */
   | { ok: false; element: ElementStopa; uwagi: Uwaga[] };
 
 export function policzStopeUkladu(uklad: Uklad, idElementu: string): StopaUkladu {
-  const e = element(uklad, idElementu, 'stopa');
+  const zapisana = element(uklad, idElementu, 'stopa');
   const blad = (pole: string, tresc: string): Uwaga => ({ poziom: 'blad', pole, tresc });
+  const r = zapisana.sily ? null : ramaWKombinacjach(uklad, zapisana.parametry);
+  if (r && !r.ok) return { ok: false, element: zapisana, uwagi: r.uwagi };
+  const e: StopaZSilami = { ...zapisana, sily: zapisana.sily ?? silyZRamy(r!, zapisana) };
   const slup = slupStopy(uklad, e);
   if (!slup) return { ok: false, element: e, uwagi: [blad('stopa.slup', 'Słup nad stopą musi być prostokątny albo okrągły.')] };
   const stopa = zStopa.safeParse({ ...e.stopa, slup });
   if (!stopa.success) return { ok: false, element: e, uwagi: stopa.error.issues.map((i) => blad(['stopa', ...i.path].join('.'), i.message)) };
   const dane: DaneStopy = {
-    stopa: stopa.data, grunt: e.grunt, beton: betonKlasy(e.beton), stal: stalGatunku(e.stal), ciezar: e.ciezar, kruszywo: e.kruszywo, parametry: e.parametry,
+    stopa: stopa.data, grunt: e.grunt, beton: betonKlasy(e.beton), stal: stalGatunku(e.stal), ciezar: e.ciezar, kruszywo: e.kruszywo, parametry: parametryWRamie(uklad, e.parametry),
     wspolczynniki: { ...WSPOLCZYNNIKI_GRUNTU_PL, ...e.wspolczynniki }, opcje: { ...OPCJE_STOPY, ...e.opcje }, zestawy: e.sily,
   } as DaneStopy;
   return { ok: true, element: e, dane, wynik: policzStope(dane) };
 }
 
-type Wymagane = Pick<ElementStopa, 'stopa' | 'grunt' | 'sily'>;
+/** Zestawy z obwiedni ramy dla stopy o tych wymiarach. */
+export function silyZRamy(r: RamaWKombinacjach, { wezel, stopa }: Pick<ElementStopa, 'wezel' | 'stopa'>): ZestawSilStopy[] {
+  const { L, B } = stopa.stopnie[0]!;
+  const ramie = stopa.poziomSil ?? stopa.stopnie.reduce((s, p) => s + p.h, 0);
+  return silyNaStope(r, wezel, { L, B, ramie, przesuniecie: stopa.przesuniecie }).map(({ id, nazwa, sytuacja, sily }) => ({ id, nazwa, sytuacja, sily }));
+}
+
+type Wymagane = Pick<StopaZSilami, 'stopa' | 'grunt' | 'sily'>;
 
 /** Stopa samodzielna: układ z kawałkiem słupa, który na niej stoi. */
 export function nowaStopa({ nazwa = 'Stopa', slup, betonSlupa = 'C25/30', ...e }: Wymagane & Partial<Omit<ElementStopa, 'id' | 'rodzaj' | 'wezel' | 'nazwa'>> & { nazwa?: string; slup: SlupStopy; betonSlupa?: KlasaBetonu }): Uklad {

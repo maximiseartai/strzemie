@@ -27,5 +27,11 @@ interface StanSlupa {
 const NA_START: StanSlupa = { otwarte: null, zestaw: null, kierunek: null, naKrzywej: null, bylaKrzywa: null, kolory: true, widok: 'start', dobor: null };
 export const useStanSlupa = create<StanSlupa>(() => NA_START);
 export const ustawStan = (z: Partial<StanSlupa>): void => useStanSlupa.setState(z);
-export const odNowa = (): void => useStanSlupa.setState(NA_START);
+/** Zestaw, z którym ktoś otwiera słup z zestawienia ramy. */
+let poczatek: Partial<StanSlupa> = {};
+export const zacznijOd = (z: Partial<StanSlupa>): void => { poczatek = z; };
+export const odNowa = (): void => {
+  useStanSlupa.setState({ ...NA_START, ...poczatek });
+  poczatek = {};
+};
 export const otworzGrupe = (otwarte: GrupaSlupa | null): void => ustawStan({ otwarte });

@@ -1,28 +1,39 @@
 /** Zmiany stopy jako czyste funkcje na dokumencie. Każda pilnuje, żeby słup mieścił się na stopie, a stopa w gruncie, więc rysunek zawsze da się policzyć. */
-import { SILY_ZEROWE, wymiarySlupa, wysokoscStopy, type KierunekStopy, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
-import { nowaStopa, policzStopeUkladu, slupStopy, zmienSlupStopy, type ElementStopa, type StopaUkladu, type Uklad } from '@strzemie/uklady';
+import { SILY_ZEROWE, wymiarySlupa, wysokoscStopy, type KierunekStopy, type Parametry, type SilyStopy, type Stopa, type ZestawSilStopy } from '@strzemie/silnik';
+import { nowaStopa, parametryWRamie, policzStopeUkladu, slupStopy, zmienSlupStopy, type ElementStopa, type StopaUkladu, type Uklad } from '@strzemie/uklady';
 
 import type { SilyZeSlupa } from '../stan/na-stope.ts';
+import { useUklad } from '../stan/uklad.ts';
+import { nowyId, zParametrami } from '../uklad/model.ts';
 
 export type Slup = Stopa['slup'];
 export type Bryla = ElementStopa['stopa'];
 /** Co się zmienia razem: płaska i schodkowa to stopy, ława to pasek ściany. */
 export type Ksztalt = 'plaska' | 'schodkowa' | 'lawa';
 
-export const stopaZ = (u: Uklad): ElementStopa => u.elementy!.find((e): e is ElementStopa => e.rodzaj === 'stopa')!;
-const zmien = (u: Uklad, f: (e: ElementStopa) => ElementStopa): Uklad => ({ ...u, elementy: u.elementy!.map((e) => (e.rodzaj === 'stopa' ? f(e) : e)) });
+/** Rama może mieć kilka stóp, a mowa jest zawsze o tej, którą otwarto. Samodzielny dokument ma jedną. */
+export const stopaZ = (u: Uklad): ElementStopa => { const { stopa } = useUklad.getState(); const stopy = u.elementy!.filter((e): e is ElementStopa => e.rodzaj === 'stopa'); return stopy.find((e) => e.wezel === stopa) ?? stopy[0]!; };
+const zmien = (u: Uklad, f: (e: ElementStopa) => ElementStopa): Uklad => { const swoja = stopaZ(u); return { ...u, elementy: u.elementy!.map((e) => (e === swoja ? f(swoja) : e)) }; };
 export const zmienElement = (u: Uklad, zmiana: Partial<ElementStopa>): Uklad => zmien(u, (e) => ({ ...e, ...zmiana }));
 export const zmienBryle = (u: Uklad, zmiana: Partial<Bryla>): Uklad => zmien(u, (e) => ({ ...e, stopa: { ...e.stopa, ...zmiana } }));
 /** Słup, którego silnik nie zna, zastępuje kwadrat, żeby było co narysować obok zdania z powodem. */
 export const slupZ = (u: Uklad): Slup => slupStopy(u, stopaZ(u)) ?? { ksztalt: 'prostokat', L: 400, B: 400 };
 
-const wyniki = new WeakMap<Uklad, StopaUkladu>();
+const wyniki = new WeakMap<ElementStopa, { u: Uklad; w: StopaUkladu }>();
 /** Liczy się raz na dokument, a przy przeciąganiu w każdej klatce: trwa około milisekundy. */
 export function policzona(u: Uklad): StopaUkladu {
-  let w = wyniki.get(u);
-  if (!w) wyniki.set(u, (w = policzStopeUkladu(u, stopaZ(u).id)));
+  const e = stopaZ(u);
+  const jest = wyniki.get(e);
+  if (jest?.u === u) return jest.w;
+  const w = policzStopeUkladu(u, e.id);
+  wyniki.set(e, { u, w });
   return w;
 }
+
+/** Siły, z którymi stopa jest liczona. Stopa w ramie nie ma ich w dokumencie, tylko bierze z obwiedni. */
+export const silyZ = (u: Uklad): readonly ZestawSilStopy[] => policzona(u).element.sily ?? [];
+/** Siły z ramy zmienia się w ramie. */
+export const zRamy = (u: Uklad): boolean => stopaZ(u).sily === undefined;
 
 export const ksztalt = ({ rodzaj, stopnie }: Bryla): Ksztalt => (rodzaj === 'lawa' ? 'lawa' : stopnie.length > 1 ? 'schodkowa' : 'plaska');
 export const wysokosc = wysokoscStopy;
@@ -98,7 +109,7 @@ export function ustawKsztalt(u: Uklad, na: Ksztalt): Uklad {
   if (na === 'lawa' || stopa.rodzaj === 'lawa') {
     const wzor = na === 'lawa' ? startowaLawa() : startowaStopa();
     const { stopa: nowa, sily } = stopaZ(wzor);
-    const baza = zmienSlupStopy({ ...u, elementy: u.elementy!.map((e) => (e.rodzaj === 'stopa' ? { ...e, stopa: { ...nowa, glebokosc: Math.max(stopa.glebokosc, wysokosc(nowa)) }, sily } : e)) }, stopaZ(u), slupZ(wzor));
+    const baza = zmienSlupStopy({ ...u, elementy: u.elementy!.map((e) => (e === stopaZ(u) ? { ...stopaZ(u), stopa: { ...nowa, glebokosc: Math.max(stopa.glebokosc, wysokosc(nowa)) }, sily } : e)) }, stopaZ(u), slupZ(wzor));
     return na === 'schodkowa' ? ustawKsztalt(baza, na) : baza;
   }
   const [podstawa] = stopa.stopnie as [Bryla['stopnie'][number]];
@@ -129,6 +140,7 @@ export function ustawMimosrod(u: Uklad, nr: number, cel: { L: number; B: number 
   const k = r.ok ? r.wynik.kombinacje[nr] : undefined;
   if (!k) return u;
   const e = stopaZ(u);
+  if (!e.sily) return u;
   const ktore = ktoreSily(e);
   const { V, M } = k[ktore].efektywne;
   if (!(V > 0)) return u;
@@ -136,11 +148,14 @@ export function ustawMimosrod(u: Uklad, nr: number, cel: { L: number; B: number 
   const doCelu = (q: KierunekStopy) => (rodzaj === 'lawa' && q === 'L' ? 0 : wZakresie(cel[q], -NAJDALEJ * podstawa![q], NAJDALEJ * podstawa![q]) * V - M[q]);
   const d = { L: doCelu('L'), B: doCelu('B') };
   const [krok, G, Q] = [krokMomentu(V), ...(ktore === 'obliczeniowe' ? [k.mnozniki?.G ?? 1, k.mnozniki?.Q ?? 0] as const : [1, k.mnozniki?.Q ? 1 : 0] as const)];
-  const naZestaw = ({ sily, ...z }: ZestawSilStopy): ZestawSilStopy => {
-    if (sily.rodzaj === 'obliczeniowe') {
+  const naZestaw = ({ sily: zapisane, ...z }: ZestawSilStopy): ZestawSilStopy => {
+    if (zapisane.rodzaj === 'obliczeniowe') {
+      const sily = zapisane;
       const g = ktore === 'obliczeniowe' ? 1 : 1 / (sily.srednia ?? 1.4);
       return { ...z, sily: { ...sily, razem: zMomentem(sily.razem, { L: d.L / g, B: d.B / g }, krok) } };
     }
+    // Siła przesunięta ręką nie jest już kombinacją, którą wybrała rama.
+    const { zRamy: _, ...sily } = zapisane;
     const ile = ({ M: m }: SilyStopy, g: number) => g * Math.hypot(m.L, m.B);
     const zmienne = Q > 0 && ile(sily.zmienne, Q) > ile(sily.stale, G);
     const przez = (g: number) => ({ L: d.L / g, B: d.B / g });
@@ -151,14 +166,14 @@ export function ustawMimosrod(u: Uklad, nr: number, cel: { L: number; B: number 
 /** Dalej stopa się przewraca, a naprężenie rośnie bez granic. */
 const NAJDALEJ = 0.46;
 
-export const zmienZestaw = (u: Uklad, id: string, f: (z: ZestawSilStopy) => ZestawSilStopy): Uklad => zmienElement(u, { sily: stopaZ(u).sily.map((z) => (z.id === id ? f(z) : z)) });
-export function dodajZestaw(u: Uklad): Uklad {
-  const { sily } = stopaZ(u);
+const zmienSily = (u: Uklad, f: (sily: ZestawSilStopy[]) => ZestawSilStopy[]): Uklad => { const { sily } = stopaZ(u); return sily ? zmienElement(u, { sily: f(sily) }) : u; };
+export const zmienZestaw = (u: Uklad, id: string, f: (z: ZestawSilStopy) => ZestawSilStopy): Uklad => zmienSily(u, (sily) => sily.map((z) => (z.id === id ? f(z) : z)));
+export const dodajZestaw = (u: Uklad): Uklad => zmienSily(u, (sily) => {
   let nr = sily.length + 1;
   while (sily.some((z) => z.id === `z${nr}`)) nr++;
-  return zmienElement(u, { sily: [...sily, { ...sily.at(-1)!, id: `z${nr}`, nazwa: `Zestaw ${nr}` }] });
-}
-export const usunZestaw = (u: Uklad, id: string): Uklad => (stopaZ(u).sily.length < 2 ? u : zmienElement(u, { sily: stopaZ(u).sily.filter((z) => z.id !== id) }));
+  return [...sily, { ...sily.at(-1)!, id: `z${nr}`, nazwa: `Zestaw ${nr}` }];
+});
+export const usunZestaw = (u: Uklad, id: string): Uklad => zmienSily(u, (sily) => (sily.length < 2 ? sily : sily.filter((z) => z.id !== id)));
 
 /** Siły zmienione ręcznie nie są już tymi, które oddał słup. */
 export const bezPochodzenia = (u: Uklad): Uklad => zmien(u, (e) => {
@@ -187,17 +202,36 @@ const startowaLawa = (): Uklad => nowaStopa({
 function zeWstepnymiWymiarami(u: Uklad): Uklad {
   const e = stopaZ(u);
   const q = e.grunt.rodzaj === 'opor' ? e.grunt.q : 250;
-  const V = Math.max(...e.sily.map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem.V : 1.35 * s.stale.V + 1.5 * s.zmienne.V)), 1);
+  const sily = silyZ(u).map(({ sily: s }) => (s.rodzaj === 'obliczeniowe' ? s.razem : (s.zRamy?.razem ?? { V: 1.35 * s.stale.V + 1.5 * s.zmienne.V, H: s.stale.H, M: s.stale.M })));
+  const V = Math.max(...sily.map((s) => s.V), 1);
   const c = wymiarySlupa(slupZ(u));
   // Zapas 40% idzie po połowie na ciężar stopy i na mimośród.
-  const bok = Math.min(Math.ceil(Math.sqrt((1.4 * V) / q) / 0.1) * 0.1, 8);
+  let bok = Math.ceil(Math.sqrt((1.4 * V) / q) / 0.1) * 0.1;
+  // Pod słupem ramy moment bywa większy niż ten zapas. Nacisk na krawędzi rośnie wtedy z sześcianem boku, więc sprawdzamy go wprost.
+  const naKrawedzi = (b: number) => Math.max(...sily.map((s) => (1.2 * s.V) / b ** 2 + (6 * (Math.hypot(s.M.L, s.M.B) + Math.hypot(s.H.L, s.H.B) * 0.5)) / b ** 3));
+  while (e.sily === undefined && bok < 8 && naKrawedzi(bok) > q) bok += 0.1;
+  bok = Math.min(Math.round(bok * 10) / 10, 8);
   const h = Math.max(Math.ceil((bok - Math.min(c.L, c.B)) / 4 / 0.05) * 0.05, 0.3);
   const plytko = zmienBryle(u, { glebokosc: Math.max(e.stopa.glebokosc, h + 0.4) });
   const po = ustawWysokosc(ustawBok(ustawBok(plytko, 'L', bok), 'B', bok), h);
   const { zbrojenie } = stopaZ(po).stopa;
-  const pretow = Math.max(Math.round(bok / 0.15), 4);
-  return zmienBryle(po, { zbrojenie: { ...zbrojenie, L: { liczba: pretow, srednica: 16 }, B: { liczba: pretow, srednica: 16 } } });
+  // W małej stopie gruby pręt nie zdąży się zakotwić między słupem a krawędzią.
+  const [rozstaw, srednica] = e.sily === undefined && bok < 2.4 ? [0.1, bok < 1.8 ? 10 : 12] : [0.15, 16];
+  const pretow = Math.max(Math.round(bok / rozstaw), 4);
+  return zmienBryle(po, { zbrojenie: { ...zbrojenie, L: { liczba: pretow, srednica }, B: { liczba: pretow, srednica } } });
 }
+
+/** Stopa pod słupem ramy. Sił nie zapisuje, bo bierze je z obwiedni. Druga stopa tej samej ramy zaczyna od gruntu i betonu pierwszej. */
+export function zeStopaRamy(u: Uklad, wezel: string): Uklad {
+  if (u.elementy?.some((e) => e.rodzaj === 'stopa' && e.wezel === wezel)) return u;
+  const wzor = u.elementy?.find((e): e is ElementStopa => e.rodzaj === 'stopa') ?? stopaZ(startowaStopa());
+  const { sily: _, skadSily: __, ...e } = wzor;
+  const nowa: ElementStopa = { ...e, id: nowyId(u.elementy ?? [], 'e'), wezel, stopa: { ...e.stopa, stopnie: [{ L: 8, B: 8, h: 0.5 }], przesuniecie: { L: 0, B: 0 } } };
+  return zeWstepnymiWymiarami({ ...u, elementy: [...(u.elementy ?? []), nowa] });
+}
+/** Współczynniki kombinacji ma rama, gdy jest w niej obwiednia, a inaczej sama stopa. */
+export const parametryStopy = (u: Uklad): Parametry => parametryWRamie(u, stopaZ(u).parametry);
+export const zmienParametry = (u: Uklad, zmiana: Partial<Parametry>): Uklad => { const przed = parametryStopy(u); const po = { ...przed, ...zmiana }; return zParametrami(zmienElement(u, { parametry: po }), przed, po); };
 
 /** Stopa z siłami, które oddał słup. */
 export function stopaPodSlup({ nazwa, slup, beton, zestawy, uwaga }: Omit<SilyZeSlupa, 'wroc'>): Uklad {

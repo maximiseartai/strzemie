@@ -39,7 +39,7 @@ function policz(u: Uklad, e: ElementSlup, przyklad: boolean): WynikEkranu {
   return s.ok ? { ok: true, u, e, przyklad, s, zapas: zapasSlupa(s.dane) } : s;
 }
 function tylkoZbrojenie({ u: a, e: x }: PoliczonySlup, b: Uklad, y: ElementSlup): boolean {
-  if (x.id !== y.id || !(['wezly', 'prety', 'materialy', 'przekroje', 'przypadki', 'obciazenia', 'kombinacje', 'laczniki', 'ruchy', 'scinanie'] as const).every((k) => a[k] === b[k])) return false;
+  if (x.id !== y.id || !(['wezly', 'prety', 'materialy', 'przekroje', 'przypadki', 'obciazenia', 'kombinacje', 'laczniki', 'ruchy', 'scinanie', 'obwiednia'] as const).every((k) => a[k] === b[k])) return false;
   const klucze = new Set([...Object.keys(x), ...Object.keys(y)] as (keyof ElementSlup)[]);
   return [...klucze].every((k) => k === 'zbrojenie' || x[k] === y[k]);
 }

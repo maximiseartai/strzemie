@@ -48,6 +48,26 @@
 .sily[data-kolumny='2'] > .wierszSil:first-of-type > span:first-child {
   grid-column: 1;
 }
+.zRamy {
+  width: 100%;
+  border-collapse: collapse;
+}
+.zRamy :is(th, td) {
+  padding: var(--o-1) 0 var(--o-1) var(--o-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  text-align: right;
+  vertical-align: top;
+}
+.zRamy th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.zRamy thead th {
+  color: var(--tekst-2);
+  white-space: nowrap;
+}
 /* Liczby, które należą do stropu: stoją tam, gdzie zwykle są pola. */
 .podana {
   padding-right: var(--o-2);
