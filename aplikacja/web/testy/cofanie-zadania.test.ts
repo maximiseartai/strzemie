@@ -73,6 +73,16 @@ it('wpisujesz tę samą liczbę, która stała: Cofnij nie dostaje pustego kroku
   expect(naZewnatrz()).toBeNull();
 });
 
+it('wracasz w tym samym wpisie do danych z listy: nie ma czego cofać ani przywracać', () => {
+  const { temperatury } = naEkranie();
+
+  for (const t of [{ naZewnatrz: -20, wSrodku: 20, montaz: 10 }, temperatury]) zmienZadanie((z) => ({ ...z, temperatury: t }), 't-naZewnatrz');
+  zakonczZmiane();
+
+  expect(zmienione()).toBeNull();
+  expect(mozna('cofnij')).toBe(false);
+});
+
 it('zmieniasz zadanie, potem belkę, i cofasz: wraca belka, a z nią jej zadanie', () => {
   wpisujesz(-5);
   const przed = moja();
