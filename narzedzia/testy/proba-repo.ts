@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process';
 import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, resolve } from 'node:path';
 
 export interface Wynik {
   readonly kod: number;
@@ -32,6 +32,8 @@ const SPRAWDZ = join(KORZEN, 'narzedzia/lint/sprawdz.ts');
 
 export const DLUG = 'narzedzia/lint/dlug.json';
 
+const SCIEZKA_BEZ_NPM = (process.env['PATH'] ?? '').split(delimiter).filter((katalog) => !katalog.endsWith(join('node_modules', '.bin'))).join(delimiter);
+
 const katalogi: string[] = [];
 
 export async function posprzataj(): Promise<void> {
@@ -53,7 +55,7 @@ export async function konfiguracja(reguly: Readonly<Record<string, string>> = {}
 function repoWKatalogu(katalog: string): ProbneRepo {
   function uruchom(program: string, argumenty: readonly string[], podstawa = ''): Promise<Wynik> {
     return new Promise((gotowe) => {
-      execFile(program, argumenty, { cwd: katalog, env: { ...process.env, DLUG_PODSTAWA: podstawa } }, (blad, stdout, stderr) => {
+      execFile(program, argumenty, { cwd: katalog, env: { ...process.env, PATH: SCIEZKA_BEZ_NPM, DLUG_PODSTAWA: podstawa } }, (blad, stdout, stderr) => {
         gotowe({ kod: blad === null ? 0 : Number(blad.code), wyjscie: `${stdout}${stderr}` });
       });
     });
