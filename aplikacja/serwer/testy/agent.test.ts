@@ -65,8 +65,9 @@ describe('stdio bez okna', () => {
     expect(p.plik().adres).toBeNull();
     const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
     const stan = await wolaj(k, 'stan');
-    expect(stan.dane.gdzie).toMatch(/nie jest uruchomione/);
-    const po = await wolaj(k, 'zmien', { wersja: stan.dane.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 610 }] });
+    expect(stan.dane.gdzie).toMatch(/nie jest uruchomione.*belka startowa programu, a nie praca użytkownika/);
+    const nowy = await wolaj(k, 'dokument', { wersja: stan.dane.wersja, zrob: { co: 'nowy', rodzaj: 'belka', nazwa: 'Od agenta' } });
+    const po = await wolaj(k, 'zmien', { wersja: nowy.dane.wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 610 }] });
     expect(po.blad).toBe(false);
     expect((await wolaj(k, 'oddaj', { format: 'link' })).dane.link).toMatch(/^http:\/\/localhost:4310\/#belka=/);
     expect((await wolaj(k, 'ekran', { wersja: po.dane.wersja, widok: 'wykresy' })).tekst).toMatch(/żadne nie jest otwarte/);
@@ -86,6 +87,28 @@ describe('stdio bez okna', () => {
     await k.close();
     await drugi.zamknij();
     posprzataj(drugi);
+  });
+  it('nowy proces przy zamkniętym programie nie liczy belki startowej, choćby dostał wersję z poprzedniego', async () => {
+    const p = await wlaczony();
+    await udawaneOkno(p);
+    const pierwszy = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+    const { dane: { wersja: zOkna } } = await wolaj(pierwszy, 'stan');
+    await pierwszy.close();
+    await p.zamknij();
+    const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+    const { dane: { wersja: zPamieci } } = await wolaj(k, 'stan');
+
+    const odpowiedzi = [
+      await wolaj(k, 'policz', { pytanie: { o: 'sily' } }), await wolaj(k, 'policz', { wersja: zPamieci, pytanie: { o: 'sily' } }), await wolaj(k, 'oddaj', { format: 'json' }), await wolaj(k, 'oddaj', { format: 'link' }),
+      await wolaj(k, 'dobierz', { czego: 'zbrojenie' }), await wolaj(k, 'zmien', { wersja: zPamieci, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 700 }] }),
+    ];
+
+    for (const o of odpowiedzi) expect(o).toMatchObject({ blad: true, tekst: expect.stringMatching(/Nic nie policzono.*zacznij nowy dokument/) });
+    expect(await wolaj(k, 'policz', { wersja: zOkna, pytanie: { o: 'sily' } })).toMatchObject({ blad: true });
+    const nowy = await wolaj(k, 'dokument', { wersja: zPamieci, zrob: { co: 'nowy', rodzaj: 'belka', nazwa: 'Od agenta' } });
+    expect((await wolaj(k, 'policz', { wersja: nowy.dane.wersja, pytanie: { o: 'sily' } })).blad).toBe(false);
+    await k.close();
+    posprzataj(p);
   });
   it.each(['stan', 'policz', 'oddaj', 'dobierz', 'zmien', 'bez wersji'] as const)('po zamknięciu programu %s odmawia, zamiast liczyć belkę startową', async (co) => {
     const p = await wlaczony();
@@ -163,7 +186,7 @@ it('token nie trafia do obcego programu, który zajął ten sam port na [::1]', 
 
   await new Promise<void>((ok) => { obcy.listen(serwer.port, '::1', ok); });
   const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
-  expect((await wolaj(k, 'stan')).dane.gdzie).toMatch(/^bez okna: Strzemię działa, ale nikt go nie otworzył.*http:\/\/localhost:/);
+  expect((await wolaj(k, 'stan')).dane.gdzie).toMatch(/^bez okna: Strzemię działa pod adresem http:\/\/localhost:\d+\S*, ale nikt go nie otworzył/);
   expect(przejete).toEqual([]);
   expect((await (await fetch(`http://127.0.0.1:${serwer.port}/api/agent`)).json())).toMatchObject({ adres: `http://127.0.0.1:${serwer.port}/mcp` });
   await k.close();

@@ -7,7 +7,14 @@ import { cudze, idy, zdanie } from './zdanie.ts';
 
 export type Otwarty = Omit<Migawka, 'tresc'> & { tresc: Tresc; cel: Cel };
 
-export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna }: { element?: string | undefined; wersja?: string | undefined; idOkna?: string | undefined } = {}): Promise<Otwarty> {
+interface CoCzytac {
+  readonly element?: string | undefined;
+  readonly wersja?: string | undefined;
+  readonly idOkna?: string | undefined;
+  readonly takzeBelkaStartowa?: true;
+}
+
+export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOdczytu }, { element, wersja, idOkna, takzeBelkaStartowa }: CoCzytac = {}): Promise<Otwarty> {
   if (wersja !== undefined && !zWersja.safeParse(wersja).success) throw new BladNarzedzia(zdanie`${cudze(wersja)} nie jest wersją. Weź ją z ostatniego wyniku stan albo zmien.`);
   const id = wersja === undefined ? idOkna : oknoWersji(wersja);
   const m = await okno.wykonaj({ co: 'migawka', ...(id !== undefined && { okno: id }) }, { kto, przerwij });
@@ -19,6 +26,8 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
 
   if (id !== undefined && oknoWersji(m.wersja) !== id) throw new BladNarzedzia(KOMUNIKATY.nieMaTegoOkna);
+
+  if (m.bezOkna?.nietkniete && !takzeBelkaStartowa) throw new BladNarzedzia(KOMUNIKATY.nicNieOtwarto(m.bezOkna.adres));
   const tresc = wczytanaTresc(m.tresc).tresc;
 
   return { ...m, tresc, cel: cel(tresc, element) };
@@ -43,6 +52,8 @@ export function zrobione(o: Odpowiedz): string {
 
 export function zSkadZmiany({ bezOkna, ekran }: Pick<Migawka, 'bezOkna' | 'ekran'>): string {
   if (!bezOkna) return ekran.widoczne ? 'w oknie Strzemienia' : 'w oknie Strzemienia, które jest teraz w tle';
+
+  if (bezOkna.nietkniete) return `bez okna: ${KOMUNIKATY.nicNieOtwarto(bezOkna.adres)} To, co widać niżej, to belka startowa programu, a nie praca użytkownika.`;
   const pamiec = 'więc liczę w pamięci i niczego nie widać na ekranie. Projekt oddasz linkiem przez oddaj';
 
   return bezOkna.adres ? `bez okna: Strzemię działa, ale nikt go nie otworzył, ${pamiec}. Gdy użytkownik otworzy ${bezOkna.adres}, następne wywołanie pokaże tam ten projekt` : `bez okna: Strzemię nie jest uruchomione, ${pamiec}`;

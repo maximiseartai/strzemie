@@ -118,7 +118,7 @@ export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: stri
 
       const wynik = await pamiec.wykonaj(polecenie, zlecajacy);
 
-      return wynik.stan === 'migawka' && brak ? { ...wynik, bezOkna: brak } : wynik;
+      return wynik.stan === 'migawka' && wynik.bezOkna && brak ? { ...wynik, bezOkna: { ...wynik.bezOkna, ...brak } } : wynik;
     },
     przedstaw: async (kto) => { await wyslij(kto, null); },
     wPamieci: doPrzeniesienia,

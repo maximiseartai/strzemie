@@ -32,7 +32,7 @@ agent -- HTTP ---> /mcp (liczy wątek serwera) ----------^
 | Most, token, oba wejścia MCP | `aplikacja/serwer/src/agent` |
 | Wykonanie w oknie i strona „Agent” | `aplikacja/web/src/agent` |
 
-Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi do okna każdy dokument z tej pracy, razem ze śladem. Gdy agent widział już okno, a program zniknął, proces odmawia: w pamięci ma tylko belkę startową.
+Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową treść razem z `wersja`. Okno przyjmuje ją tylko wtedy, gdy nic się w nim nie zmieniło. Bez otwartego okna proces stdio liczy w pamięci i oddaje link, a po otwarciu programu przenosi do okna każdy dokument z tej pracy, razem ze śladem. Gdy agent widział już okno, a program zniknął, proces odmawia. Nowy proces bez okna też: dopóki agent nie zacznie dokumentu, w pamięci jest tylko belka startowa, więc działają `stan` i `dokument`, a reszta mówi, co zrobić (`czytaj.ts`).
 
 ## Reguły i co ich pilnuje
 
@@ -48,6 +48,7 @@ Narzędzie bierze migawkę dokumentu, liczy na niej poza oknem i odsyła gotową
 | Tekst z dokumentu wchodzi do zdania błędu tylko jako cytat | typ `Zdanie` w `zdanie.ts` |
 | Narzędzie do odczytu nie zmienia dokumentu | typ i lista `DOZWOLONE` w `typ.ts` |
 | Jedno wywołanie to jeden krok cofania | `umowa.test.ts`, `zmien.test.ts` |
+| n cofnięć i n ponowień wraca przez te same dokumenty, także w otwartym elemencie i na zmianę z człowiekiem | `aplikacja/web/testy/cofanie-w-elemencie.test.ts` |
 | Każde pole ma polską nazwę, a liczba jednostkę | `umowa.test.ts` |
 | Opisy mieszczą się w 12 000 znaków, a wynik w 8 KB | `umowa.test.ts` |
 | Dowolne wartości kończą się zmianą albo zdaniem, co poprawić | `losowe.test.ts`, więcej ziaren: `STRZEMIE_ZIAREN=60` |
