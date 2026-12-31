@@ -26,9 +26,8 @@ function powodBledu(tresc: string, katalog: string): string | null {
   return pola.data.name === katalog ? null : `Pole name ma być takie jak katalog: ${katalog}.`;
 }
 
-export function sprawdzNaglowekUmiejetnosci(plik: string, wczytaj: () => string): Uwaga[] {
-  if (basename(plik) !== 'SKILL.md') return [];
-  const powod = powodBledu(wczytaj(), basename(dirname(plik)));
+export function sprawdzNaglowekUmiejetnosci(plik: string, tresc: string): Uwaga[] {
+  const powod = powodBledu(tresc, basename(dirname(plik)));
 
   return powod === null ? [] : [{ plik, linia: 1, regula: NAGLOWEK_UMIEJETNOSCI, wartosc: 1, powod }];
 }
