@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { ile } from './lista.ts';
-import { podglad, poUlozeniu, wystajace } from './papier.ts';
+import { podglad, wystajace } from './papier.ts';
 import { doDruku, expect, odpowiedz, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -55,7 +55,7 @@ test('na wolnym komputerze „Drukuj” zaraz po „Pełne kroki” czeka na sp�
   await page.getByRole('button', { name: 'Stopa', exact: true }).click();
   await expect(odpowiedz(page)).toBeVisible();
   await doDruku(page, 'Opis obliczeń');
-  await poUlozeniu(page);
+  await expect(podglad(page)).toHaveAttribute('aria-busy', 'true');
   const skrot = await ile(podglad(page).getByRole('article'));
   await page.getByRole('button', { name: 'Pozycje' }).click();
   await nagrywaj(page);
