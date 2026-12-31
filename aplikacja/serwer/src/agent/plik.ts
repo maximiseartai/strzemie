@@ -3,7 +3,7 @@ import { chmodSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node
 import { resolve } from 'node:path';
 import { z } from 'zod';
 
-const zPlikAgenta = z.object({ token: z.string().regex(/^[\w-]{40,100}$/), adres: z.url().nullable(), wersja: z.string() });
+const zPlikAgenta = z.object({ token: z.string().regex(/^[\w-]{40,100}$/), adres: z.url().nullable(), wersja: z.string(), port: z.number().int().positive().optional(), strona: z.string().optional() });
 
 export type PlikAgenta = z.infer<typeof zPlikAgenta>;
 
@@ -20,6 +20,8 @@ export function odczytajPlik(sciezka: string): PlikAgenta | null {
     return null;
   }
 }
+
+export const ostatniPort = (katalog: string): number | null => odczytajPlik(sciezkaPlikuAgenta(katalog))?.port ?? null;
 
 function zapiszTajny(sciezka: string, tresc: string): void {
   const tymczasowy = `${sciezka}.${process.pid}`;

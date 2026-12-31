@@ -44,7 +44,7 @@ export function idy(lista: readonly string[]): Zdanie {
   return zZdania.parse(pokazane.length === 0 ? 'żadne' : `${pokazane.join(', ')}${lista.length > NAJWIECEJ_ID ? ` i ${lista.length - NAJWIECEJ_ID} więcej` : ''}`);
 }
 
-const ADRES = /^https?:\/\/[\w.:[\]-]+$/u;
+const ADRES = /^(?:https?|strzemie):\/\/[\w.:[\]-]+$/u;
 
 export const adresStrony = (adres: string): Zdanie => (ADRES.test(adres) ? zZdania.parse(adres) : cudze(adres));
 
