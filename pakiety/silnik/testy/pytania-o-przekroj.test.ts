@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { losowe } from './pomoc.ts';
+import { najblizszaZmianaZnaku } from '../src/przekroj/zmiana-znaku.ts';
 import { katRownychNaprezen, krokiRownychMomentow, momentPoZmianieOsi, przekrojKlockow, rowneMomenty, sigmaKlockow, skrecanieOdSily, zlozKlocki, type Klocek } from '../src/index.ts';
 
 const prostokat = (id: string, b: number, h: number, x = 0, y = 0): Klocek => ({ id, ksztalt: { rodzaj: 'prostokat', b, h }, x, y, obrot: 0, odbity: false, odjety: false });
@@ -37,6 +38,18 @@ describe('kiedy oba momenty bezwładności są równe', () => {
 
   it('prostokąt o szerokości 70 mm zrównuje momenty dopiero jako kwadrat', () => {
     expect(rowneMomenty((h) => zlozKlocki([prostokat('a', 70, h)]), 200)!.wartosc).toBeCloseTo(70, 6);
+  });
+});
+
+const zDziura = (zero: number) => (v: number) => (v > 1.02 && v < 1.03 ? null : v - zero);
+
+describe('szukanie wymiaru, przy którym coś się zeruje', () => {
+  it.each([1.005, 1.01, 1.019, 1.031, 1.04, 1.049])('po drodze przekrój się rozpada, a zero jest w %f: znajduje je, a nie brzeg dziury', (zero) => {
+    expect(najblizszaZmianaZnaku(zDziura(zero), 1)?.wartosc).toBeCloseTo(zero, 12);
+  });
+
+  it('gdy zero wypada w samej dziurze, nie ma odpowiedzi', () => {
+    expect(najblizszaZmianaZnaku(zDziura(1.025), 1)).toBeNull();
   });
 });
 

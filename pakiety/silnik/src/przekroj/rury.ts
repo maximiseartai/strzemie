@@ -4,6 +4,7 @@
  * Przekrój otwarty wolno podzielić na prostokąty, z których każdy skręca się osobno. Norma nie mówi, jak dzielić,
  * więc podajemy kilka podziałów. Wybiera z nich `sgn/skrecanie.ts`, bo wybór zależy od strzemion.
  */
+import { element, paryWKolo, wTrojke, type Niepusta } from '../krotki.ts';
 import type { Odcinek, Punkt, Strona } from './geometria.ts';
 
 export interface SciankaRury {
@@ -52,22 +53,25 @@ export interface PodzialNaRury {
   lity: boolean;
 }
 
-function razem(rury: readonly Rura[]): PodzialNaRury {
-  const [r] = rury;
-  if (rury.length === 1) {
-    return { rury, udzialy: [1], tef: r!.tef, Ak: r!.Ak, uk: r!.uk, oporBetonu: 2 * r!.Ak * r!.tef, lity: r!.lita };
+function razem(rury: Niepusta<Rura>): PodzialNaRury {
+  const [r, ...inne] = rury;
+
+  if (inne.length === 0) {
+    return { rury, udzialy: [1], tef: r.tef, Ak: r.Ak, uk: r.uk, oporBetonu: 2 * r.Ak * r.tef, lity: r.lita };
   }
   const sumaJ = rury.reduce((s, q) => s + q.J, 0);
-  const udzialy = rury.map((q) => q.J / sumaJ);
+  const zUdzialem = rury.map((q) => ({ q, udzial: q.J / sumaJ }));
   const Ak = rury.reduce((s, q) => s + q.Ak, 0);
+
   // Siłę podłużną półki przejmują pręty tej półki, a siłę środnika po połowie oba pasy.
-  const wPasie = (pas: Strona) => rury.reduce((s, q, i) =>
-    s + (q.czesc === 'srodnik' ? 0.5 : q.czesc === pas ? 1 : 0) * ((udzialy[i]! * q.uk) / (2 * q.Ak)), 0);
+  const wPasie = (pas: Strona) => zUdzialem.reduce((s, { q, udzial }) =>
+    s + (q.czesc === 'srodnik' ? 0.5 : q.czesc === pas ? 1 : 0) * ((udzial * q.uk) / (2 * q.Ak)), 0);
+
   return {
-    rury, udzialy, Ak,
+    rury, udzialy: zUdzialem.map(({ udzial }) => udzial), Ak,
     tef: Math.min(...rury.map((q) => q.tef)),
     uk: 4 * Ak * Math.max(wPasie('dol'), wPasie('gora')),
-    oporBetonu: Math.min(...rury.map((q, i) => (2 * q.Ak * q.tef) / udzialy[i]!)),
+    oporBetonu: Math.min(...zUdzialem.map(({ q, udzial }) => (2 * q.Ak * q.tef) / udzial)),
     lity: rury.every((q) => q.lita),
   };
 }
@@ -84,7 +88,7 @@ export function sztywnoscProstokata(b: number, h: number): number {
 
 /** @param t grubości ścianek: dolnej, prawej, górnej i lewej */
 function obwodZNarozy(naroza: readonly [Punkt, Punkt, Punkt, Punkt], t: readonly [number, number, number, number]): SciankaRury[] {
-  return naroza.map((od, i) => ({ od, do: naroza[(i + 1) % 4]!, t: t[i]! }));
+  return paryWKolo(naroza).map(([od, dokad], i) => ({ od, do: dokad, t: element(t, i) }));
 }
 
 /** Prostokąt lity w obrysie `z` × [y0, y1]. */
@@ -133,7 +137,7 @@ export function rurySkrzynki(p: { b: number; h: number; tw: number; tg: number; 
   const { b, h } = p;
   const [A, u] = [b * h, 2 * (b + h)];
   const zastepcza = Math.max(A / u, 2 * cOsi);
-  const [tw, tg, td] = [p.tw, p.tg, p.td].map((t) => Math.min(zastepcza, t)) as [number, number, number];
+  const [tw, tg, td] = wTrojke([p.tw, p.tg, p.td], (t) => Math.min(zastepcza, t));
   const [prawo, dol, gora] = [(b - tw) / 2, td / 2, h - tg / 2];
   const [szer, wys] = [2 * prawo, gora - dol];
   const Ak = szer * wys;
@@ -167,5 +171,6 @@ export function ruryOtwartego({ bw, h, polki }: { bw: number; h: number; polki: 
   const dokad = h - (polki.find((p) => p.strona === 'gora')?.grubosc ?? 0);
   const miedzyPolkami = prostokatna('srodnik', wokolOsi(bw), od, dokad, cOsi);
   const podzialy = [[srodnik, ...wysiegi], [miedzyPolkami, ...pelnePolki]].map((czesci) => czesci.filter((r) => r.Ak > 0));
-  return [[srodnik], ...podzialy.filter((czesci) => czesci.length > 0)].map(razem);
+
+  return [razem([srodnik]), ...podzialy.flatMap(([pierwsza, ...reszta]) => (pierwsza ? [razem([pierwsza, ...reszta])] : []))];
 }

@@ -93,7 +93,7 @@ it('w belce naroża półek i środnika też są wolne od ścinania', () => {
       return s + a.z * b.y - b.z * a.y;
     }, 0));
 
-    const srodek = Math.abs(pole({ y: model.geometria.yc, z: model.geometria.srodniki[0]!.z }).tau.y);
+    const srodek = Math.abs(pole({ y: model.geometria.yc, z: model.geometria.srodniki[0].z }).tau.y);
     obrys.forEach((q, i) => {
       if (pozaKatem(i) * obieg <= 1e-6) return;
       const { tau } = pole(q);
