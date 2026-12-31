@@ -1,5 +1,6 @@
 import { czekaNaCzlowieka, zZdarzenieOkna, zZgloszoneOkno, type Odpowiedz, type ZlecenieOkna } from '@strzemie/narzedzia/okno';
 import { zdanie } from '@strzemie/narzedzia/zdanie';
+import { odczytaj, odczytajJson, pewne } from '@strzemie/silnik/granica';
 import { dokument } from '../stan/dokument.ts';
 import { ustawIdOkna, wykonaj } from './okno.ts';
 
@@ -37,10 +38,11 @@ export async function polacz(): Promise<void> {
   laczy = true;
   clearTimeout(zegar);
   const odp = await wyslij('/okna', nazwa());
-  const okno = odp?.ok ? zZgloszoneOkno.safeParse(await odp.json()).data : undefined;
+  const zgloszone = odp?.ok ? odczytaj(zZgloszoneOkno, await odp.json().catch(() => null)) : null;
   laczy = false;
 
-  if (okno === undefined) return sprobujPozniej();
+  if (!zgloszone?.ok) return sprobujPozniej();
+  const okno = zgloszone.dane;
 
   if (!okno.wlaczony) return;
   ustawIdOkna(okno.id);
@@ -52,13 +54,14 @@ export async function polacz(): Promise<void> {
     sprobujPozniej();
   });
   zdarzenia.addEventListener('message', ({ data }: MessageEvent<string>) => {
-    const z = zZdarzenieOkna.parse(JSON.parse(data));
+    const zdarzenie = pewne(odczytajJson(zZdarzenieOkna, data));
 
-    if (z.co !== 'polecenie') return rozlacz();
+    if (zdarzenie.co !== 'polecenie') return rozlacz();
+    const { zlecenie } = zdarzenie;
     kolejka = kolejka.then(async () => {
-      const praca = obsluz(okno.klucz, z.zlecenie);
+      const praca = obsluz(okno.klucz, zlecenie);
 
-      if (!czekaNaCzlowieka(z.zlecenie.polecenie)) await praca;
+      if (!czekaNaCzlowieka(zlecenie.polecenie)) await praca;
     });
   });
 }
