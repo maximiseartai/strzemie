@@ -27,8 +27,10 @@ test('każda metoda z listy pokazuje ostrzeżenie rachunku', async ({ page }) =>
   await zMenu(page, 'Mechanika budowli');
 
   const lista = page.getByRole('combobox', { name: 'Metoda', exact: true });
+  const opcje = page.getByRole('option');
   await lista.click();
-  const metody = await page.getByRole('option').allTextContents();
+  await expect(opcje.last()).toBeVisible();
+  const metody = await opcje.allTextContents();
   await page.keyboard.press('Escape');
 
   expect(metody.length).toBeGreaterThan(5);
