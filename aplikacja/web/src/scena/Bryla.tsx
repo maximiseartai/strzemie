@@ -9,7 +9,7 @@ import { Vector3 } from 'three';
 import { obrotBelki, type AnalizaPozarowa, type Model, type PolaStanu, type StanPrzekroju, type Tablica, type UkladZmienny } from '@strzemie/silnik';
 import { zJednostka } from '../format.ts';
 import type { Pokaz } from '../stan/pokaz.ts';
-import { mniejRuchu, useZniszczenie } from '../stan/zniszczenie.ts';
+import { coWiadomoO, mniejRuchu } from '../stan/zniszczenie.ts';
 import { useWidok, type IdMapy, type Zaznaczenie } from '../stan/widok.ts';
 import { wytrzymalosciStanu, type Wytrzymalosci } from '../stan/wytrzymalosci.ts';
 import { Przycisk } from '../ui/index.tsx';
@@ -322,7 +322,7 @@ function Obraz({
           onCreated={({ gl, scene, camera }) => {
             gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) onUtrata(); });
             // Dostęp dla pomiarów wydajności, tak jak `strzemie` w main.tsx.
-            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most, useZniszczenie } });
+            if (import.meta.env.DEV) Object.assign(window, { scena3d: { gl, scene, camera, most, coWiadomoO } });
           }}
         >
           <Zawartosc

@@ -12,6 +12,14 @@ function miejscePekniecia(): string {
   return pl(ruchZniszczenia(zbudujModel(ZA_DUZO), wynik.proba).x, 2);
 }
 
+const WYWROC_SIE_PRZED_ODDANIEM_FILMU = `
+  const oddaj = self.postMessage.bind(self);
+  self.postMessage = (wiadomosc, opcje) => {
+    if (wiadomosc.wynik?.co === 'ruch') throw new Error('Film się nie policzył.');
+    oddaj(wiadomosc, opcje);
+  };
+`;
+
 async function przeciaz(page: Page): Promise<void> {
   await otworzGrupe(page, 'Obciążenia');
   await wpisz(page.getByRole('textbox', { name: 'Słup na belce, wartość, kN' }), '200');
@@ -61,6 +69,22 @@ test('kto pominął pytanie, następnym razem od razu widzi pęknięcie i może 
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Zgadnij, gdzie' }).click();
   await expect(odpowiedz(page)).toHaveText('Belka pęknie. Gdzie?');
+});
+
+test('gdy obliczenie filmu się wywróci, pod belką stoi, gdzie i dlaczego pęka, a zmiana belki znowu działa', async ({ page }) => {
+  await page.route(/zniszczenie\.worker/, async (r) => {
+    const kod = await r.fetch();
+    await r.fulfill({ response: kod, body: `${WYWROC_SIE_PRZED_ODDANIEM_FILMU}\n${await kod.text()}` });
+  });
+  await page.goto('/');
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await przeciaz(page);
+  await page.getByRole('button', { name: 'Pokaż od razu' }).click();
+  await expect(odpowiedz(page)).toHaveText('Belka pęka: beton się kruszy');
+  await expect(page.getByText(`Pęka w ${miejscePekniecia()} m, bo tam zgina się najmocniej`)).toContainText('Filmu nie ma, bo nie udało się go policzyć');
+  await page.getByRole('button', { name: /^Cofnij/ }).click();
+  await expect(odpowiedz(page)).toHaveText(wytrzyma(STARTOWA));
+  await expect(page.getByText('Filmu nie ma, bo nie udało się go policzyć')).toBeHidden();
 });
 
 test('belka utwierdzona w obu ścianach też pęka na oczach, zamiast zostawić pustą stronę', async ({ page }) => {

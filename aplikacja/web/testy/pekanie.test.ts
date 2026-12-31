@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
+import { gdzieIDlaczego, nowyProjekt, probaModelu, projektStartowy, PRZEKROJE_DOMYSLNE, PRZYKLADY, ruchZniszczenia, zbudujModel, type Obciazenie, type Projekt, type RysaProby } from '@strzemie/silnik';
 import { obciazenieTeraz, razem, wytrzymala } from '../src/proba/slowa.ts';
 import { przyMnozniku, przystankiProby } from '../src/proba/zdarzenia.ts';
 import { rosnaceObciazenie, rozstawWyposazenie } from '../src/scena/obciazenia.ts';
@@ -123,6 +123,15 @@ describe('zdanie po pęknięciu', () => {
   it('przy utwierdzeniu nazywa ścianę zamiast zera', () => {
     expect(z(null, zniszcz(() => {}, structuredClone(PRZYKLADY.find((p) => p.id === 'B4')!.projekt)))).toMatch(/^Pękła przy ścianie, bo /);
   });
+});
+
+it.each(PRZYKLADY_ZE_STUDIOW.map((p) => [p.id, p.projekt] as const))('%s: zdanie bez filmu wskazuje to samo miejsce i ten sam powód co film', (_, projekt) => {
+  const model = zbudujModel(projekt);
+  const w = probaModelu(model, { materialy: 'srednie' });
+
+  if (!w.ok) return;
+  const { x, mechanizm } = ruchZniszczenia(model, w.proba);
+  expect(gdzieIDlaczego(model, w.proba)).toEqual({ x, mechanizm });
 });
 
 describe('rysy', () => {

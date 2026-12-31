@@ -83,6 +83,8 @@ export const Tempo = ({ pokaz }: { pokaz: Pokaz }) => (
     <span className={css.podpis}>{`do ${pokaz.zwolnienie} razy wolniej`}</span>
   </Dymek>
 );
+export const ZdaniePodBelka = ({ zdanie }: { zdanie: string }) => <div className={css.odtwarzacz}><Zdanie tekst={zdanie} onZgadnij={undefined} /></div>;
+
 function Zdanie({ tekst, onZgadnij }: { tekst: string; onZgadnij: (() => void) | undefined }) {
   return (
     <div className={css.zdanie}>
