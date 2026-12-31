@@ -2,7 +2,7 @@ import { defineRule, type ESTree } from '@oxlint/plugins';
 
 import type { Przyklad } from '../przyklad.ts';
 
-const EKRANY_METOD = /\/aplikacja\/web\/src\/przemieszczenia\/(?!.*(?:[dD]rgan|[sS]tatecznos|[wW]plyw))/;
+const EKRANY_METOD = /\/aplikacja\/web\/src\/przemieszczenia\//;
 
 const LITERA_Z_UCZELNI = /(?<![A-Za-z])(?:EI|EJ|SKN|SGN|SSN)(?![A-Za-z])|(?<![A-Za-z])t_0|t₀/;
 

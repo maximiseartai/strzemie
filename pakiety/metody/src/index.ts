@@ -23,3 +23,17 @@ export * from './zelbet.ts';
 export * from './drgania.ts';
 
 export * from './rezonans.ts';
+
+export * from './czestosc.ts';
+
+export * from './postacie.ts';
+
+export * from './naprezeniaDrgan.ts';
+
+export * from './pretSciskany.ts';
+
+export * from './statecznosc.ts';
+
+export * from './linieWplywu.ts';
+
+export * from './wzajemnosc.ts';

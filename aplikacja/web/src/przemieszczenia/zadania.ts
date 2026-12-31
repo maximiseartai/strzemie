@@ -69,6 +69,11 @@ export const PRZYKLADY = {
       [p('A', 'B'), p('B', 'G', '1', { koniecDo: { obrot: 'wolny' } }), p('G', 'C'), p('C', 'D'), p('E', 'C')],
       [{ rodzaj: 'silaWezla', wezel: 'B', P: 12, pochylenie: 90 }, { rodzaj: 'liniowe', prety: ['GC', 'CD'], x1: 0, x2: 3.5, q1: 6, q2: 6 }]),
   },
+  ramaSciskana: {
+    nazwa: 'Rama z siłami na słupach',
+    uklad: () => zadanie('Rama z siłami na słupach', 20_000, [1, 2], [w('A', 0, 0, UTWIERDZENIE), w('B', 0, 4), w('C', 5, 4), w('D', 5, 0, NIEPRZESUWNA)], [p('A', 'B'), p('B', 'C', '2'), p('D', 'C')],
+      [{ rodzaj: 'silaWezla', wezel: 'B', P: 1 }, { rodzaj: 'silaWezla', wezel: 'C', P: 0.6 }]),
+  },
   kratownica: {
     nazwa: 'Kratownica',
     uklad: () => zadanie('Kratownica', 0, [1], [w('1', 0, 0, NIEPRZESUWNA), w('2', 3, 0), w('3', 6, 0), w('4', 9, 0, PRZESUWNA), w('5', 0, 2), w('6', 3, 2.5), w('7', 6, 3), w('8', 9, 3.5)],

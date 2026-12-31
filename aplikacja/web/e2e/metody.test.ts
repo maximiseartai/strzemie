@@ -3,7 +3,7 @@
  * z zajęć i Python.
  */
 import type { Locator, Page } from '@playwright/test';
-import { czteryCyfry, drgania, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
+import { czteryCyfry, drgania, liniaWplywuUkladu, odpowiedz, wartoscLinii, wzajemnosc, metodaMacierzowa, metodaPrzemieszczen, nosnoscStatyczna, przygotujNosnosc, reakcjeBlokad, rownaniaPrzemieszczen, silyKoncowe, stalaNosnosc, statecznosc, zredukowany, type MetodaPrzemieszczen } from '@strzemie/metody';
 import type { Uklad } from '@strzemie/uklady';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
@@ -14,6 +14,7 @@ const tekst = (v: number) => czteryCyfry(v);
 async function wybierz(page: Page, lista: string, opcja: string): Promise<void> {
   await page.getByRole('combobox', { name: lista, exact: true }).click();
   await page.getByRole('option', { name: opcja, exact: true }).click();
+  await expect(page.getByRole('option')).toHaveCount(0);
 }
 async function otworz(page: Page, metoda: string, uklad: string): Promise<void> {
   await page.goto('/');
@@ -22,6 +23,9 @@ async function otworz(page: Page, metoda: string, uklad: string): Promise<void> 
   await wybierz(page, 'Metoda', metoda);
 }
 const zdanie = (page: Page) => page.getByRole('region', { name: 'Odpowiedź' }).getByRole('heading');
+
+const odpowiedzMetody = (page: Page) => page.getByRole('region', { name: 'Odpowiedź' });
+
 const krok = (page: Page, id: string) => page.locator(`[data-krok-metody="${id}"]`);
 async function otworzKrok(page: Page, id: string): Promise<Locator> {
   const naglowek = krok(page, id).locator('h3 button');
@@ -249,21 +253,142 @@ test('drgania ramy: częstość siły dochodzi do rezonansu, a kroki to liczą',
   await obroty.fill('1100');
   await obroty.press('Enter');
   await expect(zdanie(page)).toHaveText('Rezonans');
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 0,986, a strefa rezonansu sięga od 0,75 do 1,25');
+  await expect(odpowiedzMetody(page)).toContainText('p/ω1 = 0,986, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect(await otworzKrok(page, 'rezonans')).toContainText('w strefie');
   await obroty.fill('1366');
   await obroty.press('Enter');
+  await expect(zdanie(page)).toHaveText('Rezonans');
+  await expect(odpowiedzMetody(page)).toContainText('p/ω1 = 1,22');
+  await wybierz(page, 'Strefa rezonansu', 'p/ω od 0,8 do 1,2');
   await expect(zdanie(page)).toHaveText('Blisko rezonansu');
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,22');
+  await expect(odpowiedzMetody(page)).toContainText('Szersza, p/ω od 0,75 do 1,25, już tę siłę obejmuje.');
+  await wybierz(page, 'Strefa rezonansu', 'ω/p od 0,8 do 1,2');
+  await expect(odpowiedzMetody(page)).toContainText('ω1/p = 0,817, a strefa rezonansu sięga od 0,8 do 1,2');
   await obroty.fill('1600');
   await obroty.press('Enter');
   await expect(zdanie(page)).toHaveText(/^Masa 1 wychyla się o/);
-  await expect(page.getByRole('region', { name: 'Odpowiedź' })).toContainText('p/ω1 = 1,43, a strefa rezonansu sięga od 0,75 do 1,25');
   await expect((await otworzKrok(page, 'amplitudy')).getByRole('columnheader', { name: 'A, mm' })).toBeVisible();
   await expect((await otworzKrok(page, 'momenty')).getByRole('group', { name: 'Obwiednia momentów dynamicznych' })).toBeVisible();
   await page.getByRole('button', { name: /^Masy/ }).click();
   await page.getByRole('button', { name: 'Dodaj: Masa' }).click();
   await expect(krok(page, 'stopnie')).toContainText('masa 3');
+});
+
+test('drgania z siłą obok masy: p w hercach, postacie z pierwszą amplitudą 1, naprężenia z profilu', async ({ page }) => {
+  const uklad = PRZYKLADY.rama.uklad();
+  const masy = [{ punkt: { pret: 'AB', x: 2 }, m: 200 }, { punkt: { pret: 'BC', x: 2.5 }, m: 200 }];
+  const wynik = drgania(uklad, masy, { pret: 'BC', x: 1.25 });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  const d = wynik.drgania;
+  const wymuszenie = { masa: 'obok', kierunek: 'y', P: 2, p: 2 * Math.PI * 8 } as const;
+  const o = odpowiedz(d, wymuszenie)!;
+
+  await otworz(page, 'Drgania z masami', 'Rama ze słupem i ryglem');
+  await page.getByRole('button', { name: /^Siła wymuszająca/ }).click();
+  await wybierz(page, 'Gdzie działa siła', 'Obok masy, w pionie');
+  await page.getByRole('button', { name: 'Hz', exact: true }).click();
+  const czestosc = page.getByRole('textbox', { name: 'Częstość siły, Hz' });
+  await czestosc.fill('8');
+  await czestosc.press('Enter');
+  await expect(zdanie(page)).toContainText(`${tekst(1000 * Math.max(...o.A.map(Math.abs)))}${W}mm`);
+  await expect(await otworzKrok(page, 'podatnosci')).toContainText(`${tekst(d.podSila!.y[0]!.razem * d.EI)} przez EI`);
+
+  const postacie = await otworzKrok(page, 'postacie');
+  await expect(postacie.getByRole('group', { name: 'Postacie drgań' }).getByRole('button').first()).toContainText('1 : ');
+  await postacie.getByRole('button', { name: 'Największa = 1' }).click();
+  await expect(postacie.getByRole('group', { name: 'Postacie drgań' }).getByRole('button').first()).toContainText(' : 1 : ');
+  await expect((await otworzKrok(page, 'ortogonalnosc')).getByRole('region')).toHaveCount(3);
+  await expect(krok(page, 'naprezeniaDrgan')).toContainText('Moment do naprężeń');
+
+  const sila = page.getByRole('slider', { name: 'Miejsce siły' });
+  const przed = await wartosc(sila);
+  await sila.press('ArrowRight');
+  expect(await wartosc(sila)).toBeCloseTo(przed + 0.1, 6);
+
+  await page.getByRole('button', { name: /^Sztywność prętów/ }).click();
+  await page.getByRole('button', { name: 'Profile', exact: true }).click();
+  await expect(await otworzKrok(page, 'naprezeniaDrgan')).toContainText('MPa');
+});
+
+test('stateczność ramy: siła krytyczna, coraz większe wychylenie i kroki do równania', async ({ page }) => {
+  const wynik = statecznosc(PRZYKLADY.ramaSciskana.uklad());
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  const s = wynik.statecznosc;
+
+  await otworz(page, 'Stateczność ramy', PRZYKLADY.ramaSciskana.nazwa);
+  await expect(zdanie(page)).toHaveText(`Pkr = ${tekst(s.lambda2Krytyczne)} EI`);
+  const ksztalt = page.locator('[data-wyboczenie]');
+  const klatka = await ksztalt.getAttribute('d');
+  await expect.poll(() => ksztalt.getAttribute('d')).not.toBe(klatka);
+  await page.getByRole('button', { name: 'Zatrzymaj' }).click();
+
+  const obciazenie = page.getByRole('slider', { name: 'Obciążenie' });
+  await obciazenie.press('Home');
+  await expect(obciazenie).toHaveAttribute('aria-valuetext', /, 1 razy większe wychylenie$/);
+  const bezSciskania = await ksztalt.getAttribute('d');
+  await obciazenie.press('End');
+  await expect(obciazenie).toHaveAttribute('aria-valuetext', `P = ${tekst(s.lambda2Krytyczne)} EI, rama wyboczona`);
+  await expect(ksztalt).not.toHaveAttribute('d', bezSciskania!);
+
+  await expect((await otworzKrok(page, 'normalne')).getByRole('row')).toHaveCount(4);
+  await expect((await otworzKrok(page, 'wspolczynnikiStatecznosci')).getByRole('region')).toHaveCount(6);
+  await expect((await otworzKrok(page, 'wyznacznik')).getByRole('row', { name: `${tekst(s.lambda2Krytyczne)} 0`, exact: true })).toBeVisible();
+  await expect(await otworzKrok(page, 'dlugosci')).toContainText(tekst(s.prety[0]!.dlugoscWyboczeniowa!));
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await expect(zdanie(page)).toHaveText('Tego się tu nie policzy');
+  await page.getByRole('button', { name: 'Pokaż na ramie z siłami na słupach' }).click();
+  await expect(zdanie(page)).toHaveText(/^Pkr = /);
+});
+
+test('linie wpływu: rama, belka i kratownica, siła w ręku i droga do wzoru', async ({ page }) => {
+  const rama = PRZYKLADY.ramaPrzegub.uklad();
+  const wynik = liniaWplywuUkladu(rama, ['BG', 'GC', 'CD'], { co: 'sila', pret: 'BG', x: 1, sila: 'M' });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  await otworz(page, 'Linie wpływu', PRZYKLADY.ramaPrzegub.nazwa);
+  await expect(zdanie(page)).toHaveText(`Rzędna ${tekst(wynik.linia.najwieksza.wartosc)}${W}m`);
+  const sila = page.getByRole('slider', { name: 'Miejsce siły' });
+  await sila.press('End');
+  await expect(odpowiedzMetody(page)).toContainText('gdy siła 1 stoi w węźle D');
+  await expect(zdanie(page)).toHaveText(`Rzędna ${tekst(wartoscLinii(wynik.linia, 'CD', 1.5)!)}${W}m`);
+  await przeciagnij(page, sila.locator('circle').first(), -60, 0);
+  await expect(odpowiedzMetody(page)).not.toContainText('w węźle D');
+  await expect((await otworzKrok(page, 'czescBezSily')).getByRole('region')).toHaveCount(4);
+  await expect(krok(page, 'reakcjeLinii')).toBeVisible();
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await wybierz(page, 'Szukana wielkość', 'Reakcja pionowa w B');
+  await expect(krok(page, 'podstawowyLinii')).toContainText('SSN');
+  await expect((await otworzKrok(page, 'tablicaLinii')).getByRole('row')).toHaveCount(11);
+
+  await wybierz(page, 'Układ', 'Kratownica');
+  await wybierz(page, 'Szukana wielkość', 'Siła w pręcie D2');
+  await expect(zdanie(page)).toHaveText('Rzędna 0,8');
+  await expect(await otworzKrok(page, 'ritterLinii')).toContainText('Siła 1 stoi w węźle 6');
+});
+
+test('twierdzenia o wzajemności: dwa stany i ta sama liczba', async ({ page }) => {
+  await otworz(page, 'Twierdzenia o wzajemności', 'Belka na trzech podporach');
+  await wybierz(page, 'Stan 2', 'Opuść podporę B');
+  const wynik = wzajemnosc(PRZYKLADY.belka.uklad(), { co: 'sila', pret: 'AB', x: 2.5, kierunek: 'pionowo' }, { co: 'podpora', wezel: 'B', ruch: 'y' });
+
+  if (!wynik.ok) throw new Error(wynik.powod);
+
+  await expect(zdanie(page)).toHaveText(`Obie liczby to ${tekst(Math.abs(wynik.wzajemnosc.stany[0].odpowiedz))}`);
+  await expect(odpowiedzMetody(page)).toContainText('mają przeciwne znaki');
+  await page.getByRole('slider', { name: 'Miejsce α' }).press('End');
+  await expect(zdanie(page)).toHaveText('Obie liczby to 0');
+  await page.getByRole('slider', { name: 'Miejsce α' }).press('Home');
+  await wybierz(page, 'Stan 1', 'Moment w α');
+  await wybierz(page, 'Stan 2', 'Siła pionowa w β');
+  await expect(odpowiedzMetody(page)).toContainText('To twierdzenie Maxwella.');
+  await expect((await otworzKrok(page, 'stanWzajemnosci2')).getByRole('region', { name: 'Równania kanoniczne' })).toBeVisible();
 });
 
 test.describe('mniej ruchu', () => {
@@ -297,4 +422,26 @@ test('narysowana rama jest zadaniem: „Moja konstrukcja” w każdej metodzie',
   await expect(zdanie(page)).toHaveText(/^Nośność graniczna/);
   await wybierz(page, 'Metoda', 'Drgania z masami');
   await expect(zdanie(page)).toHaveText(/^ω1 = /);
+});
+
+const KROKI_ZE_SZTYWNOSCIA = [
+  { metoda: 'Drgania z masami', kroki: ['podatnosci', 'wlasny', 'amplitudy'] },
+  { metoda: 'Stateczność ramy', kroki: ['normalne', 'wspolczynnikiStatecznosci', 'wyznacznik'] },
+  { metoda: 'Linie wpływu', kroki: ['podstawowyLinii', 'ugiecieOdX'] },
+  { metoda: 'Twierdzenia o wzajemności', kroki: ['stanWzajemnosci1', 'porownanie'] },
+];
+
+test('drgania, stateczność, linie wpływu i wzajemność piszą sztywność literą wybranej uczelni', async ({ page }) => {
+  await otworz(page, 'Drgania z masami', PRZYKLADY.ramaSciskana.nazwa);
+  await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');
+
+  for (const { metoda: nazwa, kroki } of KROKI_ZE_SZTYWNOSCIA) {
+    await wybierz(page, 'Metoda', nazwa);
+
+    for (const id of kroki) {
+      const otwarty = await otworzKrok(page, id);
+      await expect(otwarty, `${nazwa}, ${id}`).toContainText('EJ');
+      await expect(otwarty, `${nazwa}, ${id}`).not.toContainText('EI');
+    }
+  }
 });

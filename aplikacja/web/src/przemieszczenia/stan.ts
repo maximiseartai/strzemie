@@ -1,14 +1,14 @@
 /** Na co patrzy ktoś na tym ekranie i co w zadaniu zmienił. Belka z programu zostaje nietknięta: pierwsza zmiana robi jej kopię tutaj. */
 import { create } from 'zustand';
 import type { WiezUkladu } from '@strzemie/uklady';
-import { kluczWiezi, symbole, type Ciecie, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt, type Symbole } from '@strzemie/metody';
+import { kluczWiezi, STREFA_DOMYSLNA, symbole, type Ciecie, type Czestosc, type GdzieSila, type IdStrefy, type Kierunek, type Masa, type Miejsce, type Oznaczenia, type Przyczyna, type Punkt, type SkalaPostaci, type Symbole } from '@strzemie/metody';
 import type { Tresc } from '../stan/dokument.ts';
 import { zapamietajOznaczenia, zapamietaneOznaczenia } from './pamiec-oznaczen.ts';
 import type { IdPrzykladu, Zadanie } from './zadania.ts';
 
 export type Zrodlo = 'moja' | IdPrzykladu;
 /** Kolejne metody z zajęć dopisuje się tutaj i w `METODY`. */
-export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania';
+export type Metoda = 'wewnetrzne' | 'punkt' | 'sily' | 'przemieszczenia' | 'macierzowa' | 'nosnosc' | 'drgania' | 'statecznosc' | 'linie' | 'wzajemnosc';
 export type Przyczyny = Przyczyna | 'razem';
 
 export type LiczbyMacierzy = 'przezSztywnosc' | 'wprost';
@@ -62,8 +62,13 @@ interface StanEkranu {
 
   /** Drgania: masy, siła wymuszająca i postać, na którą patrzymy. null = wymuszenie. Puste masy = jedna tam, gdzie konstrukcja jest najbardziej podatna. */
   masy: Masa[];
-  wymuszenie: { masa: number; kierunek: 'x' | 'y'; P: number; obroty: number };
+  wymuszenie: { masa: GdzieSila; punkt: Punkt | null; kierunek: 'x' | 'y'; P: number; czestosc: Czestosc };
   postac: number | null;
+  strefa: IdStrefy;
+  skalaPostaci: SkalaPostaci;
+  udzialKrytycznej: number;
+  wzajemnosc: { dzialania: readonly [string | null, string | null]; punkty: readonly [{ pret: string; x: number } | null, { pret: string; x: number } | null] };
+  linia: { szukana: string | null; przekroj: { pret: string; x: number } | null; tor: readonly string[] | null; sila: { pret: string; x: number } | null };
 
   /** Więź do kontroli kinematycznej. null = pierwsza, która się nadaje. */
   kontrola: string | null;
@@ -75,11 +80,11 @@ interface StanEkranu {
   otwarte: string[];
 }
 
-const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, kierunek: 'y', P: 2, obroty: 300 }, postac: 0, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
+const NA_START = { punkt: null, kierunek: null, redukcja: false, ciecia: [], przekroj: null, odwrocone: [], pretRittera: null, zdjete: [], X: [], z: [], wybranyStan: '1', element: null, pole: null, etap: 'calosc', redukcjaStatyczna: true, liczbyMacierzy: 'przezSztywnosc', przeguby: [], mpl: {}, masy: [], wymuszenie: { masa: 0, punkt: null, kierunek: 'y', P: 2, czestosc: { wartosc: 300, jednostka: 'obr/min' } }, postac: 0, udzialKrytycznej: 0.8, wzajemnosc: { dzialania: [null, null], punkty: [null, null] }, linia: { szukana: null, przekroj: null, tor: null, sila: null }, kontrola: null, para: '1,1', odsloniete: 0, powiekszenie: 1 } satisfies Partial<StanEkranu>;
 
 export const usePrzemieszczenia = create<StanEkranu>(() => ({
   zrodlo: 'moja', kopia: null, zBelki: null, przeszlosc: [], przyszlosc: [], gest: null,
-  metoda: 'punkt', przyczyny: 'razem', oznaczenia: zapamietaneOznaczenia(), nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
+  metoda: 'punkt', przyczyny: 'razem', strefa: STREFA_DOMYSLNA, skalaPostaci: 'pierwsza', oznaczenia: zapamietaneOznaczenia(), nauka: false, otwarte: ['mnozenie', 'podstawowy', 'skn', 'powiazania', 'mechanizmy', 'stopnie', 'przedzialy', 'metodaWezlow'],
   ...NA_START,
 }));
 export const ustaw = usePrzemieszczenia.setState;
