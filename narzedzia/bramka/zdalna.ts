@@ -36,7 +36,9 @@ async function zakonczonyPrzebieg(github: GitHub, sha: string, { teraz, czekaj }
       return [];
     });
 
-    const [najnowszy] = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+    const pasujace = przebiegi.filter(({ event, head_sha: commit }) => event === 'push' && commit === sha);
+
+    const najnowszy = pasujace.find(({ head_branch: galaz }) => galaz !== 'main') ?? pasujace[0];
 
     if (najnowszy?.status === 'completed') {
       return najnowszy;

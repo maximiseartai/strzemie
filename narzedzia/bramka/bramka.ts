@@ -236,20 +236,23 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     sprawdzenia: potrzebne.map((id) => ({ id, gdzie: 'ten komputer', polecenie: '', wynik: 'FAIL', dowod: NIEURUCHOMIONE, czasS: 0, obciazenie: 0, dziennik: '' })),
   });
 
-  const zGitHuba =
-    zdalne.length === 0
-      ? undefined
-      : zlecenie.zdalnie(sha, zdalne).catch((e: Error) => ({ sprawdzenia: [], powody: [`Część na GitHubie się nie udała: ${e.message}`], ostrzezenia: [] }));
+  const {
+    sprawdzenia: zdalneWyniki,
+    powody: zdalnePowody,
+    ostrzezenia,
+  } = zdalne.length === 0
+    ? { sprawdzenia: [], powody: [], ostrzezenia: [] }
+    : await zlecenie.zdalnie(sha, zdalne).catch((e: Error) => ({ sprawdzenia: [], powody: [`Część na GitHubie się nie udała: ${e.message}`], ostrzezenia: [] }));
 
-  const tutaj = await uruchomWKolejnosci(lista, zlecenie.limitRdzeni, async (sprawdzenie) => {
+  const zdalnaPrzeszla = zdalnePowody.length === 0 && zdalne.every(({ id }) => zdalneWyniki.some((wynik) => wynik.id === id && wynik.wynik === 'PASS'));
+
+  const tutaj = await uruchomWKolejnosci(zdalnaPrzeszla ? lista : [], zlecenie.limitRdzeni, async (sprawdzenie) => {
     const wynik = await uruchomJedno(sprawdzenie, zlecenie, katalogWynikow);
 
     poSprawdzeniu(wynik);
 
     return wynik;
   });
-
-  const { sprawdzenia: zdalneWyniki, powody: zdalnePowody, ostrzezenia } = (await zGitHuba) ?? { sprawdzenia: [], powody: [], ostrzezenia: [] };
 
   const wyniki = [...zdalneWyniki, ...tutaj];
 

@@ -10,8 +10,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  sprawdzony:
+    name: Czy ten commit już przeszedł
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    permissions:
+      actions: read
+    outputs:
+      tak: ${{ steps.szukaj.outputs.tak }}
+    steps:
+      - id: szukaj
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ile=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/sprawdz.yml/runs?head_sha=$GITHUB_SHA&event=push&status=success" --jq '[.workflow_runs[] | select(.head_branch != "main")] | length')
+          if [ "$ile" -gt 0 ]; then echo "tak=1" >> "$GITHUB_OUTPUT"; fi
+
   statyczne:
     name: Typy, lint i budowa
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,6 +50,8 @@ jobs:
 
   testy:
     name: Testy, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -50,6 +71,8 @@ jobs:
 
   weryfikacja:
     name: Weryfikacja
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -65,6 +88,8 @@ jobs:
 
   przegladarka:
     name: Przeglądarka, część ${{ matrix.czesc }}
+    needs: sprawdzony
+    if: ${{ !cancelled() && needs.sprawdzony.outputs.tak != '1' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
