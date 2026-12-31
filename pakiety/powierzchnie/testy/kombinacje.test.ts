@@ -1,8 +1,9 @@
 /** EN 1990, tablica A1.2(B): obciążenie zmienne, które odciąża, ma współczynnik 0. Oczekiwane liczby są policzone tutaj, z tablicy. */
 import { wyborSzkodliwych, type IdOddzialywania } from '@strzemie/silnik';
 import { describe, expect, it } from 'vitest';
-import { kombinacjeSgn, policz, stanPlyty, WARSTWY, zbrojeniePlyty, type Plyta } from '../src/index.ts';
-import { plyta, prostokat } from './pomoc.ts';
+import { kombinacjeSgn, policz, stanPlyty, stanTarczy, WARSTWY, zbrojeniePlyty, zbrojenieTarczy, type Plyta } from '../src/index.ts';
+import { zbrojeniePlytyWStanach, zbrojenieTarczyWStanach } from '../src/zbrojenie.ts';
+import { belkaSciana, plyta, prostokat } from './pomoc.ts';
 
 const PSI0: Partial<Record<IdOddzialywania, number>> = { A: 0.7, snieg: 0.5, wiatr: 0.6 };
 const przypadki = (dzialania: readonly IdOddzialywania[]): Plyta['przypadki'] => dzialania.map((dzialanie, i) => ({ id: `p${i}`, nazwa: '', dzialanie }));
@@ -80,7 +81,62 @@ describe('kombinacje płyty i tarczy', () => {
     const uklady = kombinacjeSgn(p);
     const wszystkie = Array.from({ length: 2 ** pol }, (_, maska) => [[1.35, 1.05], [1.1475, 1.5], [1, 1.5]].map(([G, Q]) => dzialania.map((_, i) => (i === 0 ? G! : (maska >> (i - 1)) & 1 ? Q! : 0)))).flat();
     expect(uklady.length).toBeLessThan(wszystkie.length / 2);
-    const [wybrane, pelne] = [uklady.map((k) => k.mnozniki), wszystkie].map((lista) => zbrojeniePlyty(w, lista.map((m) => stanPlyty(w, m))));
+    const [wybrane, pelne] = [uklady.map((k) => k.mnozniki), wszystkie].map((lista) => zbrojeniePlytyWStanach(w, lista.map((m) => stanPlyty(w, m))));
     for (const k of WARSTWY) expect(wybrane!.najwieksze[k].As / pelne!.najwieksze[k].As).toBeGreaterThan(0.99);
+  });
+});
+
+const nieMniejsze = (razem: Float32Array, osobno: readonly Float32Array[]): boolean => osobno.every((As) => As.every((v, i) => Number.isNaN(v) || razem[i]! >= v - 1e-3));
+
+const zadnaNieWystarcza = (razem: Float32Array, osobno: readonly Float32Array[]): boolean => osobno.every((As) => As.some((v, i) => razem[i]! > v + 0.1));
+
+const polowa = (x: number) => [{ x, y: 0 }, { x: x + 4, y: 0 }, { x: x + 4, y: 4 }, { x, y: 4 }];
+
+describe('zbrojenie bierze wszystkie kombinacje samo', () => {
+  const DWA_ZMIENNE = przypadki(['G', 'A', 'snieg']);
+
+  it('ściana: w każdym miejscu nie mniej niż w dowolnej kombinacji, a żadna pojedyncza nie wystarcza', () => {
+    const p = belkaSciana({
+      przypadki: DWA_ZMIENNE,
+      obciazenia: [
+        { id: 'g', rodzaj: 'krawedziowe', przypadek: 'p0', krawedz: 'gora', q: 40 },
+        { id: 'lewa', rodzaj: 'krawedziowe', przypadek: 'p1', krawedz: 'gora', q: 200, od: 0, do: 2.7 },
+        { id: 'prawa', rodzaj: 'krawedziowe', przypadek: 'p2', krawedz: 'gora', q: 200, od: 2.7, do: 5.4 },
+      ],
+    });
+
+    const w = policz(p);
+
+    if (!w.ok) throw new Error('Ściana ma się dać policzyć.');
+
+    const razem = zbrojenieTarczy(w);
+
+    const osobno = kombinacjeSgn(p).map(({ mnozniki }) => zbrojenieTarczyWStanach(w, [stanTarczy(w, mnozniki)]));
+
+    for (const kierunek of ['AsX', 'AsY'] as const) expect(nieMniejsze(razem[kierunek], osobno.map((z) => z[kierunek])), kierunek).toBe(true);
+    expect(zadnaNieWystarcza(razem.AsY, osobno.map((z) => z.AsY))).toBe(true);
+  });
+
+  it('płyta: w każdym miejscu nie mniej niż w dowolnej kombinacji, a żadna pojedyncza nie wystarcza', () => {
+    const p = plyta({
+      obrys: prostokat(8, 4), przypadki: DWA_ZMIENNE,
+      podpory: [0, 4, 8].map((x) => ({ id: `s${x}`, rodzaj: 'linia', a: { x, y: 0 }, b: { x, y: 4 }, ugiecie: 'zablokowany' })),
+      obciazenia: [
+        { id: 'g', rodzaj: 'powierzchniowe', przypadek: 'p0', q: 5 },
+        { id: 'lewa', rodzaj: 'powierzchniowe', przypadek: 'p1', q: 8, obszar: polowa(0) },
+        { id: 'prawa', rodzaj: 'powierzchniowe', przypadek: 'p2', q: 8, obszar: polowa(4) },
+      ],
+    });
+
+    const w = policz(p);
+
+    if (!w.ok) throw new Error('Płyta ma się dać policzyć.');
+
+    const razem = zbrojeniePlyty(w);
+
+    const osobno = kombinacjeSgn(p).map(({ mnozniki }) => zbrojeniePlytyWStanach(w, [stanPlyty(w, mnozniki)]));
+
+    for (const warstwa of WARSTWY) expect(nieMniejsze(razem.As[warstwa], osobno.map((z) => z.As[warstwa])), warstwa).toBe(true);
+    expect(zadnaNieWystarcza(razem.As.dolX, osobno.map((z) => z.As.dolX))).toBe(true);
   });
 });

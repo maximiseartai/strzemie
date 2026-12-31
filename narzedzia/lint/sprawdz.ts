@@ -5,6 +5,7 @@ import { GRANICA_MATERIALOW, pozaGranica } from './granica-materialow.ts';
 import { sprawdzOdstepy } from './odstepy.ts';
 import { BLAD_OXLINTA, sprawdzOxlintem } from './oxlint.ts';
 import { plikiRepo } from './pliki.ts';
+import { punktyBezTestu } from './punkty-norm.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
 import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
@@ -17,7 +18,7 @@ const NIGDY_W_DLUGU = [BLAD_OXLINTA, DYREKTYWA, GEST_POZA_WSPOLNYM, NIECZYTELNY,
 const NAJWYZEJ_WIERSZY = 8;
 
 function sprawdz(pliki: readonly string[]): Uwaga[] {
-  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
+  return [...sprawdzOxlintem(pliki.filter(jestDlaOxlinta)), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...punktyBezTestu(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
     return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
