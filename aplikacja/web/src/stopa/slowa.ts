@@ -29,6 +29,9 @@ export const naLiscie = (sprawdzenia: readonly Sprawdzenie[]): Sprawdzenie[] => 
 /** Krótko, bo stoi w zdaniu pod odpowiedzią. */
 const KROTKO: readonly [RegExp, string][] = [[/^naprezeniePodStopa$/, 'Nacisk na grunt'], [/^nosnosc/, 'Nośność gruntu'], [/^scinanieStopy$/, 'Ścinanie'], [/^odrywanieStopy$/, 'Odrywanie'], [/^rdzenStopy$/, 'Rdzeń'], [/^obrotStopy$/, 'Obrót']];
 
+/** Co się stanie ze stopą, gdy ten warunek nie jest spełniony. To samo zdanie mówi o niej strop. */
+export const skutek = (zle: Sprawdzenie): string => SKUTKI[miejsce(zle)]?.[1] ?? 'Stopa nie spełnia przepisów';
+
 export interface OdpowiedzStopy {
   zdanie: string;
   pod: string;
@@ -41,7 +44,7 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
   if (!r.ok) return { zdanie: 'Nie da się policzyć', pod: r.uwagi.map((q) => q.tresc).join(' '), zle: null, blad: true };
   const [zle] = przekroczone(r.wynik.sprawdzenia);
   if (zle) {
-    const zdanie = SKUTKI[miejsce(zle)]?.[1] ?? 'Stopa nie spełnia przepisów';
+    const zdanie = skutek(zle);
     // Silnik zaczyna czasem od tego samego zdania, które stoi już na górze.
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }

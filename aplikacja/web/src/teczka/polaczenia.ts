@@ -1,6 +1,6 @@
 /** Zmiany w teczce, które robi się na rysunku: połączenie strzałką reakcji, nowy element i usuwanie. Czyste funkcje. */
 import { nowaPlyta, nowyProjekt } from '@strzemie/silnik';
-import { nazwaElementu, policzSily, type Element, type Polaczenie, type Slup, type Stopa, type Teczka } from '@strzemie/strop';
+import { nazwaElementu, policzSily, ustawGrubosc, type Element, type Polaczenie, type Slup, type Stopa, type Teczka } from '@strzemie/strop';
 import type { SztukaNaEkranie } from './stan.ts';
 
 /** Kto na kim może się oprzeć. To samo sprawdza `pakiety/strop`, tutaj decyduje o tym, co się podświetla. */
@@ -57,14 +57,13 @@ function zbuduj(co: NowyElement, id: string, nazwa: string): Element {
   }
 }
 
-/** Pręty dobrane w tle trafiają do stropu, który przez ten czas mógł się zmienić. Zmiana zostaje, a pręty dostaje tylko ten element, który nadal jest tym samym elementem. */
-export function wezZbrojenie(t: Teczka, zazbrojona: Teczka): Teczka {
-  return {
-    ...t, elementy: t.elementy.map((e): Element => {
-      const z = zazbrojona.elementy.find((q) => q.id === e.id);
-      if (e.rodzaj === 'plyta' && z?.rodzaj === 'plyta' && z.plyta.belka.dlugosc === e.plyta.belka.dlugosc) return { ...e, plyta: { ...e.plyta, zbrojenie: z.plyta.zbrojenie } };
-      if (e.rodzaj === 'belka' && z?.rodzaj === 'belka' && z.projekt.belka.dlugosc === e.projekt.belka.dlugosc) return { ...e, projekt: { ...e.projekt, zbrojenie: z.projekt.zbrojenie } };
-      return e;
-    }),
-  };
+/**
+ * To, co dobrano w tle, trafia do stropu, który przez ten czas mógł się zmienić. Element, którego ktoś w tym czasie dotknął, zostaje taki, jak go
+ * zostawił, bo dobór dotyczył innego.
+ */
+export function wezDobrane(t: Teczka, przed: Teczka, dobrana: Teczka): Teczka {
+  const nietkniete = new Map(dobrana.elementy.filter((e) => t.elementy.some((q) => q.id === e.id && przed.elementy.includes(q))).map((e) => [e.id, e]));
+  // Grubsza płyta pogrubia też półki belek, więc także tej, która zostaje.
+  const zPolkami = [...nietkniete.values()].reduce((q, e) => (e.rodzaj === 'plyta' ? ustawGrubosc(q, e.id, e.plyta.grubosc) : q), t);
+  return { ...zPolkami, elementy: zPolkami.elementy.map((e) => nietkniete.get(e.id) ?? e) };
 }

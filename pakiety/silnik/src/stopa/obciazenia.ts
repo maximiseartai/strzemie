@@ -20,7 +20,7 @@ export interface CiezarStopy {
   wypor: number;
 }
 
-export function ciezarStopy({ stopa: s, grunt, ciezar }: DaneStopy): CiezarStopy {
+export function ciezarStopy({ stopa: s, grunt, ciezar }: Pick<DaneStopy, 'stopa' | 'grunt' | 'ciezar'>): CiezarStopy {
   const [podstawa, ...wyzsze] = s.stopnie as [(typeof s.stopnie)[number], ...typeof s.stopnie];
   const A = podstawa.L * podstawa.B;
   const h = wysokosc(s);

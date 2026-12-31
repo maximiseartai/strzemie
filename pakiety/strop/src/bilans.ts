@@ -1,8 +1,8 @@
 /** Czy wszystko, co położono na stropie, dochodzi do gruntu. Lewa strona to same obciążenia, bez statyki, prawa to reakcje na końcu drogi. */
 import { geometriaPrzekroju, type Obciazenie, type Plyta, type Projekt } from '@strzemie/silnik';
 import { punktSztuki } from './graf.ts';
-import { ciezarSlupa, ciezarStopy, type Sily, type SilySztuki } from './sily.ts';
-import type { Slup, Stopa } from './schemat.ts';
+import { ciezarSlupa, type Sily, type SilySztuki } from './sily.ts';
+import type { Slup } from './schemat.ts';
 
 export interface Bilans {
   /** Charakterystyczne, wszystko naraz, kN. */
@@ -36,12 +36,13 @@ function wypadkowa(o: Obciazenie, L: number): number {
   }
 }
 
-function naElemencie(d: SilySztuki['dokument']): { stale: number; zmienne: number } {
+function naElemencie({ dokument: d, przekroje }: SilySztuki): { stale: number; zmienne: number } {
   if ('podstawa' in d) {
     const suma = (stale: boolean) => (d as Slup).obciazenia.filter((o) => (o.dzialanie === 'G') === stale).reduce((s, o) => s + o.N, 0);
     return { stale: suma(true) + ciezarSlupa(d as Slup), zmienne: suma(false) };
   }
-  if (!('belka' in d)) return { stale: ciezarStopy(d as Stopa), zmienne: 0 };
+  // Ciężar stopy razem z gruntem zna tylko silnik, a siły już go od niego wzięły.
+  if (!('belka' in d)) return { stale: przekroje!.dol.uklad.stale.R - przekroje!.gora.uklad.stale.R, zmienne: 0 };
   const L = d.belka.dlugosc;
   const pole = 'rodzaj' in d ? (d as Plyta).grubosc * 1000 : geometriaPrzekroju((d as Projekt).przekroj).A;
   const suma = (stale: boolean) => d.obciazenia.filter((o) => (o.dzialanie === 'G') === stale).reduce((s, o) => s + wypadkowa(o, L), 0);
@@ -65,7 +66,7 @@ export function bilans(sily: Sily): Bilans | null {
   for (const s of sily.sztuki.values()) {
     const plyta = s.sztuka.element.rodzaj === 'plyta';
     const mnoznik = plyta ? dlugoscPlyty(s, sily) : 1;
-    const { stale, zmienne } = naElemencie(s.dokument);
+    const { stale, zmienne } = naElemencie(s);
     wynik.polozono.stale += mnoznik * stale;
     wynik.polozono.zmienne += mnoznik * zmienne;
     for (const { polaczenie, sila: { uklad } } of s.oddaje) {

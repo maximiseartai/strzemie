@@ -68,6 +68,13 @@
 .uchwyt .grot {
   fill: var(--chwyt);
 }
+/* Różowe jest tylko to, co da się chwycić. */
+.podana :is(.sila, .spad) {
+  stroke: var(--tekst-2);
+}
+.podana :is(.kolko, .punktSily) {
+  fill: var(--tekst-2);
+}
 .spad {
   fill: none;
   stroke: var(--chwyt);
@@ -107,6 +114,9 @@
 .uchwyt .wartosc,
 .przyUchwycie .wartosc {
   fill: var(--chwyt);
+}
+.podana .wartosc {
+  fill: var(--tekst);
 }
 /* W masce liczy się tylko jasność. */
 .widac {

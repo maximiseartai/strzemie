@@ -4,10 +4,10 @@
  */
 import { analizujPlyte, poleKola, projektPlyty, type GrupaPretow, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  ileSztuk, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
+  bezPretowPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
 import { liczba, zJednostka } from '../format.ts';
-import { zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
+import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
 import { PRACA_W_BELCE, type InnaGrupa, type OtwartyPret } from '../stan/uklad.ts';
 import type { GrupaDanych } from '../stan/widok.ts';
 import { nazwaSztuki } from './opisy.ts';
@@ -67,7 +67,7 @@ const rowne = (a: unknown, b: unknown): boolean => a === b || JSON.stringify(a) 
 export function poZmianach(e: Element, przed: Projekt, po: Projekt, zRzutu: boolean): Element {
   if (po === przed || (e.rodzaj !== 'belka' && e.rodzaj !== 'plyta')) return e;
   const stary: Projekt = e.rodzaj === 'plyta' ? pasmoPlyty(e.plyta) : e.projekt;
-  const { obciazenia, belka, nazwa: _, ...reszta } = po;
+  const { obciazenia, belka, nazwa: _, ...reszta } = { ...po, zbrojenie: rowne(po.zbrojenie, przed.zbrojenie) ? przed.zbrojenie : bezPretowPlyty(po.zbrojenie, przed.zbrojenie, stary.zbrojenie) };
   const inne = Object.fromEntries(Object.entries(reszta).filter(([k, v]) => !rowne(v, przed[k as keyof Projekt])));
   const wlasne = obciazenia.filter((o) => !zeStropu(o));
   const geometria: ZRzutuPola = { dlugosc: stary.belka.dlugosc, podpory: stary.belka.podpory, ...(stary.belka.przeguby && { przeguby: stary.belka.przeguby }) };
@@ -88,11 +88,25 @@ export function belkaElementu(t: Teczka, sily: Sily, id: string, nr: number): Pr
   return s && e?.rodzaj === 'belka' ? projektZSilami(t, s) : null;
 }
 
-function podmien(t: Teczka, id: string, e: Element): Teczka {
+function podmien(t: Teczka, e: Element): Teczka {
   if (t.elementy.some((q) => q === e)) return t;
-  const zPolkami = e.rodzaj === 'plyta' ? ustawGrubosc(t, id, e.plyta.grubosc) : t;
-  return { ...zPolkami, elementy: zPolkami.elementy.map((q) => (q.id === id ? e : q)) };
+  const zPolkami = e.rodzaj === 'plyta' ? ustawGrubosc(t, e.id, e.plyta.grubosc) : t;
+  return { ...zPolkami, elementy: zPolkami.elementy.map((q) => (q.id === e.id ? e : q)) };
 }
+/**
+ * Wpisuje element do otwartego stropu i oddaje ten strop. Cała praca w elemencie to jeden krok cofania, a kto wszystko w niej cofnął, dostaje strop
+ * sprzed niej, ten sam obiekt. Nazwę stropu da się w tym czasie zmienić, więc bierzemy ją z tego, co jest teraz.
+ */
+export function wpisz(t0: Teczka, e: Element): Teczka {
+  zmienTeczke((t) => (t.nazwa === t0.nazwa && t0.elementy.includes(e) ? t0 : podmien(t, e)), PRACA_W_BELCE);
+  return useTeczka.getState().teczka!;
+}
+
+/** Jedno zdanie o tym, którą sztukę widać. */
+export const ktoraSztuka = (e: Element, ktora: 'najgorsza' | 'wskazana'): string => (ileSztuk(e) > 1 ? `${ktora === 'najgorsza' ? 'Najbardziej obciążona' : 'Jedna'} z ${ileSztuk(e)} takich samych sztuk.` : '');
+
+/** To, co w otwartej belce należy do stropu, więc po każdej zmianie wraca z niego. */
+const zeStropuWBelce = ({ obciazenia, belka, ciezarWlasny, zbrojenie: { polki } }: Projekt) => [obciazenia, belka, ciezarWlasny, polki?.zginaniePlyty];
 
 /** @param ktora która sztuka z kilku: ta, która dostaje najwięcej, albo ta, którą ktoś wskazał */
 export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgorsza' | 'wskazana'): OtwartyPret | null {
@@ -112,14 +126,14 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
   return {
     nazwa: nazwaSztuki(t0, id, nr), poczatek, zamknij: zakonczPraceWElemencie,
     przyjmij: (belka) => {
-      const nowa = podmien(t0, id, poZmianach(e0, poczatek, belka, zRzutu));
-      zmienTeczke(() => nowa, PRACA_W_BELCE);
+      const nowa = wpisz(t0, poZmianach(e0, poczatek, belka, zRzutu));
       const zSilami = nowa === t0 ? poczatek : belkaElementu(nowa, policzSily(nowa), id, nr);
-      return !zSilami || rowne([zSilami.obciazenia, zSilami.belka, zSilami.ciezarWlasny], [belka.obciazenia, belka.belka, belka.ciezarWlasny]) ? belka : zSilami;
+      return !zSilami || rowne(zeStropuWBelce(zSilami), zeStropuWBelce(belka)) ? belka : zSilami;
     },
     sily: () => null, popraw: (w) => w, slupy, grupy, doProby: plyta ? doProbyPlyty : (p) => p, ...(plyta && { analizuj: analizaPasma, bezObciazen: NIE_NA_PLYCIE }),
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
-    uwaga: [ileSztuk(e0) > 1 ? `${ktora === 'najgorsza' ? 'Najbardziej obciążona' : 'Jedna'} z ${ileSztuk(e0)} takich samych sztuk.` : '', skad].filter(Boolean).join(' '),
+    zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
+    uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),
   };
 }
 

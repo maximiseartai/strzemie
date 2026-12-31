@@ -1,7 +1,7 @@
 /** Krzywa nośności, a pod nią przekrój w chwili, w której nośność się kończy. Wskazany punkt krzywej pokazuje w nim swoją oś obojętną. */
 import type { ReactNode } from 'react';
 import { liczba, zapis, zJednostka } from '../format.ts';
-import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { mozliwe, odczytajSily, opisPretow, zmienSily, type SilyZestawu } from './model.ts';
 import { RysunekPrzekroju, useStanPrzekroju } from './Przekroj.tsx';
@@ -61,6 +61,7 @@ function przesuwanie(w: PoliczonySlup, nr: number, kierunek: Kierunek): { rusz: 
 
 export function NosnoscSlupa({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
   const kierunek = useKierunek(w, nr);
+  const swoje = useZeStropu() === null && sam;
   const [ref, { szer, wys }] = useRozmiar<HTMLDivElement>();
   const [refP, p] = useRozmiar<HTMLDivElement>();
   return (
@@ -68,7 +69,7 @@ export function NosnoscSlupa({ w, idPreta, nr, sam, telefon }: PropsWidoku) {
       <section className={css.wykres} aria-label="Nośność">
         <div className={css.naglowek}><h2>Nośność</h2><WyborKierunku w={w} nr={nr} kierunek={kierunek} /></div>
         <div ref={ref} className={css.poleWykresu}>
-          {szer > 0 && wys > 0 ? <WykresMN w={w} nr={nr} kierunek={kierunek} szer={szer} wys={wys} waski={szer < 380} onPrzesun={sam ? przesuwanie(w, nr, kierunek) : null} /> : null}
+          {szer > 0 && wys > 0 ? <WykresMN w={w} nr={nr} kierunek={kierunek} szer={szer} wys={wys} waski={szer < 380} onPrzesun={swoje ? przesuwanie(w, nr, kierunek) : null} /> : null}
         </div>
       </section>
       {telefon ? null : (

@@ -5,7 +5,7 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { doSprawdzenia, stanElementu, type SkrotWyniku, type StanElementu, type Teczka } from '@strzemie/strop';
+import { doSprawdzenia, stanElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka } from '@strzemie/strop';
 import { useTeczka } from '../stan/teczka.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { silyStropu } from './stan.ts';
@@ -19,17 +19,17 @@ export interface Ocena {
 export type ZlecenieStropu =
   /** `teczka` tylko wtedy, gdy zmieniła się od poprzedniego zlecenia. */
   | { rodzaj: 'element'; nr: number; id: string; teczka: Teczka | null }
-  | { rodzaj: 'zazbroj'; nr: number; teczka: Teczka };
+  | { rodzaj: 'dobor'; nr: number; teczka: Teczka; co: CoDobrac };
 export type OdpowiedzPracownika =
   | { rodzaj: 'element'; nr: number; id: string; ocena: Ocena | null }
-  | { rodzaj: 'zazbroj'; nr: number; teczka: Teczka };
+  | { rodzaj: 'dobor'; nr: number; teczka: Teczka };
 
 interface Sprawdzanie {
   oceny: ReadonlyMap<string, Ocena>;
-  /** Dobór zbrojenia trwa. */
-  zbroi: boolean;
+  /** Dobór całego stropu trwa. */
+  dobiera: boolean;
 }
-export const useSprawdzanie = create<Sprawdzanie>(() => ({ oceny: new Map(), zbroi: false }));
+export const useSprawdzanie = create<Sprawdzanie>(() => ({ oceny: new Map(), dobiera: false }));
 
 export const sprawdzone = (oceny: ReadonlyMap<string, Ocena>): ReadonlyMap<string, SkrotWyniku> => new Map([...oceny].map(([id, o]) => [id, o.skrot]));
 
@@ -43,8 +43,8 @@ let poDoborze: ((t: Teczka) => void) | null = null;
 function uruchom(): Worker {
   const w = new Pracownik();
   w.onmessage = ({ data }: MessageEvent<OdpowiedzPracownika>) => {
-    if (data.rodzaj === 'zazbroj') {
-      useSprawdzanie.setState({ zbroi: false });
+    if (data.rodzaj === 'dobor') {
+      useSprawdzanie.setState({ dobiera: false });
       poDoborze?.(data.teczka);
       poDoborze = null;
     } else if (trwa?.nr === data.nr) {
@@ -57,7 +57,7 @@ function uruchom(): Worker {
   w.onerror = () => {
     trwa = null;
     poDoborze = null;
-    useSprawdzanie.setState({ zbroi: false });
+    useSprawdzanie.setState({ dobiera: false });
   };
   return w;
 }
@@ -86,26 +86,26 @@ function nastepny(): void {
   wyslana = teczka;
 }
 
-/** Uruchamia sprawdzanie, dopóki strop jest na ekranie. Praca w otwartym żebrze to jeden długi gest, więc sprawdzenia ruszają po powrocie. */
+/** Uruchamia sprawdzanie, dopóki strop jest na ekranie. Praca w otwartym elemencie to jeden długi gest, więc sprawdzenia ruszają po powrocie. */
 export function useSprawdzajStrop(): void {
   const [teczka, gest] = [useTeczka((s) => s.teczka), useTeczka((s) => s.gest)];
   useEffect(nastepny, [teczka, gest]);
 }
 
-/** Dobiera zbrojenie płyty i wszystkich belek. */
-export function dobierzZbrojenie(potem: (zazbrojona: Teczka) => void): void {
+/** Dobiera cały strop od płyty po stopę. `potem` dostaje strop sprzed doboru i po nim. */
+export function dobierz(co: CoDobrac, potem: (przed: Teczka, po: Teczka) => void): void {
   const { teczka } = useTeczka.getState();
   if (!teczka || poDoborze) return;
   pracownik ??= uruchom();
-  poDoborze = potem;
-  useSprawdzanie.setState({ zbroi: true });
-  pracownik.postMessage({ rodzaj: 'zazbroj', nr: ++nr, teczka } satisfies ZlecenieStropu);
+  poDoborze = (po) => potem(teczka, po);
+  useSprawdzanie.setState({ dobiera: true });
+  pracownik.postMessage({ rodzaj: 'dobor', nr: ++nr, teczka, co } satisfies ZlecenieStropu);
 }
 
 export interface StanNaLiscie {
   stan: StanElementu;
   powod: string;
-  /** null = jeszcze nie policzono albo tego elementu program nie sprawdza. */
+  /** null = jeszcze nie policzono albo nic tego elementu nie obciąża. */
   wytezenie: number | null;
   ocena: Ocena | undefined;
 }

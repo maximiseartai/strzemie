@@ -1,20 +1,21 @@
 /** Lewy pasek stropu: czy wytrzyma, z czego się składa i co niesie zaznaczona rzecz. */
 import { useEffect, useRef, useState } from 'react';
 import { Menu } from '@base-ui/react/menu';
-import { ArrowDownToLine, Check, CircleAlert, Hourglass, Plus, Trash2, Unlink } from 'lucide-react';
-import { ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieZawyzenia, zestawySil, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
+import { Check, CircleAlert, Hourglass, Lightbulb, Plus, Trash2, Unlink } from 'lucide-react';
+import { bezPretow, ileSztuk, maPierwszeZbrojenie, nazwaElementu, silySztuki, zawyzenie, zdanieDrog, zdanieZawyzenia, type CoDobrac, type Element, type Sily, type SilySztuki, type StanElementu, type Teczka } from '@strzemie/strop';
 import { zJednostka, wykorzystanie } from '../format.ts';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
-import { Dodaj, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
-import { ZnakSil, ZnakStrzemienia } from '../ui/znaki.tsx';
+import { przekroczone as przekroczoneStopy, skutek as skutekStopy } from '../stopa/slowa.ts';
+import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
+import { ZnakSil, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
 import { Wiersz } from '../uklad/Pola.tsx';
-import { EKRANY } from './ekrany.ts';
-import { element, nazwaSztuki, oIle, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
+import { naGrunt } from './grunt.ts';
+import { element, nazwaSztuki, silaSkladnikow, ZNAK_ELEMENTU } from './opisy.ts';
 import { otworzElement } from './otworz.ts';
-import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezZbrojenie, type NowyElement } from './polaczenia.ts';
-import { dobierzZbrojenie, stanNaLiscie, useSprawdzanie, type Ocena } from './sprawdzanie.ts';
-import { odznacz, silyStropu, ustaw, useSily, useStrop, zaznaczSztuke } from './stan.ts';
+import { dodajElement, NAZWA_NOWEGO, odlacz, polacz, przyjmie, rozlaczPetle, usunElement, wezDobrane, type NowyElement } from './polaczenia.ts';
+import { dobierz, stanNaLiscie, useSprawdzanie, type Ocena, type StanNaLiscie } from './sprawdzanie.ts';
+import { odznacz, ustaw, useSily, useStrop, zaznaczSztuke } from './stan.ts';
 import css from './kolumna.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
@@ -44,27 +45,40 @@ const zMalej = (t: string): string => t.charAt(0).toLocaleLowerCase('pl') + t.sl
 
 interface Werdykt {
   zdanie: string;
+  pod: string;
   zle: boolean;
   /** Element, od którego zacząć. */
   element: string | null;
 }
 
+/** Tym samym zdaniem mówi o sobie element na własnym ekranie. */
+function oZlym({ e, ocena, powod }: StanNaLiscie & { e: Element }): Pick<Werdykt, 'zdanie' | 'pod'> {
+  const nazwa = nazwaElementu(e);
+  const sprawdzenia = ocena?.sprawdzenia ?? [];
+  if (sprawdzenia.length === 0) return { zdanie: `Nie da się policzyć: ${zMalej(nazwa)}`, pod: powod };
+  const zdanie = e.rodzaj === 'stopa' ? skutekStopy(przekroczoneStopy(sprawdzenia)[0]!) : oPrecie(odpowiedz({ sprawdzenia, zapas: { mnoznik: 1 } }).zdanie, nazwa);
+  return { zdanie, pod: '' };
+}
+
 /** null = sprawdzenia jeszcze trwają, więc na ekranie zostaje poprzednie zdanie. */
 function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werdykt | null {
-  if (t.elementy.length === 0) return { zdanie: 'Dodaj pierwszy element', zle: false, element: null };
-  if (!sily.ok) return { zdanie: 'Elementy obciążają się w kółko', zle: true, element: null };
-  const [zrodlo] = [...sily.nieliczone].find(([, q]) => q.zrodlo) ?? [];
-  if (zrodlo) return { zdanie: `Nie da się policzyć: ${zMalej(nazwaElementu(element(t, zrodlo)!))}`, zle: true, element: zrodlo };
+  const dobrze = (zdanie: string, pod = ''): Werdykt => ({ zdanie, pod, zle: false, element: null });
+  if (t.elementy.length === 0) return dobrze('Dodaj pierwszy element');
+  if (!sily.ok) return { zdanie: 'Elementy obciążają się w kółko', pod: sily.uwagi.find((u) => u.poziom === 'blad')?.tresc ?? '', zle: true, element: null };
+  const [zrodlo, brak] = [...sily.nieliczone].find(([, q]) => q.zrodlo) ?? [];
+  if (zrodlo) return { zdanie: `Nie da się policzyć: ${zMalej(nazwaElementu(element(t, zrodlo)!))}`, pod: brak!.powod, zle: true, element: zrodlo };
   const stany = t.elementy.map((e) => ({ e, ...stanNaLiscie(t, oceny, e.id) }));
   if (stany.some((s) => s.stan === 'nieaktualny')) return null;
   const zly = stany.find((s) => s.stan === 'przekroczony');
-  if (zly) {
-    const { zdanie } = odpowiedz({ sprawdzenia: zly.ocena?.sprawdzenia ?? [], zapas: { mnoznik: 1 } });
-    return { zdanie: zly.ocena?.sprawdzenia.length ? oPrecie(zdanie, nazwaElementu(zly.e)) : `Nie da się policzyć: ${zMalej(nazwaElementu(zly.e))}`, zle: true, element: zly.e.id };
-  }
-  const sprawdzone = stany.filter((s) => s.wytezenie !== null).map((s) => nazwaElementu(s.e));
-  if (sprawdzone.length === 0) return { zdanie: 'Program podaje tu same siły', zle: false, element: null };
-  return { zdanie: `${razem(sprawdzone.map((q, i) => (i === 0 ? q : zMalej(q))))} ${sprawdzone.length > 1 ? 'wytrzymają' : 'wytrzyma'}`, zle: false, element: null };
+  if (zly) return { ...oZlym(zly), zle: true, element: zly.e.id };
+  const nazwy = (lista: readonly { e: Element }[]) => razem(lista.map(({ e }, i) => (i === 0 ? nazwaElementu(e) : zMalej(nazwaElementu(e)))));
+  const bez = stany.filter((s) => s.stan === 'bezPretow');
+  if (bez.length > 0) return dobrze(`${nazwy(bez)} nie ${bez.length > 1 ? 'mają' : 'ma'} jeszcze prętów`, 'Bez nich program podaje tylko siły.');
+  const sprawdzone = stany.filter((s) => s.wytezenie !== null);
+  if (sprawdzone.length === 0) return dobrze('Nic nie obciąża tego stropu');
+  // O stopie nigdy nie mówimy, że wytrzyma, bo osiadania nikt tu nie liczy.
+  if (sprawdzone.some((s) => s.e.rodzaj === 'stopa')) return dobrze(sprawdzone.length === stany.length ? 'Cały strop spełnia warunki' : `${nazwy(sprawdzone)} spełniają warunki`, 'Osiadania i połączenia stopy ze słupem program nie sprawdza.');
+  return dobrze(`${nazwy(sprawdzone)} ${sprawdzone.length > 1 ? 'wytrzymają' : 'wytrzyma'}`);
 }
 
 function Odpowiedz({ t }: { t: Teczka }) {
@@ -72,11 +86,9 @@ function Odpowiedz({ t }: { t: Teczka }) {
   const oceny = useSprawdzanie((s) => s.oceny);
   const teraz = werdykt(t, sily, oceny);
   const [ostatni, zapamietaj] = useState(teraz);
-  if (teraz && teraz.zdanie !== ostatni?.zdanie) zapamietaj(teraz);
-  const w = teraz ?? ostatni ?? { zdanie: 'Sprawdzam strop', zle: false };
-  const bezNosnosci = [t.elementy.some((e) => e.rodzaj === 'slup') && 'słupie', t.elementy.some((e) => e.rodzaj === 'stopa') && 'stopie'].filter((q): q is string => q !== false);
-  const pod = !sily.ok ? (sily.uwagi.find((u) => u.poziom === 'blad')?.tresc ?? '') : [...sily.nieliczone.values()].find((q) => q.zrodlo)?.powod ?? sily.uwagi[0]?.tresc
-    ?? (bezNosnosci.length > 0 ? `Przy ${razem(bezNosnosci)} program podaje same siły, a nośności jeszcze nie sprawdza.` : '');
+  if (teraz && (teraz.zdanie !== ostatni?.zdanie || teraz.pod !== ostatni.pod)) zapamietaj(teraz);
+  const w = teraz ?? ostatni ?? { zdanie: 'Sprawdzam strop', pod: '', zle: false };
+  const pod = w.zle ? w.pod : (sily.uwagi[0]?.tresc ?? w.pod);
   return (
     <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
       <div className={cssPaska.zdania}>
@@ -88,13 +100,18 @@ function Odpowiedz({ t }: { t: Teczka }) {
   );
 }
 
-/** Jeden następny krok: dobrać pręty, od których strop dopiero zaczyna, albo otworzyć element, który nie wytrzymuje. */
+/** Wymiary, które widać na rysunku. Po doborze mówimy, które się zmieniły, bo o nie nikt nie prosił wprost. */
+const wymiary = (e: Element): string => JSON.stringify(e.rodzaj === 'plyta' ? e.plyta.grubosc : e.rodzaj === 'belka' ? [e.projekt.przekroj.h, 'bw' in e.projekt.przekroj ? e.projekt.przekroj.bw : 0] : e.rodzaj === 'slup' ? e.slup.przekroj : [e.stopa.B, e.stopa.L, e.stopa.wysokosc]);
+const zmieniloWymiary = (przed: Teczka, po: Teczka): string[] => po.elementy.filter((e) => { const q = element(przed, e.id); return q && wymiary(q) !== wymiary(e); }).map((e) => zMalej(nazwaElementu(e)));
+
+/** Jeden następny krok: dobrać to, od czego strop dopiero zaczyna, albo otworzyć element, który nie wytrzymuje. */
 function NastepnyKrok({ t }: { t: Teczka }) {
   const sily = useSily();
   const oceny = useSprawdzanie((s) => s.oceny);
-  const zbroi = useSprawdzanie((s) => s.zbroi);
+  const dobiera = useSprawdzanie((s) => s.dobiera);
+  const [dobrane, ustawDobrane] = useState<{ po: Teczka; zmienione: string[] } | null>(null);
   const w = werdykt(t, sily, oceny);
-  const pierwsze = t.elementy.some((e) => e.rodzaj === 'belka' && maPierwszeZbrojenie(e.projekt));
+  const naStart = t.elementy.some((e) => bezPretow(e) || (e.rodzaj === 'belka' && maPierwszeZbrojenie(e.projekt)));
   const [zly, ustaw_] = useState(w?.element ?? null);
   if (w && w.element !== zly) ustaw_(w.element);
   const e = zly === null ? undefined : element(t, zly);
@@ -103,54 +120,49 @@ function NastepnyKrok({ t }: { t: Teczka }) {
     const [pierwszy, ostatni] = [petla[0]!, petla.at(-1)!].map((id) => zMalej(nazwaElementu(element(t, id)!)));
     return <div className={cssPaska.krok} data-krok=""><Przycisk znak={Unlink} wariant="glowny" onClick={() => { zmienTeczke((q) => rozlaczPetle(q, petla)); zakonczGestTeczki(); }}>Rozłącz: {ostatni} i {pierwszy}</Przycisk></div>;
   }
-  if (!zbroi && !e && !pierwsze) return null;
-  const dobierz = () => dobierzZbrojenie((z) => { zmienTeczke((q) => wezZbrojenie(q, z)); zakonczGestTeczki(); });
+  const zmienione = dobrane?.po === t ? dobrane.zmienione : [];
+  if (!dobiera && !e && !naStart && zmienione.length === 0) return null;
+  const szukaj = (co: CoDobrac) => dobierz(co, (przed, po) => {
+    zmienTeczke((q) => wezDobrane(q, przed, po));
+    zakonczGestTeczki();
+    const teraz = useTeczka.getState().teczka;
+    if (teraz) ustawDobrane({ po: teraz, zmienione: zmieniloWymiary(przed, teraz) });
+  });
   return (
     <div className={cssPaska.krok} data-krok="">
-      <Przyciski>
-        {/* Kto ma jeszcze pręty na początek, zaczyna od ich dobrania, a kto je wybrał sam, od elementu, który nie wytrzymuje. */}
-        {e && !pierwsze && !zbroi ? <Przycisk znak={ZNAK_ELEMENTU[e.rodzaj]} wariant="glowny" onClick={() => otworzElement(e.id)}>Otwórz: {zMalej(nazwaElementu(e))}</Przycisk> : null}
-        <Przycisk znak={ZnakStrzemienia} wariant={pierwsze || zbroi ? 'glowny' : 'zwykly'} disabled={zbroi} onClick={dobierz}>{zbroi ? 'Dobieram zbrojenie' : 'Dobierz zbrojenie'}</Przycisk>
-      </Przyciski>
+      {dobiera || e || naStart ? (
+        <Przyciski>
+          {/* Kto ma jeszcze pręty na początek, zaczyna od ich dobrania, a kto je wybrał sam, od elementu, który nie wytrzymuje. */}
+          {e && !naStart && !dobiera ? <Przycisk znak={ZNAK_ELEMENTU[e.rodzaj]} wariant="glowny" onClick={() => otworzElement(e.id)}>Otwórz: {zMalej(nazwaElementu(e))}</Przycisk> : null}
+          <Dymek tresc="Od płyty po stopę. Wymiary zmieniają się tylko tam, gdzie pręty nie wystarczą.">
+            <Przycisk znak={Lightbulb} wariant={naStart || dobiera ? 'glowny' : 'zwykly'} disabled={dobiera} onClick={() => szukaj('wymiaryIPrety')}>{dobiera ? 'Dobieram' : 'Dobierz'}</Przycisk>
+          </Dymek>
+          {dobiera ? null : <Dymek tresc="Wszystkie wymiary zostają takie, jakie są."><Przycisk znak={ZnakStrzemienia} onClick={() => szukaj('prety')}>Same pręty</Przycisk></Dymek>}
+        </Przyciski>
+      ) : null}
+      <p role="status" className={zmienione.length > 0 ? cssPaska.dopisek : 'tylko-czytnik'}>{zmienione.length > 0 ? `Nowe wymiary: ${razem(zmienione)}.` : ''}</p>
     </div>
   );
 }
 
 // ---------------------------------------------------------------- lista elementów
 
-const STAN: Record<StanElementu, { nazwa: string; Znak: typeof Check }> = { policzony: { nazwa: 'policzony', Znak: Check }, przekroczony: { nazwa: 'przekroczony', Znak: CircleAlert }, nieaktualny: { nazwa: 'nieaktualny', Znak: Hourglass } };
-
-const SAME_SILY = { nazwa: 'same siły', Znak: ArrowDownToLine } as const;
-
-/** Siła w dół z tego elementu, z najbardziej obciążonej sztuki, stałe i zmienne razem, kN. */
-function naDol(sily: Sily, e: Element, skladanie: Teczka['ustawienia']['skladanie']): number {
-  if (!sily.ok) return 0;
-  return Math.max(0, ...Array.from({ length: ileSztuk(e) }, (_, nr) => {
-    const o = silySztuki(sily, e.id, nr)?.oddaje.at(0);
-    if (!o) return 0;
-    const { stale, zmienne } = silaSkladnikow(o.sila[skladanie], 'kN');
-    return stale + zmienne;
-  }));
-}
+const STAN: Record<StanElementu, { nazwa: string; Znak: Znak }> = {
+  policzony: { nazwa: 'policzony', Znak: Check }, przekroczony: { nazwa: 'przekroczony', Znak: CircleAlert }, nieaktualny: { nazwa: 'nieaktualny', Znak: Hourglass }, bezPretow: { nazwa: 'bez prętów', Znak: ZnakStrzemienia },
+};
 
 function Lista({ t }: { t: Teczka }) {
   const sily = useSily();
   const oceny = useSprawdzanie((s) => s.oceny);
-  const przed = useTeczka((s) => s.przed);
   const zaznaczona = useStrop((s) => s.zaznaczona);
   return (
     <div className={css.elementy}>
       <ul>
         {t.elementy.map((e) => {
           const s = stanNaLiscie(t, oceny, e.id);
-          const bezNosnosci = e.rodzaj === 'slup' || e.rodzaj === 'stopa';
-          // Ptaszek przy słupie znaczyłby, że słup wytrzyma, a tego nikt tu nie sprawdził.
-          const { nazwa, Znak: ZnakStanu } = bezNosnosci && s.stan === 'policzony' ? SAME_SILY : STAN[s.stan];
-          const N = bezNosnosci ? naDol(sily, e, t.ustawienia.skladanie) : 0;
-          const stary = przed?.elementy.find((q) => q.id === e.id);
-          const zmiana = bezNosnosci && przed && stary ? oIle(N, naDol(silyStropu(przed), stary, przed.ustawienia.skladanie)) : '';
+          const { nazwa, Znak: ZnakStanu } = STAN[s.stan];
           const liczony = sily.ok && !sily.nieliczone.has(e.id);
-          const wartosc = !liczony ? '' : bezNosnosci ? zJednostka(N, 'sila') : s.wytezenie === null || s.stan === 'nieaktualny' ? '' : wykorzystanie(s.wytezenie);
+          const wartosc = !liczony ? '' : s.stan === 'bezPretow' ? 'dobierz pręty' : s.wytezenie === null || s.stan === 'nieaktualny' ? '' : wykorzystanie(s.wytezenie);
           const Z = ZNAK_ELEMENTU[e.rodzaj];
           return (
             <li key={e.id}>
@@ -160,8 +172,8 @@ function Lista({ t }: { t: Teczka }) {
               >
                 <Z className={css.znak} strokeWidth={KRESKA} aria-hidden />
                 <span className={css.nazwa}>{nazwaElementu(e)}{ileSztuk(e) > 1 ? <span className={css.ile}> × {ileSztuk(e)}</span> : null}</span>
-                <span className={css.wartosc}>{zmiana ? <span className={css.zmiana}>{zmiana} </span> : null}{wartosc}</span>
-                <ZnakStanu className={css.stan} size={16} aria-label={nazwa} />
+                <span className={css.wartosc}>{wartosc}</span>
+                <ZnakStanu className={css.stan} size={16} aria-label={nazwa} role="img" />
               </button>
             </li>
           );
@@ -207,7 +219,7 @@ function Zaznaczona({ t }: { t: Teczka }) {
   if (!zaznaczona || !e) return null;
   const s = silySztuki(sily, e.id, zaznaczona.nr);
   const nazwa = nazwaSztuki(t, e.id, zaznaczona.nr);
-  const bezEkranu = (e.rodzaj === 'slup' || e.rodzaj === 'stopa') && EKRANY[e.rodzaj] === null;
+  const grunt = e.rodzaj === 'stopa' && s ? naGrunt(t, e, s) : null;
   const { skladanie } = t.ustawienia;
   const jednostka = e.rodzaj === 'plyta' ? 'kN/m' : 'kN';
   return (
@@ -218,33 +230,15 @@ function Zaznaczona({ t }: { t: Teczka }) {
           {s.dostaje.slice(0, 6).map(({ polaczenie: p, sila }) => (
             <div key={p.id}><dt>{nazwaSztuki(t, p.z.element, p.z.nr)}{p.do.x === undefined ? '' : `, ${zJednostka(p.do.x, 'polozenie')}`}</dt><dd>{silaSkladnikow(sila[skladanie], element(t, p.z.element)?.rodzaj === 'plyta' ? 'kN/m' : 'kN').tekst}</dd></div>
           ))}
+          {grunt ? <div><dt>{grunt.nazwa}</dt><dd>{grunt.wartosc}</dd></div> : null}
         </dl>
       ) : null}
-      {bezEkranu && s?.przekroje ? <Zestawy t={t} e={e as Extract<Element, { rodzaj: 'slup' | 'stopa' }>} s={s} /> : null}
       {s && e.rodzaj !== 'stopa' ? <Podparcie t={t} e={e} s={s} jednostka={jednostka} /> : null}
       <Przyciski>
-        {bezEkranu ? null : <Przycisk znak={ZNAK_ELEMENTU[e.rodzaj]} wariant="glowny" onClick={() => otworzElement(e.id, zaznaczona.nr)}>Otwórz</Przycisk>}
+        <Przycisk znak={ZNAK_ELEMENTU[e.rodzaj]} wariant="glowny" onClick={() => otworzElement(e.id, zaznaczona.nr)}>Otwórz</Przycisk>
         <Przycisk znak={Trash2} onClick={() => { zmienTeczke((q) => usunElement(q, e.id)); zakonczGestTeczki(); odznacz(); }}>Usuń</Przycisk>
       </Przyciski>
     </section>
-  );
-}
-
-/** Siły obliczeniowe słupa i stopy, w trzech zestawach, tak jak przepisuje się je na zajęciach. */
-function Zestawy({ t, e, s }: { t: Teczka; e: Extract<Element, { rodzaj: 'slup' | 'stopa' }>; s: SilySztuki }) {
-  const { parametry } = e.rodzaj === 'slup' ? e.slup : e.stopa;
-  const zestawy = zestawySil(s.przekroje!, t.ustawienia.skladanie, parametry);
-  const zMomentem = zestawy.some((z) => Math.abs(z.M) > 0.05 || Math.abs(z.Mdol) > 0.05);
-  const NAZWA = { Nmax: 'Największa siła', Mmax: 'Największy moment', Mmin: 'Najmniejszy moment' } as const;
-  return (
-    <>
-      <table className={css.zestawy}>
-        <caption>Siły obliczeniowe {e.rodzaj === 'slup' ? 'w podstawie słupa' : 'w spodzie stopy'}</caption>
-        <thead className={zMomentem ? undefined : 'tylko-czytnik'}><tr><th scope="col"><span className="tylko-czytnik">Zestaw</span></th><th scope="col">N, kN</th>{zMomentem ? <th scope="col">M, kNm</th> : null}</tr></thead>
-        <tbody>{zestawy.map((z) => <tr key={z.id}><th scope="row">{NAZWA[z.id]}</th><td>{zMomentem ? zJednostka(z.Ndol, 'sila').replace(/\D+$/, '') : zJednostka(z.Ndol, 'sila')}</td>{zMomentem ? <td>{zJednostka(z.Mdol, 'moment').replace(/\D+$/, '')}</td> : null}</tr>)}</tbody>
-      </table>
-      <p className={cssPaska.dopisek}>Nośności {e.rodzaj === 'slup' ? 'słupa' : 'stopy'} program tu jeszcze nie sprawdza.</p>
-    </>
   );
 }
 
@@ -304,7 +298,13 @@ function Przekazywanie({ t }: { t: Teczka }) {
           { wartosc: 'zajecia', etykieta: 'Jak na zajęciach', dymek: 'Każdy element dostaje największą reakcję z tego, co na nim leży.' }, { wartosc: 'uklad', etykieta: 'Jeden układ', dymek: 'Wszystkie siły w słupie pochodzą z jednego ustawienia obciążeń na podłodze.' },
         ]} />
         {najwiekszy ? <p>{zdanieZawyzenia(najwiekszy)}</p> : null}
+        <Drogi t={t} />
       </Wiersz>
     </div>
   );
+}
+/** Osobno, bo porównanie liczy siły całego stropu dwa razy, a potrzebne jest dopiero po otwarciu wiersza. */
+function Drogi({ t }: { t: Teczka }) {
+  const zdanie = zdanieDrog(t);
+  return zdanie ? <p>{zdanie}</p> : null;
 }

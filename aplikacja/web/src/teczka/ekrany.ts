@@ -1,21 +1,22 @@
 /**
- * Jedyne miejsce, w którym strop zna ekrany słupa i stopy. Opis: rozdział „Strop” w kontrakcie ekranów i docs/STROP.md.
- *
- * null = ekranu jeszcze nie ma. Klik w taki element pokazuje jego siły w pasku i mówi, że nośności program tu nie sprawdza.
+ * Jedyne miejsce, w którym strop zna ekrany słupa i stopy. Układ dla obu składa `pakiety/strop`, ten sam, z którego liczą się sprawdzenia w tle,
+ * dlatego lista w stropie i ekran elementu zawsze podają tę samą liczbę.
  */
-import type { SilySztuki, Slup, Stopa, Teczka, ZestawSil } from '@strzemie/strop';
+import { slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy, type Element, type SilySztuki, type Teczka } from '@strzemie/strop';
 import type { Uklad } from '@strzemie/uklady';
+import { ID_SLUPA, przykladoweZbrojenie, zSlupem } from '../slup/model.ts';
 
-export interface DoOtwarcia {
-  teczka: Teczka;
-  nazwa: string;
-  dokument: Slup | Stopa;
-  sily: SilySztuki;
-  /** N_max z M, M_max z N i M_min z N, obliczeniowe. Ściskanie dodatnie, moment w płaszczyźnie podciągu. */
-  zestawy: ZestawSil[];
-  /** Ekran oddaje układ po zmianach i wraca do stropu, z całą historią cofania. */
-  powrot: { nazwa: string; wroc: (uklad: Uklad) => void };
+export type SlupAlboStopa = Extract<Element, { rodzaj: 'slup' | 'stopa' }>;
+
+/** Układ z siłami jednej sztuki. Od niego ekran zaczyna, a po każdej zmianie bierze z niego nowe siły. */
+export const ukladElementu = (t: Teczka, e: SlupAlboStopa, sily: SilySztuki): Uklad => (e.rodzaj === 'slup' ? ukladSlupa(t, sily, przykladoweZbrojenie(e.slup.przekroj)) : ukladStopy(t, sily));
+
+/** Element po zmianach z ekranu. Ten sam obiekt = nikt niczego nie zmienił. */
+export function poZmianachUkladu(e: SlupAlboStopa, poczatek: Uklad, po: Uklad): SlupAlboStopa {
+  if (e.rodzaj === 'stopa') {
+    const stopa = stopaZUkladu(e.stopa, poczatek, po);
+    return stopa === e.stopa ? e : { ...e, stopa };
+  }
+  const slup = slupZUkladu(e.slup, poczatek, po, e.slup.zbrojenie !== undefined || !zSlupem(po, ID_SLUPA).przyklad);
+  return slup === e.slup ? e : { ...e, slup };
 }
-export type OtworzElement = (element: DoOtwarcia) => void;
-
-export const EKRANY: Record<'slup' | 'stopa', OtworzElement | null> = { slup: null, stopa: null };

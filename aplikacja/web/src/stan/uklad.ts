@@ -38,6 +38,8 @@ export interface OtwartyPret {
   grupy?: Partial<Record<GrupaDanych, InnaGrupa>>;
   /** Obciążenia, których ten element nie przyjmuje. */
   bezObciazen?: readonly RodzajObciazenia[];
+  /** Pręty na zginanie płyty w poprzek tej belki podaje płyta ze stropu, więc nie wpisuje się ich ręcznie. */
+  zPretamiPlyty?: boolean;
   /** Czy zbrojenie jest jeszcze przykładowe, bo nikt go nie wybrał. */
   przyklad(belka: Projekt): boolean;
 }
@@ -46,6 +48,21 @@ export interface InnaGrupa {
   streszczenie: (belka: Projekt) => string;
   /** Brak = pola takie jak w belce. */
   Tresc?: ComponentType;
+}
+
+/** Słup albo stopa ze stropu na swoim ekranie. Dokumentem zostaje strop, więc układ nie jest nigdzie zapisywany osobno, a każda jego zmiana od razu wraca do stropu. */
+export interface ZeStropu {
+  /** Na przykład „Słup 2”. */
+  nazwa: string;
+  /** Która to sztuka. Pusty, gdy jest jedna. */
+  uwaga: string;
+  /** Otwiera stopę, na której stoi ten słup. null = nie stoi na żadnej. */
+  naStope: (() => void) | null;
+  /** Nikt nie wybrał jeszcze prętów, więc widać te na początek. */
+  przyklad(uklad: Uklad): boolean;
+  /** Wpisuje zmieniony układ do stropu i oddaje go z siłami po tej zmianie. Ten sam układ = siły zostały. */
+  przyjmij(uklad: Uklad): Uklad;
+  zamknij(): void;
 }
 
 interface StanUkladu {
@@ -61,10 +78,11 @@ interface StanUkladu {
   pret: OtwartyPret | null;
   /** Słup konstrukcji otwarty we własnym widoku, po nazwie pręta. Zmienia od razu ten dokument, więc cofa się tak jak rysunek. */
   slup: string | null;
+  zeStropu: ZeStropu | null;
 }
 
 const LIMIT_HISTORII = 200;
-const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null };
+const PUSTY: StanUkladu = { uklad: null, zapisany: null, zrodlo: null, sesja: 0, przeszlosc: [], przyszlosc: [], gest: null, pret: null, slup: null, zeStropu: null };
 
 export const useUklad = create<StanUkladu>(() => PUSTY);
 
@@ -112,6 +130,18 @@ export function otworzUklad(uklad: Uklad, zrodlo: Zrodlo | null = null, doZapisa
   ostatniaSesja++;
   useUklad.setState({ ...PUSTY, uklad, zrodlo, sesja: ostatniaSesja, zapisany: doZapisania ? null : uklad });
 }
+
+/** Słup albo stopa ze stropu. Historia zaczyna się od nowa, a po powrocie cała praca tutaj to jeden krok cofania w stropie. */
+export function otworzZeStropu(uklad: Uklad, zeStropu: ZeStropu): void {
+  ostatniaSesja++;
+  useUklad.setState({ ...PUSTY, uklad, zapisany: uklad, sesja: ostatniaSesja, zeStropu });
+}
+export function wrocDoStropu(): void {
+  const { zeStropu } = useUklad.getState();
+  useUklad.setState(PUSTY);
+  zeStropu?.zamknij();
+}
+export const useZeStropu = (): ZeStropu | null => useUklad((s) => s.zeStropu);
 
 /** Na ekran wchodzi inny dokument. */
 export function zamknijUklad(): void {
@@ -165,4 +195,10 @@ useProjekt.subscribe((s, przed) => {
   }
   const belka = useUklad.getState().pret?.przyjmij(s.projekt) ?? s.projekt;
   if (belka !== s.projekt) useProjekt.setState({ projekt: belka });
+});
+
+useUklad.subscribe((s, przed) => {
+  if (!s.zeStropu || s.zeStropu !== przed.zeStropu || !s.uklad || s.uklad === przed.uklad) return;
+  const uklad = s.zeStropu.przyjmij(s.uklad);
+  if (uklad !== s.uklad) useUklad.setState({ uklad });
 });

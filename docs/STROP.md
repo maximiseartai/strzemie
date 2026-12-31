@@ -106,9 +106,20 @@ Obie drogi `skladanie` to ten sam rachunek. `zajecia` po prostu zwija pola na ka
 
 ### Słup i stopa
 
-Słup dostaje zestawy obliczeniowe: N_max z towarzyszącym M, M_max z N i M_min z N. Układ wybiera ta sama funkcja, która szuka kombinacji belki. Do stopy schodzi N z ciężarem słupa, moment w spodzie i siła pozioma.
+Słup dostaje zestawy obliczeniowe: N_max z towarzyszącym M, M_max z N i M_min z N. Układ wybiera ta sama funkcja, która szuka kombinacji belki. Do stopy schodzi N z ciężarem słupa, moment w podstawie i siła pozioma, stałe i zmienne osobno.
 
-Nośności słupa i stopy ten pakiet nie liczy. Liczy je silnik, a wejdą w jednym miejscu: `sprawdzElement`. Ich ekrany też podłącza się w jednym miejscu: `EKRANY` w `aplikacja/web/src/teczka/ekrany.ts`. Dopóki stoi tam `null`, strop pokazuje przy nich same siły i to mówi.
+Nośność liczą `policzSlup` i `policzStope` z silnika. Do obu prowadzi jeden plik, `na-uklad.ts`: składa z elementu i jego sił układ, który idzie do sprawdzeń w tle i ten sam otwiera się na ekranie. Dlatego lista w stropie i ekran nie mogą podać dwóch różnych liczb.
+
+- **Pole `zbrojenie` jest opcjonalne** i w słupie, i w stopie. Bez niego element jest w stanie `bezPretow`: siły są, a o nośności program nic nie mówi. Stare zapisy mają wszystkie słupy w tym stanie i czytają się bez zmian (`testy/strop-sprzed-pretow-slupa.json`).
+- **Pole `ustawienia`** trzyma resztę tego, co ktoś zmienił na ekranie: beton, grunt, głębokość, stopnie, metodę drugiego rzędu. Zapisuje się tylko to, co zmieniono. Pusty beton słupa znaczy więc „taki jak w stropie” i zmienia się razem z nim.
+- **Górę słupa trzyma strop**, więc l₀ bierze się z rysunku 5.7: 0,7 wysokości przy podstawie utwierdzonej i cała przy przegubie. Własną długość da się wpisać na ekranie słupa. Hala bez ścian usztywniających ma dłuższą i trzeba ją wpisać.
+- **Ciężar na gruncie** to beton stopy, zasypka i posadzka. Liczy go `ciezarStopy` z silnika, od którego zaczyna też `policzStope`, więc siła na ostatnim styku łańcucha i nacisk na ekranie stopy mają to samo źródło. Dopóki nikt nie wpisze własnych, spód stopy jest 1,2 m pod posadzką, zasypka waży 18 kN/m³, a opór gruntu to 250 kPa.
+- **B i L** znaczą w stropie i na ekranie stopy to samo: B leży w płaszczyźnie podciągu, więc wzdłuż niego działa moment.
+
+### Żebro w podciągu i płyta nad żebrem
+
+- **Podwieszenie, 9.2.5.** Żebro dochodzi do podciągu z boku, więc jego reakcję najpierw podnoszą strzemiona. `projektZSilami` oznacza siłę z żebra jako działającą od dołu (`poziom: 'dolna_polka'`), a silnik liczy resztę: całą reakcję na odcinku h/3 po obu stronach. Żebro nad słupem oddaje siłę wprost jemu, więc znaku nie ma. Dobór zagęszcza strzemiona tylko na tych odcinkach (id `zebro-…`), a następny dobór najpierw je zdejmuje, bo żebro mogło się przesunąć.
+- **Pręty płyty nad żebrem, 6.2.4(5).** Te same pręty zginają się z płytą i trzymają półkę żebra. Ile potrzebuje sama płyta, mówi `wymiarujPlyte` nad tą podporą (`nad-zebrem.ts`). Liczba trafia do `polki.zginaniePlyty` dopiero w belce, która idzie na ekran i do sprawdzeń. W zapisanym żebrze jej nie ma, tak samo jak sił.
 
 ### Ciężar liczony raz
 
@@ -128,6 +139,7 @@ Stan elementu:
 | `policzony` | sprawdzenia pasują do obecnych sił i wszystkie są spełnione |
 | `przekroczony` | jak wyżej, ale coś jest przekroczone, albo elementu nie da się policzyć |
 | `nieaktualny` | coś nad nim albo w nim się zmieniło i sprawdzeń jeszcze nie powtórzono |
+| `bezPretow` | słup albo stopa, w których nikt nie dobrał jeszcze prętów |
 
 O elemencie decyduje sztuka z największym wytężeniem nośności albo użytkowania. Spełniony przepis konstrukcyjny, na przykład otulina, ma zawsze około 100% i w każdej sztuce tyle samo, więc wybierałby pierwszą z brzegu.
 
@@ -143,7 +155,8 @@ Pętla połączeń (żebro na podciągu, a podciąg na żebrze) nie ma rozwiąza
 - `rzutTeczki(teczka)` czyta z niej linie i założenia z powrotem. Mówi też, czy strop ma jeszcze same wymiary wstępne. `null` = strop złożono ręcznie.
 - `zRzutem(teczka, rzut)` przesuwa linie w gotowym stropie. Wymiary wstępne dobierają się wtedy od nowa, wybrane przez kogoś zostają, a elementy dołożone ręcznie przechodzą bez zmian.
 - `ustawGrubosc(teczka, id, h)` zmienia płytę razem z półkami belek teowych pod nią, bo to ten sam beton.
-- `zazbroj(strop)` dobiera pierwsze zbrojenie. Trwa od 1 do 4 s, więc idzie na życzenie i do osobnego wątku.
+- `dobierzStrop(teczka, 'wymiaryIPrety' | 'prety')` dobiera cały strop od góry do dołu, a siły liczy od nowa po każdym elemencie. Wymiar zmienia się tylko tam, gdzie żadne pręty nie wystarczą: płyta co 1 cm, belka i słup co 5 cm, stopa przez `dobierzStope`. Betonu nie zmienia, bo strop wylewa się z jednego. Trwa od 0,1 do 4 s, więc idzie na życzenie i do osobnego wątku.
+- `zdanieDrog(teczka)` porównuje pasmo z reakcją na każdej parze elementów i mówi o największej różnicy, gdy przekracza 10%. Różnice się składają: w łańcuchu z Wrocławia podciąg dostaje z pasma o 26% mniej, a słup już o 39%.
 
 ## Kontrakt dla ekranu
 
@@ -179,7 +192,7 @@ projektZSilami(teczka, silySztuki): Projekt           // belka do otwarcia na ek
 - Dokumenty są niezmienne. Po tożsamości obiektu poznajemy, że element się nie zmienił, więc edycja podmienia tylko zmieniony element.
 - Obciążenia ze styków są do oglądania. Zapisuje się `element.projekt`, a nigdy `projektZSilami`.
 - `sprawdzone` trzyma ekran. Wystarcza mu `SkrotWyniku`, bo pełny wynik ma megabajty tablic. W osobnym wątku wejście wraca jako kopia, więc `wejscie.dokument` trzeba po powrocie podmienić na własny obiekt.
-- Słup i stopa mają dziś stan `policzony` także wtedy, gdy nikt nie sprawdził ich nośności. Mówi o tym `powod`. Nośność podłącza się w `sprawdzElement`, w gałęziach `slup` i `stopa`.
+- `ukladSlupa` i `ukladStopy` dają układ do otwarcia, `slupZUkladu` i `stopaZUkladu` przenoszą zmiany z powrotem, a `zSilamiStropu` daje otwartemu układowi siły po zmianie.
 
 ## Co sprawdzono
 
@@ -190,7 +203,7 @@ projektZSilami(teczka, silySztuki): Projekt           // belka do otwarcia na ek
 | siły na stykach w 100 losowych stropach, obiema drogami i na oba sposoby składania | Python | 39 004 | 0,0000002% |
 | zestawy sił 950 słupów, także z momentem | Python, wszystkie kombinacje 6.10a i 6.10b | 30 500 | 0,0000001% |
 | udział siły 1 kN na gruncie | Python, siła postawiona wprost | 3 024 | 0,00000004% |
-| suma na gruncie wobec wszystkiego, co położono | same wymiary i obciążenia | 400 | zaokrąglenie |
+| suma na gruncie wobec wszystkiego, co położono, z zasypką i posadzką nad stopą | same wymiary i obciążenia | 400 | zaokrąglenie |
 | moment i potrzebne zbrojenie 80 płyt | Python | 987 | 0,05% |
 | nośność 80 płyt na zginanie i ścinanie | całkowanie w 4000 warstw, wzór (6.2) | 233 | 0,0000004% |
 | warunki z 9.3 i otulina | przepisane z normy | 400 | zaokrąglenie |
@@ -218,7 +231,10 @@ Ten sam łańcuch wczytany z pliku pokazuje na ekranie 8,3 + 15,9 kN/m i 80,8 + 
 
 ## Czego tu nie ma
 
-- Nośności słupa i stopy, nośności gruntu i przebicia.
+- Szerokości żebra w podwieszeniu. Rys. 9.7 pozwala rozłożyć strzemiona także na nią, więc liczymy ich za dużo, w hali z przykładu o około jedną trzecią.
+- Jednych prętów w dwóch miejscach. Górne pręty płyty i pręty w poprzek półki żebra to w naturze te same pręty, a w stropie wpisuje się je osobno.
+- Zginania płyty w poprzek podciągu. Płyta pracuje w jednym kierunku, więc przy podciągu warunek 6.2.4(5) mówi, że go nie doliczono.
+- Osiadania stopy i połączenia ze słupem. Rys, pożaru i zakotwienia słupa w stopie.
 - Ugięcia podciągu pod żebrem. Żebra leżą na nieruchomych podporach, jak na zajęciach. Dokładniej liczy to ruszt w pakiecie `uklady`.
 - Sił poziomych, skręcania i momentu, które jedna belka oddaje drugiej. Moment z belki dostaje tylko słup.
 - Ramy ze słupem nad belką i pod nią. Moment dostaje w całości słup pod belką, a siły z wyższych kondygnacji wpisuje się w słupie.

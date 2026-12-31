@@ -189,7 +189,7 @@ Podstawa: [research/24](../research/24-rysowanie-konstrukcji.md). Katalog `uklad
 
 Katalog `slup/`. Dokument to układ z elementem `slup`, więc zapis, link i cofanie są te same co w konstrukcji z prętów.
 
-- **Wejścia.** Karta na starcie, słup kliknięty w ramie („Otwórz jak słup”, dwuklik, Enter), podpora belki („Policz słup pod belką”) i rygiel z ramy („Otwórz słup”). Każde ma powrót tam, skąd ktoś przyszedł. Samo obejrzenie słupa niczego w ramie nie zmienia.
+- **Wejścia.** Karta na starcie, słup kliknięty w ramie („Otwórz jak słup”, dwuklik, Enter), podpora belki („Policz słup pod belką”) i rygiel z ramy („Otwórz słup”). Każde ma powrót tam, skąd ktoś przyszedł. Samo obejrzenie słupa niczego w ramie nie zmienia. O słupie i stopie ze stropu mówi rozdział „Strop”.
 - **Dwa obrazy naraz.** Słup jest wąski, więc obok niego stoi krzywa nośności. To odstępstwo od „sama bryła i nic poza nią”: dopiero oba razem mówią, czy słup wytrzyma i ile brakuje do granicy. Na telefonie też stoją obok siebie, a przekrój przechodzi do grupy Zbrojenie.
 - **Krzywa.** Różowy punkt to siła i moment z obciążeń, ciemny to ten sam słup z imperfekcją i drugim rzędem. Strzałka między nimi jest tym, co słup dokłada sobie sam, a przerywana kreska za nią zapasem. Kursor na krzywej pokazuje jej punkt w przekroju, a w pięciu miejscach także nazwę z zajęć.
 - **Kierunek.** Wykres sam wybiera kierunek, który daje odpowiedź. W smukłym słupie bywają to oba naraz, nawet gdy obciążenie zgina go w jednym, bo w drugim działa drugi rząd.
@@ -226,8 +226,10 @@ Podstawa: [STROP.md](STROP.md) i [research/22c](../research/22c-studia-konstrukc
 - **Dwa warianty** stoją obok siebie z rozpiętościami i betonem. Klik zamienia strop na drugi, a powrót oddaje pierwszy ze wszystkim, co w nim ustawiono.
 - **Droga siły to obraz tego ekranu.** Różowa siła 1 kN stoi na podłodze i chodzi za ręką. Strop rozsuwa się wtedy piętrami, żeby było widać każdy styk. Grubość strumienia to część siły, a wzdłuż belki siła poprzeczna, którą ta siła wywołuje. Przerywany strumień podnosi, zamiast dociskać. Tabliczka na styku mówi, co ten styk niesie z całego stropu: stałe + zmienne, charakterystyczne. Za pierwszym razem siła stoi od razu, bo inaczej nikt by jej nie odkrył.
 - **Zmiana schodzi w dół.** Siły liczą się w tej samej klatce, a obok każdej stoi, o ile się zmieniła. Sprawdzenia idą w tle, od płyty w dół. Element, który na nie czeka, ma klepsydrę.
-- **Znak stanu:** ptaszek to policzony i spełniony, czerwony wykrzyknik przekroczony, klepsydra nieaktualny. Słup i stopa mają strzałkę, czyli same siły. Ptaszek znaczyłby tam, że wytrzymają, a tego nikt tu nie sprawdza. Odpowiedź na górze wymienia tylko elementy, które program sprawdził.
+- **Znak stanu:** ptaszek to policzony i spełniony, czerwony wykrzyknik przekroczony, klepsydra nieaktualny. Słup i stopa, w których nikt nie dobrał prętów, mają zamiast liczby napis „dobierz pręty”. Ptaszek znaczyłby tam, że wytrzymają. Odpowiedź na górze obejmuje cały łańcuch: „Cały strop spełnia warunki” dopiero wtedy, gdy sprawdzono każdy element. O stopie nie mówimy „wytrzyma”, tak jak na jej ekranie.
 - **Płyta, żebro i podciąg otwierają się jak belka**, tą samą drogą co rygiel ramy: te same cztery widoki i strzałka powrotu. Obciążenia z góry są w nich do oglądania, a długość i podpory zmienia się na rzucie. Otwiera się sztuka, która niesie najwięcej. Płyta ma zamiast sztuk rozstaw, „⌀8 co 190”, z suwakiem.
+- **Słup i stopa otwierają się na swoich ekranach**, tą samą strzałką w obie strony. Nie powstaje osobny projekt: dokumentem zostaje strop, każda zmiana od razu się w nim zapisuje, a po powrocie to jeden krok cofania. Siły należą do stropu, więc są szare i nie da się ich chwycić. Znika też to, co w stropie nie ma sensu: wspornik, ława i przekrój słupa na ekranie stopy. „Policz stopę” otwiera stopę spod tego słupa, a nie nową.
+- **Dobierz** idzie od płyty po stopę i zmienia wymiary tylko tam, gdzie pręty nie wystarczą. Potem jedno zdanie mówi, które wymiary są nowe. „Same pręty” żadnego nie ruszają. Oba to jeden krok cofania.
 - **Strzałka reakcji** zaznaczonej sztuki jest uchwytem. Pociągnięta na inny element opiera na nim podporę. Element, na którym nie da się oprzeć, się nie podświetla. Bez myszy to samo robi lista przy podporze.
 - **Na telefonie** zaznaczona rzecz staje przed listą, a zestawienie zajmuje cały ekran.
 
@@ -289,9 +291,10 @@ Na stropie:
 | P | przekazywanie sił |
 | 0, 1, 2, 3 | z ukosa, z boku, z przodu, z góry |
 | strzałki na sile, linii i grubości | ruch o 25 cm, 5 cm i 10 mm (Shift dalej) |
+| strzałki na samym rysunku | zaznaczają następną sztukę, od góry stropu w dół i z powrotem |
 | Enter | otwiera zaznaczoną sztukę |
 | Delete | usuwa zaznaczony element |
-| Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym żebrze wraca do stropu |
+| Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym elemencie wraca do stropu |
 
 Na ścianie i płycie:
 
@@ -412,7 +415,7 @@ Strop:
 | Rzut, 3D, Obliczenia | góra, środek | własny `rzut`, `box`, `calculator` |
 | Dwa warianty, hala, liczba linii, obciążenie podłogi | lewy, przy Rzucie | |
 | Pokaż drogę siły | lewy, przy Rzucie | `arrow-right` |
-| Dobierz zbrojenie płyty i wszystkich belek | lewy, gdy pręty są jeszcze te na początek albo coś jest przekroczone | `strzemie` |
+| Dobierz, Same pręty | lewy, gdy ktoś jeszcze nie dobrał prętów albo coś jest przekroczone | `lightbulb`, własny `strzemie` |
 | Element: płyta, żebro, podciąg, słup, stopa | lewy, wiersze | własne `plyta`, `belka`, `slup`, `stopa` |
 | Dodaj element | lewy, pod wierszami | `plus` |
 | Na czym się opiera, Usuń | lewy, przy zaznaczonej sztuce | `trash-2` |
@@ -515,7 +518,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko w drukowanej notc
 | Rama, słup albo stopa w zadaniu | Wpis w `ELEMENTY` w `pakiety/zadania`, opis w [ZADANIA.md](ZADANIA.md), a na ekranie jej rysunek i fakty na kartkę obok `zadania/Rysunek.tsx` i `zadania/karta.ts` |
 | Obliczenie dłuższe niż klatka | Wątek: pęknięcie w `stan/liczydlo.ts`, przegląd belek na kilku wątkach w `znajdz/praca.ts`, reszta w `uniesie/usePraca.ts`. Ekran pokazuje poprzedni wynik, aż przyjdzie nowy. Wątek, którego nie potrzebuje pierwszy ekran, rusza przy pierwszym użyciu, a jego kod wchodzi do pliku widoku (`?worker&inline`), żeby działał bez serwera |
 | Nowy rodzaj konstrukcji | Karta w `KARTY` w `uklad/Start.tsx`, pole `rodzaj` w dokumencie, `otworzTresc` w `stan/dokument.ts`, ekran obok `EkranKonstrukcji` w `powloka/index.tsx` |
-| Ekran słupa albo stopy w stropie | `EKRANY` w `teczka/ekrany.ts`. Dostaje dokument, siły w trzech zestawach i powrót. `null` = strop pokazuje same siły. Nośność na liście to `sprawdzElement` w `pakiety/strop` |
+| Pole słupa albo stopy, które ma się zapisywać w stropie | `na-uklad.ts` w `pakiety/strop`: lista pól i odczyt z układu. Ekrany łączy `teczka/ekrany.ts`, a `useZeStropu()` mówi ekranowi, że należy do stropu |
 | Element, który otwiera się jak belka, a nią nie jest | `OtwartyPret` w `stan/uklad.ts`: własne `analizuj`, własne pola w `grupy` i rodzaje obciążeń, których nie przyjmuje |
 | Gotowa konstrukcja do wyboru | `ZACZATKI` w `uklad/zaczatki.ts`. Obrazek karty powstaje z niej sam |
 | Narzędzie rysunku | `NARZEDZIA` w `uklad/Narzedzia.tsx`, klik w `uklad/gesty.ts`, skrót w `uklad/klawisze.ts` |

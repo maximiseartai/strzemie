@@ -62,11 +62,11 @@ export const naEkranieUklad = (): boolean => {
 export const jestStopa = (u: Uklad | null): boolean => u?.elementy?.some((e) => e.rodzaj === 'stopa') ?? false;
 export const useNaEkranieStopa = (): boolean => useUklad((s) => jestStopa(s.uklad));
 export const useNaEkranieUklad = (): boolean => useUklad((s) => s.uklad !== null && s.pret === null);
-/** Strop na ekranie. Otwarte żebro albo płyta to na ekranie belka. */
-export const naEkranieStrop = (): boolean => useTeczka.getState().teczka !== null && useUklad.getState().pret === null;
+/** Strop na ekranie. Otwarte żebro albo płyta to na ekranie belka, a słup i stopa mają własne ekrany. */
+export const naEkranieStrop = (): boolean => { const { pret, zeStropu } = useUklad.getState(); return useTeczka.getState().teczka !== null && pret === null && zeStropu === null; };
 export const useNaEkranieStrop = (): boolean => {
-  const [teczka, pret] = [useTeczka((s) => s.teczka !== null), useUklad((s) => s.pret !== null)];
-  return teczka && !pret;
+  const [teczka, otwarty] = [useTeczka((s) => s.teczka !== null), useUklad((s) => s.pret !== null || s.zeStropu !== null)];
+  return teczka && !otwarty;
 };
 
 /** Ściana albo płyta na ekranie. */

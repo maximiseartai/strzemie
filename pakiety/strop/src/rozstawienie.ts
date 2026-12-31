@@ -117,6 +117,10 @@ const RO = { plyta: 0.005, zebro: 0.012, podciag: 0.015 } as const;
 /** Średnice, od których zwykle zaczyna się zbrojenie, mm. */
 const FI = { plyta: 8, belka: 20, strzemie: 8 } as const;
 
+/** Spód stopy od poziomu posadzki, m, i grunt nad nią, kN/m³, dopóki nikt nie wpisze własnych. */
+export const GLEBOKOSC_STOPY = 1.2;
+export const ZASYPKA = 18;
+
 /** 7.4.2: przęsło swobodne 1,0, skrajne 1,3, środkowe 1,5. */
 const K = { swobodne: 1, skrajne: 1.3, srodkowe: 1.5 } as const;
 const wGore = (v: number, krok: number): number => Math.ceil(v / krok - 1e-9) * krok;
@@ -177,7 +181,9 @@ export function policzWariant(rzut: Rzut, z: Zalozenia): Wariant {
   const slup = Math.max(250, wGore((z.wysokoscSlupa * 1000) / 15, 50), wGore(Math.sqrt((N * 1e3) / (0.8 * (fcd + 0.01 * fyd))), 50));
   const wysokoscStopy = (B: number) => Math.max(0.3, wGore((B - slup / 1000) / 3, 0.05));
   let B = 0.8;
-  while (N + gammaG * B * B * wysokoscStopy(B) * 25 > z.oporGruntu * B * B && B < 12) B = Math.round((B + 0.1) * 10) / 10;
+  // Na stopie leży jeszcze zasypka, a to tyle co kilkanaście centymetrów jej boku.
+  const naMetrze = (h: number) => h * 25 + Math.max(0, GLEBOKOSC_STOPY - h) * ZASYPKA;
+  while (N + gammaG * B * B * naMetrze(wysokoscStopy(B)) > z.oporGruntu * B * B && B < 12) B = Math.round((B + 0.1) * 10) / 10;
   const stopa = { B, wysokosc: Math.round(wysokoscStopy(B) * 100) / 100 };
 
   const { Lx, Lz } = siatka;

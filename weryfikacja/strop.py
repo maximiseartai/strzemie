@@ -144,7 +144,7 @@ def losowy_strop(los, nr):
     slupy = list(range(len(podpory_b))) if brzeg == 'slupy' or len(podpory_b) == 2 else list(range(1, len(podpory_b) - 1))
     kategoria = los.choice(['A', 'B', 'D', 'E'])
     bw, hf, hz = los.choice([200, 250, 300]), los.choice([80, 100, 120]), los.choice([400, 450, 500])
-    return {
+    strop = {
         'id': f'S{nr:03d}', 'brzeg': brzeg, 'zebra': zebra, 'podciagi': podciagi, 'slupy': slupy,
         'plyta': {'L': Lp, 'podpory': pp, 'grubosc': hf, 'g': z(0.5, 3), 'zmienne': [[kategoria, z(1.5, 8)]] + ([['snieg', z(0.5, 2)]] if los.random() < 0.3 else [])},
         'zebro': {
@@ -160,6 +160,9 @@ def losowy_strop(los, nr):
         'stopa': {'B': z(1, 3, 0.1), 'L': z(1, 3, 0.1), 'h': z(0.3, 0.8)},
         'punkt': [z(0.05, Lp - 0.05), z(0.05, Lz - 0.05)],
     }
+    # Bez losowania, żeby dołożenie gruntu nad stopą nie zmieniło pozostałych stropów.
+    strop['stopa'] |= {'D': round(strop['stopa']['h'] + 0.1 * (nr % 9), 2), 'zasypka': 16 + nr % 5, 'posadzka': nr % 4}
+    return strop
 
 
 def reakcje_jednostkowe(L, podpory, obroty, droga, x_sil=()):
@@ -322,6 +325,8 @@ def bilans(s):
     pole, nz, nb, ns = p['L'] * z['L'], len(s['zebra']), len(s['podciagi']), len(s['podciagi']) * len(s['slupy'])
     stale = (p['g'] + p['grubosc'] * 0.025) * pole + nz * z['bw'] * (z['h'] - z['hf']) * 25e-6 * z['L'] + nb * (b['g'] + b['b'] * b['h'] * 25e-6) * b['L']
     stale += ns * ((sl['bok'] / 1000) ** 2 * sl['H'] * 25 + st['B'] * st['L'] * st['h'] * 25 + (sl['dach'][0] if sl['dach'] else 0))
+    # Zasypka i posadzka leżą na stopie wszędzie tam, gdzie nie stoi słup.
+    stale += ns * (st['B'] * st['L'] - (sl['bok'] / 1000) ** 2) * ((st['D'] - st['h']) * st['zasypka'] + st['posadzka'])
     zmienne = sum(q for _, q in p['zmienne']) * pole + nz * sum(q for _, q in z['zmienne']) * z['L'] + (ns * sl['dach'][1] if sl['dach'] else 0)
     if z['sila']:
         if z['sila'][2] == 'G':

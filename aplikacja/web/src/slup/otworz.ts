@@ -1,4 +1,4 @@
-/** Drogi do słupa: z ramy, ze stropu i z belki, która na nim leży. */
+/** Drogi do słupa: z ramy i z belki, która na nim leży. Słup ze stropu otwiera `teczka/otworz.ts`, bo należy do niego. */
 import { create } from 'zustand';
 import type { Uklad } from '@strzemie/uklady';
 import { migawka } from '../stan/dokument.ts';

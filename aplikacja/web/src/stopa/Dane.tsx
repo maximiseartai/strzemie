@@ -7,7 +7,7 @@ import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { Liczba } from '../dane/pola.tsx';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { zapis, zJednostka } from '../format.ts';
-import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { useZeStropu, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
 import { ZnakGruntu } from '../ui/znaki.tsx';
 import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
@@ -57,9 +57,11 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
   const slup = slupZ(u);
   const rodzaj = ksztalt(stopa);
   const lawa = rodzaj === 'lawa';
+  // Słup należy do stropu, a ława stoi pod ścianą, więc żadnego z nich nie zmienia się tutaj.
+  const zeStropu = useZeStropu() !== null;
   return (
     <>
-      <WyborZRysunku nazwa="Rodzaj stopy" wartosc={rodzaj} odRazu={3} opcje={OPCJE_KSZTALTU} onZmiana={(k) => zmienUklad((q) => ustawKsztalt(q, k))} />
+      <WyborZRysunku nazwa="Rodzaj stopy" wartosc={rodzaj} odRazu={3} opcje={zeStropu ? OPCJE_KSZTALTU.filter((k) => k.wartosc !== 'lawa') : OPCJE_KSZTALTU} onZmiana={(k) => zmienUklad((q) => ustawKsztalt(q, k))} />
       {stopa.stopnie.map((s, i) => (
         <div key={i} className={css.pola}>
           {stopa.stopnie.length > 1 ? <Podtytul>{i === 0 ? 'Dolny stopień' : stopa.stopnie.length > 2 ? `Stopień ${i + 1}` : 'Górny stopień'}</Podtytul> : null}
@@ -69,8 +71,8 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
         </div>
       ))}
       <Podtytul>{lawa ? 'Ściana' : 'Słup'}</Podtytul>
-      {lawa ? null : <PoleWyboruUkladu nazwa="Przekrój" wartosc={slup.ksztalt} opcje={[{ wartosc: 'prostokat', etykieta: 'Prostokątny' }, { wartosc: 'kolo', etykieta: 'Okrągły' }]} onZmiana={(k) => zmienUklad((q) => ustawSlup(q, k === 'kolo' ? { ksztalt: 'kolo', srednica: slup.ksztalt === 'kolo' ? slup.srednica : Math.max(slup.L, slup.B) } : { ksztalt: 'prostokat', L: slup.ksztalt === 'kolo' ? slup.srednica : slup.L, B: slup.ksztalt === 'kolo' ? slup.srednica : slup.B }))} />}
-      {slup.ksztalt === 'kolo' ? <Milimetry nazwa="Średnica" wartosc={slup.srednica} zmien={(q, srednica) => ustawSlup(q, { ksztalt: 'kolo', srednica })} /> : (
+      {lawa || zeStropu ? null : <PoleWyboruUkladu nazwa="Przekrój" wartosc={slup.ksztalt} opcje={[{ wartosc: 'prostokat', etykieta: 'Prostokątny' }, { wartosc: 'kolo', etykieta: 'Okrągły' }]} onZmiana={(k) => zmienUklad((q) => ustawSlup(q, k === 'kolo' ? { ksztalt: 'kolo', srednica: slup.ksztalt === 'kolo' ? slup.srednica : Math.max(slup.L, slup.B) } : { ksztalt: 'prostokat', L: slup.ksztalt === 'kolo' ? slup.srednica : slup.L, B: slup.ksztalt === 'kolo' ? slup.srednica : slup.B }))} />}
+      {zeStropu ? <p className={css.podane}><span>Ze stropu</span><span>{slup.ksztalt === 'kolo' ? `⌀${zJednostka(slup.srednica, 'wymiar')}` : `${zapis(slup.L, 0)} × ${zJednostka(slup.B, 'wymiar')}`}</span></p> : slup.ksztalt === 'kolo' ? <Milimetry nazwa="Średnica" wartosc={slup.srednica} zmien={(q, srednica) => ustawSlup(q, { ksztalt: 'kolo', srednica })} /> : (
         <>
           {lawa ? null : <Milimetry nazwa="Wzdłuż L" wartosc={slup.L} zmien={(q, L) => ustawSlup(q, { ...slup, L })} />}
           <Milimetry nazwa={lawa ? 'Grubość' : 'Wzdłuż B'} wartosc={slup.B} zmien={(q, B) => ustawSlup(q, { ...slup, B })} />
@@ -81,7 +83,7 @@ function PolaKsztaltu({ u }: { u: Uklad }) {
       <Metry nazwa="Głębokość spodu" wartosc={stopa.glebokosc} zakres={[wysokosc(stopa), 10]} zmien={ustawGlebokosc} />
       <PoleUkladu nazwa="Ciężar zasypki" jednostka="kN/m³" krok={0.5} miejsca={1} min={0} max={30} wartosc={stopa.zasypka} zmien={(q, zasypka) => zmienBryle(q, { zasypka })} />
       <PoleUkladu nazwa="Posadzka nad stopą" jednostka="kPa" krok={0.5} miejsca={1} min={0} max={100} wartosc={stopa.naziom ?? 0} zmien={(q, naziom) => zmienBryle(q, { naziom })} />
-      <Metry nazwa="Siły podano nad spodem" wartosc={stopa.poziomSil ?? wysokosc(stopa)} zakres={[wysokosc(stopa), 20]} zmien={(q, poziomSil) => zmienBryle(q, { poziomSil })} />
+      {zeStropu ? null : <Metry nazwa="Siły podano nad spodem" wartosc={stopa.poziomSil ?? wysokosc(stopa)} zakres={[wysokosc(stopa), 20]} zmien={(q, poziomSil) => zmienBryle(q, { poziomSil })} />}
     </>
   );
 }
@@ -144,7 +146,32 @@ type WierszSil = ReturnType<typeof WIERSZE>[number];
 const odczytaj = (s: SilyStopy, w: WierszSil): number => (w.kierunek === null ? s.V : s[w.id[0] as 'M' | 'H'][w.kierunek]);
 const wpisz = (s: SilyStopy, w: WierszSil, v: number): SilyStopy => { if (w.kierunek === null) return { ...s, V: v }; const co_ = w.id[0] as 'M' | 'H'; return { ...s, [co_]: { ...s[co_], [w.kierunek]: v } }; };
 
+/** Siły ze stropu: te same liczby, tylko do oglądania. */
+function PodaneSily({ u }: { u: Uklad }) {
+  const kierunki = (['L', 'B'] as const).filter((k) => stopaZ(u).sily.some(({ sily: s }) => s.rodzaj === 'charakterystyczne' && Math.abs(s.stale.M[k]) + Math.abs(s.zmienne.M[k]) + Math.abs(s.stale.H[k]) + Math.abs(s.zmienne.H[k]) > 0.05));
+  return (
+    <>
+      {stopaZ(u).sily.map(({ id, nazwa, sily: s }) => (s.rodzaj !== 'charakterystyczne' ? null : (
+        <section key={id} className={css.zestaw} aria-label={nazwa}>
+          <Podtytul>{nazwa}</Podtytul>
+          <div className={css.sily} data-kolumny={2}>
+            <span /><span className={css.kolumna}>Stałe</span><span className={css.kolumna}>Zmienne</span>
+            {WIERSZE(kierunki).map((w) => (
+              <div key={w.id} className={css.wierszSil}><span>{w.nazwa}</span><span className={css.podana}>{zapis(odczytaj(s.stale, w), 1)}</span><span className={css.podana}>{zapis(odczytaj(s.zmienne, w), 1)}</span><span className={css.jednostka}>{w.jednostka}</span></div>
+            ))}
+          </div>
+        </section>
+      )))}
+      <p className={cssDanych.dopisek}>Siły są ze stropu, charakterystyczne, na wierzchu stopy.</p>
+    </>
+  );
+}
+
 function PolaSil({ u }: { u: Uklad }) {
+  const zeStropu = useZeStropu() !== null;
+  return zeStropu ? <PodaneSily u={u} /> : <WpisaneSily u={u} />;
+}
+function WpisaneSily({ u }: { u: Uklad }) {
   const e = stopaZ(u);
   const zmien = (id: string, f: (z: ZestawSilStopy) => ZestawSilStopy, gest: string | null = null) => zmienUklad((q) => bezPochodzenia(zmienZestaw(q, id, f)), gest);
   const lawa = e.stopa.rodzaj === 'lawa';

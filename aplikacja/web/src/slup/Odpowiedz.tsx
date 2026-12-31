@@ -9,7 +9,8 @@ import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
 import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
-import { jestSamymSlupem, pokazSlup, useUklad, zmienUklad } from '../stan/uklad.ts';
+import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
+import { jestSamymSlupem, pokazSlup, useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '../uklad/model.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
@@ -21,13 +22,13 @@ import css from '../powloka/odpowiedz.module.css';
 import cssSlupa from './odpowiedz.module.css';
 
 export function nazwaSlupa(u: PoliczonySlup['u'], idPreta: string): string {
-  return jestSamymSlupem(u) ? 'Słup' : nazwaPreta(u, pret(u, idPreta));
+  return useUklad.getState().zeStropu?.nazwa ?? (jestSamymSlupem(u) ? 'Słup' : nazwaPreta(u, pret(u, idPreta)));
 }
 
 export function Odpowiedz({ w, idPreta }: { w: WynikEkranu; idPreta: string }) {
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
-      <Powrot />
+      <PowrotDoKonstrukcji /><Powrot />
       {w.ok ? <Wynik w={w} idPreta={idPreta} /> : (
         <><h1 className={css.zdanie} data-zle>Nie da się policzyć</h1><div role="alert"><ul className={css.bledy}>{w.uwagi.map((q) => <li key={q.tresc}><p><Tekst>{q.tresc}</Tekst></p></li>)}</ul></div></>
       )}
@@ -55,6 +56,7 @@ const NIE_SPRAWDZAMY = 'Bez rys, pożaru i zakotwienia w stopie.';
 function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   const { sprawdzenia } = w.s.wynik;
   const nazwa = nazwaSlupa(w.u, idPreta);
+  const uwaga = useZeStropu()?.uwaga;
   const { zdanie, przekroczony } = odpowiedz({ sprawdzenia, zapas: w.zapas });
   const tresc = oPrecie(zdanie, nazwa);
   const zle = przekroczony !== null;
@@ -77,7 +79,7 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         </Przyciski>
         <Dobor idPreta={idPreta} />
       </div>
-      <p className={css.zRamy} data-krok="">{w.przyklad ? 'Pręty są przykładowe. ' : ''}{NIE_SPRAWDZAMY}</p>
+      <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{NIE_SPRAWDZAMY}</p>
       <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
     </Collapsible.Root>
   );

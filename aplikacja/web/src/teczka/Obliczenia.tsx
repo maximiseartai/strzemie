@@ -3,6 +3,7 @@ import { bilans, ileSztuk, nazwaElementu, silySztuki, zawyzenie, zdanieZawyzenia
 import { liczba, zapis } from '../format.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { Pusto } from '../ui/index.tsx';
+import { naGrunt } from './grunt.ts';
 import { nazwaSztuki, silaSkladnikow } from './opisy.ts';
 import { useSily } from './stan.ts';
 import css from './obliczenia.module.css';
@@ -17,6 +18,9 @@ interface Styk {
   zmienne: number;
 }
 
+/** Naprawdę większa, a nie o zaokrąglenie. Z równych sztuk zostaje pierwsza, ta sama co na liście. */
+const wieksza = (a: number, b: number): boolean => a > b * (1 + 1e-6);
+
 /** Na każdej parze elementów największa siła. Tę bierze się do obliczeń, gdy wszystkie sztuki mają być takie same. */
 function styki(t: Teczka, sily: Extract<Sily, { ok: true }>): Styk[] {
   const naj = new Map<string, Styk>();
@@ -28,7 +32,7 @@ function styki(t: Teczka, sily: Extract<Sily, { ok: true }>): Styk[] {
       const klucz = `${e.id}>${cel?.id ?? ''}`;
       const { stale, zmienne } = silaSkladnikow(o.sila[t.ustawienia.skladanie], jednostka);
       const byla = naj.get(klucz);
-      if (byla && byla.stale + byla.zmienne >= stale + zmienne) continue;
+      if (byla && !wieksza(stale + zmienne, byla.stale + byla.zmienne)) continue;
       naj.set(klucz, { klucz, skad: nazwaSztuki(t, e.id, s.sztuka.nr) + (e.rodzaj === 'plyta' || e.rodzaj === 'belka' ? `, podpora ${o.podpora}` : ''), dokad: cel ? nazwaElementu(cel) : e.rodzaj === 'stopa' || e.rodzaj === 'slup' ? 'Grunt' : 'Ściana', o, jednostka, stale, zmienne });
     }
   }
@@ -79,20 +83,21 @@ const ZESTAW = { Nmax: 'Największa siła', Mmax: 'Największy moment', Mmin: 'N
 function Zestawy({ t, e, sily }: { t: Teczka; e: Extract<Element, { rodzaj: 'slup' | 'stopa' }>; sily: Sily }) {
   const { parametry } = e.rodzaj === 'slup' ? e.slup : e.stopa;
   const wszystkie = Array.from({ length: ileSztuk(e) }, (_, nr) => silySztuki(sily, e.id, nr)).filter((s): s is SilySztuki => s?.przekroje != null)
-    .map((s) => ({ nr: s.sztuka.nr, zestawy: zestawySil(s.przekroje!, t.ustawienia.skladanie, parametry), z: zawyzenie(s.przekroje!, parametry) }));
+    .map((s) => ({ s, nr: s.sztuka.nr, zestawy: zestawySil(s.przekroje!, t.ustawienia.skladanie, parametry), z: zawyzenie(s.przekroje!, parametry) }));
   if (wszystkie.length === 0) return null;
-  const naj = wszystkie.reduce((a, s) => (s.zestawy[0]!.Ndol > a.zestawy[0]!.Ndol ? s : a));
+  const naj = wszystkie.reduce((a, s) => (wieksza(s.zestawy[0]!.Ndol, a.zestawy[0]!.Ndol) ? s : a));
+  const grunt = e.rodzaj === 'stopa' ? naGrunt(t, e, naj.s) : null;
   return (
     <section>
       <h2>{nazwaSztuki(t, e.id, naj.nr)}</h2>
-      <p className={css.dopisek}>Obliczeniowe, {e.rodzaj === 'slup' ? 'w głowicy i w podstawie, z ciężarem słupa' : 'na wierzchu i w spodzie, z ciężarem stopy'}. Nośności program tu nie sprawdza.</p>
+      <p className={css.dopisek}>Obliczeniowe, {e.rodzaj === 'slup' ? 'w głowicy i w podstawie, z ciężarem słupa' : 'na wierzchu i w spodzie, z ciężarem stopy, zasypką i posadzką'}.</p>
       <div className={css.przewin} tabIndex={0} role="region" aria-label={`Siły: ${nazwaElementu(e)}`}>
         <table>
           <thead><tr><th scope="col">Zestaw</th><th scope="col">N góra, kN</th><th scope="col">M góra, kNm</th><th scope="col">N dół, kN</th><th scope="col">M dół, kNm</th><th scope="col">H, kN</th></tr></thead>
           <tbody>{naj.zestawy.map((z) => <tr key={z.id}><th scope="row">{ZESTAW[z.id]}</th><td>{liczba(z.N, 'sila')}</td><td>{liczba(z.M, 'moment')}</td><td>{liczba(z.Ndol, 'sila')}</td><td>{liczba(z.Mdol, 'moment')}</td><td>{liczba(z.H, 'sila')}</td></tr>)}</tbody>
         </table>
       </div>
-      {e.rodzaj === 'slup' ? <p>{zdanieZawyzenia(naj.z)}</p> : null}
+      {e.rodzaj === 'slup' ? <p>{zdanieZawyzenia(naj.z)}</p> : grunt ? <p>{grunt.nazwa}: {grunt.wartosc}.</p> : null}
     </section>
   );
 }

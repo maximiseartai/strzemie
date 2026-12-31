@@ -82,15 +82,22 @@ function najmniejszyRzut(stopaO: (L: number, B: number) => DaneStopy, dane: Dane
 /** Warunki, które zależą od prętów. Reszta mówi już, że stopa jest za niska. */
 const OD_PRETOW = /^(zginanie|zakotwienie|minimum|rozstaw|odstep)Stopy-/;
 
-/**
- * Najlżejsze pręty jednej średnicy, proste, a gdy się nie zakotwią albo są za krótkie na ścinanie, zagięte w górę. Potem sprawdzamy całą stopę. Przebicia nie ratujemy
- * dodatkowymi prętami, bo pomagają mało, a wyższa stopa dużo. null = stopa jest za niska.
- */
+/** Pręty do stopy o tych wymiarach. Przebicia nie ratujemy dodatkowymi prętami, bo pomagają mało, a wyższa stopa dużo. null = stopa jest za niska. */
 function zPretami(dane: DaneStopy, srednice: readonly number[]): { stopa: Stopa; wynik: WynikStopy } | null {
+  const w = dobierzPretyStopy(dane, srednice);
+  return w && !w.wynik.sprawdzenia.some((s) => s.status === 'przekroczone') ? w : null;
+}
+
+/**
+ * Najlżejsze pręty jednej średnicy, proste, a gdy się nie zakotwią albo są za krótkie na ścinanie, zagięte w górę. Wymiarów nie zmienia, więc grunt
+ * i przebicie mogą zostać przekroczone. null = przy tej wysokości nie wystarczą żadne pręty.
+ */
+export function dobierzPretyStopy(dane: DaneStopy, srednice: readonly number[] = OPCJE_DOBORU_STOPY.srednice): { stopa: Stopa; wynik: WynikStopy } | null {
   const { stopa } = dane;
   const a = stopa.stopnie[0]!;
   const lawa = stopa.rodzaj === 'lawa';
   const { zagiecie: _, ...bezZagiecia } = stopa.zbrojenie;
+  let najlepsze: { stopa: Stopa; wynik: WynikStopy } | null = null;
   for (const zagiecie of [undefined, zaokraglij(Math.max(0, a.h * 1e3 - 2 * stopa.zbrojenie.otulina))]) {
     let naj: { stopa: Stopa; wynik: WynikStopy; masa: number } | null = null;
     for (const srednica of srednice) {
@@ -127,10 +134,10 @@ function zPretami(dane: DaneStopy, srednice: readonly number[]): { stopa: Stopa;
       }
     }
     if (!naj) continue;
+    najlepsze = { stopa: naj.stopa, wynik: naj.wynik };
     const zle = naj.wynik.sprawdzenia.filter((s) => s.status === 'przekroczone');
-    if (zle.length === 0) return { stopa: naj.stopa, wynik: naj.wynik };
     // Proste pręty mogą być za krótkie, żeby pomagać przy ścinaniu. Zagięte mają zapas długości, więc próbujemy ich przed wyższą stopą.
-    if (zle.some((s) => s.id !== 'scinanieStopy') || naj.wynik.scinanie!.Asl > 0) return null;
+    if (zle.length === 0 || zle.some((s) => s.id !== 'scinanieStopy') || naj.wynik.scinanie!.Asl > 0) break;
   }
-  return null;
+  return najlepsze;
 }

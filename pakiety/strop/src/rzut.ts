@@ -53,17 +53,18 @@ function odczytaj(t: Teczka): RzutTeczki | null {
 /** Wczytany dokument ma inną kolejność pól niż złożony przed chwilą, a to nadal ten sam strop. */
 const zapis = (v: unknown): string => JSON.stringify(v, (_, w: unknown) => (typeof w === 'object' && w !== null && !Array.isArray(w) ? Object.fromEntries(Object.entries(w).sort(([a], [b]) => (a < b ? -1 : 1))) : w));
 
-/** Z czego policzono strop, odczytane z jego elementów. Oporu gruntu teczka nie zna, więc zostaje domyślny. */
+/** Z czego policzono strop, odczytane z jego elementów. Opór gruntu jest znany dopiero wtedy, gdy ktoś wpisał go w stopie. */
 export function zalozeniaTeczki(t: Teczka): Zalozenia {
   const domyslne = zalozeniaDomyslne();
   const [plyta, zebro, slup] = [jest(t, 'plyta', 'plyta')?.plyta, jest(t, 'zebro', 'belka')?.projekt, jest(t, 'slup', 'slup')?.slup];
+  const grunt = jest(t, 'stopa', 'stopa')?.stopa.ustawienia?.grunt;
   if (!plyta) return domyslne;
   const rowne = plyta.obciazenia.flatMap((o) => (o.rodzaj === 'liniowe' ? [o] : []));
   const zmienne = rowne.filter((o) => o.dzialanie !== 'G');
   const suma = (lista: typeof rowne) => lista.reduce((s, o) => s + Math.max(o.q1, o.q2), 0);
   return {
     g: suma(rowne.filter((o) => o.dzialanie === 'G')), q: suma(zmienne), dzialanie: zmienne[0]?.dzialanie ?? domyslne.dzialanie, beton: plyta.materialy.beton, stal: plyta.materialy.stalPodluzna,
-    otulinaPlyty: plyta.zbrojenie.otulina, otulinaBelek: zebro?.zbrojenie.otulina ?? domyslne.otulinaBelek, wysokoscSlupa: slup?.wysokosc ?? domyslne.wysokoscSlupa, oporGruntu: domyslne.oporGruntu,
+    otulinaPlyty: plyta.zbrojenie.otulina, otulinaBelek: zebro?.zbrojenie.otulina ?? domyslne.otulinaBelek, wysokoscSlupa: slup?.wysokosc ?? domyslne.wysokoscSlupa, oporGruntu: grunt?.rodzaj === 'opor' ? grunt.q : domyslne.oporGruntu,
     parametry: plyta.parametry,
   };
 }

@@ -18,14 +18,20 @@ const otworz = async (page: Page) => {
   await expect(page.getByRole('group', { name: /^Rzut stropu/ })).toBeVisible();
 };
 
+/** Bez myszy: strzałki na rysunku wybierają sztukę, tu od dołu stropu. */
+const zaznacz = async (page: Page, nazwa: string) => {
+  const rysunek = page.getByRole('group', { name: /^Strop w przestrzeni/ });
+  for (let i = 0; i < 4 && !(await page.getByRole('region', { name: nazwa, exact: true }).isVisible()); i++) await rysunek.press('ArrowUp');
+  await expect(page.getByRole('region', { name: nazwa, exact: true })).toBeVisible();
+};
+
 test('rzut, droga siły, zaznaczony słup, przekazywanie sił i zestawienie', async ({ page }) => {
   await otworz(page);
   await bezUwag(page);
   await page.getByRole('button', { name: 'Pokaż drogę siły' }).click();
-  await expect(odpowiedz(page)).toHaveText(/wytrzymają$/);
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   await bezUwag(page);
-  await page.getByRole('button', { name: /^Słup/ }).click();
-  await expect(page.getByRole('region', { name: /^Słup \d$/ })).toBeVisible();
+  await zaznacz(page, 'Słup 2');
   await bezUwag(page);
   await page.getByRole('button', { name: /^Przekazywanie sił/ }).click();
   await bezUwag(page);
@@ -43,6 +49,21 @@ test('pręty płyty i żebro z siłami ze stropu', async ({ page }) => {
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /^Żebro/ }).click();
   await page.getByRole('button', { name: /^Obciążenia/ }).click();
+  await bezUwag(page);
+});
+
+test('słup i stopa z siłami ze stropu', async ({ page }) => {
+  await otworz(page);
+  await otworzWidok(page, '3D');
+  await page.getByRole('button', { name: /^Słup/ }).click();
+  await page.getByRole('button', { name: /^Siły/ }).click();
+  await bezUwag(page);
+  await page.getByRole('button', { name: /^Siły/ }).click();
+  await page.getByRole('button', { name: 'Policz stopę' }).click();
+  await page.getByRole('button', { name: /^Siły ze słupa/ }).click();
+  await bezUwag(page);
+  await page.getByRole('button', { name: /^Siły ze słupa/ }).click();
+  await page.getByRole('button', { name: /^Kształt/ }).click();
   await bezUwag(page);
 });
 
@@ -64,10 +85,16 @@ test('samą klawiaturą: linia, siła i podparcie', async ({ page, isMobile }) =
   expect(await sila.getAttribute('aria-label')).not.toBe(przed);
   await page.keyboard.press('Escape');
   await expect(sila).toHaveCount(0);
-  await page.getByRole('button', { name: /^Słup/ }).press('Enter');
+  await zaznacz(page, 'Słup 1');
   const podstawa = page.getByRole('combobox', { name: 'podstawa, opiera się na' });
   await expect(podstawa).toHaveText('Stopa 1');
   await podstawa.press('Enter');
   await page.getByRole('option', { name: 'Grunt' }).press('Enter');
   await expect(podstawa).toHaveText('Grunt');
+  // Enter otwiera zaznaczony słup, a Esc wraca do stropu.
+  await page.getByRole('group', { name: /^Strop w przestrzeni/ }).press('Enter');
+  await expect(odpowiedz(page)).toHaveText(/^Słup 1 wytrzyma/);
+  await expect(page.getByRole('button', { name: 'Policz stopę' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('group', { name: /^Strop w przestrzeni/ })).toBeVisible();
 });

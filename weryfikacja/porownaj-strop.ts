@@ -37,7 +37,7 @@ interface Strop {
   zebro: { L: number; podpory: number[]; bw: number; h: number; hf: number; bf: number; zmienne: Zmienne; sila: [number, number, IdOddzialywania] | null };
   podciag: { L: number; podpory: number[]; b: number; h: number; x_zeber: number[]; obrot: number[]; g: number };
   slup: { bok: number; H: number; podstawa: 'przegub' | 'utwierdzenie'; dach: [number, number] | null };
-  stopa: { B: number; L: number; h: number };
+  stopa: { B: number; L: number; h: number; D: number; zasypka: number; posadzka: number };
   wyniki: Record<Droga, Wyniki>;
 }
 interface PlytaOdniesienia {
@@ -73,7 +73,7 @@ function teczka(s: Strop, droga: Droga): Teczka {
       nazwa: 'Słup', przekroj: { ksztalt: 'prostokat', b: s.slup.bok, h: s.slup.bok }, wysokosc: s.slup.H, ciezar: 25, podstawa: s.slup.podstawa, parametry,
       obciazenia: s.slup.dach ? [{ id: 'dach-g', nazwa: 'Dach', dzialanie: 'G', N: s.slup.dach[0], M: 0 }, { id: 'dach-s', nazwa: 'Śnieg', dzialanie: 'snieg', N: s.slup.dach[1], M: 0 }] : [],
     } },
-    { id: 'stopa', rodzaj: 'stopa', ile: nb * ns, stopa: { nazwa: 'Stopa', B: s.stopa.B, L: s.stopa.L, wysokosc: s.stopa.h, ciezar: 25, parametry } },
+    { id: 'stopa', rodzaj: 'stopa', ile: nb * ns, stopa: { nazwa: 'Stopa', B: s.stopa.B, L: s.stopa.L, wysokosc: s.stopa.h, ciezar: 25, parametry, ustawienia: { glebokosc: s.stopa.D, zasypka: s.stopa.zasypka, naziom: s.stopa.posadzka } } },
   ];
   const polaczenia: Polaczenie[] = [
     ...s.zebra.map((k, nr) => ({ id: `p${nr}`, z: { element: 'plyta', podpora: id(k) }, do: { element: 'zebro', nr } })),

@@ -3,7 +3,7 @@ import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import type { Uklad } from '@strzemie/uklady';
 import { bezPrzewijania } from '../przekroj/dotyk.ts';
-import { odwolajGest, useUklad, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { odwolajGest, useUklad, useZeStropu, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { stanStopy, ustaw, useStopa, type Uchwycone } from './stan.ts';
 import css from './rysunek.module.css';
 
@@ -66,6 +66,7 @@ const STRZALKI: Partial<Record<string, [number, number]>> = { ArrowRight: [1, 0]
 
 export function Uchwyt({ co, nazwa, suwak, ruch, klawisz, onStart, onDwuklik, children }: Props) {
   const wRece = useStopa((s) => s.ciagnie === co);
+  const zeStropu = useZeStropu() !== null;
   const chwyc = (e: PointerEvent<SVGGElement>) => {
     if (e.button !== 0 || wReku) return;
     e.stopPropagation();
@@ -94,6 +95,8 @@ export function Uchwyt({ co, nazwa, suwak, ruch, klawisz, onStart, onDwuklik, ch
     onStart?.();
     wykonaj(klawisz(przed(), ...kierunek, e.altKey), `strzalki:${co}`);
   };
+  // Siła ze stropu ma właściciela wyżej, więc tutaj jest obrazem, a nie rzeczą do chwycenia.
+  if (co === 'sila' && zeStropu) return <g className={css.podana} role="img" aria-label={nazwa}>{children}</g>;
   return (
     <g
       ref={bezPrzewijania} className={css.uchwyt} data-uchwyt={co} data-chwycony={wRece || undefined} tabIndex={0} aria-label={nazwa}

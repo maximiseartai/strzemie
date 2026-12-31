@@ -2,13 +2,13 @@
 import { useEffect } from 'react';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { naEkranieStrop } from '../stan/dokument.ts';
-import { zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
+import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { przerwijGest } from './gesty.ts';
 import { przelaczSile } from './KolumnaRzutu.tsx';
 import { otworzElement } from './otworz.ts';
 import { usunElement } from './polaczenia.ts';
-import { odznacz, strop, ustaw } from './stan.ts';
+import { odznacz, silyStropu, strop, ustaw, zaznaczSztuke } from './stan.ts';
 import { patrzNaStrop } from './Widok.tsx';
 
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
@@ -24,6 +24,18 @@ function zamknij(): boolean {
   return true;
 }
 
+const NASTEPNY: Partial<Record<string, 1 | -1>> = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 };
+/** Belka, słup albo stopa bez myszy: od góry stropu w dół i z powrotem. Płyta ma na rysunku siłę, a nie zaznaczenie. */
+function zaznaczNastepny(krok: 1 | -1): void {
+  const sily = silyStropu(useTeczka.getState().teczka!);
+  if (!sily.ok) return;
+  const sztuki = [...sily.sztuki.values()].map(({ sztuka }) => sztuka).filter((s) => s.element.rodzaj !== 'plyta');
+  const { zaznaczona: z } = strop();
+  const teraz = sztuki.findIndex((s) => s.element.id === z?.element && s.nr === z.nr);
+  const s = sztuki[teraz < 0 ? (krok > 0 ? 0 : sztuki.length - 1) : (teraz + krok + sztuki.length) % sztuki.length];
+  if (s) zaznaczSztuke({ element: s.element.id, nr: s.nr });
+}
+
 function klawisz(e: KeyboardEvent): void {
   if (!naEkranieStrop() || useWidok.getState().strona !== 'belka' || wPolu(e.target) || e.defaultPrevented) return;
   const zrobione = () => { e.preventDefault(); e.stopPropagation(); };
@@ -33,7 +45,9 @@ function klawisz(e: KeyboardEvent): void {
   const kierunek = KIERUNEK[e.code];
   const { zaznaczona, otwarte } = strop();
   const naObrazie = e.target instanceof HTMLElement && e.target.closest('button, [role="slider"]') === null;
+  const krok = NASTEPNY[e.key];
   if (kierunek) patrzNaStrop(kierunek);
+  else if (krok && useWidok.getState().widok === '3d' && e.target instanceof HTMLElement && e.target.dataset['rysunek'] !== undefined) zaznaczNastepny(krok);
   else if (e.key.toLowerCase() === 's' && useWidok.getState().widok === '3d') przelaczSile();
   else if (e.key.toLowerCase() === 'p' && useWidok.getState().widok === '3d') ustaw({ otwarte: otwarte ? null : 'sily' });
   else if (e.key === 'Enter' && zaznaczona && naObrazie) otworzElement(zaznaczona.element, zaznaczona.nr);

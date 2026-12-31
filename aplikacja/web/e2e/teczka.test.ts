@@ -1,6 +1,6 @@
 /** Projekt stropu od rzutu hali po siły na fundamencie: linie, droga siły, żebro jak belka, połączenie strzałką, zapis i link. */
 import type { Page } from '@playwright/test';
-import { zTeczka, type Teczka } from '@strzemie/strop';
+import { stropHali, zTeczka, type Teczka } from '@strzemie/strop';
 import { wroclaw } from '../../../pakiety/strop/testy/pomoc.ts';
 import { expect, KLATKA, odpowiedz, otworzWidok, przeciagnij, test, ustoi, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
@@ -9,7 +9,7 @@ test.use({ pierwszyRaz: true });
 interface Punkt { x: number; y: number; z: number }
 const rysunek = (page: Page) => page.getByRole('group', { name: /^(Rzut stropu|Strop w przestrzeni)/ });
 const widok = (page: Page, nazwa: string) => page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: nazwa, exact: true });
-const wiersz = (page: Page, nazwa: string) => page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: new RegExp(`^${nazwa} ?(×|[+\u2212\\d]|policzony|nieaktualny)`) });
+const wiersz = (page: Page, nazwa: string) => page.getByRole('region', { name: 'Elementy stropu' }).getByRole('button', { name: new RegExp(`^${nazwa} ?(×|[+\u2212\\d]|policzony|nieaktualny|dobierz)`) });
 /** Liczby na stykach drogi siły, od góry stropu. */
 const naStykach = (page: Page): Promise<string[]> => rysunek(page).locator('[data-styk]').evaluateAll((l) => l.map((g) => [...g.querySelectorAll('text')].map((t) => t.textContent).join(' | ').replace(/\s/g, ' ')));
 const zapisany = async (page: Page, serwer: Serwer): Promise<Teczka> => {
@@ -34,7 +34,7 @@ async function drogaSily(page: Page): Promise<void> {
   await nowyStrop(page);
   await page.getByRole('button', { name: 'Pokaż drogę siły' }).click();
   await expect(rysunek(page).locator('[data-styk]')).toHaveCount(5);
-  await expect(odpowiedz(page)).toHaveText('Płyta stropu, żebro i podciąg wytrzymają');
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki');
   // Kamera przechyla się z rzutu do 3D, a strop się rozsuwa.
   await page.waitForTimeout(400);
 }
@@ -114,21 +114,23 @@ test('strop z zajęć we Wrocławiu z pliku: klik w podłogę pokazuje na stykac
 test('grubsza płyta: liczby rosną na każdym styku aż do gruntu, a potem widać, co przestało wystarczać', async ({ page, isMobile }) => {
   await drogaSily(page);
   const przed = await naStykach(page);
-  expect(przed.at(-1)).toMatch(/383,4 \+ 477,2 kN \| 75% tej siły/);
+  // Pod stopą jest też jej beton, 72 kN, i zasypka obok słupa, 71 kN.
+  expect(przed.at(-1)).toMatch(/476,4 \+ 477,2 kN \| 75% tej siły/);
   const uchwyt = page.getByRole('slider', { name: 'Grubość płyty, mm' });
   await przeciagnij(page, uchwyt.locator('circle').last(), 0, -36);
   await expect(uchwyt).toHaveAttribute('aria-valuenow', '160');
   const po = await naStykach(page);
   expect(po).toHaveLength(5);
-  for (const t of po) expect(t).toMatch(/\+(9|1\d)%/);
+  for (const t of po) expect(t).toMatch(/\+([89]|1\d)%/);
   // Żebro jest zespolone z podciągiem, więc jego rysy liczą się w licu i się mieszczą. Pierwszy zawodzi podciąg, na zginanie.
   await expect(odpowiedz(page)).toHaveText('Podciąg nie wytrzyma');
   await expect(wiersz(page, 'Podciąg').getByLabel('przekroczony')).toBeVisible();
   await expect(wiersz(page, 'Żebro').getByLabel('przekroczony')).toHaveCount(0);
-  await expect(wiersz(page, 'Słup').getByLabel('same siły')).toBeVisible();
-  // Dobór w tle naprawia wszystko naraz, a całość cofa się dwoma krokami.
-  await page.getByRole('button', { name: 'Dobierz zbrojenie' }).click();
-  await expect(odpowiedz(page)).toHaveText('Płyta stropu, żebro i podciąg wytrzymają', { timeout: 20_000 });
+  await expect(wiersz(page, 'Słup').getByLabel('policzony')).toBeVisible();
+  // Dobór w tle naprawia wszystko naraz, aż po stopę, która musi urosnąć. Całość cofa się dwoma krokami.
+  await page.getByRole('button', { name: 'Dobierz', exact: true }).click();
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki', { timeout: 20_000 });
+  await expect(page.getByText(/^Nowe wymiary: .*stopa\.$/)).toBeVisible();
   if (isMobile) return;
   await page.keyboard.press('ControlOrMeta+z');
   await page.keyboard.press('ControlOrMeta+z');
@@ -192,6 +194,122 @@ test('żebro otwiera się jak belka z siłami z płyty, a wyższe żebro po powr
   await expect.poll(async () => (await zapisany(page, serwer)).elementy.flatMap((e) => (e.rodzaj === 'belka' ? [e.projekt.przekroj.h] : []))).toEqual([500, 650]);
 });
 
+const wrocDoStropu = async (page: Page) => {
+  await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('button', { name: 'Strop hali' }).click();
+  await expect(rysunek(page)).toHaveAttribute('aria-label', /^Strop w przestrzeni/);
+};
+const slupStropu = (t: Teczka) => t.elementy.flatMap((e) => (e.rodzaj === 'slup' ? [e.slup] : []))[0]!;
+const stopaStropu = (t: Teczka) => t.elementy.flatMap((e) => (e.rodzaj === 'stopa' ? [e.stopa] : []))[0]!;
+
+test('słup ze stropu: ma jego siły, a zmiana zapisuje się w stropie i przetrwa odświeżenie', async ({ page, serwer }) => {
+  await drogaSily(page);
+  await expect(wiersz(page, 'Słup')).toContainText('47%');
+  await wiersz(page, 'Słup').click();
+  await expect(odpowiedz(page)).toHaveText('Słup 1 wytrzyma, zapas 87%');
+  await expect(page.getByText('Najbardziej obciążona z 2 takich samych sztuk.', { exact: false })).toBeVisible();
+  // Siła jest ta sama, którą strop podaje pod słupem: 1,35 · 333,4 + 1,5 · 477,2. Tutaj tylko się ją ogląda.
+  await page.getByRole('button', { name: /^Siły/ }).click();
+  await expect(page.getByRole('region', { name: 'Dane słupa' }).getByText('Siły są ze stropu, obliczeniowe i z ciężarem słupa.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^N max 1.165,8 kN/ })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: /^Siła N/ })).toHaveCount(0);
+  await page.getByRole('button', { name: /^Siły/ }).click();
+  await page.getByRole('button', { name: /^Wysokość i podpory/ }).click();
+  // Górę trzyma strop, więc wspornika się tu nie wybiera.
+  await expect(page.getByRole('group', { name: 'Podparcie' }).getByText('Wspornik')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Wysokość i podpory/ }).click();
+  for (const w of ['Wykresy', 'Próba', 'Obliczenia', '3D'] as const) await otworzWidok(page, w);
+  await page.getByRole('button', { name: /^Kształt/ }).click();
+  await wpisz(page.getByRole('textbox', { name: /^Szerokość b/ }), '250');
+  await expect.poll(async () => slupStropu(await zapisany(page, serwer)).przekroj).toEqual({ ksztalt: 'prostokat', b: 250, h: 350 });
+  // Na liście projektów jest jeden strop, a nie strop i osobny słup.
+  expect((await serwer.lista()).map((p) => p.nazwa)).toEqual(['Strop hali']);
+  await page.reload();
+  await expect(rysunek(page)).toHaveAttribute('aria-label', /^Strop w przestrzeni/);
+  await expect(wiersz(page, 'Słup')).not.toContainText('47%');
+  await expect(wiersz(page, 'Słup')).toContainText(/\d%/);
+  await wiersz(page, 'Słup').click();
+  await expect(page.getByRole('button', { name: /^Kształt/ })).toContainText('250 × 350 mm');
+  expect((await serwer.lista())).toHaveLength(1);
+});
+
+test('stopa ze stropu: siły spod słupa, własny grunt i wymiary, a po powrocie jeden krok cofania', async ({ page, serwer, isMobile }) => {
+  await drogaSily(page);
+  await expect(wiersz(page, 'Stopa')).toContainText('98%');
+  await wiersz(page, 'Słup').click();
+  await page.getByRole('button', { name: 'Policz stopę' }).click();
+  await expect(odpowiedz(page)).toHaveText('Stopa spełnia warunki');
+  // Siła na rysunku jest ze stropu, więc nie da się jej chwycić.
+  await expect(page.getByRole('img', { name: /^Siła 1.35\d,\d kN/ })).toBeVisible();
+  await expect(page.locator('[data-uchwyt="sila"]')).toHaveCount(0);
+  await page.getByRole('button', { name: /^Kształt/ }).click();
+  await expect(page.getByText('Ława', { exact: true })).toHaveCount(0);
+  await wpisz(page.getByRole('textbox', { name: /^Szerokość B/ }), '2');
+  await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
+  await page.getByRole('button', { name: /^Kształt/ }).click();
+  await page.getByRole('button', { name: /^Grunt \d/ }).click();
+  await wpisz(page.getByRole('textbox', { name: /^Opór gruntu/ }), '320');
+  await page.keyboard.press('Escape');
+  await expect(odpowiedz(page)).not.toHaveText('Grunt nie wytrzyma nacisku');
+  await wrocDoStropu(page);
+  await expect(wiersz(page, 'Stopa').getByLabel(/^(policzony|przekroczony)$/)).toBeVisible();
+  const zapisana = stopaStropu(await zapisany(page, serwer));
+  expect([zapisana.B, zapisana.L, zapisana.ustawienia]).toEqual([2, 2.4, { grunt: { rodzaj: 'opor', q: 320, wartosc: 'obliczeniowy', tarcie: 20 } }]);
+  expect((await serwer.lista()).map((p) => p.nazwa)).toEqual(['Strop hali']);
+  if (isMobile) return;
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(wiersz(page, 'Stopa')).toContainText('98%');
+  await expect.poll(async () => stopaStropu(await zapisany(page, serwer)).B).toBe(2.4);
+});
+
+/** Tak wygląda strop zapisany, zanim słup i stopa dostały pręty. */
+const bezPretowNaDole = (t: Teczka): Teczka => ({
+  ...t, elementy: t.elementy.map((e) => {
+    if (e.rodzaj === 'slup') { const { zbrojenie: _, ...slup } = e.slup; return { ...e, slup }; }
+    if (e.rodzaj === 'stopa') { const { zbrojenie: _, ...stopa } = e.stopa; return { ...e, stopa: { ...stopa, B: 2, L: 2 } }; }
+    return e;
+  }),
+});
+
+test('strop bez prętów w słupie i stopie czeka na nie, a dobór idzie od płyty po stopę', async ({ page, serwer }) => {
+  await page.goto('/');
+  await zMenu(page, 'Projekty');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'strop.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(bezPretowNaDole(stropHali()))) });
+  await expect(odpowiedz(page)).toHaveText('Słup i stopa nie mają jeszcze prętów');
+  for (const nazwa of ['Słup', 'Stopa']) await expect(wiersz(page, nazwa)).toContainText('dobierz pręty');
+  await expect(page.locator('[role="dialog"], [role="menu"]')).toHaveCount(0);
+  // Same pręty nie ruszają wymiarów, więc od razu widać, że grunt nie uniesie stopy 2 × 2 m.
+  await page.getByRole('button', { name: 'Same pręty' }).click();
+  await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku', { timeout: 20_000 });
+  await expect(wiersz(page, 'Słup').getByLabel('policzony')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Otwórz: stopa' })).toBeVisible();
+  expect(stopaStropu(await zapisany(page, serwer))).toMatchObject({ B: 2, L: 2, wysokosc: 0.5 });
+  await page.getByRole('button', { name: 'Dobierz', exact: true }).click();
+  await expect(odpowiedz(page)).toHaveText('Cały strop spełnia warunki', { timeout: 20_000 });
+  await expect(page.getByText('Nowe wymiary: stopa.')).toBeVisible();
+  await page.getByRole('button', { name: /^Przekazywanie sił/ }).click();
+  await expect(page.getByText(/^Słup dostaje z pasma o \d\d% mniej niż z reakcji belki ciągłej\.$/)).toBeVisible();
+  // Każdy dobór to jeden krok.
+  const cofnij = page.getByRole('button', { name: /^Cofnij/ });
+  await cofnij.click();
+  await expect(odpowiedz(page)).toHaveText('Grunt nie wytrzyma nacisku');
+  await cofnij.click();
+  await expect(odpowiedz(page)).toHaveText('Słup i stopa nie mają jeszcze prętów');
+});
+
+test('żebro dochodzi do podciągu z boku: strzemiona je podnoszą, a rzadsze już nie', async ({ page }) => {
+  await drogaSily(page);
+  await wiersz(page, 'Podciąg').click();
+  await expect(odpowiedz(page)).toHaveText(/^Podciąg \d wytrzyma/);
+  await page.getByRole('region', { name: 'Odpowiedź' }).getByRole('heading').getByRole('button').click();
+  await expect(page.getByRole('button', { name: /^Podwieszenie obciążenia od dołu/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await wrocDoStropu(page);
+  // Te same pręty płyty leżą nad żebrem, więc trzymają też jego półkę.
+  await wiersz(page, 'Żebro').click();
+  await otworzWidok(page, 'Obliczenia');
+  await expect(page.getByText('Zginanie płyty w poprzek belki nie jest tu doliczone')).toHaveCount(0);
+});
+
 test('płyta ma pręty „⌀8 co 190”, a rozstaw zmienia nośność i tabelę z zajęć', async ({ page, serwer }) => {
   await drogaSily(page);
   await wiersz(page, 'Płyta stropu').click();
@@ -237,7 +355,7 @@ test('strzałka reakcji przeciągnięta na słup opiera na nim podciąg', async 
   await page.mouse.up();
   await expect(podciag.getByRole('combobox', { name: 'A, opiera się na' })).toHaveText('Słup B');
   await expect.poll(async () => (await zapisany(page, serwer)).polaczenia.filter((p) => p.do.element === 'slup-2').map((p) => [p.z.element, p.z.podpora])).toEqual([['podciag', 'A']]);
-  await expect(wiersz(page, 'Słup B')).toContainText(/1\d\d,\d/);
+  await expect(wiersz(page, 'Słup B')).toContainText('dobierz pręty');
   await page.keyboard.press('ControlOrMeta+z');
   await expect(podciag.getByRole('combobox', { name: 'A, opiera się na' })).toHaveText('Ściana');
 });

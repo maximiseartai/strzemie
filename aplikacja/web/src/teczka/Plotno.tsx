@@ -91,7 +91,7 @@ export function Plotno({ telefon, naRzucie, ...zaslonieta }: Zaslonieta & { tele
   );
 }
 
-const opis = (t: Teczka, naRzucie: boolean): string => `${naRzucie ? 'Rzut stropu' : 'Strop w przestrzeni'}: ${t.elementy.map((e) => `${e.rodzaj === 'belka' ? e.projekt.nazwa : e.rodzaj === 'plyta' ? e.plyta.nazwa : e.rodzaj === 'slup' ? e.slup.nazwa : e.stopa.nazwa} ${ileSztuk(e)}`).join(', ')}`;
+const opis = (t: Teczka, naRzucie: boolean): string => `${naRzucie ? 'Rzut stropu' : 'Strop w przestrzeni'}: ${t.elementy.map((e) => `${e.rodzaj === 'belka' ? e.projekt.nazwa : e.rodzaj === 'plyta' ? e.plyta.nazwa : e.rodzaj === 'slup' ? e.slup.nazwa : e.stopa.nazwa} ${ileSztuk(e)}`).join(', ')}${naRzucie ? '' : '. Strzałki wybierają element, a Enter go otwiera.'}`;
 
 // ---------------------------------------------------------------- bryły
 

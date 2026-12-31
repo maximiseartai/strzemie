@@ -3,21 +3,25 @@ export * from './schemat.ts';
 export { WERSJA_TECZKI, wczytajDokument, type Dokument } from './dokument.ts';
 export { kluczSztuki, punktSztuki, type Polozenie, type Sztuka } from './graf.ts';
 export {
-  ciezarSlupa, ciezarStopy, policzSily, poleSlupa, silySztuki, skrajneStyku,
+  ciezarSlupa, policzSily, poleSlupa, silySztuki, skrajneStyku,
   type Oddana, type Pole, type Sila, type SilaStyku, type Sily, type SilySztuki, type Skladniki, type SkrajneStyku,
 } from './sily.ts';
 export { NAZWY_ZESTAWOW, zawyzenie, zdanieZawyzenia, zestawySil, type IdZestawu, type Zawyzenie, type ZestawSil } from './slup.ts';
+export { materialyStropu, slupZUkladu, stopaZUkladu, ukladSlupa, ukladStopy, zSilamiStropu } from './na-uklad.ts';
 export {
-  czyZeStyku, zeStropu, doSprawdzenia, projektZSilami, przelicz, sprawdzElement, stanElementu,
+  bezPretow, czyZeStyku, zeStropu, doSprawdzenia, projektZSilami, przelicz, sprawdzElement, stanElementu,
   type PoliczonyStrop, type SkrotWyniku, type Sprawdzone, type StanElementu, type WynikElementu, type WynikSztuk,
 } from './sprawdz.ts';
 export { CIEZAR_BEZ_PLYTY } from './odpowiedz.ts';
 export { bilans, dlugoscPlyty, type Bilans } from './bilans.ts';
+export { bezPretowPlyty } from './nad-zebrem.ts';
+export { rozniceDrog, zdanieDrog, type RoznicaDrog } from './drogi.ts';
 export { drogaDoGruntu, type DrogaDoGruntu, type StykDrogi } from './droga.ts';
 export {
   dwaWarianty, policzWariant, przesla, rowneOsie, siatkaRzutu, zalozeniaDomyslne, ZWYKLE_ROZPIETOSCI,
   type Hala, type Rzut, type Siatka, type Wariant, type WymiarBelki, type Zalozenia,
 } from './rozstawienie.ts';
-export { maPierwszeZbrojenie, teczkaZRzutu, ustawGrubosc, zazbroj } from './zbuduj.ts';
+export { maPierwszeZbrojenie, teczkaZRzutu, ustawGrubosc } from './zbuduj.ts';
+export { dobierzStrop, type CoDobrac } from './dobierz.ts';
 export { betonStropu, rzutTeczki, zalozeniaTeczki, zRzutem, type BetonStropu, type RzutTeczki } from './rzut.ts';
 export { stropHali } from './przyklad.ts';

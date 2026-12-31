@@ -48,3 +48,22 @@
 .sily[data-kolumny='2'] > .wierszSil:first-of-type > span:first-child {
   grid-column: 1;
 }
+/* Liczby, które należą do stropu: stoją tam, gdzie zwykle są pola. */
+.podana {
+  padding-right: var(--o-2);
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.podane {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--cel);
+  color: var(--tekst-2);
+}
+.podane span:last-child {
+  padding-right: var(--o-2);
+  color: var(--tekst);
+  font-family: var(--kroj-waski);
+}

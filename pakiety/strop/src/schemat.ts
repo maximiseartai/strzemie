@@ -4,7 +4,8 @@
  * Jednostki jak w belce: m, a wymiary przekrojów mm, kN, kNm, kN/m. Siła przekazana jest dodatnia, gdy dociska odbiorcę.
  */
 import { z } from 'zod';
-import { ODDZIALYWANIA, zParametry, zPlyta, zProjekt } from '@strzemie/silnik';
+import { ODDZIALYWANIA, zKsztaltStopy, zParametry, zPlyta, zProjekt, zZbrojenieSlupa } from '@strzemie/silnik';
+import { zElementSlup, zElementStopa, zMaterial } from '@strzemie/uklady';
 
 const id = z.string().min(1).max(40);
 const nazwa = z.string().min(1).max(120);
@@ -13,7 +14,16 @@ const dodatnia = z.number().positive();
 /** Miejsce, z którego słup oddaje siły niżej. Belka i płyta mają w tym polu id podpory. */
 export const PODSTAWA = 'podstawa';
 
-/** Tyle o słupie, ile trzeba, żeby przeszły przez niego siły. Zbrojenie i nośność ma moduł słupa. */
+const { beton, wiek, cement, kruszywo } = zMaterial.options[0].shape;
+
+/** To, co wybiera się na ekranie słupa i czego strop sam nie wie. Każde pole z osobna może być puste: beton jest wtedy taki jak w stropie, a reszta domyślna. */
+const zUstawieniaSlupa = z.object({
+  beton, wiek, cement, kruszywo,
+  ...zElementSlup.pick({ stalPodluzna: true, stalStrzemion: true, srodowisko: true, wyboczenie: true, metoda: true, imperfekcja: true, przyblizoneAB: true }).shape,
+}).partial();
+export type UstawieniaSlupa = z.infer<typeof zUstawieniaSlupa>;
+
+/** Przez słup przechodzą siły, a z prętami program sprawdza też jego nośność. */
 export const zSlup = z.object({
   nazwa,
   przekroj: z.discriminatedUnion('ksztalt', [
@@ -31,19 +41,33 @@ export const zSlup = z.object({
   obciazenia: z.array(z.object({ id, nazwa: z.string().max(80), dzialanie: z.enum(ODDZIALYWANIA), N: z.number(), M: z.number() })).max(20),
   /** Współczynniki do kombinacji. */
   parametry: zParametry,
+  /** Brak = nikt jeszcze nie dobrał prętów, więc program podaje siły, a o nośności milczy. */
+  zbrojenie: zZbrojenieSlupa.optional(),
+  ustawienia: zUstawieniaSlupa.optional(),
 });
 
-/** Tyle o stopie, ile trzeba, żeby policzyć siły w jej spodzie. */
+/** To, co wybiera się na ekranie stopy. Brak pola = wartość ze `stopaDomyslnie` w `na-uklad.ts`. */
+const zUstawieniaStopy = z.object({
+  /** Stopnie nad podstawą, od dołu. Podstawa to `B`, `L` i to, co zostaje z `wysokosc`. */
+  wyzszeStopnie: zKsztaltStopy.shape.stopnie,
+  ...zKsztaltStopy.pick({ przesuniecie: true, glebokosc: true, zasypka: true, naziom: true }).shape,
+  ...zElementStopa.pick({ grunt: true, beton: true, stal: true, kruszywo: true, wspolczynniki: true, opcje: true }).shape,
+}).partial();
+export type UstawieniaStopy = z.infer<typeof zUstawieniaStopy>;
+
 export const zStopa = z.object({
   nazwa,
   /** W planie: `B` w płaszczyźnie belki, `L` w poprzek, m. */
   B: dodatnia.max(20),
   L: dodatnia.max(20),
-  /** m. */
+  /** Cała, razem ze stopniami, m. */
   wysokosc: dodatnia.max(5),
   /** kN/m³. */
   ciezar: z.number().nonnegative(),
   parametry: zParametry,
+  /** Brak = jak w słupie. */
+  zbrojenie: zKsztaltStopy.shape.zbrojenie.optional(),
+  ustawienia: zUstawieniaStopy.optional(),
 });
 
 const wspolne = {

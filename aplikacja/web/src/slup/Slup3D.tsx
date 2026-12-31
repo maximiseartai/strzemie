@@ -10,7 +10,7 @@ import { zapis, zJednostka } from '../format.ts';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA } from '../scena/mapy.ts';
 import { grot } from '../schemat/ksztalty.ts';
-import { odwolajGest, zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
+import { odwolajGest, zakonczGestUkladu, zmienUklad, useZeStropu } from '../stan/uklad.ts';
 import { pokazPanel } from '../stan/widok.ts';
 import { iloczyn, KIERUNKI_KAMERY, jedz, naPlaszczyznie, obroc, osieKamery, przesunKamere, przybliz, rzut, useKamera, zatrzymajKamere, type Kamera, type Px } from '../uklad/kamera.ts';
 import { gabaryt, konce, pret, wWezle, type Punkt } from '../uklad/model.ts';
@@ -115,7 +115,9 @@ export function Slup3D({ w, nr, sam, telefon, proba }: Props) {
   const z = proba?.z ?? w.s.wynik.zestawy[nr]!;
   const mnoznik = proba?.k ?? 1;
   const o = useMemo(() => opis(w, z, nr, mnoznik, kolory, sam), [w, z, nr, mnoznik, kolory, sam]);
-  const wolno = useMemo(() => (sam && !proba ? mozliwe(w.u) : { gora: false, dol: false, H: false }), [w.u, sam, proba]);
+  // Siły z ramy i ze stropu mają właściciela gdzie indziej, więc na słupie się ich nie chwyta.
+  const swoje = useZeStropu() === null && sam && !proba;
+  const wolno = useMemo(() => (swoje ? mozliwe(w.u) : { gora: false, dol: false, H: false }), [w.u, swoje]);
   const palce = useRef(new Map<number, Px>());
   const wReku = useRef<{ gest: Gest; od: Px; ostatnio: Px; ruszyl: boolean } | null>(null);
   const szczypta = useRef<{ odstep: number; srodek: Px } | null>(null);

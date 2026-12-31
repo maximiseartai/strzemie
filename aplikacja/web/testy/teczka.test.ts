@@ -1,21 +1,24 @@
 /** Strop na ekranie: dokument, zapis, elementy otwarte jak belka, linie rzutu, połączenia i strumień siły. */
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { nowyProjekt, type Projekt } from '@strzemie/silnik';
-import { nazwaElementu, policzSily, rzutTeczki, silySztuki, skrajneStyku, stropHali, zeStropu, zTeczka, type Element, type Slup, type Teczka } from '@strzemie/strop';
-import { ID_SLUPA, policzSlupUkladu, slupZSilami, type Uklad } from '@strzemie/uklady';
+import { dobierzStrop, nazwaElementu, policzSily, przelicz, rzutTeczki, silySztuki, skrajneStyku, stropHali, zeStropu, zTeczka, type Element, type Teczka } from '@strzemie/strop';
+import { ID_SLUPA, policzSlupUkladu } from '@strzemie/uklady';
 import { sprawdzTresc } from '../src/api/klient.ts';
 import { nowaBelka, nowaKonstrukcja, nowyStrop, otworzZapisany, zapisz } from '../src/api/zapis.ts';
 import { cofnijNaEkranie, dokument, migawka, naEkranieStrop, naEkranieUklad, ponowNaEkranie, zmienNazwe } from '../src/stan/dokument.ts';
 import { analizaProjektu } from '../src/stan/analiza.ts';
 import { otworzProjekt, useProjekt, zakonczGest, zmienProjekt } from '../src/stan/projekt.ts';
 import { otworzTeczke, useTeczka, zakonczGestTeczki, zmienTeczke } from '../src/stan/teczka.ts';
-import { otworzPret, otworzUklad, useUklad, zamknijPret } from '../src/stan/uklad.ts';
-import { EKRANY } from '../src/teczka/ekrany.ts';
+import { ustawPrzekroj, zmienElement as zmienElementSlupa, zmienZbrojenie, zSlupem } from '../src/slup/model.ts';
+import { wynikSlupa } from '../src/slup/wynik.ts';
+import { otworzPret, useUklad, wrocDoStropu, zakonczGestUkladu, zamknijPret, zmienUklad } from '../src/stan/uklad.ts';
+import { policzona, ustawBok, ustawKsztalt } from '../src/stopa/model.ts';
 import { otwartyElement, pasmoPlyty, plytaZPasma, type PasmoPlyty } from '../src/teczka/elementy.ts';
 import { bryly, strumien } from '../src/teczka/geometria.ts';
 import { miejsceLinii, przesunLinie, ustawHale, ustawLiczbe, ustawPrzeslo } from '../src/teczka/linie.ts';
-import { dodajElement, polacz, rozlaczPetle, usunElement } from '../src/teczka/polaczenia.ts';
-import { strop } from '../src/teczka/stan.ts';
+import { otworzElement } from '../src/teczka/otworz.ts';
+import { dodajElement, polacz, rozlaczPetle, usunElement, wezDobrane } from '../src/teczka/polaczenia.ts';
 import { zbudujZaczatek } from '../src/uklad/zaczatki.ts';
 
 let baza: Map<string, { id: string; rewizja: number; nazwa: string; zmieniono: string; projekt: { nazwa: string } }>;
@@ -34,6 +37,8 @@ beforeEach(() => {
   otworzProjekt(nowyProjekt(), null);
 });
 
+/** Zapisany, zanim słup i stopa miały pręty. */
+const staryStrop = (): Teczka => zTeczka.parse(JSON.parse(readFileSync(new URL('../../../pakiety/strop/testy/strop-sprzed-pretow-slupa.json', import.meta.url), 'utf8')));
 const teczka = () => useTeczka.getState().teczka!;
 const element = <R extends Element['rodzaj']>(t: Teczka, id: string, _rodzaj: R) => t.elementy.find((e): e is Extract<Element, { rodzaj: R }> => e.id === id)!;
 const otworz = (id: string, nr = 0) => {
@@ -84,44 +89,137 @@ describe('strop jako trzeci dokument', () => {
 });
 
 describe('słup i stopa na własnych ekranach', () => {
-  const kliknij = async (id: 'slup' | 'stopa') => {
-    // Bez okna nie ma klatek, więc strop rozsuwa się od razu.
-    vi.stubGlobal('window', { matchMedia: () => ({ matches: true }) });
-    vi.stubGlobal('cancelAnimationFrame', () => undefined);
-    const { otworzElement } = await import('../src/teczka/otworz.ts');
-    otworzElement(id, 1);
+  const wejdz = (t: Teczka, id: 'slup' | 'stopa', nr?: number) => {
+    otworzTeczke(t);
+    otworzElement(id, nr);
+    return () => useUklad.getState().uklad!;
   };
+  const slup = () => element(teczka(), 'slup', 'slup').slup;
+  const stopa = () => element(teczka(), 'stopa', 'stopa').stopa;
+  const wykorzystanie = (t: Teczka, id: string) => { const w = przelicz(t).sprawdzone.get(id)!; return w.wersje[w.miarodajny]!.wytezenie; };
 
-  it('dopóki ekranu nie ma, klik zaznacza sztukę i strop zostaje na ekranie', async () => {
-    otworzTeczke(stropHali());
-    await kliknij('stopa');
-    expect(strop().zaznaczona).toEqual({ element: 'stopa', nr: 1 });
-    expect(naEkranieStrop()).toBe(true);
+  it('otwarty słup ma siły ze stropu, a dokumentem zostaje strop, więc na liście nie przybywa projektów', async () => {
+    const u = wejdz(stropHali(), 'slup', 1);
+    expect([naEkranieStrop(), naEkranieUklad(), useUklad.getState().zeStropu!.nazwa]).toEqual([false, true, 'Słup 2']);
+    expect(dokument().tresc).toBe(teczka());
+    const w = policzSlupUkladu(u(), ID_SLUPA);
+    // Ta sama siła w podstawie, którą strop oddaje stopie, z ciężarem słupa.
+    expect(w.ok && w.dane.zestawy.map((z) => z.N)).toEqual([expect.closeTo(1165.8, 0)]);
+    zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h: 400 }));
+    await zapisz();
+    expect([...baza.values()].map((q) => [q.nazwa, (q.projekt as { rodzaj?: string }).rodzaj])).toEqual([['Strop hali', 'teczka']]);
+    expect(baza.get('p1')!.projekt).toEqual(JSON.parse(JSON.stringify(teczka())));
+    expect(slup().przekroj).toEqual({ ksztalt: 'prostokat', b: 400, h: 400 });
+    wrocDoStropu();
+    expect([naEkranieStrop(), dokument().zrodlo?.id]).toEqual([true, 'p1']);
   });
 
-  it('podłączony ekran dostaje siły tej sztuki, a po powrocie jego przekrój jest w stropie jednym krokiem cofania', async () => {
-    otworzTeczke(stropHali());
-    let powrot: ((u: Uklad) => void) | null = null;
-    EKRANY.slup = ({ dokument, zestawy, powrot: p }) => {
-      const s = dokument as Slup;
-      powrot = p.wroc;
-      otworzUklad(slupZSilami({ wysokosc: s.wysokosc, l0: 0.7 * s.wysokosc, przekroj: s.przekroj as { ksztalt: 'prostokat'; b: number; h: number }, sily: zestawy.map((z) => ({ nazwa: z.nazwa, N: z.N, M: [z.M, z.Mdol] as const })) }));
-    };
-    try {
-      await kliknij('slup');
-      expect([naEkranieStrop(), naEkranieUklad()]).toEqual([false, true]);
-      const u = useUklad.getState().uklad!;
-      const w = policzSlupUkladu(u, ID_SLUPA);
-      // Ta sama siła w podstawie, którą strop podaje na liście: 1165,8 kN z ciężarem słupa, więc bez niego 1149,2 kN.
-      expect(w.ok && Math.max(...w.dane.zestawy.map((z) => z.N))).toBeCloseTo(1149.2, 0);
-      powrot!({ ...u, przekroje: [{ id: 'slup', rodzaj: 'kolo', srednica: 450 }] });
-      expect([naEkranieStrop(), naEkranieUklad()]).toEqual([true, false]);
-      expect(element(teczka(), 'slup', 'slup').slup).toMatchObject({ przekroj: { ksztalt: 'kolo', srednica: 450 }, wysokosc: 4 });
-      cofnijNaEkranie();
-      expect(teczka()).toEqual(stropHali());
-    } finally {
-      EKRANY.slup = null;
+  it('samo obejrzenie niczego nie zmienia, a cała praca w elemencie to jeden krok cofania', () => {
+    wejdz(stropHali(), 'slup');
+    wrocDoStropu();
+    expect([teczka(), useTeczka.getState().przeszlosc.length]).toEqual([stropHali(), 0]);
+    const przed = teczka();
+    otworzElement('slup');
+    for (const b of [400, 450]) {
+      zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'prostokat', b, h: 400 }));
+      zakonczGestUkladu();
     }
+    // W słupie cofa się po jednej zmianie, a strop idzie za nią.
+    cofnijNaEkranie();
+    expect(slup().przekroj).toMatchObject({ b: 400 });
+    ponowNaEkranie();
+    wrocDoStropu();
+    expect(slup().przekroj).toMatchObject({ b: 450 });
+    cofnijNaEkranie();
+    expect(teczka()).toBe(przed);
+    otworzElement('slup');
+    zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'kolo', srednica: 400 }));
+    zakonczGestUkladu();
+    cofnijNaEkranie();
+    wrocDoStropu();
+    expect(teczka()).toBe(przed);
+    expect(useTeczka.getState().przeszlosc).toHaveLength(0);
+  });
+
+  it('cięższy słup od razu dostaje większą siłę, a stopa pod nim też', () => {
+    const u = wejdz(stropHali(), 'slup');
+    const N = () => { const w = policzSlupUkladu(u(), ID_SLUPA); return w.ok ? w.dane.zestawy[0]!.N : 0; };
+    const [przed, naStopie] = [N(), silySztuki(policzSily(teczka()), 'stopa')!.przekroje!.gora.zajecia.stale.R];
+    zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'prostokat', b: 600, h: 600 }));
+    const ciezar = (0.36 - 0.1225) * 4 * 25;
+    expect(N() - przed).toBeCloseTo(1.35 * ciezar, 6);
+    expect(silySztuki(policzSily(teczka()), 'stopa')!.przekroje!.gora.zajecia.stale.R - naStopie).toBeCloseTo(ciezar, 9);
+  });
+
+  it('strop sprzed zmiany: pręty są przykładowe, dopóki ktoś ich nie wybierze, i do tego czasu strop na nie czeka', () => {
+    const u = wejdz(staryStrop(), 'slup');
+    expect(zSlupem(u(), ID_SLUPA).przyklad).toBe(true);
+    zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h: 400 }));
+    expect([slup().przekroj, slup().zbrojenie]).toEqual([{ ksztalt: 'prostokat', b: 400, h: 400 }, undefined]);
+    zmienUklad((q) => zmienZbrojenie(q, ID_SLUPA, (z) => ({ ...z })));
+    expect(slup().zbrojenie).toMatchObject({ prety: { uklad: 'boki' }, odchylkaOtuliny: 10 });
+    wrocDoStropu();
+    otworzElement('stopa');
+    const { zeStropu } = useUklad.getState();
+    expect(zeStropu!.przyklad(u())).toBe(true);
+    expect(stopa().zbrojenie).toBeUndefined();
+    zmienUklad((q) => ustawBok(q, 'B', 3));
+    expect(zeStropu!.przyklad(u())).toBe(false);
+    expect(stopa()).toMatchObject({ B: 3, L: 2, zbrojenie: { dolem: 'B' } });
+  });
+
+  it('lista w stropie i ekran elementu podają to samo wykorzystanie, także po zmianach', () => {
+    wejdz(stropHali(), 'slup');
+    zmienUklad((q) => zmienElementSlupa(ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'kolo', srednica: 400 }), ID_SLUPA, (e) => ({ ...e, metoda: 'sztywnosc' })));
+    const w = wynikSlupa(useUklad.getState().uklad!, ID_SLUPA);
+    expect(w.ok && Math.max(...w.s.wynik.sprawdzenia.filter((s) => s.grupa === 'nosnosc').map((s) => s.wytezenie))).toBeCloseTo(wykorzystanie(teczka(), 'slup'), 9);
+    // Ze słupa prosto na stopę, która pod nim stoi. Ona też należy do stropu.
+    useUklad.getState().zeStropu!.naStope!();
+    expect(useUklad.getState().zeStropu!.nazwa).toBe('Stopa 1');
+    zmienUklad((q) => ustawKsztalt(ustawBok(q, 'L', 3), 'schodkowa'));
+    const r = policzona(useUklad.getState().uklad!);
+    expect(stopa()).toMatchObject({ L: 3, ustawienia: { wyzszeStopnie: [expect.anything()] } });
+    expect(r.ok && Math.max(...r.wynik.sprawdzenia.filter((s) => s.grupa === 'nosnosc' && s.status !== 'nieDotyczy').map((s) => s.wytezenie))).toBeCloseTo(wykorzystanie(teczka(), 'stopa'), 9);
+    wrocDoStropu();
+    expect(zTeczka.parse(JSON.parse(JSON.stringify(teczka())))).toEqual(teczka());
+  });
+
+  it('nazwa stropu zmieniona na ekranie słupa zostaje, a inny dokument zamyka i słup, i strop', async () => {
+    wejdz(stropHali(), 'slup');
+    zmienNazwe('Mój strop');
+    zakonczGestTeczki();
+    zmienUklad((q) => ustawPrzekroj(q, ID_SLUPA, { ksztalt: 'prostokat', b: 400, h: 400 }));
+    expect(teczka()).toMatchObject({ nazwa: 'Mój strop' });
+    const wroc = migawka();
+    await nowaBelka();
+    expect([teczka(), useUklad.getState().zeStropu]).toEqual([null, null]);
+    wroc();
+    expect([teczka().nazwa, naEkranieUklad()]).toEqual(['Mój strop', true]);
+    await otworzZapisany('p1');
+    expect([naEkranieStrop(), slup().przekroj]).toEqual([true, { ksztalt: 'prostokat', b: 400, h: 400 }]);
+  });
+
+  it('nowy słup i nowa stopa, na których nic nie stoi, też się otwierają i dają policzyć', () => {
+    for (const co of ['slup', 'stopa'] as const) {
+      const { t, id } = dodajElement(stropHali(), co);
+      otworzTeczke(t);
+      otworzElement(id);
+      const u = useUklad.getState().uklad!;
+      expect([useUklad.getState().zeStropu!.uwaga, useUklad.getState().zeStropu!.naStope]).toEqual(['', null]);
+      expect(co === 'slup' ? policzSlupUkladu(u, ID_SLUPA).ok : policzona(u).ok).toBe(true);
+      wrocDoStropu();
+      expect(teczka()).toBe(t);
+    }
+  });
+
+  it('dobór omija element, którego ktoś dotknął w czasie, gdy program liczył', () => {
+    const przed = staryStrop();
+    const po = dobierzStrop(przed, 'wymiaryIPrety');
+    const wTrakcie: Teczka = { ...przed, elementy: przed.elementy.map((e) => (e.rodzaj === 'stopa' ? { ...e, stopa: { ...e.stopa, B: 5 } } : e)) };
+    const t = wezDobrane(wTrakcie, przed, po);
+    expect(element(t, 'slup', 'slup').slup.zbrojenie).toEqual(element(po, 'slup', 'slup').slup.zbrojenie);
+    expect(element(t, 'stopa', 'stopa').stopa).toMatchObject({ B: 5 });
+    expect(wezDobrane(przed, przed, po)).toEqual(po);
   });
 });
 
@@ -156,6 +254,24 @@ describe('żebro i płyta otwarte jak belka', () => {
     expect(baza.get('p1')!.projekt).toEqual(JSON.parse(JSON.stringify(teczka())));
     cofnijNaEkranie();
     expect(teczka()).toBe(przed);
+  });
+
+  it('pręty płyty nad żebrem są na jego ekranie, a do zapisu nie trafiają, także gdy ktoś zmieni pręty w półce', () => {
+    otworz('zebro');
+    const polki = () => useProjekt.getState().projekt.zbrojenie.polki!;
+    expect(useUklad.getState().pret!.zPretamiPlyty).toBe(true);
+    const zPlyty = polki().zginaniePlyty!;
+    expect(zPlyty).toBeGreaterThan(1);
+    zmienProjekt((p) => ({ ...p, zbrojenie: { ...p.zbrojenie, polki: { srednica: 10, rozstaw: 150, zamkniete: false } } }));
+    expect(polki()).toEqual({ srednica: 10, rozstaw: 150, zamkniete: false, zginaniePlyty: zPlyty });
+    expect(element(teczka(), 'zebro', 'belka').projekt.zbrojenie.polki).toEqual({ srednica: 10, rozstaw: 150, zamkniete: false });
+    zakonczGest();
+    cofnijNaEkranie();
+    zamknijPret();
+    expect(teczka()).toEqual(stropHali());
+    expect(useTeczka.getState().przeszlosc).toHaveLength(0);
+    otworz('podciag');
+    expect(useUklad.getState().pret!.zPretamiPlyty).toBe(false);
   });
 
   it('zmiana cofnięta jeszcze w belce nie zmienia stropu', () => {

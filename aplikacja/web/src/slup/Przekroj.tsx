@@ -101,7 +101,7 @@ export function RysunekPrzekroju({ w, idPreta, nr, kierunek, szer, wys }: Props)
       <path className={css.obrys} d={sciezka(obrys)} />
       {kolo ? <circle className={css.strzemie} strokeWidth={Math.max(fi * skala, 1.5)} cx={cx} cy={cy} r={hs * skala} />
         : <rect className={css.strzemie} strokeWidth={Math.max(fi * skala, 1.5)} x={cx - hs * skala} y={cy - bs * skala} width={2 * hs * skala} height={2 * bs * skala} rx={promien} />}
-      {os.length === 2 ? <OsObojetna os={os} P={P} szer={szer} cy={cy} /> : null}
+      {os.length === 2 ? <OsObojetna os={os} P={P} szer={szer} cx={cx} cy={cy} /> : null}
       <Wymiary g={g} kolo={kolo} cx={cx} cy={cy} skala={skala} />
       {g.prety.map((p, i) => {
         const [x, y] = P(p.y - g.h / 2, p.z);
@@ -141,7 +141,9 @@ const przeciecia = (obrys: readonly Punkt[], f: (y: number, z: number) => number
   return [[a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]];
 });
 
-function OsObojetna({ os, P, szer, cy }: { os: readonly Punkt[]; P: (y: number, z: number) => [number, number]; szer: number; cy: number }) {
+/** Tyle od środka zajmuje pod przekrojem jego wymiar razem z połową podpisu osi, px. */
+const OBOK_WYMIARU = 66;
+function OsObojetna({ os, P, szer, cx, cy }: { os: readonly Punkt[]; P: (y: number, z: number) => [number, number]; szer: number; cx: number; cy: number }) {
   const [a, b] = [P(...os[0]!), P(...os[1]!)];
   const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   const [ux, uy] = [(b[0] - a[0]) / d, (b[1] - a[1]) / d];
@@ -150,10 +152,12 @@ function OsObojetna({ os, P, szer, cy }: { os: readonly Punkt[]; P: (y: number, 
   const [naGorze, naDole] = p[1] < q[1] ? [p, q] : [q, p];
   const gora = Math.abs(naGorze[1] - cy) >= Math.abs(naDole[1] - cy) - 1;
   const koniec = gora ? naGorze : naDole;
+  const odSrodka = koniec[0] - cx;
+  const x = gora ? koniec[0] : cx + (odSrodka < 0 ? -1 : 1) * Math.max(Math.abs(odSrodka), OBOK_WYMIARU);
   return (
     <g className={css.os}>
       <line x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} />
-      <text x={Math.min(Math.max(koniec[0], 36), szer - 36)} y={gora ? Math.max(koniec[1] - 4, 11) : koniec[1] + 12} textAnchor="middle">oś obojętna</text>
+      <text x={Math.min(Math.max(x, 36), szer - 36)} y={gora ? Math.max(koniec[1] - 4, 11) : koniec[1] + 12} textAnchor="middle">oś obojętna</text>
     </g>
   );
 }

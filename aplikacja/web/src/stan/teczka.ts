@@ -1,6 +1,6 @@
 /**
  * Strop i historia jego zmian. Program ma na ekranie jeden dokument: tę teczkę, konstrukcję ze `stan/uklad.ts` albo belkę ze `stan/projekt.ts`.
- * Płyta, żebro i podciąg otwierają się jak belka tą samą drogą co pręt ramy, przez `pret` w `stan/uklad.ts`.
+ * Płyta, żebro i podciąg otwierają się jak belka tą samą drogą co pręt ramy, przez `pret` w `stan/uklad.ts`, a słup i stopa przez `zeStropu`.
  */
 import { create } from 'zustand';
 import type { Teczka } from '@strzemie/strop';
@@ -58,7 +58,7 @@ export function ponowTeczke(): void {
   });
 }
 
-/** Praca w otwartej belce, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
+/** Praca w otwartym elemencie, którą ktoś w całości cofnął, nie zostawia pustego kroku w historii. */
 export const zakonczPraceWElemencie = (): void => useTeczka.setState((s) => ({ gest: null, ...(s.przeszlosc.at(-1) === s.teczka ? { przeszlosc: s.przeszlosc.slice(0, -1), przed: null } : {}) }));
 
 let ostatniaSesja = 0;
@@ -73,8 +73,8 @@ export const zamknijTeczke = (): void => { if (useTeczka.getState().teczka) useT
 
 export const potwierdzZapisTeczki = (zapisana: Teczka, zrodlo: Zrodlo): void => useTeczka.setState({ zapisana, zrodlo });
 
-// Słup i stopa otwierają się na własnych ekranach jako konstrukcja, więc to ona jest wtedy dokumentem. Strop oddaje `migawka()`, gdy ktoś do niego wraca.
-useUklad.subscribe((s, przed) => { if (s.uklad && s.uklad !== przed.uklad) zamknijTeczke(); });
+// Otwarta konstrukcja jest od tej chwili dokumentem. Słup i stopa otwarte ze stropu też są układem, ale należą do niego.
+useUklad.subscribe((s, przed) => { if (s.uklad && s.uklad !== przed.uklad && !s.zeStropu) zamknijTeczke(); });
 
 // Otwarta zwykła belka jest od tej chwili dokumentem. Belka elementu, który otwarto ze stropu, nim nie jest: ma wtedy `pret`.
 useProjekt.subscribe((s, przed) => {

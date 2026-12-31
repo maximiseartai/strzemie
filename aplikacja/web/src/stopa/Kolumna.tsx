@@ -5,8 +5,9 @@ import { ArrowLeft, ChevronDown, ScanSearch } from 'lucide-react';
 import type { Sprawdzenie } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { stanWykorzystania, wykorzystanie } from '../format.ts';
+import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { nazwaOceny } from '../powloka/werdykt.ts';
-import { useUklad, zmienUklad } from '../stan/uklad.ts';
+import { useUklad, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { DaneStopy } from './Dane.tsx';
@@ -44,19 +45,21 @@ function Odpowiedz({ u }: { u: Uklad }) {
   const { zdanie, pod, zle, blad } = odpowiedz(r);
   const otwarte = useStopa((s) => s.otwarte === 'warunki');
   const powrot = useStopa((s) => s.powrot);
+  const zeStropu = useZeStropu();
   // Czytnik słyszy wynik po zakończeniu ruchu, a nie w każdej klatce.
   const wRuchu = useUklad((s) => s.gest !== null);
   const [ogloszone, oglos] = useState(zdanie);
   if (!wRuchu && ogloszone !== zdanie) oglos(zdanie);
   return (
     <section className={css.odpowiedz} aria-label="Odpowiedź">
+      <PowrotDoKonstrukcji />
       {powrot ? <div className={css.powrot}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={() => void wroc()}>{powrot.nazwa}</Przycisk></div> : null}
       <Collapsible.Root open={otwarte && !blad} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
         <div className={cssPaska.zdania}>
           <h1 className={css.zdanie} data-zle={zle !== null || blad || undefined}>
             {blad ? zdanie : <Collapsible.Trigger>{zdanie}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger>}
           </h1>
-          <p className={cssPaska.podZdaniem}>{pod}</p>
+          <p className={cssPaska.podZdaniem}>{[pod, zeStropu?.uwaga, zeStropu?.przyklad(u) ? 'Pręty są przykładowe.' : ''].filter(Boolean).join(' ')}</p>
         </div>
         <p role="status" className="tylko-czytnik">{ogloszone}</p>
         {r.ok ? <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={r.wynik.sprawdzenia} /></Collapsible.Panel> : null}
@@ -87,6 +90,7 @@ function Dobor({ u }: { u: Uklad }) {
   const r = policzona(u);
   const [szuka, ustawSzuka] = useState(false);
   const [zdanie, ustawZdanie] = useState<{ u: Uklad; tekst: string } | null>(null);
+  const zeStropu = useZeStropu();
   if (!r.ok) return null;
   const szukaj = async () => {
     ustawSzuka(true);
@@ -97,9 +101,10 @@ function Dobor({ u }: { u: Uklad }) {
     if (!w.ok) return ustawZdanie({ u, tekst: w.powod });
     const { slup: _, ...bryla } = w.stopa;
     const nowa = { ...stopaZ(u).stopa, ...bryla };
-    if (JSON.stringify(nowa) === JSON.stringify(stopaZ(u).stopa)) return ustawZdanie({ u, tekst: 'Mniejsza nie spełni warunków.' });
-    zmienUklad((q) => zmienElement(q, { stopa: nowa }));
-    ustawZdanie({ u: useUklad.getState().uklad!, tekst: `Było ${wymiary(stopaZ(u).stopa)}.` });
+    const taSama = JSON.stringify(nowa) === JSON.stringify(stopaZ(u).stopa);
+    // Kto dobrał, ten wybrał, także wtedy, gdy wyszło dokładnie to, co stało tu na początek.
+    if (!taSama || zeStropu?.przyklad(u)) zmienUklad((q) => zmienElement(q, { stopa: nowa }));
+    ustawZdanie({ u: useUklad.getState().uklad!, tekst: taSama ? 'Mniejsza nie spełni warunków.' : `Było ${wymiary(stopaZ(u).stopa)}.` });
   };
   return (
     <div className={cssPaska.krok} data-krok="">

@@ -6,6 +6,7 @@
  * jeszcze raz na swoje. To samo pole obciąża kilka żeber naraz i dzięki temu wiadomo, co może wystąpić razem.
  */
 import type { IdOddzialywania, Plyta, Projekt, Uwaga } from '@strzemie/silnik';
+import { ciezarStopy, slupNad } from './na-uklad.ts';
 import { kluczSztuki, polozenia, podporyElementu, zbudujGraf, type Polozenie, type Sztuka } from './graf.ts';
 import { CALOSC, odpowiedz, podPlyta, portW, type Odpowiedz, type Reakcje } from './odpowiedz.ts';
 import { nazwaElementu, PODSTAWA, type Droga, type Element, type Polaczenie, type Skladanie, type Slup, type Stopa, type Teczka } from './schemat.ts';
@@ -140,7 +141,7 @@ export function policzSily(teczka: Teczka): Sily {
       sila: wynik.get(kluczSztuki(polaczenie.z.element, polaczenie.z.nr))!.oddaje.find((o) => o.polaczenie === polaczenie)!.sila,
     }));
     if (element.rodzaj === 'slup' || element.rodzaj === 'stopa') {
-      wynik.set(klucz, element.rodzaj === 'slup' ? przezSlup(sztuka, element.slup, dostaje) : przezStope(sztuka, element.stopa, dostaje));
+      wynik.set(klucz, element.rodzaj === 'slup' ? przezSlup(sztuka, element.slup, dostaje) : przezStope(teczka, sztuka, element.stopa, dostaje));
       continue;
     }
     const dokument = element.rodzaj === 'plyta' ? element.plyta : pod.has(element.id) ? podPlyta(element.projekt) : element.projekt;
@@ -239,7 +240,6 @@ const zsumuj = (dostaje: SilySztuki['dostaje']): Record<Skladanie, Suma> => {
 export const poleSlupa = ({ przekroj: p }: Slup): number => (p.ksztalt === 'kolo' ? (Math.PI * p.srednica ** 2) / 4 : p.b * p.h);
 /** kN. */
 export const ciezarSlupa = (s: Slup): number => poleSlupa(s) * 1e-6 * s.wysokosc * s.ciezar;
-export const ciezarStopy = ({ B, L, wysokosc, ciezar }: Stopa): number => B * L * wysokosc * ciezar;
 
 /**
  * Słup trzymany u góry przez strop. Moment z belki w głowicy maleje do zera w przegubie na dole, a w utwierdzeniu przechodzi do niego w połowie.
@@ -265,9 +265,13 @@ function przezSlup(sztuka: Sztuka, slup: Slup, dostaje: SilySztuki['dostaje']): 
   return { sztuka, dokument: slup, dostaje, oddaje, przekroje: { gora: glowica, dol: sila } };
 }
 
-function przezStope(sztuka: Sztuka, stopa: Stopa, dostaje: SilySztuki['dostaje']): SilySztuki {
+/** W spodzie stopy jest też jej beton, zasypka i posadzka, a siła pozioma działa na ramieniu całej wysokości. */
+function przezStope(teczka: Teczka, sztuka: Sztuka, stopa: Stopa, dostaje: SilySztuki['dostaje']): SilySztuki {
   const gora = zsumuj(dostaje);
-  const naDole = (s: Skladniki): Skladniki => dodajStale(dodajSkladniki(nowaSuma(), s, ({ R, M, H }) => ({ R, M: M + H * stopa.wysokosc, H })), { ...zero(), R: ciezarStopy(stopa) });
+  const ciezar = ciezarStopy(stopa, slupNad(teczka, { sztuka }));
+  const mimosrod = stopa.ustawienia?.przesuniecie?.B ?? 0;
+  const naDole = (s: Skladniki): Skladniki =>
+    dodajStale(dodajSkladniki(nowaSuma(), s, ({ R, M, H }) => ({ R, M: M + H * stopa.wysokosc + R * mimosrod, H })), { R: ciezar.razem, M: ciezar.M.B, H: 0 });
   const dol = { zajecia: naDole(gora.zajecia), uklad: naDole(gora.uklad) };
   return { sztuka, dokument: stopa, dostaje, oddaje: [{ polaczenie: null, podpora: PODSTAWA, x: 0, sila: dol }], przekroje: { gora, dol } };
 }

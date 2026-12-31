@@ -45,8 +45,7 @@
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
-.ile,
-.zmiana {
+.ile {
   color: var(--tekst-2);
 }
 .wartosc {
@@ -62,32 +61,7 @@
   color: var(--zle);
   font-weight: 600;
 }
-.element[data-stan='nieaktualny'] .wartosc {
-  color: var(--tekst-2);
-}
-
-.zestawy {
-  width: 100%;
-  border-collapse: collapse;
-}
-.zestawy caption {
-  padding-bottom: var(--o-1);
-  color: var(--tekst-2);
-  text-align: left;
-}
-.zestawy th {
-  padding: 0;
-  font-weight: 400;
-  text-align: left;
-}
-.zestawy td,
-.zestawy thead th {
-  padding: 0 0 0 var(--o-2);
-  font-family: var(--kroj-waski);
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.zestawy thead th {
+.element:is([data-stan='nieaktualny'], [data-stan='bezPretow']) .wartosc {
   color: var(--tekst-2);
 }
 

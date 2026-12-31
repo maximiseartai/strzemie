@@ -2,6 +2,7 @@
 import { type KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
+import { useZeStropu } from '../stan/uklad.ts';
 import { zakresBoku, zakresPrzesuniecia, zakresWysokosci } from './model.ts';
 import { metry } from './opis.ts';
 import { naciskWPunkcie, type Obraz } from './przestrzen.ts';
@@ -22,6 +23,7 @@ const MAGNES = 9;
 export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz; kierunek: KierunekStopy; szer: number; wys: number }) {
   const skalaNacisku = useStopa((s) => s.skala);
   const ciagnie = useStopa((s) => s.ciagnie);
+  const zeStropu = useZeStropu();
   const { stopa: { stopnie, przesuniecie, glebokosc: D, zbrojenie: z, naziom }, c, h, policzone, sila, odpor, granica } = o;
   const [a] = stopnie as [(typeof stopnie)[number]];
   const drugi = k === 'L' ? 'B' : 'L';
@@ -94,7 +96,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
         </Uchwyt>
       ) : null}
       {sila ? (
-        <g className={css.przyUchwycie} aria-hidden>
+        <g className={zeStropu ? css.podana : css.przyUchwycie} aria-hidden>
           <text className={css.wartosc} x={n(X(eRys) + 10)} y={n(Y(ponad) - 28)}>{zJednostka(sila.V, 'sila')}</text>
           {Math.abs(e) >= 0.005 ? <text className={css.mimosrod} x={n(X(eRys) + 10)} y={n(Y(ponad) - 12)}>e = {metry(e)} m</text> : null}
         </g>

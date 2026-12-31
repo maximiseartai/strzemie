@@ -1,10 +1,7 @@
 /** Teczka z rozstawienia: każde żebro, podciąg, słup i stopa na swoim miejscu, z wymiarami wstępnymi i pierwszym zbrojeniem. */
-import {
-  dobierzRozstaw, dobierzZbrojenie, nowaPlyta, nowyProjekt, RODZAJE_PODPOR, wymiarujPlyte, type GrupaPretow, type Plyta, type Podpora, type Projekt, type WynikAnalizy,
-} from '@strzemie/silnik';
+import { nowaPlyta, nowyProjekt, RODZAJE_PODPOR, type GrupaPretow, type Plyta, type Podpora, type Projekt } from '@strzemie/silnik';
 import { policzWariant, przesla, type Rzut, type WymiarBelki, type Zalozenia } from './rozstawienie.ts';
 import { PODSTAWA, type Element, type Polaczenie, type Slup, type Stopa, type Teczka } from './schemat.ts';
-import type { PoliczonyStrop } from './sprawdz.ts';
 
 /** Szerokość oparcia na ścianie, mm. */
 const SCIANA = 250;
@@ -115,56 +112,6 @@ export function maPierwszeZbrojenie({ zbrojenie: { prety, strzemiona }, belka: {
   const p = pierwszePrety(dlugosc);
   const pola = (z: typeof p) => JSON.stringify([z.prety.map((g) => [g.id, g.polozenie, g.warstwa, g.liczba, g.srednica, g.odX, g.doX, g.zasieg]), z.strzemiona.map((s) => [s.odX, s.doX, s.srednica, s.ramiona, s.rozstaw])]);
   return pola({ prety, strzemiona }) === pola(p);
-}
-
-/**
- * Pierwsze zbrojenie dobrane do sił: płyta z tabeli wymiarowania, a belki tą samą drogą co „Dobierz zbrojenie” na ekranie belki. Wymiarów nie zmienia.
- * Trwa sekundy, więc uruchamia się je na życzenie, a nie przy każdym ruchu. Czego nie da się naprawić samym zbrojeniem, zostaje przekroczone.
- */
-export function zazbroj({ teczka, sprawdzone }: PoliczonyStrop): Teczka {
-  return {
-    ...teczka,
-    elementy: teczka.elementy.map((e): Element => {
-      const w = sprawdzone.get(e.id);
-      if (w?.rodzaj === 'plyta' && e.rodzaj === 'plyta') {
-        const { wynik } = w.wersje[0]!;
-        return wynik.ok ? { ...e, plyta: zazbrojPlyte(e.plyta, wymiarujPlyte(wynik)) } : e;
-      }
-      if (w?.rodzaj === 'belka' && e.rodzaj === 'belka') {
-        const { projekt } = w.wersje[w.miarodajny]!;
-        const zPolka = { ...projekt, zbrojenie: { ...projekt.zbrojenie, polki: pretyPolki(projekt, w.wersje[w.miarodajny]!.wynik) } };
-        const propozycja = dobierzZbrojenie(zPolka).propozycje.find((p) => p.zmiany.every((q) => q.rodzaj === 'prety' || q.rodzaj === 'strzemiona'));
-        return { ...e, projekt: { ...e.projekt, zbrojenie: (propozycja?.projekt ?? zPolka).zbrojenie } };
-      }
-      return e;
-    }),
-  };
-}
-
-/** Pręty w poprzek półki zagęszczone tak, żeby nie oderwała się od środnika. To pręty płyty, więc dobór belki ich nie rusza. */
-function pretyPolki({ zbrojenie: { polki } }: Projekt, wynik: WynikAnalizy): Projekt['zbrojenie']['polki'] {
-  const w = wynik.ok ? wynik.analiza.sprawdzenia.find((s) => s.id === 'polkaISrodnik')?.wytezenie ?? 0 : 0;
-  if (!polki || w <= 1 || !Number.isFinite(w)) return polki;
-  for (const srednica of [polki.srednica, 10, 12]) {
-    const rozstaw = Math.floor((polki.rozstaw * (srednica / polki.srednica) ** 2) / w / 10) * 10;
-    if (rozstaw >= 80) return { ...polki, srednica, rozstaw };
-  }
-  return polki;
-}
-
-/** Jeden rozstaw dołem i jeden górą na całej płycie, z największego potrzebnego pola. Tak zaczyna się na zajęciach. */
-function zazbrojPlyte(plyta: Plyta, wiersze: ReturnType<typeof wymiarujPlyte>): Plyta {
-  return {
-    ...plyta,
-    zbrojenie: {
-      ...plyta.zbrojenie,
-      prety: plyta.zbrojenie.prety.map((g) => {
-        const As = Math.max(0, ...wiersze.filter((r) => r.strona === g.polozenie).map((r) => Math.max(r.As1, r.AsMin)));
-        const r = As > 0 ? [g.srednica, 8, 10, 12].map((s) => dobierzRozstaw(s, As, plyta.grubosc)).find((q) => q !== null) : null;
-        return r ? { ...g, srednica: r.srednica, rozstaw: r.rozstaw } : g;
-      }),
-    },
-  };
 }
 
 /**

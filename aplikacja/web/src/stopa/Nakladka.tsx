@@ -2,6 +2,7 @@
 import { liniaObwodu, wysokoscStopy, type KierunekStopy } from '@strzemie/silnik';
 import type { Uklad } from '@strzemie/uklady';
 import { zapis, zJednostka } from '../format.ts';
+import { useZeStropu } from '../stan/uklad.ts';
 import { naPlaszczyznie, osieKamery, rzut, rzutKierunku, useKamera, type Kamera, type Px } from '../uklad/kamera.ts';
 import type { Punkt } from '../uklad/model.ts';
 import { NAJNIZSZY_RYSUNEK, strzalka } from './kadr.ts';
@@ -256,6 +257,7 @@ const chwycony: { current: { x: number; y: number; a: number } | null } = { curr
 function Sila({ o, k, P, telefon }: Omit<Wspolne, 'E'> & Pick<Props, 'P'>) {
   const STRZALKA = strzalka(telefon);
   const ciagnie = useStopa((s) => s.ciagnie === 'sila');
+  const zeStropu = useZeStropu();
   if (!o.sila || !o.policzone) return null;
   const { sila: { V, e }, policzone: { nr } } = o;
   const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
@@ -279,7 +281,7 @@ function Sila({ o, k, P, telefon }: Omit<Wspolne, 'E'> & Pick<Props, 'P'>) {
         <circle className={css.punktSily} cx={n(px)} cy={n(py)} r={4} />
         {zGory ? <circle className={css.kolko} cx={n(x)} cy={n(y)} r={8} /> : <><path className={css.sila} d={`M${n(x)} ${n(y - STRZALKA)}V${n(y - 10)}`} /><Grot x={x} y={y} /></>}
       </Uchwyt>
-      <g className={css.przyUchwycie} aria-hidden>
+      <g className={zeStropu ? css.podana : css.przyUchwycie} aria-hidden>
         <text className={css.wartosc} x={n(x)} y={n(y - (zGory ? 16 : STRZALKA + 8))} textAnchor="middle">{zJednostka(V, 'sila')}</text>
         {ciagnie ? <text className={css.mimosrod} x={n(x + 14)} y={n(y - STRZALKA / 2)}>{opis}</text> : null}
       </g>

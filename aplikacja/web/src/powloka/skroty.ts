@@ -7,7 +7,7 @@ import { naEkraniePowierzchnia, naEkranieStrop, naEkranieUklad } from '../stan/d
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useTeczka } from '../stan/teczka.ts';
-import { useUklad, zamknijPret } from '../stan/uklad.ts';
+import { useUklad, wrocDoStropu, zamknijPret } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { naBryle, otworz, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
@@ -101,7 +101,7 @@ function klawiszPaskow(e: KeyboardEvent): boolean {
   return true;
 }
 
-/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem strona z menu, zaznaczenie, otwarta grupa i na końcu pręt otwarty jak belka. */
+/** Esc cofa po jednym poziomie: najpierw prawy pasek, potem strona z menu, zaznaczenie, otwarta grupa i na końcu element otwarty z rysunku. */
 function zamknijNajblizsze(): void {
   const { panel, strona, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();
@@ -110,6 +110,7 @@ function zamknijNajblizsze(): void {
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);
   else if (useUklad.getState().pret) zamknijPret();
+  else if (useUklad.getState().zeStropu) wrocDoStropu();
 }
 
 export function useSkroty(): void {

@@ -9,7 +9,7 @@ import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, wykorzystanie, zJednostka } from '../format.ts';
 import { migawka } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
-import { jestSamymSlupem, zmienUklad } from '../stan/uklad.ts';
+import { jestSamymSlupem, useZeStropu, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { Dodaj, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
@@ -62,8 +62,11 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
 
 function NaStope({ w, idPreta }: Props) {
   const { otworz } = naStope;
-  if (!otworz || podstawa(w.u, w.e.prety) === null) return null;
-  return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={() => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz(sily); }}>Policz stopę</Przycisk></div>;
+  const zeStropu = useZeStropu();
+  if (zeStropu ? !zeStropu.naStope : !otworz || podstawa(w.u, w.e.prety) === null) return null;
+  // W stropie stopa już jest, więc nie powstaje druga, osobna.
+  const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz?.(sily); };
+  return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? naNowa}>Policz stopę</Przycisk></div>;
 }
 
 // ---------------------------------------------------------------- wysokość i długość wyboczeniowa
@@ -76,7 +79,10 @@ export function ustawDroge(idPreta: string, q: 'pion' | 'bok', droga: Droga, l0:
 
 function Wysokosc({ w, idPreta }: Props) {
   const { u, e, s } = w;
+  const zeStropu = useZeStropu() !== null;
   const sam = jestSamymSlupem(u);
+  // Górę słupa trzyma strop, więc wybiera się tylko to, co robi z jego dołem stopa.
+  const podparcia = (Object.keys(PODPARCIA) as IdPodparcia[]).filter((id) => !zeStropu || id === 'a' || id === 'c');
   const uwagi = [...new Set((['pion', 'bok'] as const).flatMap((q) => s.dlugosci[q].uwagi))];
   return (
     <>
@@ -84,7 +90,7 @@ function Wysokosc({ w, idPreta }: Props) {
       {sam ? (
         <div className={cssDanych.calaSzerokosc}><WyborZRysunku
           nazwa="Podparcie" wartosc={podparcie(u)} odRazu={3} reszta="Inne podparcie" znakReszty={ZNAK_GRUPY.belka} onZmiana={(id: IdPodparcia) => zmienUklad((q) => ustawPodparcie(q, id))}
-          opcje={(Object.keys(PODPARCIA) as IdPodparcia[]).map((id) => ({ wartosc: id, nazwa: PODPARCIA[id].nazwa, podpis: PODPARCIA[id].podpis, rysunek: <SchematPodparcia id={id} /> }))}
+          opcje={podparcia.map((id) => ({ wartosc: id, nazwa: PODPARCIA[id].nazwa, podpis: PODPARCIA[id].podpis, rysunek: <SchematPodparcia id={id} /> }))}
         /></div>
       ) : null}
       <h3>Długość wyboczeniowa</h3>
@@ -209,6 +215,7 @@ function Sily(p: Props) {
   const { zestawy } = w.s.dane;
   const { zestawy: wyniki, miarodajny } = w.s.wynik;
   const sam = jestSamymSlupem(w.u);
+  const zeStropu = useZeStropu() !== null;
   const posrednie = zestawy.filter((z) => skrotZestawu(z.nazwa) === null).length;
   const widoczne = zestawy.flatMap((z, i) => (wszystkie || i === nr || i === miarodajny || skrotZestawu(z.nazwa) !== null ? [{ z, i }] : []));
   return (
@@ -225,7 +232,7 @@ function Sily(p: Props) {
         ))}
       </ul>
       {!sam && posrednie > 0 ? <Przyciski><Przycisk znak={ZNAK_GRUPY.obciazenia} rozwija aria-expanded={wszystkie} onClick={() => ustaw(!wszystkie)}>Zestawy pośrednie</Przycisk></Przyciski> : null}
-      {sam ? <Wpisane {...p} /> : <ZRamy {...p} />}
+      {sam && !zeStropu ? <Wpisane {...p} /> : <Podane {...p} skad={zeStropu ? 'Siły są ze stropu, obliczeniowe i z ciężarem słupa.' : 'Siły są z ramy liczonej sprężyście, z współczynnikami normy.'} />}
       <NaPodstawie {...p} />
     </>
   );
@@ -255,13 +262,14 @@ function Wpisane({ w: { u, s }, nr }: Props) {
 }
 const Wynik = ({ nazwa, M }: { nazwa: string; M: number }) => <p className={cssSlupa.wartosc}><span>{nazwa}</span><span>{zJednostka(M + 0, 'moment')}</span></p>;
 
-function ZRamy({ w: { s }, nr }: Props) {
+/** Siły, które należą do rysunku ramy albo do stropu, więc tutaj się ich nie zmienia. */
+function Podane({ w: { s }, nr, skad }: Props & { skad: string }) {
   const z = s.dane.zestawy[nr]!;
   return (
     <>
       <Wynik nazwa="Moment na górze" M={-z.pion.koniec} /><Wynik nazwa="Moment na dole" M={-z.pion.poczatek} />
       {Math.abs(z.bok.koniec) + Math.abs(z.bok.poczatek) > 0.05 ? <><Wynik nazwa="Na górze, oś z" M={-z.bok.koniec} /><Wynik nazwa="Na dole, oś z" M={-z.bok.poczatek} /></> : null}
-      <p className={cssDanych.dopisek}>Siły są z ramy liczonej sprężyście, z współczynnikami normy.</p>
+      <p className={cssDanych.dopisek}>{skad}</p>
     </>
   );
 }
