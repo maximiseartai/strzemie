@@ -48,7 +48,9 @@ export function odpowiedz(r: StopaUkladu): OdpowiedzStopy {
     return { zdanie, pod: zle.opis.replace(`${zdanie}. `, ''), zle, blad: false };
   }
   const naj = naLiscie(r.wynik.sprawdzenia).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a));
-  return { zdanie: 'Stopa spełnia warunki', pod: `${KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa} ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
+  const nazwa = KROTKO.find(([id]) => id.test(naj.id))?.[1] ?? naj.nazwa;
+
+  return { zdanie: 'Stopa spełnia warunki', pod: `Najbliżej granicy jest ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}, ${wykorzystanie(naj.wytezenie)}. ${czegoNieSprawdza(r.wynik.nieObejmuje)}`, zle: null, blad: false };
 }
 
 /** Rozdział obliczeń, w którym stoi dany warunek. */

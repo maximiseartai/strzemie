@@ -102,6 +102,7 @@ export function krotko(zdanie: string): string {
 export function opisZapasu({ mnoznik, przyczyna: id, x }: Zapas, p: Projekt, sprawdzenia: readonly Sprawdzenie[]): string | null {
   const s = sprawdzenia.find((q) => q.id === id);
   if (!s || mnoznik < 1 || !Number.isFinite(mnoznik)) return null;
+  const poza = sprawdzenia.some((q) => q.grupa === 'uzytkowalnosc' && q.status !== 'nieDotyczy' && q.wytezenie * mnoznik > 1);
   const ciezar = p.ciezarWlasny ? ' razem z ciężarem belki' : '';
   const przesla = new Set([0, ...p.belka.podpory.map((q) => q.x), p.belka.dlugosc]).size - 1;
   const zmienne = p.obciazenia.some((o) => o.dzialanie !== 'G');
@@ -109,7 +110,7 @@ export function opisZapasu({ mnoznik, przyczyna: id, x }: Zapas, p: Projekt, spr
   const nazwa = s.nazwa.charAt(0).toLowerCase() + s.nazwa.slice(1);
   // „Docisk nad podporą” ma już miejsce w nazwie, brakuje tylko litery.
   const co = nazwa.endsWith('nad podporą') ? nazwa.replace(/nad podporą$/, gdzie(x, p)) : `${nazwa} ${gdzie(x, p)}`.trim();
-  return `${p.pozar ? 'Bez pożaru wszystkie' : 'Wszystkie'} obciążenia${ciezar} mogą naraz wzrosnąć o ${wykorzystanie(mnoznik - 1)}${uklad}. Potem wyczerpie się ${co}.`;
+  return `${p.pozar ? 'Bez pożaru wszystkie' : 'Wszystkie'} obciążenia${ciezar} mogą naraz wzrosnąć o ${wykorzystanie(mnoznik - 1)}${uklad}. Potem wyczerpie się ${co}.${poza ? ' Rys i ugięcia ten zapas nie obejmuje.' : ''}`;
 }
 
 // ---------------------------------------------------------------- lista warunków

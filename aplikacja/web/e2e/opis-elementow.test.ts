@@ -42,6 +42,8 @@ for (const { karta, pozycja, rysunek, tabela } of ELEMENTY) {
     for (const [i, tytul] of ROZDZIALY.entries()) await expect(strony(page).getByRole('heading', { level: 2, name: `1.${i + 1}. ${tytul}` }).first()).toBeAttached();
     await expect(strony(page).getByRole('img', { name: rysunek })).toBeAttached();
     await expect(strony(page).getByRole('table', { name: tabela }).first()).toBeAttached();
+
+    for (const razem of [/Przyjęte rozwiązanie/, /^Czego program nie sprawdził/]) await expect(strony(page).last().getByRole('heading', { level: 2, name: razem })).toBeAttached();
     expect(await pozaKartka(strony(page))).toEqual([]);
 
     if (browserName === 'chromium') expect(new Set((await kartki(page)).map((k) => `${k.szerokosc}x${k.wysokosc}`))).toEqual(new Set(['210x297']));

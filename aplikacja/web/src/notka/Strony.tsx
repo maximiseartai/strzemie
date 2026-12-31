@@ -9,6 +9,7 @@ export interface Sekcja {
   tytul: string | null;
   rozdzial?: string;
   odNowejStrony?: boolean;
+  wCalosci?: boolean;
   /** Element, który swoją treść oddaje przez `Kawalki`. */
   tresc: ReactNode;
 }
@@ -64,10 +65,13 @@ function przyZmianieWysokosci(miara: Element, zmierz: () => void): () => void {
 export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDivElement | null>; strony: Fragment[][] } {
   const miara = useRef<HTMLDivElement>(null);
   const [strony, ustaw] = useState<Fragment[][]>([]);
+
   const zmierz = useCallback(() => {
     const el = miara.current;
+
     // W druku ukrytego układu nie ma. Pomiar w tej chwili dałby same zera i zepsuł gotowy podział.
     if (!el || el.clientHeight === 0) return;
+
     const nowe = rozlozNaStrony(sekcje.map((s, i) => {
       const sekcja = el.children[i]!;
       const kawalki = [...sekcja.querySelectorAll(':scope > [data-kawalek]')];
@@ -78,8 +82,10 @@ export function usePodzial(sekcje: readonly Sekcja[]): { miara: RefObject<HTMLDi
         kawalki: kawalki.map(wysokosc),
         wierszeTabel: wierszeTabel(kawalki),
         odNowejStrony: s.odNowejStrony ?? false,
+        wCalosci: s.wCalosci ?? false,
       };
     }), wysokosc(el));
+
     ustaw((stare) => (JSON.stringify(stare) === JSON.stringify(nowe) ? stare : nowe));
   }, [sekcje]);
 
@@ -99,6 +105,7 @@ export function usePierwszyPasujacy(warianty: readonly ReactNode[]): { miara: Re
   useLayoutEffect(() => {
     const zmierz = () => {
       const el = miara.current;
+
       if (!el || el.clientHeight === 0) return;
       const nr = [...el.children].findIndex((e) => e.getBoundingClientRect().height <= el.clientHeight + LUZ);
       ustaw(nr < 0 ? warianty.length - 1 : nr);
@@ -108,6 +115,7 @@ export function usePierwszyPasujacy(warianty: readonly ReactNode[]): { miara: Re
 
     return przyZmianieWysokosci(miara.current!, zmierz);
   }, [warianty]);
+
   return { miara, wybrany };
 }
 
@@ -131,6 +139,7 @@ export function Miara({ ref, sekcje }: { ref: RefObject<HTMLDivElement | null>; 
 export function Strony({ sekcje, strony, projekt, data, norma = `${NORMA}, ${STATUS_NORMY}` }: { sekcje: readonly Sekcja[]; strony: readonly Fragment[][]; projekt: string; data: string; norma?: string | undefined }) {
   const wgKlucza = new Map(sekcje.map((s) => [s.klucz, s]));
   const rozdzial = ([pierwszy]: readonly Fragment[]) => (pierwszy ? wgKlucza.get(pierwszy.klucz)?.rozdzial : undefined);
+
   return strony.map((fragmenty, nr) => (
     // Kartki nie mają własnej tożsamości poza kolejnością.
     <article key={nr} className={css.strona} aria-label={`Strona ${nr + 1} z ${strony.length}`}>
@@ -138,6 +147,7 @@ export function Strony({ sekcje, strony, projekt, data, norma = `${NORMA}, ${STA
       <div className={css.tresc}>
         {fragmenty.map(({ klucz, ...zakres }) => {
           const s = wgKlucza.get(klucz);
+
           return s ? (
             <section key={klucz}>
               {s.tytul === null ? null : <h2 className={css.tytulSekcji}>{s.tytul}{zakres.od > 0 || zakres.odWiersza ? <span>, ciąg dalszy</span> : null}</h2>}

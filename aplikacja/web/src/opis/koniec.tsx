@@ -7,6 +7,6 @@ export interface DoDopisania {
 }
 
 export const sekcjaDoDopisania = (lista: readonly DoDopisania[]): Sekcja => ({
-  klucz: 'brakuje', tytul: 'Czego program nie sprawdził i co trzeba dopisać samemu', odNowejStrony: true,
+  klucz: 'brakuje', tytul: 'Czego program nie sprawdził i co trzeba dopisać samemu', wCalosci: true,
   tresc: <Kawalki>{lista.map((d) => <div key={d.tytul} className={css.dopisz}><h3>{d.tytul}</h3><ul>{d.punkty.map((q) => <li key={q}>{q}</li>)}</ul></div>)}</Kawalki>,
 });
