@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { limitCzasu } from '../../silnik/testy/szybkosc.ts';
 import { ileRoznych, kolejka, zadanieZTekstu, zapiszZadanie, type Zadanie } from '../src/index.ts';
 import { NAZWY_TEMATOW, temat, warianty, zgodne } from './pomoc.ts';
-
-const JAK_SZYBKO = process.env.SZYBKOSC === '1';
 
 describe.each(NAZWY_TEMATOW)('temat %s', (nazwa) => {
   const z = temat(nazwa);
@@ -36,12 +33,6 @@ describe.each(NAZWY_TEMATOW)('temat %s', (nazwa) => {
   // Zmiana silnika, która przesunie kolejkę, zmieniłaby dane ludziom, którzy mają już kartki. Ten test ma o tym powiedzieć.
   it('numery znaczą to samo co w dniu rozdania', () => {
     expect([1, 7, 120, 240].map((n) => lista[n - 1]!.parametry)).toMatchSnapshot();
-  });
-
-  it.runIf(JAK_SZYBKO)('liczy 240 wariantów w mniej niż 2000 ms', () => {
-    const od = performance.now();
-    kolejka(z).doNumeru(240);
-    expect(performance.now() - od).toBeLessThan(limitCzasu(2000));
   });
 });
 

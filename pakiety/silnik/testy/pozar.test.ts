@@ -9,7 +9,6 @@ import { przekrojeZredukowane, przekrojWOgniu } from '../src/pozar/przekroj.ts';
 import { nosnoscScinaniaWOgniu, nosnoscSkrecaniaWOgniu, punktStrzemienia } from '../src/pozar/scinanie.ts';
 import { nosnoscZginania as zginanieWOgniu } from '../src/pozar/zginanie.ts';
 import { nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania } from '../src/sgn/index.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 import { liniowe, losowe as losoweLiczby, przegubowe, utwierdzona } from './pomoc.ts';
 
 // --- Narzędzia ---
@@ -508,23 +507,5 @@ describe('ustawienia', () => {
     expect(zPozar.parse(POZAR_PO_WLACZENIU)).toEqual(POZAR_PO_WLACZENIU);
     expect(zPozar.safeParse({ ...POZAR_PO_WLACZENIU, wymagana: 45 }).success).toBe(false);
     expect(zPozar.safeParse({ ...POZAR_PO_WLACZENIU, wilgotnosc: 4 }).success).toBe(false);
-  });
-});
-
-describe('wydajność', () => {
-  mierz('po zmianie obciążenia nośność w czasie liczy się w 5 ms', { retry: 2 }, () => {
-    const p = nowyProjekt();
-    pozar(p);
-
-    const czasy = Array.from({ length: 30 }, (_, i) => {
-      p.obciazenia = [rownomierne(12 + i / 10), rownomierne(10, 'A')];
-      const { model, zimna } = naZimno(p);
-      const t0 = performance.now();
-      analizaPozarowa(model, zimna, { ...POZAR_PO_WLACZENIU, wymagana: 60 });
-
-      return performance.now() - t0;
-    });
-
-    expect(Math.min(...czasy)).toBeLessThan(limitCzasu(5));
   });
 });

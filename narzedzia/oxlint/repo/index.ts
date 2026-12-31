@@ -25,7 +25,7 @@ const bezKomentarzy = defineRule({
   },
 });
 
-const FUNKCJE_VITESTA = new Set(['it', 'test', 'mierz', 'beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
+const FUNKCJE_VITESTA = new Set(['it', 'test', 'beforeAll', 'beforeEach', 'afterAll', 'afterEach']);
 
 function nazwaFunkcji(wezel: ESTree.Expression | ESTree.Super): string {
   if (wezel.type === 'Identifier') {
