@@ -4,7 +4,7 @@
  * Wymiary: EN 10365 (IPE, HEA, HEB, UPE, IPN i UPN), wcześniej DIN 1025, DIN 1026-1 i DIN 1026-2, a rury PN-EN 10210-2.
  */
 import { PROFILE, profileSerii, przekrojKlockow, type IdSerii } from '@strzemie/silnik';
-import { miejscaZerowe, pochodna, policzUklad, przedzialyPreta, wartosc, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { miejscaZerowe, pochodna, policzBezOstrzezen, przedzialyPreta, wartosc, type Rachunek, type Uklad } from '@strzemie/uklady';
 import { odPrzyczyn, wedlugPrzyczyn, type Przyczyna } from './zadanie.ts';
 
 export const RODZINY_PROFILI = ['IPE', 'HEA', 'HEB', 'IPN', 'UPE', 'UPN', 'RK'] as const satisfies readonly IdSerii[];
@@ -118,7 +118,7 @@ const NAJWIECEJ_PROB = 40;
 export function dobierzProfile(uklad: Uklad, p: ProfilePretow, przyczyny: readonly Przyczyna[] = ['sily']): ProfilePretow | null {
   let teraz = p;
   for (let proba = 0; proba < NAJWIECEJ_PROB; proba++) {
-    const wynik = policzUklad(wedlugPrzyczyn(zProfilami(uklad, teraz)));
+    const wynik = policzBezOstrzezen(wedlugPrzyczyn(zProfilami(uklad, teraz)));
     if (!wynik.ok) return null;
     const r = odPrzyczyn(wynik, przyczyny);
     const grupy = teraz.grupy.map((g, i): GrupaPretow | null => {

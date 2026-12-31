@@ -1,5 +1,6 @@
 /** Przekrój ze Strzemienia pod siłami z innego programu: tamten liczy siły, a ten beton i pręty. */
 import { zbudujModel } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import type { Projekt } from '../schemat.ts';
 import { krzywaNosnosci } from '../sgn/bryla.ts';
 import { nosnoscScinania } from '../sgn/scinanie.ts';
@@ -40,7 +41,7 @@ export function sprawdzSily(projekt: Projekt, sily: CudzeSily): WynikSil | null 
     const d = wysokoscUzyteczna(model, sekcja, M < 0 ? 'gora' : 'dol') / 1000;
     const nosnosc = nosnoscScinania(model, sekcja, { VEd: V, MEd: Number.isFinite(M) ? M : 0, TEd: 0, ...(N !== 0 && { N: { min: N, max: N } }) });
     // Bliżej niż d od lica część obciążenia idzie prosto w podporę, więc tam wystarcza nośność ściskanego betonu, 6.2.1(8).
-    const przyPodporze = podpory.some((p) => Math.abs(x - p.x) < p.szerokosc / 2000 + d);
+    const przyPodporze = podpory.some((p) => Math.abs(x - p.x) < oparcieWModelu(model, p).odOsiDoLica_m + d);
     dodaj(V / (przyPodporze ? Math.max(nosnosc.VRdmax, nosnosc.VRd) : nosnosc.VRd), x, 'scinanie');
   });
   return naj;

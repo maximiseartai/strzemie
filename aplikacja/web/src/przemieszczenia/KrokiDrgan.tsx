@@ -2,7 +2,7 @@
 import { memo, useMemo } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
-  czteryCyfry, naObroty, odpowiedz, odPrzypadku, silyDynamiczne, silyPostaci, stanSil, stopienSily, STREFA, tex4, wPunkcie, wykresJednostkowy, type Drgania, type Masa, type Oznaczenia, type Postac, type StopienSwobody, type Wymuszenie,
+  czteryCyfry, naObroty, ocenRezonans, odpowiedz, odPrzypadku, silyDynamiczne, silyPostaci, stanSil, stopienSily, tex4, wPunkcie, wykresJednostkowy, type Drgania, type Masa, type Oznaczenia, type Postac, type StopienSwobody, type Wymuszenie,
 } from '@strzemie/metody';
 import type { Rachunek } from '@strzemie/uklady';
 import { Pojecie } from '../obliczenia/Pojecie.tsx';
@@ -13,6 +13,7 @@ import { W4 } from './liczby.ts';
 import { Mnozenie } from './Mnozenie.tsx';
 import { jestBelka, Plotno } from './Plotno.tsx';
 import { dobierzPowiekszenie, Odksztalcona, Podpory, przesuniecieWezla, Schemat, skalaWykresu, Wykres } from './rysunek/index.ts';
+import { TabelaRezonansu } from './Rezonans.tsx';
 import { Tabela } from './Skladniki.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
@@ -74,10 +75,7 @@ export const KrokiDrgan = memo(function KrokiDrgan({ d, wymuszenie: w, masy }: {
       tresc: (
         <>
           <Wzor tex={`p = \\frac{2\\pi n}{60} = \\frac{2\\pi \\cdot ${tex4(Math.round(naObroty(w.p)))}}{60} = ${tex4(w.p)}\\;\\tfrac{\\text{rad}}{\\text{s}}`} />
-          <table className={css.skladniki}>
-            <thead><tr><th scope="col">Częstość</th><th scope="col">Strefa od 0,8ω do 1,2ω</th><th scope="col">p</th></tr></thead>
-            <tbody>{d.postacie.map((q, i) => { const w1 = w.p > STREFA[0] * q.omega && w.p < STREFA[1] * q.omega; return <tr key={i}><th scope="row"><Wzor tex={`\\omega_{${i + 1}} = ${tex4(q.omega)}`} /></th><td>{W4(STREFA[0] * q.omega)} do {W4(STREFA[1] * q.omega)}</td><td>{w1 ? <b className={css.wStrefie}>w strefie</b> : 'poza strefą'}</td></tr>; })}</tbody>
-          </table>
+          <TabelaRezonansu ocena={ocenRezonans(d, w.p)} />
         </>
       ),
     },

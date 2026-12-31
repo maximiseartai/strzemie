@@ -1,7 +1,7 @@
 /** Wartość i kombinacja słowami liczb, przy miejscu pod kursorem. Bez kursora milczy, bo największą wartość podaje już zdanie na górze. */
 import type { Uklad } from '@strzemie/uklady';
 import { zJednostka } from '../format.ts';
-import type { Kamera } from './kamera.ts';
+import type { Kamera } from '../kamera/rzut.ts';
 import type { WMiejscu } from './obwiednia.ts';
 import { opisKombinacji } from './schematy.ts';
 import { useRysowanie } from './stan.ts';

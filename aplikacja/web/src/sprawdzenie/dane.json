@@ -624,7 +624,7 @@
 {
 "nazwa": "Nośność na ścinanie",
 "liczba": 986,
-"srednia": 9.571e-8,
+"srednia": 9.642e-8,
 "najwieksza": 4.949e-7,
 "tolerancja": [0.001,0.001],
 "porownania": [
@@ -654,15 +654,15 @@
 {
 "nazwa": "Kąt ściskanych pasm",
 "liczba": 267,
-"srednia": 1.86e-8,
-"najwieksza": 3.834e-7,
+"srednia": 1.958e-8,
+"najwieksza": 4.184e-7,
 "tolerancja": [0.01,0.01],
 "porownania": [
-{"opis":"Trzy przęsła, nr 27","wielkosc":"cot θ, x = 9,80 m","jednostka":"","zrodlo":1.186,"program":1.186,"roznica":3.834e-7,"projekt":"L027"},
-{"opis":"Ze wspornikiem, nr 67","wielkosc":"cot θ, x = 1,70 m","jednostka":"","zrodlo":1.229,"program":1.229,"roznica":-3.305e-7,"projekt":"L067"},
-{"opis":"Ze wspornikiem, nr 4","wielkosc":"cot θ, x = 1,70 m","jednostka":"","zrodlo":1.316,"program":1.316,"roznica":2.805e-7,"projekt":"L004"},
-{"opis":"Ze wspornikiem, nr 39","wielkosc":"cot θ, x = 5,25 m","jednostka":"","zrodlo":1.437,"program":1.437,"roznica":2.749e-7,"projekt":"L039"},
-{"opis":"Wspornik, nr 79","wielkosc":"cot θ, x = 1,95 m","jednostka":"","zrodlo":1.53,"program":1.53,"roznica":-2.414e-7,"projekt":"L079"}
+{"opis":"Trzy przęsła, nr 27","wielkosc":"cot θ, x = 9,80 m","jednostka":"","zrodlo":1.074,"program":1.074,"roznica":4.184e-7,"projekt":"L027"},
+{"opis":"Ze wspornikiem, nr 67","wielkosc":"cot θ, x = 1,70 m","jednostka":"","zrodlo":1.066,"program":1.066,"roznica":-3.739e-7,"projekt":"L067"},
+{"opis":"Ze wspornikiem, nr 4","wielkosc":"cot θ, x = 1,70 m","jednostka":"","zrodlo":1.173,"program":1.173,"roznica":3.071e-7,"projekt":"L004"},
+{"opis":"Ze wspornikiem, nr 39","wielkosc":"cot θ, x = 5,25 m","jednostka":"","zrodlo":1.314,"program":1.314,"roznica":2.924e-7,"projekt":"L039"},
+{"opis":"Ze wspornikiem, nr 116","wielkosc":"cot θ, x = 6,80 m","jednostka":"","zrodlo":1.229,"program":1.229,"roznica":2.572e-7,"projekt":"L116"}
 ],
 "biblioteki": ["structuralcodes 0.8.0"]
 },
@@ -2393,8 +2393,29 @@
 "obciazenia": [{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":10.9,"q2":10.9,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"snieg","rodzaj":"liniowe","x1":0,"x2":8.5,"q1":7.3,"q2":7.3,"mimosrod":0}],
 "parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
 },
-"L079": {"wersja":1,"nazwa":"Wspornik, nr 79","belka":{"dlugosc":2,"podpory":[{"id":"A","x":2,"rodzaj":"utwierdzenie","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":200,"h":350,"bf":400,"hf":150,"polka":"gora"},"materialy":{"beton":"C20/25","stalPodluzna":"B500SP","stalStrzemion":"St3SX-b","kruszywo":32,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":90},"zbrojenie":{"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":10,"odX":0,"doX":2},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":20,"odX":0,"doX":2}],"strzemiona":[{"id":"s-1","odX":0,"doX":0.5,"srednica":12,"ramiona":2,"rozstaw":100},{"id":"s-2","odX":0.5,"doX":1.5,"srednica":12,"ramiona":2,"rozstaw":200},{"id":"s-3","odX":1.5,"doX":2,"srednica":12,"ramiona":2,"rozstaw":100}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":2,"q1":14.6,"q2":14.6,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"wiatr","rodzaj":"liniowe","x1":0,"x2":2,"q1":9.7,"q2":9.7,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
+"L116": {
+"wersja": 1,
+"nazwa": "Ze wspornikiem, nr 116",
+"belka": {"dlugosc":8,"podpory":[{"id":"A","x":1.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":6.5,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},
+"przekroj": {"ksztalt":"prostokat","b":200,"h":450},
+"materialy": {"beton":"C60/75","stalPodluzna":"20G2VY-b","stalStrzemion":"B500SP","kruszywo":32,"ciezar":25},
+"srodowisko": {"ekspozycja":"XC1","wilgotnosc":50,"wiekObciazenia":7},
+"zbrojenie": {
+"otulina": 35,
+"prety": [
+{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":20,"odX":0,"doX":8},
+{"id":"dol-2","polozenie":"dol","warstwa":2,"liczba":2,"srednica":20,"odX":0,"doX":8},
+{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":16,"odX":0,"doX":8},
+{"id":"gora-2","polozenie":"gora","warstwa":2,"liczba":2,"srednica":16,"odX":0,"doX":8}
+],
+"strzemiona": [{"id":"s-1","odX":0,"doX":8,"srednica":12,"ramiona":2,"rozstaw":75}]
+},
+"ciezarWlasny": false,
+"obciazenia": [{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":8,"q1":29.2,"q2":29.2,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"C","rodzaj":"sila","x":4.15,"P":29.2,"mimosrod":0},{"id":"o-1","nazwa":"","dzialanie":"E","rodzaj":"sila","x":6.35,"P":29.2,"mimosrod":0}],
+"parametry": {"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}
+},
 "L037": {"wersja":1,"nazwa":"Wspornik, nr 37","belka":{"dlugosc":1.5,"podpory":[{"id":"A","x":0,"rodzaj":"utwierdzenie","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":200,"h":300,"bf":1400,"hf":150,"polka":"gora"},"materialy":{"beton":"C35/45","stalPodluzna":"B500A","stalStrzemion":"B500SP","kruszywo":22,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":90},"zbrojenie":{"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":16,"odX":0,"doX":1.5},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":28,"odX":0,"doX":1.5}],"strzemiona":[{"id":"s-1","odX":0,"doX":0.4,"srednica":8,"ramiona":2,"rozstaw":75},{"id":"s-2","odX":0.4,"doX":1.1,"srednica":8,"ramiona":2,"rozstaw":250},{"id":"s-3","odX":1.1,"doX":1.5,"srednica":8,"ramiona":2,"rozstaw":75}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":1.5,"q1":46.6,"q2":46.6,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"A","rodzaj":"liniowe","x1":0,"x2":1.5,"q1":31,"q2":31,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
+"L079": {"wersja":1,"nazwa":"Wspornik, nr 79","belka":{"dlugosc":2,"podpory":[{"id":"A","x":2,"rodzaj":"utwierdzenie","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":200,"h":350,"bf":400,"hf":150,"polka":"gora"},"materialy":{"beton":"C20/25","stalPodluzna":"B500SP","stalStrzemion":"St3SX-b","kruszywo":32,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":65,"wiekObciazenia":90},"zbrojenie":{"otulina":35,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":2,"srednica":10,"odX":0,"doX":2},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":20,"odX":0,"doX":2}],"strzemiona":[{"id":"s-1","odX":0,"doX":0.5,"srednica":12,"ramiona":2,"rozstaw":100},{"id":"s-2","odX":0.5,"doX":1.5,"srednica":12,"ramiona":2,"rozstaw":200},{"id":"s-3","odX":1.5,"doX":2,"srednica":12,"ramiona":2,"rozstaw":100}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":2,"q1":14.6,"q2":14.6,"mimosrod":0},{"id":"o-0","nazwa":"","dzialanie":"wiatr","rodzaj":"liniowe","x1":0,"x2":2,"q1":9.7,"q2":9.7,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
 "G09": {"wersja":1,"nazwa":"Oś obojętna dokładnie na spodzie półki, h_f = x","belka":{"dlugosc":6,"podpory":[{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":6,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":250,"h":600,"bf":600,"hf":155.1,"polka":"gora"},"materialy":{"beton":"C30/37","stalPodluzna":"B500SP","stalStrzemion":"B500SP","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":50,"wiekObciazenia":28},"zbrojenie":{"otulina":25,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"dol-2","polozenie":"dol","warstwa":2,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":12,"odX":0,"doX":6}],"strzemiona":[{"id":"s-1","odX":0,"doX":6,"srednica":8,"ramiona":2,"rozstaw":150}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":6,"q1":60,"q2":60,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
 "G10": {"wersja":1,"nazwa":"Oś obojętna 3 mm pod półką","belka":{"dlugosc":6,"podpory":[{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":6,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":250,"h":600,"bf":600,"hf":152.1,"polka":"gora"},"materialy":{"beton":"C30/37","stalPodluzna":"B500SP","stalStrzemion":"B500SP","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":50,"wiekObciazenia":28},"zbrojenie":{"otulina":25,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"dol-2","polozenie":"dol","warstwa":2,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":12,"odX":0,"doX":6}],"strzemiona":[{"id":"s-1","odX":0,"doX":6,"srednica":8,"ramiona":2,"rozstaw":150}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":6,"q1":60,"q2":60,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},
 "G11": {"wersja":1,"nazwa":"Blok prostokątny dokładnie na spodzie półki, h_f = 0,8x","belka":{"dlugosc":6,"podpory":[{"id":"A","x":0,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0},{"id":"B","x":6,"rodzaj":"przegubowa","blokujeSkrecanie":true,"szerokosc":250,"osiadanie":0}]},"przekroj":{"ksztalt":"teowy","bw":250,"h":600,"bf":600,"hf":124,"polka":"gora"},"materialy":{"beton":"C30/37","stalPodluzna":"B500SP","stalStrzemion":"B500SP","kruszywo":16,"ciezar":25},"srodowisko":{"ekspozycja":"XC1","wilgotnosc":50,"wiekObciazenia":28},"zbrojenie":{"otulina":25,"prety":[{"id":"dol-1","polozenie":"dol","warstwa":1,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"dol-2","polozenie":"dol","warstwa":2,"liczba":4,"srednica":25,"odX":0,"doX":6},{"id":"gora-1","polozenie":"gora","warstwa":1,"liczba":2,"srednica":12,"odX":0,"doX":6}],"strzemiona":[{"id":"s-1","odX":0,"doX":6,"srednica":8,"ramiona":2,"rozstaw":150}]},"ciezarWlasny":true,"obciazenia":[{"id":"q-g","nazwa":"","dzialanie":"G","rodzaj":"liniowe","x1":0,"x2":6,"q1":60,"q2":60,"mimosrod":0}],"parametry":{"gammaC":1.4,"gammaS":1.15,"alfaCC":1,"alfaCT":1,"cotThetaMin":1,"cotThetaMax":2,"cotTheta":null,"kombinacja":"6.10ab","gammaGsup":1.35,"gammaGinf":1,"gammaQ":1.5,"ksi":0.85,"szachownica":true,"wMax":0.3,"ugiecieGraniczne":250}},

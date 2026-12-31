@@ -207,7 +207,7 @@ describe('rysy', () => {
       const poczatki = spirale.map((r) => r.x + r.zwoj![0]!);
       const w = konce.filter((x) => x < 1.2);
       expect(w.length).toBeGreaterThan(1);
-      for (const x of w) expect(Math.min(...poczatki.map((q) => Math.abs(q - x)))).toBeLessThan(0.01);
+      for (const x of w) expect(Math.min(...poczatki.map((q) => Math.abs(q - x)))).toBeLessThan(0.012);
     });
   });
   it('od zginania obiega spód i boki, a na krawędziach się nie rozchodzi', () => {

@@ -1,5 +1,6 @@
 /** Warunki konstrukcyjne belek wg 4.4.1, 8.2 i 9.2. Każdy warunek to jedna funkcja, która wybiera najgorsze miejsce na belce. */
 import { pekajacy, zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, zamocowana } from '../podpory.ts';
 import type { Geometria } from '../przekroj/geometria.ts';
 import { DOMYSLNE } from '../domyslne.ts';
@@ -457,8 +458,8 @@ function styki(model: Model): Styk[] {
   return podpory.flatMap((podpora, i) => ([1, -1] as const).flatMap((znak) => {
     const sasiad = podpory[i + znak];
     if (!sasiad) return [];
-    const wystaje = znak > 0 ? podpora.x : belka.dlugosc - podpora.x;
-    return [{ podpora, znak, sasiad: najblizej(podpora.x, znak, [sasiad.x, ...przeguby])!, przegub: przeguby.some((x) => Math.abs(x - podpora.x) < 1e-6), lico: podpora.x + (znak * podpora.szerokosc) / 2000, skrajna: wystaje <= podpora.szerokosc / 2000 }];
+    const oparcie = oparcieWModelu(model, podpora);
+    return [{ podpora, znak, sasiad: najblizej(podpora.x, znak, [sasiad.x, ...przeguby])!, przegub: przeguby.some((x) => Math.abs(x - podpora.x) < 1e-6), lico: oparcie.lico_m[znak], skrajna: oparcie.belkaBiegnieTylkoW === znak }];
   }));
 }
 

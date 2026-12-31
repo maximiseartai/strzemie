@@ -1,70 +1,107 @@
 /** Skąd patrzy kamera na strop. Miejsce jest zawsze na strop rozsunięty, więc klik w podłogę nie rusza obrazu pod kursorem. */
+import type { Teczka } from '@strzemie/strop';
 import { useTeczka } from '../stan/teczka.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { iloczyn, jedz, osieKamery, useKamera, type Kamera } from '../uklad/kamera.ts';
-import type { Punkt } from '../uklad/model.ts';
+import { patrzZ, stanObraz, ustawNoweMiejsce, ustawObraz, useKamera, wyrownajObraz } from '../kamera/ekran.ts';
+import type { Katy, Marginesy, Okno } from '../kamera/prawo.ts';
+import { rownolegle, trojkatyPudla, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
+import { katyKamery } from '../kamera/rzut.ts';
 import { bryly } from './geometria.ts';
 import { silyStropu, strop, ustaw } from './stan.ts';
 
-export interface Wolne {
-  lewo: number;
-  prawo: number;
-  gora: number;
-  dol: number;
-}
-let wolne: Wolne = { lewo: 0, prawo: 800, gora: 0, dol: 600 };
+let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
+
 let naRzucie = false;
-export const ustawMiejsce = (w: Wolne, rzut: boolean): void => { wolne = w; naRzucie = rzut; };
 
 /** Dłuższy bok hali leży na rzucie poziomo, więc strop z podciągami w poprzek jest obrócony. */
 const obrocony = (rzut: { x0: number; x1: number; z0: number; z1: number }): boolean => rzut.z1 - rzut.z0 > rzut.x1 - rzut.x0 + 1e-6;
-const kierunek = (id: IdWidoku, obrot: boolean): Pick<Kamera, 'az' | 'el'> => {
+
+const kierunek = (id: IdWidoku, obrot: boolean): Katy => {
   const baza = obrot ? -Math.PI / 2 : 0;
-  return { gora: { az: baza, el: Math.PI / 2 }, start: { az: baza + (obrot ? 0.6 : -0.6), el: 0.42 }, bok: { az: baza, el: 0 }, przod: { az: baza + Math.PI / 2, el: 0 } }[id];
+
+  return { gora: { obrot: baza, wzniesienie: Math.PI / 2 }, start: { obrot: baza + (obrot ? 0.6 : -0.6), wzniesienie: 0.42 }, bok: { obrot: baza, wzniesienie: 0 }, przod: { obrot: baza + Math.PI / 2, wzniesienie: 0 } }[id];
 };
 
 /** Miejsce na opisy wokół rysunku, px. Na rzucie stoją tam osie i wymiary. */
-const margines = (): Wolne => {
-  const telefon = wolne.prawo - wolne.lewo < 600;
-  if (naRzucie) return telefon ? { lewo: 108, prawo: 28, gora: 76, dol: 20 } : { lewo: 148, prawo: 48, gora: 104, dol: 48 };
-  return telefon ? { lewo: 36, prawo: 28, gora: 36, dol: 24 } : { lewo: 72, prawo: 104, gora: 56, dol: 56 };
+const MARGINESY: Record<'rzut' | 'bryly', { duzy: Marginesy; telefon: Marginesy }> = {
+  rzut: { duzy: { lewo: 148, prawo: 48, gora: 104, dol: 48 }, telefon: { lewo: 108, prawo: 28, gora: 76, dol: 20 } },
+  bryly: { duzy: { lewo: 72, prawo: 104, gora: 56, dol: 56 }, telefon: { lewo: 36, prawo: 28, gora: 36, dol: 24 } },
 };
 
-function kadruj(punkty: readonly Punkt[], k: Pick<Kamera, 'az' | 'el'>): Kamera {
-  const { prawo, gora } = osieKamery(k);
-  const [u, v] = [punkty.map((p) => iloczyn(p, prawo)), punkty.map((p) => iloczyn(p, gora))];
-  const [u0, u1, v0, v1] = [Math.min(...u), Math.max(...u), Math.min(...v), Math.max(...v)];
-  const m = margines();
-  const [szer, wys] = [wolne.prawo - wolne.lewo - m.lewo - m.prawo, wolne.dol - wolne.gora - m.gora - m.dol];
-  const s = Math.max(Math.min(szer / Math.max(u1 - u0, 1), wys / Math.max(v1 - v0, 1), 90), 4);
-  const zero = { x: 0, y: 0, z: 0 };
-  return { ...k, s, srodek: zero, cx: wolne.lewo + m.lewo + szer / 2 - (s * (u0 + u1)) / 2, cy: wolne.gora + m.gora + wys / 2 + (s * (v0 + v1)) / 2 };
+interface NaEkranie {
+  obrot: boolean;
+  rzecz: OgladaneRownolegle;
 }
 
-function kadr(k: Kamera): Kamera | null {
+export function ogladanyStrop(teczka: Teczka, rzut: boolean, telefon: boolean, rozsuniecie: number): NaEkranie | null {
+  const sily = silyStropu(teczka);
+
+  if (!sily.ok || teczka.elementy.length === 0) return null;
+  const { naroza, rzut: { x0, x1, z0, z1 } } = bryly(teczka, sily, rzut ? 0 : 1);
+  const { elementy } = bryly(teczka, sily, rzut ? 0 : rozsuniecie);
+  const [od, dokad] = [{ x: x0, y: 0, z: z0 }, { x: x1, y: 0, z: z1 }];
+
+  return {
+    obrot: obrocony({ x0, x1, z0, z1 }),
+    rzecz: rownolegle({
+      punkty: rzut ? [od, dokad] : naroza, czesci: rzut ? trojkatyPudla(od, dokad) : elementy.flatMap((e) => trojkatyPudla(e.od, e.do)),
+      marginesy: MARGINESY[rzut ? 'rzut' : 'bryly'][telefon ? 'telefon' : 'duzy'], naciagniecie: telefon ? 10 : 20, najwiecejPxNaMetr: 90, najmniejszyWycinek: 1,
+    }),
+  };
+}
+
+let ostatnia: { klucz: readonly unknown[]; strop: NaEkranie | null } | null = null;
+
+function naEkranie(): NaEkranie | null {
   const { teczka } = useTeczka.getState();
-  const sily = teczka && silyStropu(teczka);
-  if (!teczka || !sily?.ok || teczka.elementy.length === 0) return null;
-  const b = bryly(teczka, sily, naRzucie ? 0 : 1);
-  const obrot = obrocony(b.rzut);
-  const { kamera } = strop();
-  const { x0, x1, z0, z1 } = b.rzut;
-  const punkty = naRzucie ? [{ x: x0, y: 0, z: z0 }, { x: x1, y: 0, z: z1 }] : b.naroza;
-  return kadruj(punkty, naRzucie ? kierunek('gora', obrot) : kamera ? kierunek(kamera, obrot) : k);
+  const telefon = okno.szer - okno.lewo - okno.prawo < 600;
+  const { rozsuniecie } = strop();
+  const klucz = [teczka, naRzucie, telefon, rozsuniecie];
+
+  if (!ostatnia || klucz.some((v, i) => v !== ostatnia!.klucz[i])) ostatnia = { klucz, strop: teczka && ogladanyStrop(teczka, naRzucie, telefon, rozsuniecie) };
+
+  return ostatnia.strop;
 }
 
-export function pokazCalosc(odRazu = false): void {
-  const k = kadr(useKamera.getState());
-  if (k) jedz(k, odRazu);
+function strona(obrot: boolean): Katy {
+  const { kamera } = strop();
+
+  return naRzucie ? kierunek('gora', obrot) : kamera ? kierunek(kamera, obrot) : katyKamery(useKamera.getState());
 }
+
+export function ustawMiejsce(nowe: Okno, rzut: boolean, { pierwszyRaz, krawedzWReku }: { pierwszyRaz: boolean; krawedzWReku: boolean }): void {
+  const innyWidok = rzut !== naRzucie && !pierwszyRaz;
+  okno = nowe;
+  naRzucie = rzut;
+  const s = naEkranie();
+
+  if (!s) return;
+
+  if (innyWidok) ustawObraz(okno, s.rzecz, { plynnie: true });
+  else ustawNoweMiejsce(okno, s.rzecz, { krawedzWReku: krawedzWReku || pierwszyRaz });
+
+  if (pierwszyRaz) stanObraz(strona(s.obrot));
+  else if (innyWidok) patrzZ(strona(s.obrot));
+}
+
+export function odswiezObraz(wReku: boolean): void {
+  const s = naEkranie();
+
+  if (!s) return;
+  ustawObraz(okno, s.rzecz, { obrazStoi: true });
+
+  if (!wReku) wyrownajObraz();
+}
+
+export function pokazCalosc(): void {
+  const s = naEkranie();
+
+  if (!s) return;
+  ustawObraz(okno, s.rzecz, { obrazStoi: true });
+  patrzZ(strona(s.obrot));
+}
+
 export function patrz(kamera: IdWidoku): void {
   ustaw({ kamera });
   pokazCalosc();
-}
-/** Czy ktoś przybliżył albo przesunął obraz tak, że warto dać mu drogę powrotną. */
-export function jestCalosc(): boolean {
-  const k = useKamera.getState();
-  const c = kadr(k);
-  if (!c) return true;
-  return k.s < 1.15 * c.s && k.s > 0.7 * c.s && Math.hypot(k.cx - c.cx, k.cy - c.cy) < 120;
 }

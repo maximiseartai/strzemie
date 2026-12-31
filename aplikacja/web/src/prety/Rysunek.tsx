@@ -1,6 +1,6 @@
 /** Belka z boku z wyciągniętymi prętami i jej przekroje. Pręt i pozycja w wykazie wskazują się nawzajem. */
 import type { ComponentProps, ReactNode } from 'react';
-import { oparta, zamocowana, type Model, type Pozycja, type Wykaz } from '@strzemie/silnik';
+import { oparcieWModelu, oparta, zamocowana, type Model, type Pozycja, type Wykaz } from '@strzemie/silnik';
 import { zapis, zJednostka } from '../format.ts';
 import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import css from './prety.module.css';
@@ -64,8 +64,9 @@ export function Widok({ model, wykaz, u, przekroje = [], wskazywanie, zmienione,
         const wLewo = p.x < L / 2;
         if (!oparta(p) && !zamocowana(p)) return null;
         if (oparta(p)) {
-          const pol = Math.max(p.szerokosc, 100) / 2000;
-          return <rect key={p.id} className={css.podpora} x={x(p.x - pol)} y={y(0)} width={x(2 * pol) - x(0)} height={PODPORA} />;
+          const { krawedzie_m: [lewa, prawa] } = oparcieWModelu(model, p);
+          const [od, dokad] = [Math.min(lewa, p.x - 0.05), Math.max(prawa, p.x + 0.05)];
+          return <rect key={p.id} className={css.podpora} x={x(od)} y={y(0)} width={x(dokad) - x(od)} height={PODPORA} />;
         }
         const g = gruboscSciany(p);
         return <rect key={p.id} className={css.sciana} x={x(wLewo ? p.x - g : p.x)} y={y(h) - 8} width={x(g) - x(0)} height={y(0) - y(h) + 16} />;

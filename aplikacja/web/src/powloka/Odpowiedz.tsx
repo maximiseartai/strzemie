@@ -20,6 +20,7 @@ import { otworz, pokazObliczenia, pokazPanel, useWidok, wskazX } from '../stan/w
 import { odpowiedzNaPytanie, useZniszczenie } from '../stan/zniszczenie.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { NAZWA_SKUTKU } from '../wykresy/serie.ts';
+import { PanelElementu } from './Ostrzezenia.tsx';
 import { coZmienic, przyczyna } from './dzialania.ts';
 import { przyjeteZdecydowalo } from './przyjete.ts';
 import { jestPytaniem, krotko, nazwaOceny, odpowiedz, opisZapasu, warunkiBelki, wymagaZdania, oPrecie } from './werdykt.ts';
@@ -28,10 +29,10 @@ import css from './odpowiedz.module.css';
 export default function Odpowiedz() {
   const wynik = useAnaliza();
   return (
-    <section className={css.odpowiedz} aria-label="Odpowiedź">
+    <PanelElementu>
       <PowrotDoKonstrukcji />
       {wynik.ok ? <Wynik wynik={wynik} /> : <Blad uwagi={wynik.uwagi} mechanizm={wynik.mechanizm} />}
-    </section>
+    </PanelElementu>
   );
 }
 

@@ -26,6 +26,9 @@ export function zapiszRobot(dokument: Uklad): Wczytane<ZapisRobota> {
   if (uklad.elementy?.length) uwagi.dodaj('informacja', 'Zbrojenie nie idzie do Robota, tylko sam układ i obciążenia.');
   const rozlozone = rozlozNaPrety(uklad);
   if (!rozlozone.ok) return { ok: false, uwagi: [...uwagi.lista(), ...rozlozone.uwagi] };
+
+  for (const { poziom, tresc } of rozlozone.uwagi) uwagi.dodaj(poziom, tresc);
+
   const { model } = rozlozone.wynik;
   const numery = <T extends { id: string }>(lista: readonly T[], od = 1) => new Map(lista.map((v, i) => [v.id, i + od]));
   const [nWezla, nPreta, nPrzypadku] = [numery(uklad.wezly), numery(uklad.prety), numery(uklad.przypadki)];

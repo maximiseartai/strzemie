@@ -3,6 +3,7 @@
  * w ścianę albo słup, wynika z szerokości podpory albo z pola `zakotwienie`.
  */
 import { zaokraglijX, type Model, type Sekcja } from '../model.ts';
+import { oparcieWModelu } from '../oparcie.ts';
 import { oparta, trzyma, zamocowana } from '../podpory.ts';
 import { kawalkiW } from '../przekroj/kawalki.ts';
 import { najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
@@ -56,11 +57,7 @@ const stacjaPodpory = (model: Model, x: number, znak: 1 | -1): number =>
 const sekcjaW = (model: Model, i: number): Sekcja => model.sekcje[model.sekcjaStacji[i]!]!;
 
 /** Strona, w którą od tej podpory biegnie belka, gdy się na niej kończy. null = belka biegnie w obie strony. */
-export function koniecBelki({ projekt: { belka } }: Model, podpora: Podpora): 1 | -1 | null {
-  const polowa = podpora.szerokosc / 2000;
-  if (podpora.x <= polowa) return 1;
-  return belka.dlugosc - podpora.x <= polowa ? -1 : null;
-}
+export const koniecBelki = (model: Model, podpora: Podpora): 1 | -1 | null => oparcieWModelu(model, podpora).belkaBiegnieTylkoW;
 
 const dochodziDoKonca = ({ projekt: { belka } }: Model, g: { odX: number; doX: number }, znak: 1 | -1): boolean =>
   (znak > 0 ? g.odX <= 0 : g.doX >= belka.dlugosc);

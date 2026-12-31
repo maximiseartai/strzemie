@@ -10,7 +10,8 @@ import { pokazPanel } from '../stan/widok.ts';
 import { Przycisk } from '../ui/index.tsx';
 import { CZESCI, mieszanka, utworzBryle, type Bryla, type WygladPreta } from './bryla.ts';
 import { GESTY, podlaczEkran } from './gesty.ts';
-import { przybliz, useKamera, zUkosa } from './kamera.ts';
+import { podlaczObraz, useKamera } from '../kamera/ekran.ts';
+import { zUkosa } from '../kamera/rzut.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
 import { Nakladka, rzedna } from './Nakladka.tsx';
 import type { Obwiednie } from './obwiednia.ts';
@@ -18,7 +19,7 @@ import { wymiar } from './podpory.ts';
 import { pretPod, promien, wezelPod } from './przyciaganie.ts';
 import { rozmiesc } from './rozmieszczenie.ts';
 import { rysowanie, useRysowanie, ustaw } from './stan.ts';
-import { jestCalosc, odjedzOdPreta, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce } from './widok.ts';
+import { odswiezObraz, podjedzGdyTrzeba, pokazCalosc, ustawMiejsce, wezPioro } from './widok.ts';
 import { dalej, podlaczPole, poKazdymWpisie, zamknijWpis, zatwierdzWpis } from './wpisy.ts';
 import { useKombinacja, useWidziany } from './useWidziany.ts';
 import { naDlugosci } from './wykres.ts';
@@ -53,18 +54,12 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
     zmierz();
     const obserwator = new ResizeObserver(zmierz);
     obserwator.observe(el);
-    // Reakcja na kółko w React nie może zatrzymać przewijania strony.
-    const kolko = (e: WheelEvent) => {
-      e.preventDefault();
-      const r = el.getBoundingClientRect();
-      przybliz([e.clientX - r.left, e.clientY - r.top], Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.002)));
-    };
-    el.addEventListener('wheel', kolko, { passive: false });
+    const odlacz = podlaczObraz(el, { poObrocie: () => ustaw({ widok: null }), jednymPalcem: () => (rysowanie().narzedzie ? 'przesuniecie' : 'obrot') });
     podlaczEkran({ element: el, poGescie: podjedzGdyTrzeba, telefon });
     poKazdymWpisie(podjedzGdyTrzeba);
     return () => {
       obserwator.disconnect();
-      el.removeEventListener('wheel', kolko);
+      odlacz();
       podlaczEkran(null);
     };
   }, [telefon]);
@@ -74,18 +69,19 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
   const gotowy = useRef(false);
   useLayoutEffect(() => {
     if (szer === 0 || wys === 0) return;
-    ustawMiejsce({ lewo: zaslonieteLewo, prawo: szer - zaslonietePrawo, gora: 0, dol: wys - zaslonietyDol - (telefon && zLegenda ? LEGENDA : 0) }, telefon);
-    // Zmiana wysokości paska w trakcie rysowania nie może ruszyć obrazu, w który ktoś właśnie celuje.
-    if (gotowy.current && rysowanie().narzedzie === 'pret') podjedzGdyTrzeba();
-    else pokazCalosc((!gotowy.current && !odjedzOdPreta()) || krawedzWReku);
+    ustawMiejsce({ szer, wys, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol + (telefon && zLegenda ? LEGENDA : 0) }, telefon, { pierwszyRaz: !gotowy.current, krawedzWReku });
     gotowy.current = true;
   }, [szer, wys, zaslonieteLewo, zaslonietePrawo, zaslonietyDol, krawedzWReku, telefon, zLegenda]);
+
+  const pustaKartka = u.prety.length === 0;
+  useLayoutEffect(() => wezPioro(narzedzie === 'pret', pustaKartka), [narzedzie === 'pret', pustaKartka]);
+  useLayoutEffect(() => { if (wReku) odswiezObraz(); else podjedzGdyTrzeba(); }, [u, wReku]);
 
   // Skala ugięcia stoi, dopóki coś jest w ręku.
   useLayoutEffect(() => { if (!wReku) ustaw({ skala: powiekszenie(u, wynik) }); }, [u, wynik, wReku]);
 
   const r = useMemo(() => rozmiesc(u, k, telefon), [u, k, telefon]);
-  const calosc = useMemo(() => wReku || szer === 0 || jestCalosc(), [u, k, szer, wReku]);
+  const calosc = wReku || szer === 0 || !k.czesc;
   // `data-kamera` czytają testy, żeby wiedzieć, gdzie na ekranie jest który punkt konstrukcji.
   return (
     <div
@@ -104,7 +100,7 @@ export function Plotno({ telefon, ...zaslonieta }: Zaslonieta & { telefon: boole
       <Nakladka u={u} k={k} r={r} wynik={wynik} zObciazeniem={typeof co === 'object'} miejsce={miejsce} telefon={telefon} szer={szer} wys={wys} />
       <PoleWpisu />
       {miejsce && jestObliczona(wynik) && useRysowanie.getState().wykres ? <DymekKombinacji u={dokument} k={k} w={wynik} m={miejsce} wysokosc={rzedna(dokument, telefon)} uGory={telefon} lewo={zaslonieteLewo} prawo={szer - zaslonietePrawo} /> : null}
-      {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => { ustaw({ widok: rysowanie().widok }); pokazCalosc(); }}>Cała konstrukcja</Przycisk></div>}
+      {calosc ? null : <div className={cssSceny.calosc} style={{ right: zaslonietePrawo }}><Przycisk znak={Maximize} onClick={() => pokazCalosc()}>Cała konstrukcja</Przycisk></div>}
       {jestObliczona(wynik) ? <div className={cssSceny.dol} style={{ left: zaslonieteLewo, right: zaslonietePrawo, bottom: zaslonietyDol }}><LegendaKolorow wynik={wynik} telefon={telefon} /></div> : null}
     </div>
   );

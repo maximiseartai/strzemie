@@ -3,7 +3,7 @@
  * mechanizm daje oszacowanie od góry, a rozkład momentów, który nigdzie nie przekracza M_pl, od dołu. Gdy są równe, zadanie jest zamknięte.
  * Oba rachunki są osobne: kinematyka nie zna momentów, a statyka nie zna ruchu.
  */
-import { jestKratownica, miejscaZerowe, policzUklad, przedzialyPreta, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad } from '@strzemie/uklady';
+import { jestKratownica, miejscaZerowe, ostrzezenia, policzUklad, przedzialyPreta, rachunek, wartosc, zlozStany, type Policzony, type PretModelu, type Rachunek, type Uklad, type ZUwagami } from '@strzemie/uklady';
 import { iloczyn2, kierunekPodpory, osiePretaKartki, razy2, silyWezla, suma2, type OsieKartki, type Plaski } from './kartka.ts';
 import { ukladRownan, type Rownanie } from './lancuch.ts';
 import { bezWydluzen } from './metodaPrzemieszczen.ts';
@@ -26,7 +26,7 @@ export const stalaNosnosc = (M: number, gora = M): NosnoscPreta => ({ w: () => (
 /** Miejsce na pręcie, m od jego początku. Na końcu pręta przegub jest po jego stronie węzła. */
 export interface Miejsce { pret: number; x: number }
 
-export interface ZadanieGraniczne {
+export interface ZadanieGraniczne extends ZUwagami {
   uklad: Uklad;
   wynik: Policzony;
   nosnosci: readonly NosnoscPreta[];
@@ -51,13 +51,13 @@ export function przygotujNosnosc(zadany: Uklad, nosnosci: readonly NosnoscPreta[
   if (wynik.model.prety.some((p) => p.konce.some((k, i) => k !== Infinity && !(k === 0 && i % 6 > 2)))) return { ok: false, powod: 'Jeden z prętów ma na końcu połączenie inne niż przegub. Zostaw w nim zwykły przegub.' };
   if (!uklad.obciazenia.some((o) => ('P' in o ? o.P : 'M' in o ? o.M : 'q1' in o ? Math.abs(o.q1) + Math.abs(o.q2) : 0) !== 0)) return { ok: false, powod: 'Nie ma siły, która mogłaby rosnąć aż do zniszczenia. Dodaj obciążenie.' };
   const stopien = wynik.wyznaczalnosc.stopien;
-  if (stopien === 0) return { ok: true, zadanie: { uklad, wynik, nosnosci, stopien, stany: [odPrzyczyn(wynik, ['sily'])] } };
+  if (stopien === 0) return { ok: true, zadanie: { uklad, wynik, uwagi: ostrzezenia(wynik), nosnosci, stopien, stany: [odPrzyczyn(wynik, ['sily'])] } };
   const zdjete = ukladyPodstawowe(wynik, 1)[0];
   const m = zdjete && metodaSil(uklad, zdjete);
   if (!m) return { ok: false, powod: 'Tego układu nie udało się rozłożyć na układ statycznie wyznaczalny.' };
   const przypadki = m.podstawowy.model.uklad.przypadki;
   const stan = (id: string) => rachunek(m.podstawowy, przypadki.map((p) => Number(p.id === id)));
-  return { ok: true, zadanie: { uklad, wynik, nosnosci, stopien, stany: [stan('sily'), ...zdjete.map((_, i) => stan(`X${i + 1}`))] } };
+  return { ok: true, zadanie: { uklad, wynik, uwagi: ostrzezenia(wynik, m), nosnosci, stopien, stany: [stan('sily'), ...zdjete.map((_, i) => stan(`X${i + 1}`))] } };
 }
 
 // --- Kinematyka ---
