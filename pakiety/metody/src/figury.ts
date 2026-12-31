@@ -144,6 +144,21 @@ export function pomnoz(jednostkowy: Rachunek, rzeczywisty: Rachunek, wielkosc: W
   return { wielkosc, odcinki, figury, suma: figury.reduce((s, f) => s + f.wklad, 0) };
 }
 
+export interface FiguraNaPrecie {
+  pret: number;
+  odPoczatkuPreta: number;
+  sztywnosc: number;
+  figura: Figura;
+}
+
+export function figuryMomentow(r: Rachunek): FiguraNaPrecie[] {
+  return r.wynik.model.prety.flatMap(({ nr }) => przedzialyPreta(r.wynik, r.stan, nr, 'M').flatMap(({ od, do: dokad, a }, odcinek) => {
+    const k = sztywnosc(r, nr, 'M');
+
+    return figuryOdcinka({ rzeczywisty: a, jednostkowy: a, h: dokad - od, sztywnosc: k }, odcinek).map((figura) => ({ pret: nr, odPoczatkuPreta: od + figura.srodek, sztywnosc: k, figura }));
+  }));
+}
+
 /** Czy wzór `b` jest dalszym ciągiem wzoru `a`, który kończy się po `h`. */
 function dalej(a: Float64Array, h: number, b: Float64Array, hb: number): boolean {
   const c = przesun(a, h);
@@ -155,7 +170,7 @@ function dalej(a: Float64Array, h: number, b: Float64Array, hb: number): boolean
  * Prosta część wykresu to trójkąt, prostokąt albo dwa trójkąty, a to, co ponad nią wystaje pod obciążeniem ciągłym, to parabola
  * o strzałce ql²/8. Obciążenie, które rośnie, dokłada figurę trzeciego stopnia.
  */
-function figuryOdcinka({ rzeczywisty: a, jednostkowy, h, sztywnosc: k }: Odcinek, odcinek: number): Figura[] {
+function figuryOdcinka({ rzeczywisty: a, jednostkowy, h, sztywnosc: k }: Pick<Odcinek, 'rzeczywisty' | 'jednostkowy' | 'h' | 'sztywnosc'>, odcinek: number): Figura[] {
   const [lewa, prawa] = [a[0]!, wartosc(a, h)];
   const figura = (rodzaj: Figura['rodzaj'], wierzcholek: Figura['wierzcholek'], wspolczynnik: number, wysokosc: number, srodek: number): Figura[] => {
     if (wysokosc === 0) return [];

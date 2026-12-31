@@ -12,6 +12,7 @@ import { luk } from '../schemat/ksztalty.ts';
 import { dana, W4 } from './liczby.ts';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { doProcentu, krokKontroli } from './KrokKontroli.tsx';
+import { krokRamyNaLiterach } from './KrokNaLiterach.tsx';
 import { krokZnaczenia, type RownanieZeZnaczeniem } from './KrokZnaczenia.tsx';
 import { krokNaprezen, krokProfili } from './KrokiProfili.tsx';
 import { wKolorze, znakStanu } from './kolory-stanow.ts';
@@ -148,6 +149,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
       ),
     },
     krokZnaczenia('przemieszczenia', znaczenieBlokad(w)),
+    ...(przyczyny.every((p) => p === 'sily') ? [krokRamyNaLiterach({ m, uklad: podstawa.uklad, symbole: s, poprzeczna: o.poprzeczna, indeks })] : []),
     {
       id: 'momenty', tytul: 'Momenty na końcach prętów',
       pytanie: pierwszy ? { co: naKoncu('M', pierwszy, czynneKonce(pierwszy)[0]!), wartosc: sily.prety[pierwszy.nr]!.M[czynneKonce(pierwszy)[0]!], jednostka: 'kNm' } : undefined,
@@ -175,7 +177,7 @@ export const KrokiBlokad = memo(function KrokiBlokad({ podstawa, metoda: m }: { 
     ...krokNaprezen(podstawa, po),
   ];
   // Bez niewiadomych nie ma blokad ani równań, a momenty są od razu gotowe.
-  return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania', 'znaczenie'].includes(k.id))} />;
+  return <Kroki kroki={niewiadome.length > 0 ? kroki : kroki.filter((k) => !['wspolczynniki', 'rownania', 'znaczenie', 'literyRamy'].includes(k.id))} />;
 });
 
 const znaczenieBlokad = ({ m, przyczyny, indeks, s: { sztywnosc, wBlokadzie } }: Wspolne): RownanieZeZnaczeniem[] => znaczenieMetodyPrzemieszczen(m, przyczyny).map((q, i) => ({

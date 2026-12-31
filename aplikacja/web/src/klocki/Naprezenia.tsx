@@ -19,6 +19,7 @@ import { MATERIALY, useKlocki, zakonczGest, zmien, zmienMaterial, type Hipoteza,
 import { CienkieScianki } from './CienkieScianki.tsx';
 import { KatSkreceniaPreta } from './KatSkreceniaPreta.tsx';
 import type { useSkrecanie } from './Wyniki.tsx';
+import { PoCzasie } from './PoCzasie.tsx';
 import { ZPreta } from './ZPreta.tsx';
 import tabele from '../przekroj/przekroj.module.css';
 import rdzen from '../przekroj/rdzen.module.css';
@@ -335,6 +336,7 @@ export function PunktZBliska({ p, q, uchwyt, szerokosc }: { p: PrzekrojKlockow; 
           </tbody>
         </table>
       </div>
+      <PoCzasie sigma={q.sigma} litera={q.litera} />
       <DrogaPunktu p={p} q={q} />
     </section>
   );

@@ -53,9 +53,6 @@ test('teownik z półkolem: trzy kafelki i liczby z klawiatury', async ({ page }
   await expect(klocek(page, 3)).toHaveAttribute('aria-label', 'Wycięcie 3, Półkole r 20, od lewej 40, od dołu 0 mm');
   await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
   await expect(page.getByRole('button', { name: 'Krok po kroku' })).toBeVisible();
-  await page.getByRole('combobox', { name: 'Figura' }).click();
-  await page.getByRole('option', { name: 'Półkole r 20' }).click();
-  await expect(page.getByRole('region', { name: 'Moment statyczny z definicji' })).toContainText('5,333\u202fcm³');
   // Szerszy środnik zostaje na osi, a wycięcie razem z nim.
   await page.getByRole('list', { name: 'Klocki' }).getByRole('button', { name: /^1 Prostokąt/ }).click();
   await page.getByRole('textbox', { name: 'Szerokość, mm' }).fill('80');
@@ -337,7 +334,7 @@ test('pytania o przekrój: równe momenty, kąt siły, skręcanie i inna oś', a
 
   await karta.getByRole('button', { name: /^Ustaw/ }).click();
   await expect(karta.getByRole('status')).toContainText('Wtedy każda oś przez środek jest główna.');
-  await zapytaj('Pod jakim kątem siła zgina tak samo w pionie i w bok?');
+  await zapytaj('Przy jakim kącie siły oba σ są równe?');
   await expect(karta.getByRole('status')).toContainText('° od pionu');
   await zapytaj('Ile wynosi I względem innej osi?');
   await karta.getByRole('textbox', { name: 'Znany moment I₁, cm⁴' }).fill('288');
@@ -348,4 +345,23 @@ test('pytania o przekrój: równe momenty, kąt siły, skręcanie i inna oś', a
   await karta.getByRole('textbox', { name: 'Linia siły od lewej krawędzi, mm' }).fill('10');
   await page.keyboard.press('Enter');
   await expect(karta.getByRole('status')).toContainText('Skręca.');
+});
+
+test('moment statyczny z całki dla wybranej figury, a w punkcie pełzanie i relaksacja', async ({ page }) => {
+  await otworz(page);
+  await gotowy(page, 'Strzałka');
+  await page.getByRole('button', { name: 'Wzory i podstawienia' }).click();
+  await page.getByRole('combobox', { name: 'Figura' }).click();
+  await page.getByRole('option', { name: 'Półkole r 30' }).click();
+  await expect(page.getByRole('region', { name: 'Moment statyczny z definicji' })).toContainText('18\u202fcm³');
+
+  await patrz(page, 'Naprężenia');
+  await page.getByRole('button', { name: 'Co się stanie po latach' }).click();
+  const karta = page.getByRole('region', { name: 'Pełzanie i relaksacja' });
+  await expect(karta.getByRole('heading')).toHaveText('Pełzanie');
+  await expect(karta.getByRole('img', { name: /^Naprężenie zostaje/ })).toBeVisible();
+  await karta.getByRole('button', { name: 'Stała długość' }).click();
+  await expect(karta.getByRole('heading')).toHaveText('Relaksacja');
+  await expect(karta.getByRole('img', { name: /^Odkształcenie zostaje/ })).toBeVisible();
+  await expect(karta).toContainText('spadnie 3 razy');
 });

@@ -22,7 +22,7 @@ test('podłoga stropu: jedna liczba zamienia się w warstwy, suma w kN/m² liczy
   await expect(page.getByRole('menuitem', { name: 'Żelbet' })).toHaveCount(0);
   await page.getByRole('menuitem', { name: 'Płytki', exact: true }).click();
   await pasek(page).getByRole('button', { name: 'Dodaj: Warstwa' }).click();
-  await page.getByRole('menuitem', { name: 'Jastrych', exact: true }).click();
+  await page.getByRole('menu', { name: 'Dodaj: Warstwa' }).getByRole('menuitem', { name: 'Jastrych', exact: true }).click();
   await wpisz(lista.getByRole('textbox', { name: 'Jastrych, grubość, mm' }), '70');
   await expect(pasek(page)).toContainText('1,68\u202fkN/m²');
   await bezUwag(page, 'warstwy podłogi stropu');
@@ -52,7 +52,7 @@ test('w samej płycie stoi ta sama lista warstw, a nie druga', async ({ page }) 
 
   await warstwy.click();
   await page.getByRole('button', { name: 'Dodaj: Warstwa' }).click();
-  await page.getByRole('menuitem', { name: 'Jastrych', exact: true }).click();
+  await page.getByRole('menu', { name: 'Dodaj: Warstwa' }).getByRole('menuitem', { name: 'Jastrych', exact: true }).click();
   await expect(warstwy).toContainText('1,89\u202fkN/m²');
   await bezUwag(page, 'warstwy podłogi w płycie');
   expect(await bledyOdstepow(page)).toEqual([]);

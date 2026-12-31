@@ -43,18 +43,8 @@ jobs:
         run: xvfb-run -a npm test --prefix aplikacja/pulpit
       - if: runner.os != 'Linux'
         run: npm test --prefix aplikacja/pulpit
-      - name: Instalator zakłada program i skojarzenia, a odinstalowanie je zabiera
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $katalog = "$env:LOCALAPPDATA\Programs\strzemie"
-          $klucze = 'HKCU:\Software\Classes\strzemie', 'HKCU:\Software\Classes\Strzemie.Projekt'
-          Start-Process (Get-Item aplikacja\pulpit\paczki\*instalator.exe) -ArgumentList '/S' -Wait
-          if (-not (Test-Path "$katalog\Strzemie.exe")) { throw 'Nie ma zainstalowanego programu.' }
-          foreach ($k in $klucze) { if (-not (Test-Path $k)) { throw "Nie ma klucza $k." } }
-          Start-Process (Get-Item "$katalog\Uninstall*.exe") -ArgumentList '/S' -Wait
-          Start-Sleep -Seconds 5
-          foreach ($k in $klucze) { if (Test-Path $k) { throw "Po odinstalowaniu został klucz $k." } }
+      - if: runner.os == 'Windows'
+        uses: ./.github/actions/droga-studenta
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: strzemie-${{ matrix.system }}
