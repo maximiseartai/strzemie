@@ -20,7 +20,7 @@ export { belkaZProfilem, dobierzProfil, probaProfilu, type BelkaBezProfilu, type
 
 export { krzywaWyboczeniaWBok, wychyleniePasa, type KrzywaWyboczenia, type WychyleniePasa } from './wychylenie.ts';
 
-export { policzPret, type PretStalowy, type StatecznoscPreta, type WynikPreta } from './pret.ts';
+export { najgrubszaScianka, policzPret, type PretStalowy, type StatecznoscPreta, type WynikPreta } from './pret.ts';
 
 export { GAMMA_M0, GAMMA_M1 } from './gatunki.ts';
 
@@ -28,6 +28,6 @@ export { sprawdzeniaPreta, type UgieciePreta } from './pret-sprawdzenia.ts';
 
 export type { NazwaSily, PrzedzialSil, ZestawSilPreta } from './sily-preta.ts';
 
-export { pelneKolo, pelnyProstokat, przekrojPodany, przekrojStalowy, type PrzekrojStalowy } from './przekroj-stalowy.ts';
+export { pelneKolo, pelnyProstokat, przekrojPodany, przekrojStalowy, ruraZWymiarow, type PrzekrojStalowy } from './przekroj-stalowy.ts';
 
 export { krokiPreta } from './pret-kroki.ts';

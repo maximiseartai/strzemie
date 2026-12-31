@@ -40,7 +40,9 @@ export interface PrzekrojPodany extends CechyPrzekroju {
 
 export type PrzekrojStalowy = PrzekrojDwuteowy | Ceownik | Katownik | RuraProstokatna | RuraOkragla | PrzekrojPelny | PrzekrojPodany;
 
-type Podstawowe = Omit<CechyPrzekroju, 'It' | 'Iw'> & { doBoku: number; doGory: number };
+type CechyBezSkrecania = Omit<CechyPrzekroju, 'It' | 'Iw'>;
+
+type Podstawowe = CechyBezSkrecania & { doBoku: number; doGory: number };
 
 const klocek = (nazwa: string): Klocek => ({ id: nazwa, ksztalt: { rodzaj: 'profil', nazwa, polowa: false }, x: 0, y: 0, obrot: 0, odbity: false, odjety: false });
 
@@ -90,8 +92,13 @@ function katownik(nazwa: string, { h, b, t }: { h: number; b: number; t: number 
   };
 }
 
-function ruraProstokatna(nazwa: string, { h, b, t }: { h: number; b: number; t: number }): RuraProstokatna {
-  const { doBoku: _, doGory: __, ...p } = podstawowe(nazwa, h, b);
+interface WymiaryRury {
+  h: number;
+  b: number;
+  t: number;
+}
+
+function ruraProstokatna(p: CechyBezSkrecania, { h, b, t }: WymiaryRury): RuraProstokatna {
   const promien = 1.25 * t;
   const obwod = 2 * (b - t + (h - t)) - 2 * promien * (4 - Math.PI);
   const pole = (b - t) * (h - t) - promien ** 2 * (4 - Math.PI);
@@ -99,7 +106,9 @@ function ruraProstokatna(nazwa: string, { h, b, t }: { h: number; b: number; t: 
   const ramie = (2 * pole * t) / obwod;
   const It = (t ** 3 * obwod) / 3 + 2 * ramie * pole;
 
-  return { ...p, rodzaj: 'ruraProstokatna', t, It, Iw: 0, wskaznikSkrecania: It / (t + ramie / t) };
+  const { nazwa, A, Iy, Iz, WelY, WelZ, WplY, WplZ } = p;
+
+  return { nazwa, h, b, A, Iy, Iz, WelY, WelZ, WplY, WplZ, rodzaj: 'ruraProstokatna', t, It, Iw: 0, wskaznikSkrecania: It / (t + ramie / t) };
 }
 
 function ruraOkragla(nazwa: string, d: number, t: number): RuraOkragla {
@@ -109,6 +118,29 @@ function ruraOkragla(nazwa: string, d: number, t: number): RuraOkragla {
 
   return { ...p, rodzaj: 'ruraOkragla', t, WplY: plastyczny, WplZ: plastyczny, It: 2 * p.Iy, Iw: 0 };
 }
+
+const NAROZE = { pole: 1 - Math.PI / 4, srodek: (10 - 3 * Math.PI) / (12 - 3 * Math.PI), bezwladnosc: 1 / 3 - Math.PI / 16 - 1 / (3 * (12 - 3 * Math.PI)) } as const;
+
+function zaokraglonyProstokat({ h, b }: Pick<WymiaryRury, 'h' | 'b'>, promien: number) {
+  const [A, ramie] = [NAROZE.pole * promien ** 2, h / 2 - NAROZE.srodek * promien];
+
+  return { A: b * h - 4 * A, I: (b * h ** 3) / 12 - 4 * (NAROZE.bezwladnosc * promien ** 4 + A * ramie ** 2), Wpl: (b * h ** 2) / 4 - 4 * A * ramie };
+}
+
+function zgieciePusty({ h, b, t }: WymiaryRury) {
+  const [caly, srodek] = [zaokraglonyProstokat({ h, b }, 1.5 * t), zaokraglonyProstokat({ h: h - 2 * t, b: b - 2 * t }, t)];
+  const I = caly.I - srodek.I;
+
+  return { A: caly.A - srodek.A, I, Wel: (2 * I) / h, Wpl: caly.Wpl - srodek.Wpl };
+}
+
+function cechyRury(nazwa: string, { h, b, t }: WymiaryRury): CechyBezSkrecania {
+  const [y, z] = [zgieciePusty({ h, b, t }), zgieciePusty({ h: b, b: h, t })];
+
+  return { nazwa, h, b, A: y.A, Iy: y.I, Iz: z.I, WelY: y.Wel, WelZ: z.Wel, WplY: y.Wpl, WplZ: z.Wpl };
+}
+
+export const ruraZWymiarow = (nazwa: string, w: WymiaryRury): RuraProstokatna => ruraProstokatna(cechyRury(nazwa, w), w);
 
 type Wymiary = readonly [h: number, b: number, tw: number, tf: number, r: number];
 
@@ -120,8 +152,8 @@ const ZBUDUJ = {
   LR: (nazwa, [a = 0, t = 0]) => katownik(nazwa, { h: a, b: a, t }),
   LN: (nazwa, [h = 0, b = 0, t = 0]) => katownik(nazwa, { h, b, t }),
   RO: (nazwa, [d = 0, t = 0]) => ruraOkragla(nazwa, d, t),
-  RK: (nazwa, [a = 0, t = 0]) => ruraProstokatna(nazwa, { h: a, b: a, t }),
-  RP: (nazwa, [h = 0, b = 0, t = 0]) => ruraProstokatna(nazwa, { h, b, t }),
+  RK: (nazwa, [a = 0, t = 0]) => ruraProstokatna(podstawowe(nazwa, a, a), { h: a, b: a, t }),
+  RP: (nazwa, [h = 0, b = 0, t = 0]) => ruraProstokatna(podstawowe(nazwa, h, b), { h, b, t }),
 } as const satisfies Record<IdSerii, (nazwa: string, wymiary: readonly number[]) => PrzekrojStalowy | null>;
 
 const policzone = new Map<string, PrzekrojStalowy | null>();

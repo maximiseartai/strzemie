@@ -14,6 +14,7 @@ export interface ZestawSilPreta {
   nazwa: string;
   przedzialy: readonly PrzedzialSil[];
   silaKrytycznaRamyKN?: number;
+  silaKrytycznaRamyWBokKN?: number;
 }
 
 export const MM = 1000;

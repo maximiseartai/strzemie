@@ -1,4 +1,4 @@
-import { belkaStalowaNaStart, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
+import { belkaStalowaNaStart, wynikBelkiStalowej, wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import type { PolaJson } from '@strzemie/edycja/json';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { dodajPret } from '@strzemie/edycja/uklad';
@@ -99,13 +99,14 @@ describe('belka stalowa w większej konstrukcji', () => {
   const nowe = drugi.u.wezly.filter((w) => w.y === 3).map((w) => w.id);
   const dwie: Uklad = ustawPodpore(drugi.u, new Set(nowe), { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false });
 
-  it('jej warunki wchodzą do werdyktu całości, a drugi pręt, bez belki stalowej, dalej jest niesprawdzony', async () => {
+  it('jej warunki wchodzą do werdyktu całości, a drugi pręt, bez wybranych ustawień, liczy się sam jako S235', async () => {
     const [stalowa] = start.elementy!;
     const w = wynikBelkiStalowej(dwie, stalowa!.id);
     expect(w.ok).toBe(true);
     const { rodzaj, werdykt } = await rozmowa(dwie).wolaj('stan');
     expect(rodzaj).toBe('konstrukcja');
     expect(werdykt.przekroczone.map((q) => q.zrodlo)).toContain('AB/stal-zwichrzenie');
-    expect(werdykt.niesprawdzone.join(' ')).toBe('CD: Czy taki pręt wytrzyma, program jeszcze nie sprawdza.');
+    expect(werdykt.niesprawdzone).toEqual([]);
+    expect(wynikPretaStalowego(dwie, 'stal CD')).toMatchObject({ ok: true, pret: { gatunek: 'S235' } });
   });
 });

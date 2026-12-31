@@ -2,13 +2,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
-import { wynikPretaStalowego } from '@strzemie/edycja/belka-stalowa';
 import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
-import { zapasBelki, type StanKombinacji } from '@strzemie/silnik';
-import { odpowiedzStali } from '../stal/slowa.ts';
-import { ciagPreta, opisPretaStalowego, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import type { StanKombinacji } from '@strzemie/silnik';
+import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
-import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
 import { NazwaUkladu } from '../klimat/NazwaUkladu.tsx';
 import { otworzKlimat } from '../klimat/stan.ts';
@@ -18,10 +15,8 @@ import { useKolysanie } from '../stan/kolysanie.ts';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakPodpory, ZnakPrzekroju, ZnakSlupa, ZnakWykresow, type Znak } from '../ui/znaki.tsx';
-import { wynikSlupa } from '../slup/wynik.ts';
 import { daSieOtworzyc } from '@strzemie/edycja/rygiel';
-import { otwartyPret } from './otwarty-pret.ts';
-import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaPoRoli, nazwaPreta, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
+import { jestKratownica, dlugoscCiagu, jestZelbetowy, nazwaRygla, pret, rola, uporzadkuj, wPrecie } from '@strzemie/edycja/uklad';
 import { otworzPretRamy } from './otworz.ts';
 import { naSlupach, podeprzyjNaDole } from './podparcie.ts';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
@@ -29,6 +24,7 @@ import { bezZer } from './rozmieszczenie.ts';
 import { schematy } from '@strzemie/edycja/schematy';
 import { policzObwiednie } from './Schematy.tsx';
 import { odlozPioro, ustaw as ustawRysowanie, useRysowanie, type Pokaz } from './stan.ts';
+import { pierwszaZla, useOceny, type OcenaRygla } from './oceny.ts';
 import { useWidziany } from './useWidziany.ts';
 import { silyPreta } from './wykres.ts';
 import { jestObliczona, type Obliczona, type WynikRamy } from './wynik.ts';
@@ -36,75 +32,6 @@ import css from '../powloka/odpowiedz.module.css';
 import cssPaska from './pasek.module.css';
 
 const zMalej = (t: string): string => t.charAt(0).toLowerCase() + t.slice(1);
-
-/** Rygiel i słup, którym ktoś dobrał zbrojenie, mają prawdziwą odpowiedź z normy. */
-export interface OcenaRygla {
-  pret: string;
-  wytrzyma: boolean;
-  zdanie: string;
-}
-
-const oceny = new WeakMap<Uklad, OcenaRygla[]>();
-
-function ocen(u: Uklad): OcenaRygla[] {
-  let o = oceny.get(u);
-
-  if (!o) {
-    o = (u.elementy ?? []).flatMap((e): OcenaRygla[] => {
-      if (e.rodzaj === 'stopa') return [];
-      const [id] = e.prety as [string];
-      const p = pret(u, id);
-
-      if (e.rodzaj === 'slup') {
-        const w = wynikSlupa(u, id);
-
-        if (!w.ok) return [];
-        const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.s.wynik.sprawdzenia, zapas: w.zapas });
-
-        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaPreta(u, p)) }];
-      }
-
-      if (e.rodzaj === 'belkaStalowa') {
-        const w = wynikPretaStalowego(u, e.id);
-
-        if (!w.ok) return [];
-        const { zdanie, przekroczony } = odpowiedzStali(w);
-
-        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: zdanie.replace(opisPretaStalowego(w).przekroj.nazwa, nazwaPoRoli(u, p)) }];
-      }
-
-      if (!daSieOtworzyc(u, p)) return [];
-      const otwarty = otwartyPret(u, id);
-      const belka = otwarty.zUkladu(u);
-      const w = otwarty.policz(belka);
-
-      if (!w.ok) return [];
-      const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.analiza.sprawdzenia, zapas: zapasBelki(w), niePeka: false, bezZapasu: false });
-
-      return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaRygla(u, p)) }];
-    });
-    oceny.set(u, o);
-  }
-
-  return o;
-}
-
-/** Sprawdzenie normy trwa kilkadziesiąt milisekund, więc czeka, aż nic nie jest w ręku. */
-export function useOceny(u: Uklad): readonly OcenaRygla[] {
-  const wReku = useUklad((s) => s.gest !== null);
-  const [wynik, ustaw] = useState<{ u: Uklad; oceny: OcenaRygla[] } | null>(null);
-  useEffect(() => {
-    if (wReku || !u.elementy?.length) return;
-    const zegar = setTimeout(() => ustaw({ u, oceny: ocen(u) }), 0);
-
-    return () => clearTimeout(zegar);
-  }, [u, wReku]);
-
-  return wynik?.u === u ? wynik.oceny : [];
-}
-
-/** Ten pręt jest już nazwany w odpowiedzi na górze. */
-export const pierwszaZla = (o: readonly OcenaRygla[]): OcenaRygla | undefined => o.find((q) => !q.wytrzyma);
 
 function zdanie(u: Uklad, w: WynikRamy, zla: OcenaRygla | undefined): string {
   switch (w.stan) {

@@ -4,7 +4,7 @@ import { zKlimatem } from '@strzemie/klimat';
 import { jestProfilem, przekrojProfilu, wspolnyProfil } from './profil-stalowy.ts';
 import { razNa } from './raz.ts';
 import {
-  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, jestProfilemBelki, rodzajMaterialuPreta, wiersz, wstawWezel, zRelacja, STAL, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, jestPrzekrojemStali, rodzajMaterialuPreta, wiersz, wstawWezel, zRelacja, STAL, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -307,7 +307,7 @@ export function uporzadkuj(u: Uklad): Uklad {
     switch (e.rodzaj) {
       case 'belka': return jestZelbetowy(u, p) && dalsze.every((q) => q);
       case 'slup': return pasujeDoSlupa(u, e, p) && jednakowe;
-      case 'belkaStalowa': return rodzajMaterialuPreta(u, p) === 'stal' && jestProfilemBelki(u.przekroje.find((s) => s.id === p.przekroj)) && jednakowe;
+      case 'belkaStalowa': return rodzajMaterialuPreta(u, p) === 'stal' && jestPrzekrojemStali(u.przekroje.find((s) => s.id === p.przekroj)) && jednakowe;
       default: return e satisfies never;
     }
   });

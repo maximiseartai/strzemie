@@ -77,6 +77,8 @@ const BEZ_UTRATY_STATECZNOSCI = 1e4;
 
 const NAJBLIZEJ_MOMENTU_KRYTYCZNEGO = 0.99;
 
+const CM_PRZY_PRZECHYLE = 0.9;
+
 const przySpaczeniu = (koniec: KoniecZBoku): KoniecPrzySpaczeniu => (koniec === 'utwierdzony' ? 'zablokowany' : 'swobodny');
 
 function przekrojeZestawu({ przekroj, konce }: PretStalowy, fy: number, zestaw: ZestawSilPreta, nr: number): PrzekrojPreta[] {
@@ -183,14 +185,14 @@ function sprawdzStatecznosc(pret: PretStalowy, fy: number, zestaw: ZestawSilPret
   const wolny = konce.includes('wolny');
   const samoMiedzyStezeniami = wolny ? 2 * najdluzszy : najdluzszy;
   const osobno = N > 0 ? (sciskany ?? BEZ_UTRATY_STATECZNOSCI) * N : silaEulera(p.Iz, samoMiedzyStezeniami);
-  const NcrZ = 'doSrodkaScinania' in p ? Math.min(osobno, polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami))) : osobno;
+  const NcrZ = Math.min(osobno, (zestaw.silaKrytycznaRamyWBokKN ?? Infinity) * KN, 'doSrodkaScinania' in p ? polaczNiezalezne(NcrY, silaSkretna(p, samoMiedzyStezeniami)) : Infinity);
   const zBoku = wyboczenie(NRd * GAMMA_M1, NcrZ, krzywe.z);
 
   const zginany = My > 0 && mozeUciecWBok(p) ? energia({ moment: w('My'), obciazenie: { q: (x) => obciazenieW(przedzialW(zestaw, x), x), wysokosc }, sily: silySkupione(zestaw).map((s) => ({ ...s, wysokosc })) }) : null;
   const szczyty = odcinki.map(([a, b]) => Math.max(...Array.from({ length: PUNKTOW_WYKRESU + 1 }, (_, i) => Math.abs(w('My')(a + ((b - a) * i) / PUNKTOW_WYKRESU)))));
   const zNajwiekszym = odcinki.filter((_, i) => (szczyty[i] ?? 0) >= PRAWIE_NAJWIEKSZY * Math.max(...szczyty));
   const najostrzejszy = (co: 'My' | 'Mz'): number => Math.max(...zNajwiekszym.map((o) => momentRownowazny(w(co), o)));
-  const momenty = { Cmy: wyboczenieWPionie.przechylowe ? 0.9 : momentRownowazny(w('My'), [0, L]), Cmz: najostrzejszy('Mz'), CmLT: najostrzejszy('My') };
+  const momenty = { Cmy: Math.max(wyboczenieWPionie.przechylowe ? CM_PRZY_PRZECHYLE : 0, momentRownowazny(w('My'), [0, L])), Cmz: najostrzejszy('Mz'), CmLT: najostrzejszy('My') };
   const kc = Math.sqrt(momenty.CmLT);
 
   const jakLiczyc = p.rodzaj === 'dwuteownik' ? metoda : 'ogolna';
