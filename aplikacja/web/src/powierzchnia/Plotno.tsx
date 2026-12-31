@@ -1,7 +1,7 @@
 /** Rysunek ściany albo płyty: bryła, a na niej droga siły, podpisy i to, co ktoś właśnie rysuje. */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Maximize } from 'lucide-react';
-import { polePlyty, poleTarczy, wPunkciePlyty, wPunkcieTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
+import { naprezeniaWWierzcholkach, polePlyty, wPunkciePlyty, wPunkcieTarczy, type Powierzchnia, type Punkt } from '@strzemie/powierzchnie';
 import { Legenda } from '../scena/Legenda.tsx';
 import { RAMPA, type Skala } from '../scena/mapy.ts';
 import { KOLYSANIE_MS, useKolysanie, wychylenie } from '../stan/kolysanie.ts';
@@ -112,13 +112,13 @@ interface Barwione { wartosci: Float32Array; naj: number; skala: Pick<Skala, 'ty
 function barwione(w: Policzone, pokaz: string, kierunek: 'x' | 'y', mapa: 'sigma1' | 'sigma2' | null): Barwione | null {
   if (w.praca === 'tarcza') {
     if (mapa === null || pokaz !== 'nitki') return null;
-    const v = poleTarczy({ siatka: w.siatka } as Parameters<typeof poleTarczy>[0], { naprezenia: w.naprezenia } as Parameters<typeof poleTarczy>[1], mapa).map((q) => Math.max(mapa === 'sigma2' ? -q : q, 0));
+    const v = naprezeniaWWierzcholkach(w, w, mapa).map((q) => Math.max(mapa === 'sigma2' ? -q : q, 0));
     // W narożach otworów naprężenie rośnie bez końca, więc skala kończy się tam, gdzie jest 98% ściany.
     const naj = wymagane(v.toSorted()[Math.floor(0.98 * (v.length - 1))], 'wartość');
     return { wartosci: v, naj, skala: { tytul: mapa === 'sigma2' ? 'Ściskanie' : 'Rozciąganie', wielkosc: 'sigmaBetonu' } };
   }
   if (pokaz === 'prety') return null;
-  const v = polePlyty({ siatka: w.siatka } as Parameters<typeof polePlyty>[0], { momenty: w.momenty, ruch: w.ruch } as Parameters<typeof polePlyty>[1], pokaz === 'ugiecie' ? 'ugiecie' : kierunek === 'x' ? 'Mx' : 'My').map(Math.abs);
+  const v = polePlyty(w, w, pokaz === 'ugiecie' ? 'ugiecie' : kierunek === 'x' ? 'Mx' : 'My').map(Math.abs);
   return { wartosci: v, naj: v.reduce((a, b) => Math.max(a, b), 0), skala: pokaz === 'ugiecie' ? { tytul: 'Ugięcie', wielkosc: 'ugiecie' } : { tytul: `Moment wzdłuż ${kierunek}`, wielkosc: 'moment' } };
 }
 

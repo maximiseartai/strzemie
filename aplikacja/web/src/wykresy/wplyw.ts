@@ -1,10 +1,9 @@
 /** Linie wpływu: co jest wybrane, gdzie stoi siła i jak to nazwać. Rachunek jest w silniku. */
 import { create } from 'zustand';
-import { liniaWplywu, trzyma, type LiniaWplywu, type Model, type Projekt, type Ustawienie, type WielkoscWplywu } from '@strzemie/silnik';
+import { liniaWplywu, trzyma, type LiniaWplywu, type Model, type Projekt, type Ustawienie } from '@strzemie/silnik';
 import { liczba, zapis, type Wielkosc } from '../format.ts';
 import { useAnaliza, useRzut } from '../stan/analiza.ts';
 import { useWidok } from '../stan/widok.ts';
-import { wymagane } from '@strzemie/silnik/krotki';
 
 /** `M` i `V` dotyczą wskazanego przekroju, a `R:A` i `Mu:A` podpory A. */
 export type KluczWplywu = 'M' | 'V' | `R:${string}` | `Mu:${string}`;
@@ -38,10 +37,10 @@ const WEDLUG_RODZAJU: Record<'M' | 'V' | 'R' | 'Mu', { wynik: Extract<Wielkosc, 
   Mu: { wynik: 'moment', plus: 'Największy zgodnie z zegarem', minus: 'Największy przeciwnie do zegara' },
 };
 
-export interface OpisWplywu {
+type Czego = { rodzaj: 'M' | 'V'; idPodpory: null } | { rodzaj: 'R' | 'Mu'; idPodpory: string };
+
+export type OpisWplywu = Czego & {
   klucz: KluczWplywu;
-  rodzaj: 'M' | 'V' | 'R' | 'Mu';
-  idPodpory: string | null;
   etykieta: string;
   /** Litera z indeksem po podkreśleniu, jak w całym programie. */
   symbol: string;
@@ -50,22 +49,22 @@ export interface OpisWplywu {
   minus: string;
 }
 
+const opis = (czego: Czego, etykieta: string, symbol: string): OpisWplywu =>
+  ({ ...czego, klucz: czego.idPodpory === null ? czego.rodzaj : `${czego.rodzaj}:${czego.idPodpory}`, etykieta, symbol, ...WEDLUG_RODZAJU[czego.rodzaj] });
+
 /** Wszystko, o co można zapytać w tej belce, od najczęstszego. */
 export function opisyWplywu({ belka }: Projekt): OpisWplywu[] {
   const podpory = [...belka.podpory].sort((a, b) => a.x - b.x);
-  const opis = (rodzaj: OpisWplywu['rodzaj'], idPodpory: string | null, etykieta: string, symbol: string): OpisWplywu =>
-    ({ klucz: (idPodpory === null ? rodzaj : `${rodzaj}:${idPodpory}`) as KluczWplywu, rodzaj, idPodpory, etykieta, symbol, ...WEDLUG_RODZAJU[rodzaj] });
   return [
-    opis('M', null, 'Moment w przekroju', 'M'),
-    opis('V', null, 'Siła poprzeczna w przekroju', 'V'),
-    ...podpory.filter((p) => trzyma(p.wiezy.pion)).map((p) => opis('R', p.id, `Reakcja ${p.id}`, `R_${p.id}`)),
-    ...podpory.filter((p) => trzyma(p.wiezy.obrot)).map((p) => opis('Mu', p.id, `Moment podpory ${p.id}`, `M_${p.id}`)),
+    opis({ rodzaj: 'M', idPodpory: null }, 'Moment w przekroju', 'M'),
+    opis({ rodzaj: 'V', idPodpory: null }, 'Siła poprzeczna w przekroju', 'V'),
+    ...podpory.filter((p) => trzyma(p.wiezy.pion)).map((p) => opis({ rodzaj: 'R', idPodpory: p.id }, `Reakcja ${p.id}`, `R_${p.id}`)),
+    ...podpory.filter((p) => trzyma(p.wiezy.obrot)).map((p) => opis({ rodzaj: 'Mu', idPodpory: p.id }, `Moment podpory ${p.id}`, `M_${p.id}`)),
   ];
 }
 
 export function policzLinie(model: Model, { rodzaj, idPodpory }: OpisWplywu, x: number): LiniaWplywu | null {
-  const w: WielkoscWplywu = rodzaj === 'M' || rodzaj === 'V' ? { rodzaj, x } : { rodzaj, idPodpory: wymagane(idPodpory, 'podpora linii wpływu') };
-  return liniaWplywu(model, w);
+  return liniaWplywu(model, idPodpory === null ? { rodzaj, x } : { rodzaj, idPodpory });
 }
 
 /** Łamana linii: kreska ma dwa końce, a krzywa tyle punktów, żeby nie było widać boków. */

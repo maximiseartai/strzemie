@@ -3,6 +3,7 @@ import { dobierzZbrojenie, ugiecieWCzasie, zbudujModel } from '@strzemie/silnik'
 import { policzPomylki } from '../pomylka/licz.ts';
 import { policzUniesie } from './licz.ts';
 import type { Odpowiedz, Zlecenie } from './usePraca.ts';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 function policz(z: Zlecenie): Odpowiedz {
   switch (z.rodzaj) {
@@ -14,4 +15,4 @@ function policz(z: Zlecenie): Odpowiedz {
   }
 }
 
-onmessage = ({ data }: MessageEvent<Zlecenie>) => postMessage(policz(data));
+onmessage = zNaszegoWatku<Zlecenie>((zlecenie) => postMessage(policz(zlecenie)));

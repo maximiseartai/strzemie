@@ -15,6 +15,7 @@ import type { Oddane, Praca } from './pracownik.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { useEkran } from './stan.ts';
 import { wPare, wymagane } from '@strzemie/silnik/krotki';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 interface StanWyniku {
   /** null = jeszcze nic nie policzono. */
@@ -55,10 +56,10 @@ function kolejka<Z>(praca: (z: Z) => Praca, odbierz: (z: Z, o: Oddane) => void, 
         [trwa, nastepne] = [null, null];
         if (n !== null) wyslij(n);
       };
-      watek.onmessage = ({ data }: MessageEvent<Oddane>) => {
-        if (trwa !== null && usePowierzchnia.getState().powierzchnia) odbierz(trwa, data);
-        if (!(data.co === 'obraz' && data.dalej)) dalej();
-      };
+      watek.onmessage = zNaszegoWatku<Oddane>((oddane) => {
+        if (trwa !== null && usePowierzchnia.getState().powierzchnia) odbierz(trwa, oddane);
+        if (!(oddane.co === 'obraz' && oddane.dalej)) dalej();
+      });
       watek.onerror = dalej;
     }
     trwa = z;
@@ -174,7 +175,7 @@ export function useSzczyt(p: Powierzchnia, miejsce: Punkt | null): readonly (War
     ustaw([]);
     // Osobny wątek kończy się razem z pytaniem, więc niczyja stara odpowiedź nie przyjdzie później.
     const w = new Pracownik();
-    w.onmessage = ({ data }: MessageEvent<Oddane>) => { if (data.co === 'szczyt') ustaw((v) => [...v, data.wynik?.[0] ?? null]); };
+    w.onmessage = zNaszegoWatku<Oddane>((oddane) => { if (oddane.co === 'szczyt') ustaw((v) => [...v, oddane.wynik?.[0] ?? null]); });
     for (const gestosc of SIATKI) w.postMessage({ co: 'szczyt', powierzchnia: p, miejsce: { x, y }, gestosc } satisfies Praca);
     return () => w.terminate();
   }, [p, x, y]);

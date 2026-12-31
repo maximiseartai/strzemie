@@ -25,7 +25,7 @@ interface PropsWidoku {
   /** To, co na arkuszu dochodzi do rysunku: obwiednia pod belką i uchwyty na prętach. */
   children?: ReactNode;
   /** Zdarzenia rysunku, na którym coś się ciągnie. Taki rysunek jest grupą z uchwytami, a nie obrazem. */
-  gesty?: ComponentProps<'svg'>;
+  gesty?: ComponentProps<'svg'> & { readonly 'data-ciagnie'?: '' | undefined };
 }
 
 const n = (v: number): string => String(Math.round(v * 10) / 10);

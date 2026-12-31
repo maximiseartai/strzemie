@@ -1,4 +1,4 @@
-import { zapiszDocx, type Blok } from '@strzemie/wymiana';
+import { zapiszDocx, type Blok, type Wezel } from '@strzemie/wymiana';
 import { nazwaPliku } from '../api/klient.ts';
 import { pobierzPlik } from '../api/zapis.ts';
 import { naPng, samodzielnySvg, type PamiecKrojow } from '../druk/obraz.ts';
@@ -16,7 +16,15 @@ export interface DoWorda {
   readonly sekcje: readonly { readonly element: Element; readonly odNowejStrony: boolean }[];
 }
 
-async function obraz({ svg, os, opis, nazwa, podpis }: RysunekZTresci<SVGSVGElement>, pamiec: PamiecKrojow): Promise<Blok> {
+function naEkranie(rysunek: Wezel): SVGSVGElement {
+  if (!(rysunek instanceof SVGSVGElement)) throw new Error('Rysunek do Worda nie jest elementem SVG.');
+
+  return rysunek;
+}
+
+async function obraz(rysunek: RysunekZTresci, pamiec: PamiecKrojow): Promise<Blok> {
+  const { opis, nazwa, podpis } = rysunek;
+  const [svg, os] = [naEkranie(rysunek.svg), rysunek.os && naEkranie(rysunek.os)];
   const png = await naPng(await samodzielnySvg(svg, { ...NA_BIALYM, os }, pamiec));
   const [szerokoscMm, wysokoscMm] = wPare([svg.width.baseVal.value, svg.height.baseVal.value + (os?.height.baseVal.value ?? 0)], (px) => (px + 2 * NA_BIALYM.margines) / MM);
 
@@ -28,7 +36,7 @@ export async function pobierzDoWorda({ nazwa, norma, sekcje }: DoWorda): Promise
   const bloki: Blok[] = [];
 
   for (const { element, odNowejStrony } of sekcje) {
-    for (const b of blokiSekcji(element, odNowejStrony)) bloki.push(b.rodzaj === 'rysunek' ? await obraz({ ...b, svg: b.svg as SVGSVGElement, os: b.os as SVGSVGElement | null }, pamiec) : b);
+    for (const b of blokiSekcji(element, odNowejStrony)) bloki.push(b.rodzaj === 'rysunek' ? await obraz(b, pamiec) : b);
   }
 
   pobierzPlik(await zapiszDocx({ tytul: nazwa, naglowek: nazwa, stopka: norma, bloki }), DOCX, nazwaPliku(nazwa, 'docx'));

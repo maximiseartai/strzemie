@@ -9,6 +9,7 @@ import Sprawdzacz from './sprawdzacz.ts?worker&inline';
 import Szukacz from './szukacz.ts?worker&inline';
 import { klucz, najlepsze, type Punkt } from '@strzemie/edycja/znajdz/wybor';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 /** Wynik razem ze zleceniem, z którego powstał, żeby żadna liczba nie stała obok innego pytania. */
 export interface Przeglad {
@@ -49,10 +50,10 @@ function zamow(z: Zamowienie): void {
   const nastepna = (w: Worker): void => {
     const p = porcje.shift();
     if (!p) return;
-    w.onmessage = ({ data }: MessageEvent<Przekroj[]>) => {
-      wyniki[p.nr] = data;
+    w.onmessage = zNaszegoWatku<Przekroj[]>((przekroje) => {
+      wyniki[p.nr] = przekroje;
       koniecPorcji(w);
-    };
+    });
     w.onerror = () => {
       blad = true;
       koniecPorcji(w);

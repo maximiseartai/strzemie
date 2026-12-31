@@ -48,7 +48,7 @@ export function Arkusz({ wynik, wykaz, szerokosc, przekroje, slupy, wskazywanie,
   return (
     <Widok
       model={model} wykaz={wykaz} u={u} przekroje={przekroje} slupy={slupy} wskazywanie={ciagniety === null ? wskazywanie : { ...wskazywanie, nr: nrGrupy(ciagniety), onWskaz: () => undefined }}
-      gesty={{ ref: svg, ...naSvg, 'data-ciagnie': cel ? '' : undefined } as object}
+      gesty={{ ref: svg, ...naSvg, 'data-ciagnie': cel ? '' : undefined }}
     >
       {r && u.obwiednia ? <Obwiednia analiza={analiza} r={r} x={u.x} szerokosc={u.szerokosc} pas={u.obwiednia} wskazana={wskazana} ciagniety={cel?.koniec ?? null} /> : null}
       {konceNaRysunku(u, projekt).map(({ indeksGrupy, koniec, px, py }) => (

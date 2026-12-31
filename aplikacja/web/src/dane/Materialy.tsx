@@ -1,4 +1,4 @@
-import { betonKlasy, betonZBadan, DOMYSLNE, stalGatunku, type BetonZBadan, type KlasaBetonu, type KlasaDodatkowa, type Projekt } from '@strzemie/silnik';
+import { betonKlasy, betonZBadan, DOMYSLNE, KLASY_DODATKOWE, stalGatunku, type BetonZBadan, type KlasaBetonu, type Projekt } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';
 import { Segmenty } from '../ui/index.tsx';
 import { bez, edytuj, zmienRaz } from './edycja.ts';
@@ -41,7 +41,7 @@ export default function Materialy() {
             <PoleWyboru
               // Lista z pliku może mieć dwie klasy jednego rodzaju. Decyduje wyższa, więc ją pokazujemy.
               key={przedrostek} nazwa={nazwa} wartosc={klasy.filter((k) => k.startsWith(przedrostek)).toSorted().at(-1) ?? 'brak'} opcje={opcjeDodatkowe(przedrostek)}
-              onZmiana={(k) => zmienRaz(zeSrodowiskiem({ ekspozycjaDodatkowa: [...klasy.filter((q) => !q.startsWith(przedrostek)), ...(k === 'brak' ? [] : [k as KlasaDodatkowa])] }))}
+              onZmiana={(k) => zmienRaz(zeSrodowiskiem({ ekspozycjaDodatkowa: [...klasy.filter((q) => !q.startsWith(przedrostek)), ...KLASY_DODATKOWE.filter((q) => q === k)] }))}
             />
           );
         })}

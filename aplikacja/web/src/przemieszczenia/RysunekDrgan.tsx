@@ -20,7 +20,7 @@ import { miejscePunktu } from './RysunekPunktu.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 import css from './przemieszczenia.module.css';
 import { doCyfr, zKropka } from '@strzemie/silnik/zapis';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { wPare, wymagane } from '@strzemie/silnik/krotki';
 import { ramkaRysunku } from '../ui/ramka-rysunku.ts';
 
 /** Tyle ma na ekranie największa amplituda postaci, przesunięcie od samej siły bez drgań i najdalsze wychylenie w ogóle, px. */
@@ -126,7 +126,7 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
     }
     const p = postac === null ? null : wymagane(d.postacie[postac], 'postać drgań');
     const F = p ? silyPostaci(d, p) : o ? silyDynamiczne(d, w, o) : silyPostaci(d, d.postacie.reduce((a, b) => (Math.abs(b.omega - w.p) < Math.abs(a.omega - w.p) ? b : a))).map((v) => v * 1e6);
-    const px = p ? wymagane(pxNaMetr.postaci[postac!], 'postać') : pxNaMetr.sily;
+    const px = postac === null ? pxNaMetr.sily : wymagane(pxNaMetr.postaci[postac], 'postać');
     if (!gra) {
       // Bez ruchu widać oba skrajne położenia naraz.
       pokaz(F, px);
@@ -155,8 +155,8 @@ function Ruch({ podstawa: { uklad, wynik }, d, masy, punktSily, w, postac, rzut,
   const chwyc = (e: PointerEvent<SVGGElement>, masa: number) => {
     if (e.button !== 0 || !e.isPrimary) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    const [x, y] = [wymagane(k.masy[masa], 'masa').x, wymagane(k.masy[masa], 'masa').y].map((t) => pxNaMetr.sily * suma(t, widoczne.current)) as [number, number];
-    reka.current = { masa, x: e.clientX, y: e.clientY, od: [x, y] };
+    const { x, y } = wymagane(k.masy[masa], 'masa');
+    reka.current = { masa, x: e.clientX, y: e.clientY, od: wPare([x, y], (t) => pxNaMetr.sily * suma(t, widoczne.current)) };
     pusc(null);
     ustawTrzymana(masa);
   };

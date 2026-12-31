@@ -102,13 +102,13 @@ export function naKrzywej(punkty: readonly Punkt[], My: number, Mz: number): Pun
 }
 
 /** Krzywa tej sekcji przy najbliższej sile podłużnej i obliczeniowe obciążenie w tym miejscu. */
-export function nosnoscUkosna({ x: stacje, krzywe, stany: { sgn } }: Analiza, sekcjaStacji: ArrayLike<number>, x: number, wytezenie: Tablica) {
+export function nosnoscUkosna({ x: stacje, krzywe, stany: { sgn } }: Analiza, sekcjaStacji: ArrayLike<number>, x: number, wytezenie: Tablica): { punkty: readonly Punkt[]; N: number; My: number; Mz: number } | null {
   const i = najblizszaStacja(stacje, x, wytezenie);
   const { M, N, bok } = sgn.sily;
   const n = N?.[i] ?? 0;
   const sekcji = (krzywe ?? []).filter((k) => k.sekcja === sekcjaStacji[i]);
   const krzywa = sekcji.reduce<(typeof sekcji)[number] | null>((a, b) => (a && Math.abs(a.N - n) <= Math.abs(b.N - n) ? a : b), null);
-  return krzywa && { punkty: krzywa.punkty as readonly Punkt[], N: krzywa.N, My: element(M, i), Mz: bok?.M[i] ?? 0 };
+  return krzywa && { punkty: krzywa.punkty, N: krzywa.N, My: element(M, i), Mz: bok?.M[i] ?? 0 };
 }
 
 /** Każdy punkt wewnątrz krzywej przekrój przeniesie. Odcinek od zera przez obciążenie do krzywej pokazuje, ile jeszcze zostało. */

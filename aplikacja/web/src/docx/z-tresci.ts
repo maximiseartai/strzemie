@@ -3,22 +3,22 @@ import { nazwaRysunku, osWsrod } from '../druk/rysunki.ts';
 import { zapisKroku } from './krok.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
 
-export interface RysunekZTresci<E> {
+export interface RysunekZTresci {
   readonly rodzaj: 'rysunek';
-  readonly svg: E;
-  readonly os: E | null;
+  readonly svg: Wezel;
+  readonly os: Wezel | null;
   readonly opis: string;
   readonly nazwa: string;
   readonly podpis: string | null;
 }
 
-export type BlokZTresci<E> = Exclude<Blok, { rodzaj: 'rysunek' }> | RysunekZTresci<E>;
+export type BlokZTresci = Exclude<Blok, { rodzaj: 'rysunek' }> | RysunekZTresci;
 
 const OZDOBNE = new Set(['script', 'style', 'button', 'input']);
 
 const BLOKOWE = new Set(['div', 'section', 'article', 'h1', 'h2', 'h3', 'p', 'ul', 'ol', 'dl', 'table', 'figure', 'svg']);
 
-const POZIOM = new Map([['h1', 1], ['h2', 2], ['h3', 3]] as const);
+const POZIOM = new Map<string, 1 | 2 | 3>([['h1', 1], ['h2', 2], ['h3', 3]]);
 
 type Cechy = Pick<Extract<Wtret, { tekst: string }>, 'gruby' | 'pochyly' | 'szary' | 'poziom'>;
 
@@ -32,8 +32,8 @@ const cecha = (w: Wezel, co: string): string | null => w.getAttribute?.(co) ?? n
 
 const jestTekstem = (w: Wezel): boolean => nazwa(w) === '#text';
 
-function znajdz<E extends Wezel>(w: E, czy: (q: Wezel) => boolean): E[] {
-  return dzieci(w).flatMap((d) => (czy(d) ? [d as E] : znajdz(d as E, czy)));
+function znajdz(w: Wezel, czy: (q: Wezel) => boolean): Wezel[] {
+  return dzieci(w).flatMap((d) => (czy(d) ? [d] : znajdz(d, czy)));
 }
 
 const matematyka = (w: Wezel): Wezel[] => znajdz(w, (q) => nazwa(q) === 'math');
@@ -65,9 +65,9 @@ function przyciete(tresc: readonly Wtret[]): Wtret[] {
 
 const zElementu = (w: Wezel): Wtret[] => przyciete(dzieci(w).flatMap((d) => wtrety(d)));
 
-const akapit = (tresc: readonly Wtret[], szary = false): BlokZTresci<never>[] => (tresc.length > 0 ? [{ rodzaj: 'akapit', tresc, szary }] : []);
+const akapit = (tresc: readonly Wtret[], szary = false): BlokZTresci[] => (tresc.length > 0 ? [{ rodzaj: 'akapit', tresc, szary }] : []);
 
-function krok(w: Wezel): BlokZTresci<never>[] {
+function krok(w: Wezel): BlokZTresci[] {
   const [opis, wynik, wzory] = dzieci(w).filter((d) => !jestTekstem(d));
 
   if (!opis || !wynik || !wzory) return [];
@@ -82,14 +82,14 @@ function komorka(w: Wezel): KomorkaWorda {
   return { tresc: zElementu(w), kolumn: Number(cecha(w, 'colspan') ?? 1), naglowek: nazwa(w) === 'th' };
 }
 
-function tabela(w: Wezel): BlokZTresci<never>[] {
+function tabela(w: Wezel): BlokZTresci[] {
   const wiersze = (czesc: string): (readonly KomorkaWorda[])[] => znajdz(w, (q) => nazwa(q) === czesc).flatMap((q) => znajdz(q, (r) => nazwa(r) === 'tr')).map((r) => dzieci(r).filter((k) => !jestTekstem(k)).map(komorka));
   const [naglowek, tresc] = [wiersze('thead'), wiersze('tbody')];
 
   return naglowek.length + tresc.length > 0 ? [{ rodzaj: 'tabela', wiersze: [...naglowek, ...tresc], wierszyNaglowka: naglowek.length }] : [];
 }
 
-function listaDanych(w: Wezel): BlokZTresci<never>[] {
+function listaDanych(w: Wezel): BlokZTresci[] {
   const pary = znajdz(w, (q) => nazwa(q) === 'dt' || nazwa(q) === 'dd');
 
   const wiersze = pary.flatMap((q, i) => (nazwa(q) === 'dt' ? [[{ ...komorka(q), naglowek: true }, { tresc: pary[i + 1] ? zElementu(wymagane(pary[i + 1], 'para')) : [], kolumn: 1, naglowek: true }]] : []));
@@ -97,7 +97,7 @@ function listaDanych(w: Wezel): BlokZTresci<never>[] {
   return wiersze.length > 0 ? [{ rodzaj: 'tabela', wiersze, wierszyNaglowka: 0 }] : [];
 }
 
-function rysunek<E extends Wezel>(svg: E, os: E | null): BlokZTresci<E>[] {
+function rysunek(svg: Wezel, os: Wezel | null): BlokZTresci[] {
   const nazwaSvg = nazwaRysunku(svg);
 
   return nazwaSvg === null ? [] : [{ rodzaj: 'rysunek', svg, os, opis: cecha(svg, 'aria-label') ?? nazwaSvg, nazwa: nazwaSvg, podpis: null }];
@@ -120,9 +120,9 @@ export function podpisRysunku(opis: string, podpis: string): string {
   return nowe.length === 0 ? opis : `${opis}. ${nowe.join(' ')}`;
 }
 
-function figura<E extends Wezel>(w: E, os: E | null): BlokZTresci<E>[] {
+function figura(w: Wezel, os: Wezel | null): BlokZTresci[] {
   const [podpis] = znajdz(w, (q) => nazwa(q) === 'figcaption');
-  const reszta = dzieci(w).filter((d) => d !== podpis).flatMap((d) => bloki(d as E, os));
+  const reszta = dzieci(w).filter((d) => d !== podpis).flatMap((d) => bloki(d, os));
   const ostatni = reszta.findLastIndex((b) => b.rodzaj === 'rysunek');
 
   if (!podpis) return reszta;
@@ -132,9 +132,9 @@ function figura<E extends Wezel>(w: E, os: E | null): BlokZTresci<E>[] {
   return reszta.map((b, i) => (i === ostatni && b.rodzaj === 'rysunek' ? { ...b, podpis: podpisRysunku(b.nazwa, zdaniaPodpisu(podpis)) } : b));
 }
 
-function mieszane<E extends Wezel>(w: E, osNadrzedna: E | null): BlokZTresci<E>[] {
+function mieszane(w: Wezel, osNadrzedna: Wezel | null): BlokZTresci[] {
   const os = osWsrod(w, osNadrzedna);
-  const wynik: BlokZTresci<E>[] = [];
+  const wynik: BlokZTresci[] = [];
   let zdanie: Wtret[] = [];
 
   const zakoncz = (): void => {
@@ -145,7 +145,7 @@ function mieszane<E extends Wezel>(w: E, osNadrzedna: E | null): BlokZTresci<E>[
   for (const d of dzieci(w)) {
     if (BLOKOWE.has(nazwa(d)) || maBloki(d)) {
       zakoncz();
-      wynik.push(...bloki(d as E, os));
+      wynik.push(...bloki(d, os));
     } else zdanie.push(...wtrety(d));
   }
 
@@ -154,8 +154,8 @@ function mieszane<E extends Wezel>(w: E, osNadrzedna: E | null): BlokZTresci<E>[
   return wynik;
 }
 
-export function bloki<E extends Wezel>(w: E, os: E | null = null): BlokZTresci<E>[] {
-  const poziom = POZIOM.get(nazwa(w) as 'h1');
+export function bloki(w: Wezel, os: Wezel | null = null): BlokZTresci[] {
+  const poziom = POZIOM.get(nazwa(w));
 
   if (poziom) return [{ rodzaj: 'naglowek', poziom, tresc: zElementu(w), odNowejStrony: false }];
 
@@ -174,7 +174,7 @@ export function bloki<E extends Wezel>(w: E, os: E | null = null): BlokZTresci<E
   }
 }
 
-export function blokiSekcji<E extends Wezel>(sekcja: E, odNowejStrony: boolean): BlokZTresci<E>[] {
+export function blokiSekcji(sekcja: Wezel, odNowejStrony: boolean): BlokZTresci[] {
   const [pierwszy, ...reszta] = bloki(sekcja);
 
   return pierwszy ? [pierwszy.rodzaj === 'naglowek' ? { ...pierwszy, odNowejStrony } : pierwszy, ...reszta] : [];

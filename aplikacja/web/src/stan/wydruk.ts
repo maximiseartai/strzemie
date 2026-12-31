@@ -1,12 +1,14 @@
 import { useSyncExternalStore } from 'react';
-import { naEkraniePowierzchnia, naEkranieStrop, naEkranieUklad, naZmianeDokumentu } from './dokument.ts';
+import { naEkranieStrop, naEkranieUklad, naZmianeDokumentu } from './dokument.ts';
 import { usePowierzchnia } from './powierzchnia.ts';
 import { useUklad } from './uklad.ts';
 
 export type Wydruk = 'notka' | 'strop' | 'rama' | 'powierzchnia';
 
 export function wydruk(): Wydruk | null {
-  if (naEkraniePowierzchnia()) return usePowierzchnia.getState().powierzchnia!.obrys.length > 0 ? 'powierzchnia' : null;
+  const { powierzchnia } = usePowierzchnia.getState();
+
+  if (powierzchnia) return powierzchnia.obrys.length > 0 ? 'powierzchnia' : null;
 
   if (naEkranieStrop()) return 'strop';
 

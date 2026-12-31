@@ -2,6 +2,7 @@
 import { nosnoscProby, probaModelu, ruchZniszczenia, zbudujModel, type Model, type Proba, type Projekt, type PrzebiegZniszczenia } from '@strzemie/silnik';
 import { siatkiRozpadu, type SiatkiRozpadu } from '../scena/rozpad-siatki.ts';
 import { probaPodCiezarem } from './wlasny-ciezar.ts';
+import { zNaszegoWatku } from './watek.ts';
 
 export type Materialy = Proba['materialy'];
 
@@ -24,8 +25,9 @@ export interface RuchBelki {
 
 /** Tablice przechodzą między wątkami bez kopiowania. Ta sama tablica bywa w wyniku kilka razy. */
 function bufory(v: unknown, zebrane = new Set<ArrayBuffer>()): Set<ArrayBuffer> {
-  if (ArrayBuffer.isView(v)) zebrane.add(v.buffer as ArrayBuffer);
-  else if (v !== null && typeof v === 'object') for (const q of Object.values(v)) bufory(q, zebrane);
+  if (ArrayBuffer.isView(v)) {
+    if (v.buffer instanceof ArrayBuffer) zebrane.add(v.buffer);
+  } else if (v !== null && typeof v === 'object') for (const q of Object.values(v)) bufory(q, zebrane);
   return zebrane;
 }
 
@@ -36,7 +38,7 @@ function policzRuch(model: Model, proba: Proba): RuchBelki {
 
 const wyslij = (w: Wiadomosc) => self.postMessage(w, { transfer: [...bufory(w)] });
 
-self.onmessage = ({ data: z }: MessageEvent<Zlecenie>) => {
+self.onmessage = zNaszegoWatku<Zlecenie>((z) => {
   const model = zbudujModel(z.projekt);
   if (z.co === 'nosnosc') {
     const w = nosnoscProby(model, { materialy: 'srednie' });
@@ -54,4 +56,4 @@ self.onmessage = ({ data: z }: MessageEvent<Zlecenie>) => {
   // Ruch powstaje z próby, więc liczymy go, zanim oddamy jej tablice. Próba idzie pierwsza jako kopia, bo na nią czeka pytanie.
   self.postMessage({ co: 'proba', proba: w.proba, powod: null, koniec: !zRuchem } satisfies Wiadomosc);
   if (zRuchem) wyslij({ co: 'ruch', ruch: policzRuch(model, w.proba), koniec: true });
-};
+});

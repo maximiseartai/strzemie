@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Postep, Zlecenie } from './licz.ts';
+import { zNaszegoWatku } from '../stan/watek.ts';
 
 type Odbiorca = (postep: Postep | null) => void;
 
@@ -9,7 +10,7 @@ const odbiorcy = new Map<number, Odbiorca>();
 
 function uruchom(): Worker {
   const w = new Worker(new URL('./pracownik.ts', import.meta.url), { type: 'module' });
-  w.onmessage = ({ data }: MessageEvent<{ nr: number; postep: Postep }>) => odbiorcy.get(data.nr)?.(data.postep);
+  w.onmessage = zNaszegoWatku<{ nr: number; postep: Postep }>(({ nr, postep }) => odbiorcy.get(nr)?.(postep));
   w.onerror = () => {
     for (const oddaj of odbiorcy.values()) oddaj(null);
     pracownik = null;

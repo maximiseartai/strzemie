@@ -5,7 +5,7 @@ import { zJednostka } from '../format.ts';
 import { katObciazenia, kierunekObciazenia, pochylenieObciazenia, zKierunkiem, type Kierunek as TKierunek } from '@strzemie/edycja/kierunki';
 import { useProjekt } from '../stan/projekt.ts';
 import { Dymek } from '../ui/index.tsx';
-import { bez, edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
+import { edytuj, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { Pole, PoleWyboru, Zaznacznik, ZPowrotem } from './pola.tsx';
 
 type Kierunkowe = Extract<Obciazenie, { rodzaj: 'sila' | 'liniowe' | 'moment' }>;
@@ -61,7 +61,7 @@ function ZKierunkiem({ o, kierunek, gest }: { o: Exclude<Kierunkowe, { rodzaj: '
       ) : null}
       <ZPowrotem
         zmienione={o.wysokosc !== undefined} domyslna={`${zJednostka(srodek, 'wymiar')}, ${kierunek === 'wzdluz' ? 'nie zgina' : 'nie skręca'} belki`}
-        onPowrot={() => zmienRaz((p) => ({ ...p, obciazenia: p.obciazenia.map((e) => (e.id === o.id ? bez(o, 'wysokosc') as Obciazenie : e)) }))}
+        onPowrot={() => { const { wysokosc: _, ...bezWysokosci } = o; zmienRaz((p) => ({ ...p, obciazenia: p.obciazenia.map((e) => (e.id === o.id ? bezWysokosci : e)) })); }}
       >
         <Pole
           nazwa={<Dymek tresc={skutek}><span>Wysokość od spodu</span></Dymek>} jednostka="mm" wartosc={o.wysokosc ?? srodek} miejsca={0} krok={10} krokDuzy={100} min={-5000} max={10_000}
