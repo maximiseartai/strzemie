@@ -25,6 +25,8 @@ export function krotko(v: Json): string {
 
 const zlozona = (v: Json): boolean => v === null || jestLista(v) || jestPolami(v);
 
+const kolejneLiczby = (v: Json): string | null => (jestLista(v) && v.length > 0 && v.every(jestLiczba) ? uciete(v.map(krotko).join('; ')) : null);
+
 function podpis(v: Json, i: number): string {
   if (jestPolami(v) && jestTekstem(v.nazwa) && v.nazwa !== '') return `„${v.nazwa}”`;
 
@@ -71,6 +73,10 @@ export function ustawiono(przed: Cel, po: Cel, element: string | undefined, gdzi
   if (teSame(bylo, jest)) return null;
 
   if (jest === undefined) return wElemencie(po, element, `${co}: usunięto`);
+
+  const liczby = kolejneLiczby(jest);
+
+  if (liczby !== null) return wElemencie(po, element, `${co} ${liczby}${p?.jednostka ? ` ${p.jednostka}` : ''}`);
 
   if (zlozona(jest)) return wElemencie(po, element, `${co}: zmieniono`);
 

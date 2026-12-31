@@ -11,7 +11,7 @@ export const dobierz = narzedzie({
   tytul: 'Propozycje silnika',
   dostep: 'odczyt',
   opis: [
-    'Do trzech propozycji silnika. zbrojenie: pręty belki, słupa, stopy albo całego stropu, a gdy belce same pręty nie pomogą, wyższa belka. wymiary: belka z przeglądu wszystkich przekrojów, najmniejsza stopa albo strop z wymiarami.',
+    'Do trzech propozycji silnika. zbrojenie: pręty belki, słupa, stopy albo całego stropu, a gdy belce same pręty nie pomogą, wyższa belka. wymiary: belka z przeglądu wszystkich przekrojów, najlżejszy profil belki stalowej, najmniejsza stopa albo strop z wymiarami.',
     'Każda mówi, co zmienia, co dalej jest przekroczone i ile kosztuje. Niczego nie wstawia: wstawia zmien z przyjmij. Przegląd belek trwa kilkanaście sekund.',
     'Nie obiecuje, że lepszej nie ma. Pojedynczego rygla ramy i ściany nie dobiera.',
   ].join(' '),

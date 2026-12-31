@@ -17,6 +17,8 @@ import { cudze, cytat, idy, zdanie, zUwag } from '../zdanie.ts';
 
 const NAJWIECEJ_WARUNKOW = 20;
 
+const Z_PRETOW: ReadonlySet<string> = new Set(['konstrukcja z prętów', 'belka stalowa']);
+
 const NAJWIECEJ_KROKOW = 40;
 
 const ZLOZONE: ReadonlySet<string> = new Set(['strop', 'konstrukcja z prętów']);
@@ -87,7 +89,7 @@ function silyBelki(c: Cel, x: number | undefined): Liczba[] {
 function reakcje(c: Cel): Odpowiedz {
   if (c.rodzaj === 'ściana' || c.rodzaj === 'płyta') return { liczby: c.liczby().filter((l) => l.co.startsWith('reakcja')) };
 
-  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+  if (jestUkladem(c.tresc) && Z_PRETOW.has(c.co)) {
     return { liczby: reakcjeRamy(c.tresc), zdania: policzonyUklad(c.tresc).ostrzezenia };
   }
 
@@ -100,7 +102,7 @@ function reakcje(c: Cel): Odpowiedz {
 }
 
 function mechanika(c: Cel): Odpowiedz {
-  if (jestUkladem(c.tresc) && c.co === 'konstrukcja z prętów') {
+  if (jestUkladem(c.tresc) && Z_PRETOW.has(c.co)) {
     const { w, ostrzezenia } = policzonyUklad(c.tresc);
     const rozdzialy = krokiUkladu(w);
 
@@ -162,7 +164,7 @@ function odpowiedz(c: Cel, p: Pytanie): Odpowiedz {
     }
 
     case 'naprezenia': {
-      if (!jestUkladem(c.tresc) || c.rodzaj !== 'konstrukcja') throw new BladNarzedzia(zdanie`Naprężenia sprężyste ma pręt konstrukcji ze stali albo własnego materiału. O beton zapytaj przez warunki.`);
+      if (!jestUkladem(c.tresc) || c.rodzaj !== 'konstrukcja') throw new BladNarzedzia(zdanie`Naprężenia sprężyste ma pręt konstrukcji ze stali albo własnego materiału. O inne elementy zapytaj przez warunki.`);
 
       return naprezeniaWPretach(c.tresc, p);
     }

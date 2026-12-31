@@ -6,10 +6,12 @@ import type { ElementStopa, Uklad } from '@strzemie/uklady';
 import type { Tresc } from '@strzemie/dokumenty';
 import { daSieOtworzycSlup, ID_SLUPA } from '@strzemie/edycja/slup';
 import { daSieOtworzyc, rygielRamy } from '@strzemie/edycja/rygiel';
+import { jestSamaBelkaStalowa } from '@strzemie/edycja/rodzaj-ukladu';
 import { przeliczStropyRamy } from '@strzemie/edycja/warstwy-rygla';
 import { analizuj, zProjekt, type Projekt, type WynikAnalizy } from '@strzemie/silnik';
 import { idStopy } from './okno.ts';
 import { edytorBelki, polaBelki, poprawBelke } from './rodzaje/belka.ts';
+import { edytorBelkiStalowej } from './rodzaje/belka-stalowa.ts';
 import { edytorPowierzchni } from './rodzaje/powierzchnia.ts';
 import { edytorSlupa } from './rodzaje/slup.ts';
 import { edytorStopy } from './rodzaje/stopa.ts';
@@ -23,7 +25,7 @@ import { BladNarzedzia, opisBledow } from './typ.ts';
 import { nieLiczy, type Liczba, type Rachunek } from './wspolne.ts';
 import { cudze, idy, zdanie } from './zdanie.ts';
 
-export type RodzajDokumentu = 'belka' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
+export type RodzajDokumentu = 'belka' | 'belka stalowa' | 'konstrukcja' | 'słup' | 'stopa' | 'strop' | 'ściana' | 'płyta';
 
 export const jestUkladem = (t: Tresc): t is Uklad => 'rodzaj' in t && t.rodzaj === 'uklad';
 
@@ -47,6 +49,8 @@ export function rodzajDokumentu(t: Tresc): RodzajDokumentu {
   if (jestStropem(t)) return 'strop';
 
   if (jestPowierzchnia(t)) return t.praca === 'tarcza' ? 'ściana' : 'płyta';
+
+  if (jestSamaBelkaStalowa(t)) return 'belka stalowa';
 
   return jestSamymSlupem(t) ? 'słup' : jestStopa(t) ? 'stopa' : 'konstrukcja';
 }
@@ -126,6 +130,8 @@ function sprawdzone(o: RodzajOpisu, rodzaj: string, dane: PolaJson): PolaJson {
   const { dodawane } = OPISY[o];
   const schemat = Object.hasOwn(dodawane, rodzaj) ? dodawane[rodzaj] : undefined;
 
+  if (Object.keys(dodawane).length === 0) throw new BladNarzedzia(zdanie`${o} ma tylko pola do ustawienia, niczego się do niej nie dodaje. Pola podaje opis z czego: ${o}.`);
+
   if (!schemat) throw new BladNarzedzia(zdanie`${o} nie przyjmuje ${cudze(rodzaj)}. Można dodać: ${idy(Object.keys(dodawane))}.`);
   const w = schemat.safeParse(dane);
 
@@ -152,7 +158,7 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
       return e.statecznosc(d);
     },
     belka: () => {
-      if (!e.belka) throw new BladNarzedzia(zdanie`To pytanie dotyczy belki, a wybrany jest ${cudze(e.co)}.${elementy.length > 0 ? zdanie` Podaj element: ${idy(elementy)}.` : ''}`);
+      if (!e.belka) throw new BladNarzedzia(zdanie`To pytanie dotyczy belki żelbetowej, a wybrany jest ${cudze(e.co)}.${elementy.length > 0 ? zdanie` Podaj element: ${idy(elementy)}.` : ''}`);
 
       return e.belka(d);
     },
@@ -176,7 +182,7 @@ function zwiaz<D extends Tresc>(e: Edytor<D>, d: D, rodzaj: RodzajDokumentu, ele
   };
 }
 
-const BEZ_ELEMENTOW: ReadonlySet<RodzajDokumentu> = new Set<RodzajDokumentu>(['belka', 'słup', 'stopa', 'ściana', 'płyta']);
+const BEZ_ELEMENTOW: ReadonlySet<RodzajDokumentu> = new Set<RodzajDokumentu>(['belka', 'belka stalowa', 'słup', 'stopa', 'ściana', 'płyta']);
 
 export function cel(t: Tresc, element?: string): Cel {
   const rodzaj = rodzajDokumentu(t);
@@ -193,6 +199,8 @@ export function cel(t: Tresc, element?: string): Cel {
   }
 
   if (jestUkladem(t)) {
+    if (rodzaj === 'belka stalowa') return zwiaz(edytorBelkiStalowej, t, rodzaj, []);
+
     if (rodzaj === 'słup') return zwiaz(edytorSlupa(ID_SLUPA, true), t, rodzaj, []);
 
     if (rodzaj === 'stopa') return zwiaz(edytorStopy(null), t, rodzaj, []);

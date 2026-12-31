@@ -95,6 +95,8 @@ const zMiejscami = (u: Uklad, czescDlugosci: number[]): Uklad => zmienElementSta
 
 const MIEDZY_STEZENIAMI_M = 0.2;
 
+const RESZTA_M = 1e-9;
+
 export interface ZakresStezenia {
   od: number;
   do: number;
@@ -120,6 +122,13 @@ export function przesunStezenie(u: Uklad, nr: number, czesc: number): Uklad {
 export const usunStezenie = (u: Uklad, nr: number): Uklad => zMiejscami(u, miejsca(u).filter((_, i) => i !== nr));
 
 export const NAJWIECEJ_STEZEN = 7;
+
+export function ustawStezeniaWMetrach(u: Uklad, gdzieM: readonly number[]): Uklad | null {
+  const [L, odLewej] = [rozpietoscBelki(u), gdzieM.toSorted((a, b) => a - b)];
+  const mieszczaSie = odLewej.every((x, i) => x >= KROK_STEZENIA_M.zwykly && x <= L - KROK_STEZENIA_M.zwykly && (i === 0 || x - odLewej[i - 1]! >= MIEDZY_STEZENIAMI_M - RESZTA_M));
+
+  return mieszczaSie && odLewej.length <= NAJWIECEJ_STEZEN ? zMiejscami(u, odLewej.map((x) => x / L)) : null;
+}
 
 export function rozstawStezeniaRowno(u: Uklad, ile: number): Uklad {
   return zMiejscami(u, Array.from({ length: Math.min(ile, NAJWIECEJ_STEZEN) }, (_, i) => (i + 1) / (Math.min(ile, NAJWIECEJ_STEZEN) + 1)));

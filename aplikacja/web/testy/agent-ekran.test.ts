@@ -1,3 +1,4 @@
+import { belkaStalowaNaStart, najlzejszyProfil, ustawRozpietoscBelki, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { maNaprezenia, naprezeniePreta } from '@strzemie/edycja/naprezenia-preta';
 import { zObwiednia } from '@strzemie/edycja/schematy';
 import { jestKratownica } from '@strzemie/edycja/uklad';
@@ -86,6 +87,19 @@ it('zdanie o tym, czego program nie sprawdza przy stopie, jest też w werdykcie 
   expect(zle).toBeNull();
   const { werdykt } = await stan(u);
   expect(werdykt.nieObejmuje.some((zdanie) => pod.endsWith(zdanie)), pod).toBe(true);
+});
+
+it.each([6, 9, 14])('belka stalowa %i m: agent proponuje ten sam profil, co przycisk na ekranie, i podaje te same warunki', async (rozpietosc) => {
+  const u = ustawRozpietoscBelki(belkaStalowaNaStart(), rozpietosc);
+  const b = wynikBelkiStalowej(u);
+  expect(b.ok).toBe(true);
+
+  if (!b.ok) return;
+  const k = rozmowa(undefined, oknoWPamieci(u, 'okno', false));
+  const { propozycje } = await k.wolaj('dobierz', { czego: 'wymiary' });
+  expect(propozycje.map((p) => p.opis)).toEqual([najlzejszyProfil(b).wybrany!.przekroj.nazwa]);
+  const { warunki } = await k.wolaj('policz', { pytanie: { o: 'warunki' } });
+  expect(Object.fromEntries(warunki!.map((w) => [w.zrodlo, w.status]))).toEqual(Object.fromEntries(b.sprawdzenia.map((s) => [s.id, s.status])));
 });
 
 it('po zmianie agenta okno nie przelicza już stropu na ryglu po swojemu, więc siły są takie, o jakich agent powiedział', async () => {

@@ -10,7 +10,7 @@ import { OPISY, type RodzajOpisu } from '../src/rodzaje/schematy.ts';
 import { oknoWPamieci } from '../src/index.ts';
 import { bezSladu, rozmowa } from './pomoc.ts';
 
-const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
+const NOWY: Record<RodzajOpisu, RodzajNowego> = { belka: 'belka', 'belka stalowa': 'belka_stalowa', konstrukcja: 'rama_pietrowa', słup: 'slup', stopa: 'stopa', strop: 'strop', ściana: 'sciana', płyta: 'plyta' };
 
 describe.each(Object.entries(OPISY) as [RodzajOpisu, (typeof OPISY)[RodzajOpisu]][])('przykłady z opisu: %s', (rodzaj, { przyklady }) => {
   it.each(przyklady.map((p) => [JSON.stringify(p), p] as const))('%s to dokładnie jeden krok cofania', async (_, przyklad) => {

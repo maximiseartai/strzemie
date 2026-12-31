@@ -1,5 +1,6 @@
 import { jestPolami, jestTekstem, type Json, type PolaJson } from '@strzemie/edycja/json';
 import { analizuj, ODDZIALYWANIA, RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Krok, PROFILE, type Strop, type Uwaga, zPrzekroj } from '@strzemie/silnik';
+import { jestBelkaStalowa, wynikBelkiStalowej } from '@strzemie/edycja/belka-stalowa';
 import { ustawPodpore } from '@strzemie/edycja/podpory';
 import { czemuBezOceny, maWybraneZbrojenie, otwieraSieJakZelbet } from '@strzemie/edycja/ocena-pretow';
 import { liczonaSprezyscie, PRETY_PRZYKLADOWE } from '@strzemie/edycja/zastrzezenia';
@@ -24,6 +25,8 @@ import { przyjmij, scalone, ustawPole } from '../sciezka.ts';
 import { BladNarzedzia } from '../typ.ts';
 import { informacja, zaokraglij, wTekscie, zaokraglijWszystko, zdania, type Rachunek } from '../wspolne.ts';
 import { rachunekBelki } from './belka.ts';
+import { rachunekStali } from './belka-stalowa.ts';
+import { ustawPoleStropu } from './pole-stropu.ts';
 import { najwiekszeWPretach, silyWPretach } from './sily-ramy.ts';
 import { zStropRygla } from './schematy.ts';
 import { rachunekSlupa } from './slup.ts';
@@ -101,6 +104,7 @@ function rachunekUkladu(u: Uklad): Rachunek {
   const wyniki = [
     ...elementy.map((p) => ({ id: p.id, nazwa: nazwaPreta(u, p), r: rachunekPreta(u, p.id) })),
     ...(u.elementy ?? []).flatMap((e) => (e.rodzaj === 'stopa' ? [{ id: idStopy(e.wezel), nazwa: `Stopa ${e.wezel}`, r: rachunekStopy(u, e.wezel) }] : [])),
+    ...(u.elementy ?? []).filter(jestBelkaStalowa).filter((e) => wynikBelkiStalowej(u, e.id).ok).map((e) => ({ id: e.prety[0]!, nazwa: nazwaPreta(u, pret(u, e.prety[0]!)), r: rachunekStali(u, e.id) })),
   ];
 
   return {
@@ -394,7 +398,7 @@ export const edytorUkladu: Edytor<Uklad> = {
 
     if (a === 'klimat') return ustawKlimat(u, kroki.slice(1), wartosc);
 
-    if (a === 'stropy' && b !== undefined) return ulozStrop(u, przyjmij(ustawPole(stropZ(u, b), kroki.slice(2), wartosc), zStropRygla));
+    if (a === 'stropy' && b !== undefined) return ulozStrop(u, ustawPoleStropu(stropZ(u, b), kroki.slice(2), wartosc));
 
     if (a === 'obciazenia' && b !== undefined && c !== undefined) {
       if (!u.obciazenia.some((o) => o.id === b)) throw new BladNarzedzia(zdanie`Nie ma obciążenia ${cudze(b)}. Są: ${idy(u.obciazenia.map((o) => o.id))}.`);
