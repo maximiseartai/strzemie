@@ -71,6 +71,20 @@ describe('krok obliczeń', () => {
   });
 });
 
+describe('smukłość rygla, 7.4.2, tablica 7.4N', () => {
+  it.each([
+    ['jednonawowa: na żadnym końcu nie ma dalszego rygla', 4, 'Rygiel A1', '1,0'],
+    ['dwunawowa: rygiel idzie dalej za jednym słupem', 1, 'Rygiel A1', '1,3'],
+  ])('%s', (_, ziarno, id, K) => {
+    const { poczatek, sily } = rygielRamy(ramaPodStalym(ziarno), id);
+    const w = analizuj(poczatek, undefined, wymagane(sily(poczatek), 'siły'));
+
+    if (!w.ok) throw new Error('Rygiel się nie policzył.');
+
+    expect(wymagane(sladObliczen(w, 'sgu-smuklosc-1').find((k) => k.symbol === '(l/d)_0'), 'krok').opis).toContain(`K = ${K} zależy`);
+  });
+});
+
 describe('losowe ramy ze śniegiem, wiatrem i obciążeniem użytkowym', () => {
   it.each([9, 10, 11, 12, 13, 14])('rama %i: każdy rygiel ma skończone ugięcie z momentów po zarysowaniu', (ziarno) => {
     const u = losowaRama(ziarno);
