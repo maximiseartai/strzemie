@@ -7,7 +7,7 @@
 import { ID_CIEZARU_WLASNEGO, type IdOddzialywania, type Parametry, type Przekroj } from '@strzemie/silnik';
 import { zKlimatem } from '@strzemie/klimat';
 import {
-  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad, type Wektor, type Wezel,
+  ciagiPretow, ciagPreta, jestZKlimatu, katyKierunku, kierunekSily, OGRANICZENIA, osiePreta, relacjaNaStart, wiersz, wstawWezel, zRelacja, type ElementUkladu, type Material, type ObciazenieUkladu, type PodporaWezla, type Pret, type PrzekrojUkladu, type Ruch, type Uklad, type Wektor, type Wezel,
 } from '@strzemie/uklady';
 
 export type Os = 'x' | 'y' | 'z';
@@ -41,9 +41,9 @@ export const wWezle = (u: Uklad, id: string): Pret[] => u.prety.filter((p) => p.
 
 // ---------------------------------------------------------------- co na start
 
-const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
+export const BETON: Material = { id: 'beton', rodzaj: 'beton', beton: 'C30/37', kruszywo: 16, ciezar: 25 };
 
-const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
+export const STAL: Material = { id: 'stal', rodzaj: 'wlasny', nazwa: 'Stal', E: 210_000, G: 81_000, alfaT: 1.2e-5, ciezar: 78.5 };
 
 /** Rura kwadratowa 80 × 80 × 4. */
 const RURA: PrzekrojUkladu = { id: 'rura', rodzaj: 'wlasny', nazwa: 'Rura 80 × 80 × 4', A: 12.16, I: 117.4, Ibok: 117.4, J: 175.6, h: 80, b: 80 };
@@ -71,13 +71,18 @@ function zMaterialem(u: Uklad, m: Material): Uklad {
   return u.materialy.some((q) => q.id === m.id) ? u : { ...u, materialy: [...u.materialy, m] };
 }
 
-/** Beton tylko tych prętów. Taki sam jak w innym pręcie jest tym samym materiałem. */
-export function ustawBeton(u: Uklad, prety: ReadonlySet<string>, beton: Omit<Extract<Material, { rodzaj: 'beton' }>, 'id'>): Uklad {
-  const bezId = (m: Omit<Material, 'id'>) => JSON.stringify(Object.entries(m).filter(([k]) => k !== 'id').sort());
-  const jest = u.materialy.find((m) => bezId(m) === bezId(beton));
-  const id = jest?.id ?? nowyId(u.materialy, 'beton-');
+export type MaterialBezId = { [R in Material['rodzaj']]: Omit<Extract<Material, { rodzaj: R }>, 'id'> }[Material['rodzaj']];
 
-  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...beton, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
+const bezId = (m: MaterialBezId): string => JSON.stringify(Object.entries(m).filter(([k, v]) => k !== 'id' && v !== undefined).sort());
+
+export const tenSamMaterial = (a: MaterialBezId, b: MaterialBezId): boolean => bezId(a) === bezId(b);
+
+/** Materiał tylko tych prętów. Taki sam jak w innym pręcie jest tym samym materiałem. */
+export function ustawMaterial(u: Uklad, prety: ReadonlySet<string>, material: MaterialBezId): Uklad {
+  const jest = u.materialy.find((m) => tenSamMaterial(m, material));
+  const id = jest?.id ?? nowyId(u.materialy, `${material.rodzaj}-`);
+
+  return uporzadkuj({ ...u, materialy: jest ? u.materialy : [...u.materialy, { ...material, id }], prety: u.prety.map((p) => (prety.has(p.id) ? { ...p, material: id } : p)) });
 }
 
 export function nowyId(lista: readonly { id: string }[], przedrostek: string): string {
@@ -170,7 +175,16 @@ function przegubyPodpor(u: Uklad): Wezel[] {
 function jestRusztem({ wezly, obciazenia }: Pick<Uklad, 'wezly' | 'obciazenia'>): boolean {
   if (wezly.length === 0 || wezly.some((w) => Math.abs(w.y - wezly[0]!.y) > BLISKO)) return false;
 
-  return obciazenia.every((o) => (o.rodzaj === 'sila' || o.rodzaj === 'liniowe' || o.rodzaj === 'silaWezla' ? Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9 : o.rodzaj !== 'temperatura' && o.rodzaj !== 'osiadanie'));
+  return obciazenia.every((o) => {
+    switch (o.rodzaj) {
+      case 'sila':
+      case 'liniowe':
+      case 'silaWezla': return Math.abs(Math.abs(kierunekSily(o)[1]) - 1) < 1e-9;
+      case 'temperatura': return !o.roznicaBok;
+      case 'osiadanie': return !o.ruch.x && !o.ruch.z && !o.ruch.wokolY;
+      default: return true;
+    }
+  });
 }
 
 /** Ruchy, które węzły naprawdę mają. Brak = wszystkie sześć. */
@@ -209,13 +223,22 @@ function belkiNaRyglach(u: Uklad, elementy: readonly ElementUkladu[]): ElementUk
   return [...elementy.filter((e) => e.rodzaj !== 'belka'), ...nowe];
 }
 
+function naPodporze(o: Extract<ObciazenieUkladu, { rodzaj: 'osiadanie' }>, podpora: PodporaWezla | undefined): ObciazenieUkladu[] {
+  const ruch = Object.entries(o.ruch).filter(([r]) => podpora && podpora.wiezy[r as Ruch] !== 'wolny');
+
+  if (ruch.length === Object.keys(o.ruch).length && podpora) return [o];
+
+  return ruch.length === 0 ? [] : [{ ...o, ruch: Object.fromEntries(ruch) }];
+}
+
 /** Co zostaje po każdej zmianie: nic nie wisi w powietrzu, a element żelbetowy leży dokładnie na jednym ryglu albo słupie. */
 export function uporzadkuj(u: Uklad): Uklad {
   const uzyte = new Set(u.prety.flatMap((p) => [p.od, p.do]));
   const wezly = u.wezly.filter((w) => uzyte.has(w.id));
   const sa = new Set(wezly.map((w) => w.id));
   const prety = new Map(u.prety.map((p) => [p.id, p]));
-  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel)));
+  const podpory = new Map(wezly.map((w) => [w.id, w.podpora]));
+  const obciazenia = u.obciazenia.filter((o) => ('prety' in o ? o.prety.every((p) => prety.has(p)) : sa.has(o.wezel))).flatMap((o) => (o.rodzaj === 'osiadanie' ? naPodporze(o, podpory.get(o.wezel)) : [o]));
   const zajete = new Set(obciazenia.map((o) => o.przypadek));
   // W ramie z obwiednią schemat najpierw się dodaje, a dopiero potem kładzie na nim obciążenia.
   const przypadki = u.przypadki.filter((p) => p.ciezarWlasny || zajete.has(p.id) || u.obwiednia);
@@ -360,9 +383,16 @@ export interface NowyPret {
 }
 
 /** Pręt między dwoma miejscami. Gdy po drodze stoją węzły, łączy się z każdym z nich. */
+function wspolnyMaterial(u: Uklad, kratownica: boolean): string | undefined {
+  const [pierwszy, ...inne] = new Set(u.prety.map((p) => p.material));
+
+  return inne.length === 0 && jestKratownica(u) === kratownica ? pierwszy : undefined;
+}
+
 export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestKratownica(u0)): NowyPret {
   const a = wezelW(u0, od);
   const b = wezelW(a.u, dokad);
+  const material = wspolnyMaterial(u0, kratownica) ?? (kratownica ? STAL.id : BETON.id);
   let u = zMaterialem(b.u, kratownica ? STAL : BETON);
   const [A, B] = [wezel(u, a.id), wezel(u, b.id)];
 
@@ -388,7 +418,7 @@ export function dodajPret(u0: Uklad, od: Punkt, dokad: Punkt, kratownica = jestK
 
     if (kratownica) u = u.przekroje.some((s) => s.id === RURA.id) ? u : { ...u, przekroje: [...u.przekroje, RURA] };
     else ({ u, id: przekroj } = zPrzekrojem(u, jestPionowy(p, q) ? SLUP : RYGIEL));
-    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material: kratownica ? STAL.id : BETON.id, ...(kratownica && { praca: 'osiowa' }) }] };
+    u = { ...u, prety: [...u.prety, { id, od: p.id, do: q.id, przekroj, material, ...(kratownica && { praca: 'osiowa' }) }] };
     ostatni = `${p.id}${q.id}`;
   }
 
@@ -801,7 +831,7 @@ export function zPrzypadkiem(u: Uklad, dzialanie: IdOddzialywania, obustronny = 
   if (jest) return { u, id: jest.id };
   const id = u.przypadki.some((p) => p.id === dzialanie) ? nowyId(u.przypadki, `${dzialanie}-`) : dzialanie;
 
-  return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, { dowolnie: true })] }, id };
+  return { u: { ...u, przypadki: [...u.przypadki, zRelacja({ id, nazwa: '', ...(obustronny && { obustronny }) }, dzialanie, relacjaNaStart(dzialanie))] }, id };
 }
 
 /** Schemat, na który idzie nowe obciążenie. Bez wskazanego trafia do użytkowych. */

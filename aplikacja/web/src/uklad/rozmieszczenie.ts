@@ -9,8 +9,10 @@ import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
 import { kadrCalosci, type Okno } from '../kamera/prawo.ts';
 import { kameraKadru, PUSTA_KARTKA, rownolegle, zPodpisami, type Czesc, type OgladaneRownolegle } from '../kamera/rownolegla.ts';
 import { katyKamery, osieKamery, rzut, rzutKierunku, zUkosa, type Kamera, type Px, type Rzut } from '../kamera/rzut.ts';
-import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, wartoscObciazenia, wWezle, type Os, type Punkt } from './model.ts';
+import { czesciObciazenia, gabaryt, jestPionowy, kierunekObciazenia, konce, linie, miedzy, OSIE, pret, wartoscObciazenia, wezel, wWezle, type Os, type Punkt } from './model.ts';
 import { jestSciana, katZnaku, wiezyZnaku } from './podpory.ts';
+import { ruchyOsiadania, strzalkaOsiadania, type Osiadanie } from './osiadanie.ts';
+import { poStronach, stopnie, zginaSie, type Temperatura } from './wymuszenia.ts';
 import { zapisKrotko as bezZer } from '@strzemie/silnik/zapis';
 
 export { bezZer };
@@ -26,6 +28,7 @@ export interface Podpis {
   tekst: string;
   kotwica: Kotwica;
   cel: CelPodpisu;
+  wzdluz?: Px;
   /** Podpis, na który nie ma miejsca, dalej da się kliknąć. */
   ukryty?: true;
   pole: { x0: number; y0: number; x1: number; y1: number };
@@ -56,11 +59,15 @@ export interface Rozmieszczenie {
   podpisy: Podpis[];
 }
 
+const POLE_PALCA = { bok: 6, gora: 5, dol: 8 } as const;
+
+const WYSOKOSC_CYFR = 11;
+
 function podpis(klucz: string, x: number, y: number, tekst: string, kotwica: Kotwica, cel: CelPodpisu): Podpis {
   const szer = szerokoscTekstu(tekst, PISMO);
   const x0 = kotwica === 'middle' ? x - szer / 2 : kotwica === 'start' ? x : x - szer;
 
-  return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - 6, x1: x0 + szer + 6, y0: y - 16, y1: y + 8 } };
+  return { klucz, x, y, tekst, kotwica, cel, pole: { x0: x0 - POLE_PALCA.bok, x1: x0 + szer + POLE_PALCA.bok, y0: y - WYSOKOSC_CYFR - POLE_PALCA.gora, y1: y + POLE_PALCA.dol } };
 }
 
 export function rozmiesc(u: Uklad, k: Kamera, telefon: boolean, zJednostkami = true): Rozmieszczenie {
@@ -136,6 +143,83 @@ interface KierunekNaEkranie {
   e: Px;
 }
 
+const OD_BRZEGU = 14;
+
+const OBOK_WARTOSCI_SILY = 0.25;
+
+const nachodza = ({ pole: a }: Podpis, { pole: b }: Podpis): boolean =>
+  a.x0 + POLE_PALCA.bok < b.x1 - POLE_PALCA.bok && b.x0 + POLE_PALCA.bok < a.x1 - POLE_PALCA.bok && a.y0 + POLE_PALCA.gora < b.y1 - POLE_PALCA.dol && b.y0 + POLE_PALCA.gora < a.y1 - POLE_PALCA.dol;
+
+function temperaturyPrzyPretach(u: Uklad, k: Kamera, E: Rzut, o: Temperatura, zajete: readonly Podpis[]): Podpis[] {
+  const podpisy: Podpis[] = [];
+
+  for (const id of o.prety) {
+    const swoje = temperaturyPreta(u, k, E, o, pret(u, id));
+    const bezMiejsca = [...zajete, ...podpisy].some((r) => !r.ukryty && swoje.some((q) => nachodza(q, r)));
+    podpisy.push(...swoje.map((q) => (bezMiejsca ? { ...q, ukryty: true as const } : q)));
+  }
+
+  return podpisy;
+}
+
+function temperaturyPreta(u: Uklad, k: Kamera, E: Rzut, o: Temperatura, p: Pret): Podpis[] {
+  const { gora, dol } = poStronach(zginaSie(p) ? o : { ...o, roznica: 0 });
+  const strony = gora === dol ? [{ t: gora, w: -1 }] : [{ t: gora, w: 1 }, { t: dol, w: -1 }];
+  const [a, b] = konce(u, p);
+  const [x, y, z] = wiersz(osiePreta(a, b, p.obrot).osie, 1);
+  const [ex, ey] = rzutKierunku(k, { x, y, z });
+  const dl = Math.hypot(ex, ey);
+
+  if (dl < 1e-6) return [];
+  const [sx, sy] = E(miedzy(a, b, OBOK_WARTOSCI_SILY));
+  const [koniecX, koniecY] = E(b);
+  const doKonca = Math.hypot(koniecX - sx, koniecY - sy) || 1;
+  const wzdluz: Px = [(koniecX - sx) / doKonca, (koniecY - sy) / doKonca];
+
+  return strony.map(({ t, w }) => {
+    const [kx, ky] = [(w * ex) / dl, (w * ey) / dl];
+    const odsun = doBrzegu(u, p, { x, y, z }, dl) + OD_BRZEGU;
+    const wBok = Math.abs(kx) > Math.abs(ky);
+
+    return { ...podpis(`${o.id}:${p.id}:${w}`, sx + kx * odsun, sy + ky * odsun + (wBok ? 4 : ky > 0 ? WYSOKOSC_CYFR : 0), stopnie(t), wBok ? (kx < 0 ? 'end' : 'start') : 'middle', { co: 'wartosc', id: o.id }), wzdluz };
+  });
+}
+
+const RUCH_PODPORY = { obok: 30, pod: 12, wiersz: 17, strzalka: 14, grot: 6, promien: 6, doTekstu: 6 } as const;
+
+interface ZnakiOsiadania {
+  znaki: Pick<RysunekObciazenia, 'cienkie' | 'groty' | 'luki'>;
+  podpisy: Podpis[];
+}
+
+function osiadanieObokPodpory(u: Uklad, k: Kamera, o: Osiadanie, [x, y]: Px): ZnakiOsiadania {
+  const { obok, pod, wiersz: naWiersz, strzalka, promien, doTekstu } = RUCH_PODPORY;
+  const ponizejPretow = Math.max(0, ...wWezle(u, o.wezel).map((p) => doBrzegu(u, p, { x: 0, y: 1, z: 0 }, k.s)));
+  const znaki: ZnakiOsiadania['znaki'] = { cienkie: [], groty: '', luki: '' };
+
+  const podpisy = ruchyOsiadania(o, wezel(u, o.wezel)).map((ruch, i) => {
+    const [sx, sy] = [x + obok + strzalka / 2, y + ponizejPretow + pod + i * naWiersz];
+    const rodzaj = strzalkaOsiadania(ruch);
+
+    if (rodzaj === 'prosta') {
+      const [vx, vy, vz] = ruch.kierunek;
+      const [ex, ey] = rzutKierunku(k, { x: vx, y: vy, z: vz });
+      const dl = Math.hypot(ex, ey) || 1;
+      const [kx, ky] = [((ex / dl) * strzalka) / 2, ((ey / dl) * strzalka) / 2];
+      znaki.cienkie.push([sx - kx, sy - ky, sx + kx / 2, sy + ky / 2]);
+      znaki.groty += grot(sx + kx, sy + ky, ex / dl, ey / dl, RUCH_PODPORY.grot);
+    } else if (rodzaj === 'luk') {
+      const z = ruch.kierunek[2] < 0 ? 1 : -1;
+      znaki.luki += `M${n(sx - z * promien)} ${n(sy + 3)}A${promien} ${promien} 0 1 ${z > 0 ? 1 : 0} ${n(sx + z * promien)} ${n(sy + 3)}`;
+      znaki.groty += grot(sx + z * promien, sy + promien, 0, 1, RUCH_PODPORY.grot);
+    }
+
+    return { ...podpis(`${o.id}:${ruch.ruch}`, x + obok + strzalka + doTekstu, sy + 4, ruch.tekst, 'start', { co: 'wartosc', id: o.id }), wzdluz: [1, 0] as const };
+  });
+
+  return { znaki, podpisy };
+}
+
 function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>, zJednostkami: boolean): { rysunki: RysunekObciazenia[]; podpisy: Podpis[]; zLewej: number } {
   const podpisy: Podpis[] = [];
   const rzedy = new Map<string, number>();
@@ -159,6 +243,7 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
 
   /** Najdalej w lewo, żeby wymiar w górę stanął za strzałkami. */
   let zLewej = Infinity;
+  const ogrzane: Temperatura[] = [];
   const opisane = new Set<string>();
   const ssace = new Set(u.przypadki.filter((p) => p.dzialanie === 'wiatr').map((p) => p.id));
   const najwiekszeWSchemacie = new Map<string, number>();
@@ -183,6 +268,19 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
       opis(x, y - 26, 'middle');
 
       return [r];
+    }
+
+    if (o.rodzaj === 'temperatura') {
+      ogrzane.push(o);
+
+      return [];
+    }
+
+    if (o.rodzaj === 'osiadanie') {
+      const swoje = osiadanieObokPodpory(u, k, o, wezly.get(o.wezel)!);
+      podpisy.push(...swoje.podpisy);
+
+      return [{ ...r, ...swoje.znaki }];
     }
 
     if (o.rodzaj !== 'sila' && o.rodzaj !== 'silaWezla' && o.rodzaj !== 'liniowe') return [];
@@ -312,7 +410,9 @@ function obciazenia(u: Uklad, k: Kamera, E: Rzut, wezly: ReadonlyMap<string, Px>
     return [r];
   });
 
-  return { rysunki, podpisy, zLewej };
+  for (const o of ogrzane) podpisy.push(...temperaturyPrzyPretach(u, k, E, o, podpisy));
+
+  return { rysunki, podpisy, zLewej: Math.min(zLewej, ...podpisy.map((q) => q.pole.x0)) };
 }
 
 const n = (v: number): number => Math.round(v * 10) / 10 + 0;

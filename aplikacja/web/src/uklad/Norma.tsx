@@ -21,6 +21,8 @@ const WSPOLCZYNNIKI: readonly { klucz: Liczbowy; nazwa: string; min: number; max
 ];
 const krotko = (symbole: readonly string[]): string => (symbole.length > 2 ? `${symbole[0]} do ${symbole.at(-1)}` : symbole.join(', '));
 
+const STALE = { zawsze: { nazwa: 'Stałe', jak: 'Działają razem' }, gdySzkodzi: { nazwa: 'Osiadanie', jak: 'Tylko gdy szkodzi' } } as const;
+
 export default function NormaRamy() {
   const u = useUklad((s) => s.uklad)!;
   const stan = useRysowanie((s) => s.stanObwiedni);
@@ -33,9 +35,9 @@ export default function NormaRamy() {
     <div className={css.norma}>
       <PoleWyboruUkladu nazwa="Obwiednia z kombinacji" wartosc={stan} opcje={STANY} onZmiana={(stanObwiedni) => ustaw({ stanObwiedni, wskazane: null })} />
       <h3>Relacje</h3>
-      {relacje(u).map((r) => (r.dzialanie === 'G'
-        ? <div key="G" className={cssDanych.poleWyboru}><span className={cssDanych.etykieta}>Stałe, {krotko(r.symbole)}</span><span>Działają razem</span></div>
-        : <PoleWyboruUkladu key={r.dzialanie} nazwa={`${TABELA_ODDZIALYWAN[r.dzialanie].nazwa.split(/[:,]/)[0]!}, ${krotko(r.symbole)}`} wartosc={r.jedenNaraz ? 'jeden' : 'dowolnie'} opcje={[{ wartosc: 'jeden', etykieta: 'Jeden naraz', opis: 'albo' }, { wartosc: 'dowolnie', etykieta: 'Dowolnie', opis: 'lub' }]} onZmiana={(v) => zmienUklad((q) => ustawRelacje(q, r.dzialanie, v === 'jeden'))} />))}
+      {relacje(u).map((r) => (r.jak === 'zawsze' || r.jak === 'gdySzkodzi'
+        ? <div key={r.jak} className={cssDanych.poleWyboru}><span className={cssDanych.etykieta}>{STALE[r.jak].nazwa}, {krotko(r.symbole)}</span><span>{STALE[r.jak].jak}</span></div>
+        : <PoleWyboruUkladu key={r.dzialanie} nazwa={`${TABELA_ODDZIALYWAN[r.dzialanie].nazwa.split(/[:,]/)[0]!}, ${krotko(r.symbole)}`} wartosc={r.jak === 'jedenNaraz' ? 'jeden' : 'dowolnie'} opcje={[{ wartosc: 'jeden', etykieta: 'Jeden naraz', opis: 'albo' }, { wartosc: 'dowolnie', etykieta: 'Dowolnie', opis: 'lub' }]} onZmiana={(v) => zmienUklad((q) => ustawRelacje(q, r.dzialanie, v === 'jeden'))} />))}
       <ZaznacznikUkladu nazwa="Dowolne na wybranych prętach" wartosc={parametry.szachownica} onZmiana={(szachownica) => zmienUklad(zmien({ szachownica }))} />
       {przechyl ? (
         <>

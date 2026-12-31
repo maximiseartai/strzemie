@@ -10,7 +10,7 @@ import type { Model } from '../model.ts';
 import { sinCos } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Parametry } from '../schemat.ts';
 import type { RuchPodpor, IdStanu, Obwiednia, Tablica, ZakresReakcji } from '../wyniki.ts';
-import { ID_OSIADANIA, type Przypadek, type StanSprezysty } from './belka.ts';
+import type { Przypadek, StanSprezysty } from './belka.ts';
 
 /** Stan, w którym program szuka najgorszego układu. `teraz` to jeden układ, więc nie ma czego szukać. */
 export type StanKombinacji = Exclude<IdStanu, 'teraz'>;
@@ -508,18 +508,18 @@ function zbudujZestaw(model: Model, przypadki: readonly Przypadek[]): Zestaw {
   return zestaw;
 }
 
-type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja'>;
+type OpisPrzypadku = Pick<Przypadek, 'idObciazenia' | 'dzialanie' | 'polozenie' | 'zwrot' | 'lustro' | 'grupa' | 'wersja' | 'osiadanie'>;
 
 function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): Zestaw {
   const osobne = new Map<string, number[]>();
-  przypadki.forEach(({ wersja = '', grupa, idObciazenia }, k) => {
-    const klucz = JSON.stringify([wersja, grupa === undefined ? 'obciazenie' : 'grupa', grupa ?? idObciazenia]);
+  przypadki.forEach(({ wersja = '', grupa, idObciazenia, osiadanie = false }, k) => {
+    const klucz = JSON.stringify([wersja, grupa === undefined ? 'obciazenie' : 'grupa', grupa ?? idObciazenia, osiadanie]);
     const lista = osobne.get(klucz);
     if (lista) lista.push(k);
     else osobne.set(klucz, [k]);
   });
   const jednostki = [...osobne.values()].flatMap((numery): Jednostka[] => {
-    const { dzialanie, grupa: wykluczanie, idObciazenia, wersja } = przypadki[numery[0]!]!;
+    const { dzialanie, grupa: wykluczanie, osiadanie = false, wersja } = przypadki[numery[0]!]!;
     const oddzialywanie = TABELA_ODDZIALYWAN[dzialanie];
     const przejazd = numery.some((k) => przypadki[k]!.polozenie !== null);
     const wDwieStrony = !przejazd && numery.some((k) => przypadki[k]!.zwrot === -1);
@@ -528,7 +528,7 @@ function nowyZestaw(przypadki: readonly OpisPrzypadku[], szachownica: boolean): 
     const wspolne = { warianty, ...(wersja !== undefined && { wersja }) };
     switch (oddzialywanie.grupa) {
       case 'stale':
-        return [{ rola: 'stale', osiadanie: idObciazenia === ID_OSIADANIA, ...wspolne }];
+        return [{ rola: 'stale', osiadanie, ...wspolne }];
       case 'wyjatkowe':
         return [{ rola: 'wyjatkowe', ...wspolne }];
       case 'uzytkowe':

@@ -47,6 +47,7 @@ export interface Przypadek extends StanSprezysty {
   /** Id obciążenia z projektu albo `ID_CIEZARU_WLASNEGO` lub `ID_OSIADANIA`. */
   idObciazenia: string;
   dzialanie: IdOddzialywania;
+  osiadanie?: true;
   /** Numer części belki między podporami, od lewej, licząc wsporniki. null = działa na całą belkę naraz. */
   przeslo: number | null;
   /**
@@ -94,11 +95,13 @@ export function przypadkiPodstawowe(model: Model): WynikStatyki<Przypadek[]> {
   });
   return {
     ok: true,
-    wartosc: definicje.map(({ idObciazenia, dzialanie, przeslo, polozenie, zwrot, lustro }, k) => {
+    wartosc: definicje.map(({ idObciazenia, dzialanie, przeslo, polozenie, zwrot, lustro, osiadanie }, k) => {
       const { sily, ugiecie, ugiecieBok, reakcje } = stany[k]!;
       const p: Przypadek = { idObciazenia, dzialanie, przeslo, polozenie, sily, ugiecie, reakcje };
       if (ugiecieBok !== undefined) p.ugiecieBok = ugiecieBok;
       if (zwrot) p.zwrot = zwrot;
+
+      if (osiadanie) p.osiadanie = osiadanie;
       if (lustro) p.lustro = lustro;
       return p;
     }),
@@ -179,7 +182,7 @@ export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]
   const EI = model.beton.Ecm * model.geometria.I * 1e-9;
   const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
   return definicje.flatMap((d, k): Przypadek[] => {
-    if (d.dzialanie !== 'G' || d.idObciazenia === ID_OSIADANIA) return [przypadki[k]!];
+    if (d.dzialanie !== 'G' || d.osiadanie) return [przypadki[k]!];
     return zginanie.przesla.flatMap((_, przeslo): Przypadek[] => {
       const czesc = wPrzesle(zginanie, przeslo, d);
       if (pusta(czesc)) return [];
@@ -320,6 +323,7 @@ interface Kierunki {
 interface Definicja extends Kierunki {
   idObciazenia: string;
   dzialanie: IdOddzialywania;
+  osiadanie?: true;
   przeslo: number | null;
   polozenie: number | null;
   zwrot?: 1 | -1;
@@ -386,7 +390,7 @@ function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
   const definicje: Definicja[] = [{ idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null, polozenie: null, ...ciezarWlasny(model) }];
   if (projekt.belka.podpory.some((p) => p.osiadanie !== 0)) {
     definicje.push({
-      idObciazenia: ID_OSIADANIA, dzialanie: 'G', przeslo: null, polozenie: null, skladniki: [{ typ: 'osiadanie' }],
+      idObciazenia: ID_OSIADANIA, dzialanie: 'G', osiadanie: true, przeslo: null, polozenie: null, skladniki: [{ typ: 'osiadanie' }],
       ...(wObrocie.bok !== 0 && { bok: [{ typ: 'osiadanie' }] }),
     });
   }

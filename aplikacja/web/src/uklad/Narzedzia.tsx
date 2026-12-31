@@ -1,10 +1,10 @@
 /** Lewy pasek pod odpowiedzią: czym rysować, zaznaczona rzecz i dane całej konstrukcji. */
 import type { KeyboardEvent } from 'react';
-import { ArrowDown, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
-import { RODZAJE_PODPOR, type IdOddzialywania, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory } from '@strzemie/silnik';
+import { ArrowDown, ArrowDownToLine, ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, ArrowUpRight, ChevronRight, Combine, Layers2, Trash2 } from 'lucide-react';
+import { RODZAJE_PODPOR, type IdRodzajuPodpory, type Przekroj, type RodzajPodpory } from '@strzemie/silnik';
 import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type Uklad } from '@strzemie/uklady';
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
-import { OPCJE_POCHODZENIA } from '../dane/opisy.ts';
+import { odmiana } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
 import { liczba, zJednostka } from '../format.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
@@ -14,27 +14,34 @@ import { useUklad, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import { KRESKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import {
-  ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
+  ZnakKlockow, ZnakKraty, ZnakObrysu, ZnakPodpory, ZnakPodpor, ZnakPreta, ZnakPrzegubu, ZnakPrzekroju, ZnakWezla, ZnakWGlab, ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak,
 } from '../ui/znaki.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { zUkosa } from '../kamera/rzut.ts';
+import { polozObciazenie } from './gesty.ts';
+import { MaterialPretow } from './Material.tsx';
 import { KLAWISZ, usunPodpory, usunZaznaczone, wybierzNarzedzie } from './klawisze.ts';
 import {
-  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochodzenie, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
-  przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, ustawPochodzenie, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
+  dlugosc, dodajMoment, dodajRozlozone, dodajSile, jestKratownica, jestPlaska, jestPrzegubem, ktoryKierunek, linie, maCiezar, maKierunek, maPrzegub, nazwaPreta, nazwaRygla, pochyly, polacz, poloz, powielWGlab, pret, przelaczPrzegub, przelaczPrzegubWezla,
+  przesunWezel, rola, RYGIEL, SLUP, typyPretow, ustawDlugosc, ustawKratownice, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from './model.ts';
+import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
+import { dodajOsiadanie, trzymaneRuchy } from './osiadanie.ts';
 import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { maWlasnyWidok, otworzPretRamy } from './otworz.ts';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
 import { jestSciana, katPodpory, rodzajWezla, sprezyna, ustawPodpore, wiezyZnaku, zeSprezyna, type NowaPodpora } from './podpory.ts';
 import { RuchyWezla, UgieciePreta } from './Ruchy.tsx';
 import { znakWokolZera } from './rozmieszczenie.ts';
-import { schematy } from './schematy.ts';
+import { SchematObciazenia } from './SchematObciazenia.tsx';
 import { Schematy } from './Schematy.tsx';
-import { naKtorySchemat, rysowanie, ustaw, useRysowanie, zaznacz, type Narzedzie } from './stan.ts';
+import { slowemWartosc } from './slowem.ts';
+import { naKtorySchemat, ogladanySchemat, pokazObciazenie, rysowanie, ustaw, useRysowanie, zaznacz, type Narzedzie } from './stan.ts';
 import { usePokaz, useWidziany } from './useWidziany.ts';
 import { patrz } from './widok.ts';
 import { silyPreta } from './wykres.ts';
+import { dodajTemperature } from './wymuszenia.ts';
+import { PolaOsiadania, PolaTemperatury, UwagiObciazenia } from './Wymuszenia.tsx';
 import { jestObliczona, naRysunku } from './wynik.ts';
 import { ZACZATKI, zbudujZaczatek } from './zaczatki.ts';
 import css from './pasek.module.css';
@@ -280,8 +287,9 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
       />
       {ids.length > 1 || zwiezle ? null : <RuchyWezla u={u} id={pierwszy} />}
       {zwiezle ? null : <Przyciski>
-        <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => { const r = dodajSile(u, { wezel: pierwszy }, rysowanie().sila.P, rysowanie().sila.kierunek, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Siła</Przycisk>
-        <Przycisk znak={ZNAK_OBCIAZENIA.moment} onClick={() => { const r = dodajMoment(u, { wezel: pierwszy }, rysowanie().moment, naKtorySchemat(u)); zmienUklad(() => r.u); zaznacz({ co: 'obciazenie', ids: [r.id] }); }}>Moment</Przycisk>
+        <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => polozObciazenie(dodajSile(u, { wezel: pierwszy }, rysowanie().sila.P, rysowanie().sila.kierunek, naKtorySchemat(u)))}>Siła</Przycisk>
+        <Przycisk znak={ZNAK_OBCIAZENIA.moment} onClick={() => polozObciazenie(dodajMoment(u, { wezel: pierwszy }, rysowanie().moment, naKtorySchemat(u)))}>Moment</Przycisk>
+        {ids.length === 1 && trzymaneRuchy(u, podpora).length > 0 ? <Przycisk znak={ArrowDownToLine} onClick={() => polozObciazenie(dodajOsiadanie(u, pierwszy, ogladanySchemat(u)))}>Osiadanie</Przycisk> : null}
         {jestKratownica(u) ? null : <Przycisk znak={ZnakPrzegubu} aria-pressed={ids.every((id) => jestPrzegubem(u, id))} onClick={() => zmienUklad((q) => ids.reduce(przelaczPrzegubWezla, q))}>Przegub</Przycisk>}
         {lacznik ? <Przycisk znak={Combine} onClick={() => { zmienUklad((q) => zespol(q, lacznik.id)); zaznacz(null); }}>Połącz sztywno</Przycisk> : null}
         {podpora ? <Przycisk znak={Trash2} onClick={() => usunPodpory(ids)}>Usuń podporę</Przycisk> : null}
@@ -305,7 +313,7 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const [p] = prety as [Pret, ...Pret[]];
   const ids = new Set(prety.flatMap((q) => ciagPreta(u, q.id)));
   const jeden = prety.length === 1;
-  const { wynik } = useWidziany(u);
+  const { wynik, co } = useWidziany(u);
   const oceny = useOceny(u);
   const rygiel = ciagPreta(u, p.id);
   const ocena = oceny.find((o) => o.pret === rygiel[0]);
@@ -313,14 +321,13 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
   const opcje = new Map([...CZESTE.map((k): PrzekrojUkladu => ({ id: '', rodzaj: 'ksztalt', ksztalt: k })), ...typyPretow(u).filter((t) => t.rodzaj === 'ksztalt')].map((t) => [JSON.stringify('ksztalt' in t ? t.ksztalt : ''), nazwaKsztaltuPreta(t)]));
   const sily = jeden && jestObliczona(wynik) ? silyPreta(wynik, u.prety.indexOf(p)) : null;
   const schemat = naKtorySchemat(u);
-  // Nowe obciążenie widać tylko na jego schemacie.
-  const poLoad = (r: { u: Uklad; id: string }) => { zmienUklad(() => r.u); ustaw({ zaznaczone: { co: 'obciazenie', ids: [r.id] }, ...(schemat !== undefined && { pokaz: { schemat } }) }); };
   const dlaczego = jeden ? bezOdpowiedzi(u, p) : null;
   return (
     <Grupa nazwa={jeden ? nazwaPreta(u, p) : `Pręty, ${prety.length}`}>
       {jeden && ocena && ocena !== pierwszaZla(oceny) ? <p>{ocena.zdanie}.</p> : null}
       {jeden ? <PoleUkladu nazwa="Długość" jednostka="m" wartosc={dlugosc(u, p)} min={0.05} zmien={(q, v) => ustawDlugosc(q, p.id, v)} /> : null}
       {s.rodzaj === 'ksztalt' ? <PoleWyboruUkladu nazwa="Kształt" wartosc={JSON.stringify(s.ksztalt)} opcje={[...opcje].map(([wartosc, etykieta]) => ({ wartosc, etykieta }))} onZmiana={(v) => zmienUklad((q) => ustawKsztalt(q, ids, JSON.parse(v) as Przekroj))} /> : null}
+      <MaterialPretow key={`material ${p.id}`} u={u} prety={[p, ...prety.slice(1)]} ids={ids} />
       {sily ? (
         <dl className={css.sily}>
           {p.praca ? null : <><div><dt>Moment</dt><dd>{zJednostka(sily.M, 'moment')}</dd></div><div><dt>Siła poprzeczna</dt><dd>{zJednostka(sily.V, 'sila')}</dd></div></>}
@@ -331,8 +338,10 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
       {dlaczego && sily ? <p className={css.dopisek}>{dlaczego}</p> : null}
       <Przyciski>
         {jeden && sily && maWlasnyWidok(u, p) ? <Przycisk znak={ZnakPrzekroju} wariant="glowny" onClick={() => otworzPretRamy(p.id)}>{rola(u, p) === 'slup' ? 'Otwórz jak słup' : rygiel.length > 1 ? `Otwórz ${nazwaRygla(u, p).toLowerCase().replace(/ .*/, '')} ${nazwaRygla(u, p).replace(/^\S+ /, '')} jak belkę` : 'Otwórz jak belkę'}</Przycisk> : null}
-        {p.praca ? null : <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} onClick={() => poLoad(prety.reduce((r, q) => dodajRozlozone(r.u, q.id, rysowanie().rozlozone.q, 'dol', schemat), { u, id: '' }))}>Obciążenie</Przycisk>}
-        {jeden && !p.praca ? <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => poLoad(dodajSile(u, { pret: p.id, t: 0.5 }, rysowanie().sila.P, 'dol', schemat))}>Siła</Przycisk> : null}
+        {jeden && sily && jestObliczona(wynik) && maNaprezenia(u, p) ? <Przycisk znak={ZnakKlockow} onClick={() => otworzNaprezenia({ u, w: wynik, co }, p.id)}>Naprężenia</Przycisk> : null}
+        {p.praca ? null : <Przycisk znak={ZNAK_OBCIAZENIA.liniowe} onClick={() => polozObciazenie(prety.reduce((r, q) => dodajRozlozone(r.u, q.id, rysowanie().rozlozone.q, 'dol', schemat), { u, id: '' }))}>Obciążenie</Przycisk>}
+        {jeden && !p.praca ? <Przycisk znak={ZNAK_OBCIAZENIA.sila} onClick={() => polozObciazenie(dodajSile(u, { pret: p.id, t: 0.5 }, rysowanie().sila.P, 'dol', schemat))}>Siła</Przycisk> : null}
+        <Przycisk znak={ZNAK_OBCIAZENIA.temperatura} onClick={() => polozObciazenie(dodajTemperature(u, [p.id, ...prety.slice(1).map((q) => q.id)], ogladanySchemat(u)))}>Temperatura</Przycisk>
         {jeden && !p.praca ? (['od', 'do'] as const).map((q) => <Przycisk key={q} znak={ZnakPrzegubu} aria-pressed={maPrzegub(p, q)} onClick={() => zmienUklad((v) => przelaczPrzegub(v, p.id, q))}>Przegub przy {p[q]}</Przycisk>) : null}
         <Przycisk znak={Trash2} onClick={usunZaznaczone}>{jeden ? 'Usuń pręt' : 'Usuń pręty'}</Przycisk>
       </Przyciski>
@@ -343,7 +352,9 @@ function Prety({ u, prety }: { u: Uklad; prety: readonly Pret[] }) {
 const NAZWA_OBCIAZENIA: Record<ObciazenieUkladu['rodzaj'], string> = {
   sila: 'Siła', silaWezla: 'Siła', liniowe: 'Obciążenie', moment: 'Moment', momentWezla: 'Moment', skrecajacy: 'Skręcanie', skrecajace_liniowe: 'Skręcanie', pojazd: 'Pojazd', temperatura: 'Temperatura', osiadanie: 'Osiadanie',
 };
-const gdzieLezy = (u: Uklad, o: ObciazenieUkladu): string => ('wezel' in o ? `węzeł ${o.wezel}` : o.prety.length === 1 ? nazwaPreta(u, pret(u, o.prety[0]!)).toLowerCase().replace(/ .*/, ` ${o.prety[0]}`) : `pręty ${o.prety.join(', ')}`);
+const NAZW_PRETOW_NAJWYZEJ = 4;
+const ilePretow = (u: Uklad, prety: readonly string[]): string => (prety.length === u.prety.length ? 'wszystkie pręty' : prety.length > NAZW_PRETOW_NAJWYZEJ ? `${prety.length} ${odmiana(prety.length, 'pręt', 'pręty', 'prętów')}` : `pręty ${prety.join(', ')}`);
+const gdzieLezy = (u: Uklad, o: ObciazenieUkladu): string => ('wezel' in o ? `węzeł ${o.wezel}` : o.prety.length === 1 ? nazwaPreta(u, pret(u, o.prety[0]!)).toLowerCase().replace(/ .*/, ` ${o.prety[0]}`) : ilePretow(u, o.prety));
 
 function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle: boolean }) {
   const zmien = (f: (q: ObciazenieUkladu) => ObciazenieUkladu) => (s: Uklad) => zmienObciazenie(s, o.id, f);
@@ -365,8 +376,10 @@ function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle:
       {'x' in o && o.rodzaj !== 'pojazd' ? <PoleUkladu nazwa={`Od ${od}`} jednostka="m" wartosc={o.x} min={0} max={L} zmien={(s, v) => zmien((q) => ({ ...q, x: v }) as ObciazenieUkladu)(s)} /> : null}
       {maKierunek(o) ? <Kierunek wartosc={ktoryKierunek(u, o)} onZmiana={(k) => zmienUklad(zmien((q) => (maKierunek(q) ? wKierunku(u, q, k) : q)))} /> : null}
       {naPochylym && o.rodzaj === 'liniowe' ? <ZaznacznikUkladu nazwa="Na metr rzutu, jak śnieg" wartosc={o.naRzut ?? false} onZmiana={(naRzut) => zmienUklad(zmien(({ ...q }) => { if ('naRzut' in q) delete q.naRzut; return { ...q, ...(naRzut && { naRzut }) } as ObciazenieUkladu; }))} /> : null}
-      {zwiezle ? null : u.obwiednia ? <PoleWyboruUkladu nazwa="Schemat" wartosc={o.przypadek} opcje={schematy(u).filter((s) => !s.p.ciezarWlasny).map((s) => ({ wartosc: s.p.id, etykieta: s.symbol, opis: s.nazwa }))} onZmiana={(przypadek) => { zmienUklad(zmien((q) => ({ ...q, przypadek }))); ustaw({ pokaz: { schemat: przypadek } }); }} />
-        : <PoleWyboruUkladu<IdOddzialywania> nazwa="Pochodzenie" wartosc={pochodzenie(u, o)} opcje={OPCJE_POCHODZENIA} onZmiana={(d) => zmienUklad((s) => ustawPochodzenie(s, o.id, d))} />}
+      {o.rodzaj === 'temperatura' ? <PolaTemperatury u={u} o={o} /> : null}
+      {o.rodzaj === 'osiadanie' ? <PolaOsiadania key={o.id} u={u} o={o} /> : null}
+      <UwagiObciazenia u={u} id={o.id} />
+      {zwiezle ? null : <SchematObciazenia u={u} o={o} />}
       <Przyciski><Przycisk znak={Trash2} onClick={usunZaznaczone}>Usuń</Przycisk></Przyciski>
     </Grupa>
   );
@@ -395,7 +408,7 @@ function DaneKonstrukcji() {
         <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${obciazenia.length}${typeof co === 'string' && maCiezar(u) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>
           <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(u)} onZmiana={(tak) => zmienUklad((q) => zCiezarem(q, tak))} />
           <ul className={css.lista}>
-            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => ustaw({ zaznaczone: { co: 'obciazenie', ids: [o.id] }, ...(u.obwiednia && { pokaz: { schemat: o.przypadek } }) })}><span>{NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{opisWartosci(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => pokazObciazenie(u, o.id)}><span>{NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{slowemWartosc(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
           </ul>
         </Wiersz>
       </div>
@@ -403,7 +416,6 @@ function DaneKonstrukcji() {
     </>
   );
 }
-const opisWartosci = (o: ObciazenieUkladu): string => ('P' in o ? zJednostka(o.P, 'sila') : 'q1' in o ? (o.q1 === o.q2 ? zJednostka(o.q1, 'liniowe') : `${liczba(o.q1, 'liniowe')} do ${zJednostka(o.q2, 'liniowe')}`) : 'M' in o ? zJednostka(o.M, 'moment') : '');
 
 function powielWGlabIPokaz(u: Uklad): void {
   const l = linie(u, 'z');

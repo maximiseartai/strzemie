@@ -221,9 +221,9 @@ export function przypadkiElementu(uklad: Uklad, idElementu: string, belka: Model
   const bok = belka.przestrzen?.bok || (!trzymanaZBoku(belka.projekt) && jest((s) => [s.bM, s.bV]));
   const przesla = przeslaPretow(rama, stacje, belka);
 
-  return stany.map(({ o: { zrodlo, przeslo: pret, zwrot }, strona, wersja, sily }): Przypadek => ({
-    ...tozsamosc(zrodlo, pret === null ? null : (przesla.get(pret) ?? null), zwrot), ...wersja,
-    zUkladu: { nazwaSchematu: nazwaSchematu(zrodlo), pret: pret === null ? null : rama.model.prety[pret]!.dane.id, przechyl: przechylSlownie(strona) },
+  return stany.map(({ o, o: { przeslo: pret }, strona, wersja, sily }): Przypadek => ({
+    ...tozsamosc(o, pret === null ? null : (przesla.get(pret) ?? null)), ...wersja,
+    zUkladu: { nazwaSchematu: nazwaSchematu(o.zrodlo), pret: pret === null ? null : rama.model.prety[pret]!.dane.id, przechyl: przechylSlownie(strona) },
     ...stanElementu(sily, belka.przestrzen || N || bok ? { N, bok } : null),
   }));
 }

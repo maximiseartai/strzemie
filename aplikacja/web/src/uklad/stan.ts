@@ -7,6 +7,7 @@ import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
 import type { NowaPodpora } from './podpory.ts';
 import type { IdZaczatku } from './zaczatki.ts';
 import type { Wielkosc, Wskazane } from './obwiednia.ts';
+import { przyjmujeSily } from './wymuszenia.ts';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
 
@@ -24,10 +25,19 @@ export function coWidac(u: Pick<Uklad, 'obwiednia' | 'przypadki'>, pokaz: Pokaz 
 }
 
 /** Schemat, na który idzie nowe obciążenie: ten, na który ktoś patrzy. Rama bez obwiedni nie dzieli obciążeń na schematy ręką użytkownika. */
-export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
+export function ogladanySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
   const co = coWidac(u, rysowanie().pokaz);
-  if (typeof co === 'object') return co.schemat;
-  return u.obwiednia ? (u.przypadki.find((p) => p.dzialanie !== 'G') ?? u.przypadki.find((p) => !p.ciezarWlasny))?.id : undefined;
+
+  return typeof co === 'object' ? co.schemat : undefined;
+}
+
+export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki' | 'obciazenia'>): string | undefined {
+  const ogladany = ogladanySchemat(u);
+  const doSil = u.przypadki.filter((p) => przyjmujeSily(u, p));
+
+  if (doSil.some((p) => p.id === ogladany)) return ogladany;
+
+  return u.obwiednia ? (doSil.find((p) => p.dzialanie !== 'G') ?? doSil.find((p) => !p.ciezarWlasny))?.id : undefined;
 }
 
 /** Miejsce, w którym wyląduje koniec pręta, i to, do czego się przyciągnął. */
@@ -119,6 +129,13 @@ export const ustaw = (z: Partial<Rysowanie>): void => useRysowanie.setState(z);
 export const odNowa = (z: Partial<Rysowanie> = {}): void => useRysowanie.setState(({ skala }) => ({ ...NA_START, skala, ...z }));
 
 export const zaznacz = (zaznaczone: Zaznaczenie | null): void => ustaw({ zaznaczone });
+
+export function pokazObciazenie(u: Uklad, id: string): void {
+  const { przypadek } = u.obciazenia.find((o) => o.id === id)!;
+
+  ustaw({ zaznaczone: { co: 'obciazenie', ids: [id] }, ...(u.obwiednia && { pokaz: { schemat: przypadek } }) });
+}
+
 export const jestZaznaczone = (z: Zaznaczenie | null, co: Zaznaczenie['co'], id: string): boolean => z?.co === co && (z.ids as readonly string[]).includes(id);
 /** Kończy ciąg prętów. */
 export const odlozPioro = (): void => ustaw({ od: null, cel: null, blokada: null });
