@@ -31,7 +31,7 @@ import { analizaProjektu } from '../src/stan/analiza.ts';
 import { cofnijNaEkranie, dokument, otworzTresc, zakoncz, zmienNazwe } from '../src/stan/dokument.ts';
 import { useProjekt } from '../src/stan/projekt.ts';
 import { jestSamymSlupem, otworzUklad, useUklad, zakonczGestUkladu, zamknijElement, zmienUklad } from '../src/stan/uklad.ts';
-import { otworzZakladke, useWidok, type WidokBelki } from '../src/stan/widok.ts';
+import { otworzZakladke, useWidok, wrocDoDokumentu, type WidokBelki } from '../src/stan/widok.ts';
 import { wydruk, type Wydruk } from '../src/stan/wydruk.ts';
 import { otworzStopeRamy, otworzZeSlupa, wroc } from '../src/stopa/otworz.ts';
 import { otworzPretRamy, otworzRygielZKombinacja } from '../src/uklad/otworz.ts';
@@ -70,7 +70,7 @@ const zBody = z.string();
 
 const zNazwane = z.looseObject({ nazwa: z.string() });
 
-const BEZ_KARTY_GRAFICZNEJ = { render: () => undefined, setSize: () => undefined, setPixelRatio: () => undefined, dispose: () => undefined, shadowMap: {}, xr: { addEventListener: () => undefined, removeEventListener: () => undefined } };
+export const BEZ_KARTY_GRAFICZNEJ = { render: () => undefined, setSize: () => undefined, setPixelRatio: () => undefined, dispose: () => undefined, shadowMap: {}, xr: { addEventListener: () => undefined, removeEventListener: () => undefined } };
 
 const nazwa = (projekt: Json): string => {
   const o = odczytaj(zNazwane, projekt);
@@ -639,7 +639,7 @@ const KROKI = {
   OtwieraszStopeZTabeli: () => otworzStopeRamy(WEZEL_STOPY),
   OtwieraszStopeZeSlupa: () => otworzStopeRamy(WEZEL_STOPY),
   WchodziszDoObrony: () => useWidok.setState({ strona: 'obrona' }),
-  WychodziszZObrony: () => useWidok.setState({ strona: 'belka' }),
+  WychodziszZObrony: () => wrocDoDokumentu(),
   ZObronyDoRygla: () => zObrony('rygiel', RYGIEL),
   ZObronyDoSlupa: () => zObrony('slup', SLUP),
   ZObronyDoStopy: () => zObrony('stopa', WEZEL_STOPY),

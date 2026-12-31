@@ -20,7 +20,7 @@ import { useJestKomplet, useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
 import { maCoBronic } from '../obrona/wejscie.ts';
 import { slowa } from '@strzemie/edycja/slowa';
-import { Dymek, KRESKA, NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { Dymek, KRESKA, ListaMenu, NAKLADKA, Przycisk } from '../ui/index.tsx';
 import { LewyPasekOtwarty, LewyPasekSchowany, PrawyPasekOtwarty, PrawyPasekSchowany, ZnakPretow, type Znak } from '../ui/znaki.tsx';
 import { historia, useHistoria } from './historia.ts';
 import { KrotkaOdpowiedz } from './Odpowiedz.tsx';
@@ -46,6 +46,7 @@ export default function Naglowek(wydruki: Wydruki) {
   const { onNotka } = wydruki;
   const maRysunki = [useJestRysunek(), useJestKomplet()].includes(true);
   const wydruk = useWydruk();
+  const pozycjeDruku = usePozycjeDruku(wydruki);
   // Zanim ktoś wybierze, co policzy, nie ma czego oglądać, cofać ani drukować.
   if (useWidok((s) => s.strona === 'nowa')) return <header className={css.naglowek}><div className={css.grupa}><Belka nowa /></div><span /></header>;
   return (
@@ -56,7 +57,7 @@ export default function Naglowek(wydruki: Wydruki) {
         <Cofnij /><Ponow />
         {wydruk === null ? null : wydruk !== 'notka' && !maRysunki ? <Przycisk wariant="cichy" znak={Printer} aria-label="Drukuj" onClick={onNotka}><span className={css.slowo}>Drukuj</span></Przycisk> : <Menu.Root>
           <Menu.Trigger render={<Przycisk wariant="cichy" znak={Printer} rozwija aria-label="Drukuj"><span className={css.slowo}>Drukuj</span></Przycisk>} />
-          <Rozwiniete align="end"><DoDruku {...wydruki} /></Rozwiniete>
+          <Rozwiniete align="end">{pozycjeDruku}</Rozwiniete>
         </Menu.Root>}
         <PrzelacznikPrawego />
       </div>
@@ -87,7 +88,7 @@ export function Zakladki() {
 
 // ---------------------------------------------------------------- która to belka
 
-function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean }) {
+function Belka({ nowa = false }: { nowa?: boolean }) {
   const nazwaDokumentu = useDokument((d) => d.tresc.nazwa);
   const nazwa = nowa ? 'Nowa konstrukcja' : nazwaDokumentu;
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
@@ -115,7 +116,6 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
           {konstrukcja || nowa ? null : <PozycjaStrony id="roznica" />}
           {zmieniona && !nowa ? <Pozycja znak={GitCompare} onClick={() => otworzPorownanie('zmiana')}>Porównaj ze stanem sprzed zmian</Pozycja> : null}
           {nowa ? null : <><Pozycja znak={Pencil} onClick={() => ustawZmiane(true)}>Zmień nazwę</Pozycja><Pozycja znak={Link} onClick={() => void skopiujLinkDoBelki()}>Skopiuj link do {dopelniacz}</Pozycja></>}
-          {wydruki ? <><Menu.Separator className={NAKLADKA.przerwa} /><DoDruku {...wydruki} /></> : null}
           <Menu.Separator className={NAKLADKA.przerwa} />
           <Menu.Group>
             <Menu.GroupLabel className={NAKLADKA.tytul}>Na studiach</Menu.GroupLabel>
@@ -230,13 +230,15 @@ function PrzelacznikPrawego() {
 
 // ---------------------------------------------------------------- menu
 
-function DoDruku({ onNotka, onRysunek, onKomplet }: Wydruki) {
-  const komplet = useJestKomplet() ? <Pozycja znak={ZnakPretow} onClick={onKomplet}>Rysunki zbrojenia</Pozycja> : null;
-  const rysunek = useJestRysunek() ? <Pozycja znak={ZnakPretow} onClick={onRysunek}>Rysunek zbrojenia</Pozycja> : null;
+function usePozycjeDruku({ onNotka, onRysunek, onKomplet }: Wydruki): ReactNode[] {
+  const [rysunek, komplet, notka] = [useJestRysunek(), useJestKomplet(), useWydruk() === 'notka'];
 
-  if (useWydruk() !== 'notka') return <><Pozycja znak={FileText} onClick={onNotka}>Opis obliczeń</Pozycja>{rysunek}{komplet}</>;
-
-  return <><Pozycja znak={FileText} onClick={onNotka}>Notka z obliczeniami</Pozycja>{rysunek ?? <PozycjaStrony id="prety" />}</>;
+  return [
+    <Pozycja key="opis" znak={FileText} onClick={onNotka}>{notka ? 'Notka z obliczeniami' : 'Opis obliczeń'}</Pozycja>,
+    rysunek ? <Pozycja key="rysunek" znak={ZnakPretow} onClick={onRysunek}>Rysunek zbrojenia</Pozycja> : null,
+    notka && !rysunek ? <PozycjaStrony key="prety" id="prety" /> : null,
+    komplet && !notka ? <Pozycja key="komplet" znak={ZnakPretow} onClick={onKomplet}>Rysunki zbrojenia</Pozycja> : null,
+  ];
 }
 
 function PozycjaStrony({ id }: { id: (typeof STRONY)[number]['id'] }) {
@@ -259,11 +261,5 @@ function Rozwiniete({ align, pole, children }: { align: 'start' | 'end'; pole?: 
     const poszedlDalej = teraz !== null && teraz !== document.body && teraz.closest('[role="menu"]') === null;
     return !poszedlDalej && document.querySelector('[role="dialog"]') === null;
   };
-  return (
-    <Menu.Portal>
-      <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} align={align}>
-        <Menu.Popup className={NAKLADKA.menu} finalFocus={poZamknieciu}>{children}</Menu.Popup>
-      </Menu.Positioner>
-    </Menu.Portal>
-  );
+  return <ListaMenu align={align} fokusPo={poZamknieciu}>{children}</ListaMenu>;
 }

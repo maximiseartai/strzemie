@@ -105,8 +105,8 @@ PodgladZnika(dodatkowo) ==
 
 BezMenu == [otwarte |-> FALSE, rosnie |-> FALSE, dopisane |-> FALSE, nacisk |-> <<>>]
 
-RosnacPrzesuwaPozycje == TRUE
-ListaZmieniaSieWReku == TRUE
+RosnacPrzesuwaPozycje == FALSE
+ListaZmieniaSieWReku == FALSE
 
 GdzieLezaPozycje == <<RosnacPrzesuwaPozycje /\ menu.rosnie, ListaZmieniaSieWReku /\ menu.dopisane>>
 

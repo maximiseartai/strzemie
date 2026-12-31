@@ -28,7 +28,8 @@
     "aplikacja/web/src/stan/widok.ts": [
       "useWidok",
       "otworzZakladke",
-      "pokazObliczenia"
+      "pokazObliczenia",
+      "wrocDoDokumentu"
     ],
     "aplikacja/web/src/stan/uklad.ts": [
       "slupNaEkranie",
@@ -92,8 +93,13 @@
     "aplikacja/web/src/agent/ekran.ts": [
       "otworzNaEkranie"
     ],
-    "aplikacja/web/src/powloka/Paski.tsx": [
-      "wroc"
+    "aplikacja/web/src/ui/Menu.tsx": [
+      "StojacePozycje",
+      "fokusJestWNowejWarstwie",
+      "ListaMenu"
+    ],
+    "aplikacja/web/src/powloka/Naglowek.tsx": [
+      "Rozwiniete"
     ],
     "aplikacja/web/src/powloka/index.tsx": [
       "KARTKI",
@@ -167,10 +173,6 @@
     "aplikacja/pulpit/src/main.ts": [
       "zapiszPdf",
       "zapiszGotowyPdf"
-    ],
-    "aplikacja/web/src/powloka/Naglowek.tsx": [
-      "Rozwiniete",
-      "Belka"
     ]
   },
   "mutacje": [
@@ -226,7 +228,7 @@
     },
     {
       "nazwa": "powrót ze strony z menu zawsze otwiera 3D",
-      "gdzie": "powloka/Paski.tsx wroc",
+      "gdzie": "stan/widok.ts wrocDoDokumentu",
       "zamien": [
         "  /\\ widok' = widok\n  /\\ przedStrona' = NieWchodzil",
         "  /\\ widok' = \"3d\"\n  /\\ przedStrona' = NieWchodzil"
@@ -283,6 +285,26 @@
       ],
       "lamie": "OtwartyDokumentZostaje",
       "konfiguracja": "Ekran-powroty.cfg"
+    },
+    {
+      "nazwa": "menu rośnie, więc pozycje jadą pod palcem",
+      "gdzie": "ui/ui.module.css .lista[data-starting-style]",
+      "zamien": [
+        "RosnacPrzesuwaPozycje == FALSE",
+        "RosnacPrzesuwaPozycje == TRUE"
+      ],
+      "lamie": "KlikniecieWMenuCosRobi",
+      "konfiguracja": "Ekran-menu.cfg"
+    },
+    {
+      "nazwa": "pozycja dopisana przez agenta przesuwa te pod nią",
+      "gdzie": "ui/Menu.tsx StojacePozycje",
+      "zamien": [
+        "ListaZmieniaSieWReku == FALSE",
+        "ListaZmieniaSieWReku == TRUE"
+      ],
+      "lamie": "KlikniecieWMenuCosRobi",
+      "konfiguracja": "Ekran-menu.cfg"
     },
     {
       "nazwa": "przejście nie sprawdza, czy ktoś zmienił dokument w trakcie zapisu",
@@ -428,29 +450,15 @@
       ],
       "lamie": "ZlecenieNieGinie",
       "konfiguracja": "Ekran-druk.cfg"
-    },
-    {
-      "nazwa": "puszczenie nie trafia w naciśniętą pozycję, choć nic się nie ruszyło",
-      "gdzie": "powloka/Naglowek.tsx Pozycja",
-      "zamien": [
-        "menu.nacisk = GdzieLezaPozycje\n",
-        "menu.nacisk # GdzieLezaPozycje\n"
-      ],
-      "lamie": "KlikniecieWMenuCosRobi",
-      "konfiguracja": "Ekran-menu-spokojne.cfg"
     }
   ],
-  "znane": {
-    "KlikniecieWMenuCosRobi": {
-      "konfiguracja": "Ekran-menu.cfg",
-      "co": "Kliknięcie w menu przepada, gdy między naciśnięciem a puszczeniem menu dorośnie albo agent dopisze pozycję."
-    }
-  },
-  "potwierdzono": "4c9c2ed2bd48",
+  "znane": {},
+  "potwierdzono": "09160e800ec5",
   "skroty": {
     "aplikacja/web/src/stan/widok.ts#useWidok": "2b12be85cb841846",
     "aplikacja/web/src/stan/widok.ts#otworzZakladke": "3c8e2b69e4dfca86",
     "aplikacja/web/src/stan/widok.ts#pokazObliczenia": "8565179902fb51f3",
+    "aplikacja/web/src/stan/widok.ts#wrocDoDokumentu": "d6fff766af539edc",
     "aplikacja/web/src/stan/uklad.ts#slupNaEkranie": "78d025f6c010edaa",
     "aplikacja/web/src/stan/uklad.ts#pokazSlup": "e156a4db1f4c2d16",
     "aplikacja/web/src/stan/uklad.ts#stopaNaEkranie": "14a035b36b76078d",
@@ -489,7 +497,10 @@
     "aplikacja/web/src/kamera/ekran.ts#nieCzekajNaDojazd": "273338d759a91446",
     "aplikacja/web/src/obrona/otworz.ts#pokazWObliczeniach": "b945ae5fb11ce340",
     "aplikacja/web/src/agent/ekran.ts#otworzNaEkranie": "3b8e460f0467a97d",
-    "aplikacja/web/src/powloka/Paski.tsx#wroc": "580361f5be6a7710",
+    "aplikacja/web/src/ui/Menu.tsx#StojacePozycje": "c7c66a19b9b7b39a",
+    "aplikacja/web/src/ui/Menu.tsx#fokusJestWNowejWarstwie": "4ffd4e67f30302d5",
+    "aplikacja/web/src/ui/Menu.tsx#ListaMenu": "784b6962501e8b74",
+    "aplikacja/web/src/powloka/Naglowek.tsx#Rozwiniete": "e5fd5a46b24bd824",
     "aplikacja/web/src/powloka/index.tsx#KARTKI": "ceb1c1429d8db852",
     "aplikacja/web/src/powloka/index.tsx#Powloka": "468de8147e6baa0e",
     "aplikacja/web/src/api/obok.ts#otworzObok": "f66abfb6b7e99c6b",
@@ -528,8 +539,6 @@
     "aplikacja/web/src/docx/Przycisk.tsx#PrzyciskWorda": "ddaea97fa3c6619c",
     "aplikacja/web/src/docx/index.ts#pobierzDoWorda": "db526f43371c58d1",
     "aplikacja/pulpit/src/main.ts#zapiszPdf": "7f49016c7d32cb06",
-    "aplikacja/pulpit/src/main.ts#zapiszGotowyPdf": "39f10981d88bb8d2",
-    "aplikacja/web/src/powloka/Naglowek.tsx#Rozwiniete": "b2fc9b0181a12c23",
-    "aplikacja/web/src/powloka/Naglowek.tsx#Belka": "756b61fff816c57a"
+    "aplikacja/pulpit/src/main.ts#zapiszGotowyPdf": "39f10981d88bb8d2"
   }
 }

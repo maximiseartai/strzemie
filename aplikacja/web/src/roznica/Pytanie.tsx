@@ -3,7 +3,7 @@ import { useId } from 'react';
 import { Menu } from '@base-ui/react/menu';
 import { ClipboardPaste, Plus, Trash2 } from 'lucide-react';
 import { naLiczbe, type Rachunek } from '@strzemie/silnik';
-import { Dodaj, KRESKA, NAKLADKA, POLE, Przycisk, Przyciski } from '../ui/index.tsx';
+import { Dodaj, KRESKA, ListaMenu, NAKLADKA, POLE, Przycisk, Przyciski } from '../ui/index.tsx';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 import { domyslnePytania, mozliwePytania } from './liczby.ts';
 import { jednostkaWyniku, nazwaPytania, WIELKOSCI, zapisWyniku } from './slowa.ts';
@@ -66,16 +66,11 @@ function InnaLiczba({ rachunek, widoczne }: { rachunek: Rachunek; widoczne: read
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk znak={Plus} rozwija><Dodaj />Inna liczba</Przycisk>} />
-      <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} align="start">
-          {/* Fokus przechodzi do nowego pola, a nie z powrotem na przycisk. */}
-          <Menu.Popup className={NAKLADKA.menu} finalFocus={false}>
-            {WIELKOSCI.flatMap((w) => wolne.filter((p) => p.wielkosc === w)).map((p) => (
-              <Menu.Item key={klucz(p)} className={NAKLADKA.pozycja} onClick={() => dodajWiersz(klucz(p))}><Plus strokeWidth={KRESKA} />{nazwaPytania(p, rachunek)}</Menu.Item>
-            ))}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <ListaMenu fokusPo={() => false}>
+        {WIELKOSCI.flatMap((w) => wolne.filter((p) => p.wielkosc === w)).map((p) => (
+          <Menu.Item key={klucz(p)} className={NAKLADKA.pozycja} onClick={() => dodajWiersz(klucz(p))}><Plus strokeWidth={KRESKA} />{nazwaPytania(p, rachunek)}</Menu.Item>
+        ))}
+      </ListaMenu>
     </Menu.Root>
   );
 }

@@ -40,6 +40,13 @@ export const ZASADY: readonly ZasadaZWlascicielem[] = [
       ['pakiety/silnik/src/statyka/tablice.ts', 'tablice mają jedno obciążenie zmienne, więc nie ma czego łączyć'],
     ]),
   },
+  {
+    zasada: 'pozycje otwartego menu stoją pod palcem',
+    wlasciciel: 'aplikacja/web/src/ui/Menu.tsx',
+    zakazane: /<Menu\.(?:Popup|Positioner|Portal)\b/u,
+    zamiast: 'ListaMenu',
+    wyjatki: new Map(),
+  },
 ];
 
 const ZRODLA = /^(?:pakiety\/[^/]+|aplikacja\/[^/]+)\/src\/.*\.tsx?$/u;
@@ -55,7 +62,7 @@ export function pozaWlascicielem(plik: string, wczytaj: () => string): Uwaga[] {
 
   return obowiazuja.flatMap(({ zasada, wlasciciel, zakazane, zamiast }) =>
     linie.flatMap((linia, indeks) =>
-      zakazane.test(linia) ? [{ plik, linia: indeks + 1, regula: DRUGI_RACHUNEK, powod: `Zasadę „${zasada}” liczy tylko ${wlasciciel}. Weź ${zamiast}.`, wartosc: 1 }] : [],
+      zakazane.test(linia) ? [{ plik, linia: indeks + 1, regula: DRUGI_RACHUNEK, powod: `Zasady „${zasada}” pilnuje tylko ${wlasciciel}. Weź ${zamiast}.`, wartosc: 1 }] : [],
     ),
   );
 }

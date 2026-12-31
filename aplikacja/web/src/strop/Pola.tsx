@@ -7,7 +7,7 @@ import css from '../dane/dane.module.css';
 import { odmiana } from '../dane/opisy.ts';
 import { Liczba, Pole, PoleWyboru, TrescUwagi, Zaznacznik } from '../dane/pola.tsx';
 import { liczba, zapis, zJednostka } from '../format.ts';
-import { Dodaj, Dymek, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
+import { Dodaj, Dymek, ListaMenu, NAKLADKA, Przycisk, Segmenty } from '../ui/index.tsx';
 import { Zwijane } from '../ui/Zwijane.tsx';
 import wlasne from './strop.module.css';
 import type { UwagaStropu } from './uwagi.ts';
@@ -198,14 +198,10 @@ function MenuWarstw({ listy, przycisk, onWybierz, onUsun }: { listy: readonly (r
   return (
     <Menu.Root>
       <Menu.Trigger render={przycisk} />
-      <Menu.Portal>
-        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
-          <Menu.Popup className={`${NAKLADKA.menu} ${wlasne.menu}`}>
-            {onUsun ? <><Menu.Item className={NAKLADKA.pozycja} onClick={onUsun}>Usuń warstwę</Menu.Item><div className={NAKLADKA.przerwa} /></> : null}
-            {listy.map((warstwy, i) => <Fragment key={wymagane(warstwy[0], 'warstwa').nazwa}>{i > 0 ? <div className={NAKLADKA.przerwa} /> : null}{lista(warstwy)}</Fragment>)}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <ListaMenu wyglad={wlasne.menu}>
+        {onUsun ? <><Menu.Item className={NAKLADKA.pozycja} onClick={onUsun}>Usuń warstwę</Menu.Item><div className={NAKLADKA.przerwa} /></> : null}
+        {listy.map((warstwy, i) => <Fragment key={wymagane(warstwy[0], 'warstwa').nazwa}>{i > 0 ? <div className={NAKLADKA.przerwa} /> : null}{lista(warstwy)}</Fragment>)}
+      </ListaMenu>
     </Menu.Root>
   );
 }

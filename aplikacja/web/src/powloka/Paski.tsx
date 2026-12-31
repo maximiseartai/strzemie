@@ -3,7 +3,7 @@ import { Suspense, useRef, useState, type ReactNode } from 'react';
 import { Tabs } from '@base-ui/react/tabs';
 import { ArrowLeft, BookOpen, Eye } from 'lucide-react';
 import Przekroj from '../przekroj/index.tsx';
-import { pokazPanel, useWidok, type Panel } from '../stan/widok.ts';
+import { pokazPanel, useWidok, wrocDoDokumentu, type Panel } from '../stan/widok.ts';
 import { KRESKA, Przycisk } from '../ui/index.tsx';
 import { ZnakPrzekroju, type Znak } from '../ui/znaki.tsx';
 import { Granica } from './Granica.tsx';
@@ -81,17 +81,15 @@ function Lewy({ schowany, strona, children }: { schowany: boolean; strona: boole
   );
 }
 
-const wroc = (): void => useWidok.setState({ strona: 'belka' });
-
 /** Gdzie jestem i jak stąd wyjść, na każdej stronie z menu tak samo. Powrót prowadzi do widoku, z którego ktoś przyszedł. */
 function NazwaStrony() {
   const strona = useWidok((s) => STRONY.find((q) => q.id === s.strona));
 
-  if (strona?.zaczynaPytaniem) return <div className={css.nazwaStrony}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={wroc}>Wróć do belki</Przycisk></div>;
+  if (strona?.zaczynaPytaniem) return <div className={css.nazwaStrony}><Przycisk znak={ArrowLeft} wariant="cichy" onClick={wrocDoDokumentu}>Wróć do belki</Przycisk></div>;
 
   return (
     <div className={css.nazwaStrony}>
-      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={wroc} />
+      <Przycisk znak={ArrowLeft} ikona="Wróć do belki (Esc)" onClick={wrocDoDokumentu} />
       <span aria-current="page">{strona?.nazwa}</span>
     </div>
   );

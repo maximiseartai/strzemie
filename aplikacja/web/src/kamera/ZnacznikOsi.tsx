@@ -6,7 +6,7 @@ import type { Os, Punkt } from '@strzemie/edycja/uklad';
 import { gest } from '../ui/gest.ts';
 import { obrazPoRuszeniu } from '../gest/obraz.ts';
 import { chwyc } from '../gest/w-reku.ts';
-import { Dymek, KRESKA, NAKLADKA } from '../ui/index.tsx';
+import { Dymek, KRESKA, ListaMenu, NAKLADKA } from '../ui/index.tsx';
 import { ZnakZBoku, ZnakZGory, ZnakZPrzodu, ZnakZUkosa, type Znak } from '../ui/znaki.tsx';
 import { reka } from './ekran.ts';
 import { rozmiarZnacznika, WYMIARY_ZNACZNIKA, type MiejsceZnacznika } from './miejsce-znacznika.ts';
@@ -119,17 +119,13 @@ function Maly({ k, widok, patrz, rysowana = null }: Srodek) {
           return <span key={litera} className={css.litera} style={{ left: x, top: y }} aria-hidden>{litera}</span>;
         })}
       </Menu.Trigger>
-      <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} side="top" align="start">
-          <Menu.Popup className={NAKLADKA.menu}>
-            {WIDOKI_KAMERY.map(({ id, nazwa }) => {
-              const Z = ZNAK[id];
+      <ListaMenu side="top">
+        {WIDOKI_KAMERY.map(({ id, nazwa }) => {
+          const Z = ZNAK[id];
 
-              return <Menu.Item key={id} className={NAKLADKA.pozycja} onClick={() => patrz(id)}><Z strokeWidth={KRESKA} />{nazwa}{id === widok ? <Check className={NAKLADKA.ptaszek} size={16} /> : null}</Menu.Item>;
-            })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+          return <Menu.Item key={id} className={NAKLADKA.pozycja} onClick={() => patrz(id)}><Z strokeWidth={KRESKA} />{nazwa}{id === widok ? <Check className={NAKLADKA.ptaszek} size={16} /> : null}</Menu.Item>;
+        })}
+      </ListaMenu>
     </Menu.Root>
   );
 }

@@ -10,7 +10,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useUklad, zamknijElement } from '../stan/uklad.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
-import { naBryle, otworz, otworzZakladke, pokazPanel, useWidok, zamknijPanel, zaznacz } from '../stan/widok.ts';
+import { naBryle, otworz, otworzZakladke, pokazPanel, useWidok, wrocDoDokumentu, zamknijPanel, zaznacz } from '../stan/widok.ts';
 import { historia } from './historia.ts';
 import { przelaczOba } from './Krawedz.tsx';
 import { zakladkiNaEkranie } from './widoki.ts';
@@ -107,7 +107,7 @@ function zamknijNajblizsze(): void {
   const { panel, strona, zaznaczenie, otwarte } = useWidok.getState();
   if (panel !== null) zamknijPanel();
   else if (strona === 'klocki' && useKlocki.getState().zaznaczony !== null) zaznaczKlocek(null);
-  else if (strona !== 'belka') useWidok.setState({ strona: 'belka' });
+  else if (strona !== 'belka') wrocDoDokumentu();
   else if (useDroga.getState().otwarta) wrocWDrodze();
   else if (zaznaczenie !== null) zaznacz(null);
   else if (otwarte !== null) otworz(null);

@@ -9,7 +9,7 @@ import { zJednostka, wykorzystanie } from '../format.ts';
 import { naGranicySlowami, nieSpelniaSlowami, odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { useTeczka, zakonczGestTeczki, zmienTeczke } from '../stan/teczka.ts';
 import { przekroczone as przekroczoneStopy, skutek as skutekStopy } from '../stopa/slowa.ts';
-import { Dodaj, Dymek, KRESKA, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
+import { Dodaj, Dymek, KRESKA, ListaMenu, NAKLADKA, PoleLiczbowe, Przycisk, Przyciski, Segmenty, Wybor } from '../ui/index.tsx';
 import { ZnakSil, ZnakStrzemienia, type Znak } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { Wiersz } from '../uklad/Pola.tsx';
@@ -202,13 +202,9 @@ function DodajElement() {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk znak={Plus} rozwija><Dodaj />Element</Przycisk>} />
-      <Menu.Portal>
-        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
-          <Menu.Popup className={NAKLADKA.menu}>
-            {NOWE.map((co) => { const Z = ZNAK_ELEMENTU[RODZAJ_NOWEGO[co]]; return <Menu.Item key={co} className={NAKLADKA.pozycja} onClick={() => dodaj(co)}><Z strokeWidth={KRESKA} />{NAZWA_NOWEGO[co]}</Menu.Item>; })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <ListaMenu>
+        {NOWE.map((co) => { const Z = ZNAK_ELEMENTU[RODZAJ_NOWEGO[co]]; return <Menu.Item key={co} className={NAKLADKA.pozycja} onClick={() => dodaj(co)}><Z strokeWidth={KRESKA} />{NAZWA_NOWEGO[co]}</Menu.Item>; })}
+      </ListaMenu>
     </Menu.Root>
   );
 }

@@ -7,17 +7,14 @@ import { Toggle } from '@base-ui/react/toggle';
 import { ToggleGroup } from '@base-ui/react/toggle-group';
 import { Tooltip } from '@base-ui/react/tooltip';
 import { Check, ChevronDown, ChevronsUpDown } from 'lucide-react';
+import { StojacePozycje } from './Menu.tsx';
 import type { Znak } from './znaki.tsx';
 import css from './ui.module.css';
 import { zaznaczPoKliku } from './zaznacz.ts';
 
-/**
- * Wygląd menu, list i dymków, które moduły składają same z Base UI. Każda nakładka ma `positionMethod="fixed"`: liczona względem okna nigdy
- * nie poszerza strony, także w chwili, zanim znajdzie swoje miejsce.
- */
-export const NAKLADKA = {
-  warstwa: css.warstwa, menu: css.lista, pozycja: css.pozycja, ptaszek: css.ptaszek, przerwa: css.przerwa, tytul: css.tytulGrupy, dymek: css.dymek,
-} as const;
+export { NAKLADKA } from './nakladka.ts';
+
+export { ListaMenu } from './Menu.tsx';
 
 /** Wygląd pola do wpisywania, dla pól składanych poza tym plikiem. */
 export const POLE = { ramka: css.wejscieRama, wejscie: css.wejscie, jednostka: css.jednostka } as const;
@@ -181,6 +178,15 @@ export interface OpcjaWyboru<T extends string> {
 
 export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisyPod = false }: PropsWyboru<T>) {
   const Wybrany = opcje.find((o) => o.wartosc === wartosc)?.znak;
+  const pozycje = opcje.map(({ wartosc: w, etykieta, opis, znak: Rysunek }) => (
+    <Select.Item key={w} value={w} className={css.pozycja}>
+      <span className={css.ptaszek}><Select.ItemIndicator><Check size={16} aria-hidden /></Select.ItemIndicator></span>
+      {Rysunek ? <Rysunek className={css.znak} strokeWidth={KRESKA} /> : null}
+      <Select.ItemText>{etykieta}</Select.ItemText>
+      {opis ? <span className={css.pozycjaOpis}>{opis}</span> : null}
+    </Select.Item>
+  ));
+
   return (
     <Select.Root
       items={opcje.map((o) => ({ value: o.wartosc, label: o.etykieta }))}
@@ -194,16 +200,10 @@ export function Wybor<T extends string>({ nazwa, wartosc, opcje, onZmiana, opisy
       </Select.Trigger>
       <Select.Portal>
         <Select.Positioner positionMethod="fixed" className={css.warstwa} sideOffset={4} alignItemWithTrigger={false}>
-          <Select.Popup className={`${css.lista} ${css.listaWyboru}`} data-opisy-pod={opisyPod || undefined}>
-            {opcje.map(({ wartosc: w, etykieta, opis, znak: Rysunek }) => (
-              <Select.Item key={w} value={w} className={css.pozycja}>
-                <span className={css.ptaszek}><Select.ItemIndicator><Check size={16} aria-hidden /></Select.ItemIndicator></span>
-                {Rysunek ? <Rysunek className={css.znak} strokeWidth={KRESKA} /> : null}
-                <Select.ItemText>{etykieta}</Select.ItemText>
-                {opis ? <span className={css.pozycjaOpis}>{opis}</span> : null}
-              </Select.Item>
-            ))}
-          </Select.Popup>
+          <Select.Popup
+            className={`${css.lista} ${css.listaWyboru}`} data-opisy-pod={opisyPod || undefined}
+            render={(warstwa, { open }) => <div {...warstwa}><StojacePozycje otwarte={open}>{pozycje}</StojacePozycje></div>}
+          />
         </Select.Positioner>
       </Select.Portal>
     </Select.Root>

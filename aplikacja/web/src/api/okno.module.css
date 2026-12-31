@@ -20,9 +20,7 @@
   outline: 0;
   background: var(--tlo);
   transform: translate(-50%, -50%);
-  transition:
-    transform var(--czas-okno) var(--ease-out),
-    opacity var(--czas-okno) var(--ease-out);
+  transition: opacity var(--czas-okno) var(--ease-out);
 }
 .okno:focus-visible {
   outline: 0;
@@ -38,7 +36,6 @@
 .okno[data-starting-style],
 .okno[data-ending-style] {
   opacity: 0;
-  transform: translate(-50%, -50%) scale(0.97);
 }
 .naglowek {
   display: flex;
@@ -164,11 +161,5 @@
 @media (hover: hover) and (pointer: fine) {
   .wiersz:hover {
     background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .okno[data-starting-style],
-  .okno[data-ending-style] {
-    transform: translate(-50%, -50%);
   }
 }

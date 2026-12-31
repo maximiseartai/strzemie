@@ -23,9 +23,7 @@
   outline: 0;
   background: var(--tlo);
   transform: translateX(-50%);
-  transition:
-    transform var(--czas-okno) var(--ease-out),
-    opacity var(--czas-okno) var(--ease-out);
+  transition: opacity var(--czas-okno) var(--ease-out);
 }
 .tlo[data-starting-style],
 .tlo[data-ending-style] {
@@ -34,7 +32,6 @@
 .okno[data-starting-style],
 .okno[data-ending-style] {
   opacity: 0;
-  transform: translateX(-50%) scale(0.97);
 }
 
 .naglowek {
@@ -265,11 +262,5 @@
 @media (max-width: 68.74em) {
   .tresc {
     grid-template-columns: minmax(0, 1fr);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .okno[data-starting-style],
-  .okno[data-ending-style] {
-    transform: translateX(-50%);
   }
 }

@@ -191,10 +191,7 @@
   outline: 0;
   background: var(--tlo);
   box-shadow: var(--cien);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-lista) var(--ease-out),
-    opacity var(--czas-lista) var(--ease-out);
+  transition: opacity var(--czas-lista) var(--ease-out);
 }
 .lista::-webkit-scrollbar {
   width: 8px;
@@ -206,7 +203,6 @@
 .lista[data-starting-style],
 .lista[data-ending-style] {
   opacity: 0;
-  transform: scale(0.96);
 }
 .listaWyboru {
   max-height: min(24rem, var(--available-height));
@@ -287,15 +283,11 @@
   background: var(--tekst);
   color: var(--tlo);
   font-size: var(--t-1);
-  transform-origin: var(--transform-origin);
-  transition:
-    transform var(--czas-dymek) var(--ease-out),
-    opacity var(--czas-dymek) var(--ease-out);
+  transition: opacity var(--czas-dymek) var(--ease-out);
 }
 .dymek[data-starting-style],
 .dymek[data-ending-style] {
   opacity: 0;
-  transform: scale(0.97);
 }
 .dymek[data-instant] {
   transition-duration: 0ms;
@@ -335,11 +327,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .przycisk:active:not([data-disabled]),
-  .lista[data-starting-style],
-  .lista[data-ending-style],
-  .dymek[data-starting-style],
-  .dymek[data-ending-style] {
+  .przycisk:active:not([data-disabled]) {
     transform: none;
   }
   .strzalka {

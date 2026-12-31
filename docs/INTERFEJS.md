@@ -777,7 +777,7 @@ Każdy moduł wystawia jeden komponent z `index.tsx` i ma własny plik `*.module
 - Skala pozioma tylko z `os-x.ts`. Nikt nie liczy `x → px` po swojemu.
 - Liczby tylko przez `format.ts`. Wartość nieskończona lub NaN to `–` z powodem.
 - Teksty krótkie, zwykłym językiem, zdaniami. Bez wersalików jako stylu, bez ozdobników. Przycisk mówi, co zrobi.
-- Dane się nie animują. Listy rosną spod klikniętego wiersza, menu z przycisku, pasek wysuwa się z brzegu, 180 do 240 ms, i każdy ruch da się zawrócić w połowie, według tokenów i skilla emil-design-eng, zawsze z wariantem `prefers-reduced-motion` i `:hover` tylko dla myszy.
+- Dane się nie animują. Listy rosną spod klikniętego wiersza, pasek wysuwa się z brzegu, 180 do 240 ms, a menu, okienka i okna pojawiają się od razu na swoim miejscu, samą przezroczystością, bo przyjmują już kliknięcia, i każdy ruch da się zawrócić w połowie, według tokenów i skilla emil-design-eng, zawsze z wariantem `prefers-reduced-motion` i `:hover` tylko dla myszy.
 - Zanim przyjdzie krój, tekst zajmuje tyle samo miejsca (`Sofia zastępcza` w `styl/baza.css`), więc przy wczytywaniu nic nie podjeżdża.
 - Program nie zgaduje, kim jest użytkownik: „ile wpisano”, a nie „ile wpisałeś”.
 - Każda rzecz dostępna myszą jest dostępna z klawiatury. Fokus jest widoczny.

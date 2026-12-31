@@ -22,7 +22,6 @@
 .powiadomienie[data-starting-style],
 .powiadomienie[data-ending-style] {
   opacity: 0;
-  transform: translateY(100%);
 }
 .powiadomienie[data-ending-style][data-swipe-direction='right'] {
   transform: translateX(calc(var(--toast-swipe-movement-x) + 100%));
@@ -81,11 +80,5 @@
 @media (hover: hover) and (pointer: fine) {
   .zamknij:hover {
     background: color-mix(in oklab, var(--tlo) 15%, var(--tekst));
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .powiadomienie[data-starting-style],
-  .powiadomienie[data-ending-style] {
-    transform: none;
   }
 }

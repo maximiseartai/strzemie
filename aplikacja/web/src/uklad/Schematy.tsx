@@ -10,7 +10,7 @@ import { NazwaUkladu } from '../klimat/NazwaUkladu.tsx';
 import { otworzKlimat } from '../klimat/stan.ts';
 import { zakonczGestUkladu, zmienUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Dodaj, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
+import { Dodaj, ListaMenu, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import { ZnakWykresow } from '../ui/znaki.tsx';
 import { polozObciazenie } from './gesty.ts';
 import { PoleWyboruUkladu } from './Pola.tsx';
@@ -123,11 +123,7 @@ function NowySchemat() {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk znak={Plus} rozwija><Dodaj />Schemat</Przycisk>} />
-      <Menu.Portal>
-        <Menu.Positioner className={NAKLADKA.warstwa} positionMethod="fixed" sideOffset={4} align="start">
-          <Menu.Popup className={NAKLADKA.menu}>{NOWE.map((n) => <Menu.Item key={n.dzialanie} className={NAKLADKA.pozycja} onClick={() => dodaj(n.dzialanie)}>{n.nazwa}</Menu.Item>)}</Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <ListaMenu>{NOWE.map((n) => <Menu.Item key={n.dzialanie} className={NAKLADKA.pozycja} onClick={() => dodaj(n.dzialanie)}>{n.nazwa}</Menu.Item>)}</ListaMenu>
     </Menu.Root>
   );
 }

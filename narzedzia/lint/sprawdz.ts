@@ -10,6 +10,7 @@ import { plikiRepo, umiejetnosciPozaOxlintem } from './pliki.ts';
 import { punktyBezTestu } from './punkty-norm.ts';
 import { PLIK_DLUGU, podwyzszenia, wczytajPodstawe } from './podstawa.ts';
 import { PRZEWIJANIE, sprawdzPrzewijanie } from './przewijanie.ts';
+import { sprawdzWarstwy } from './warstwy.ts';
 import { DYREKTYWA, GEST_POZA_WSPOLNYM, jestDlaOxlinta, NIECZYTELNY, NIEZNANY, sprawdzReszte, UKLAD_W_RUCHU, WIEDZA, type Uwaga } from './reszta.ts';
 import { RZAD_PRZYCISKOW, sprawdzRzedyPrzyciskow } from './rzad-przyciskow.ts';
 import { sprawdzTylkoKomputer, TYLKO_KOMPUTER } from './tylko-komputer.ts';
@@ -31,7 +32,7 @@ function sprawdz(pliki: readonly string[], doOxlinta: readonly string[]): Uwaga[
   return [...sprawdzOxlintem(doOxlinta), ...umiejetnosciPozaOxlintem().flatMap((plik) => sprawdzNaglowekUmiejetnosci(plik, readFileSync(plik, 'utf8'))), ...wiedzaWRepo(pliki), ...pozaGranica(pliki, (plik) => readFileSync(plik, 'utf8')), ...punktyBezTestu(pliki, (plik) => readFileSync(plik, 'utf8')), ...blizniaczeNazwy(pliki, (plik) => readFileSync(plik, 'utf8')), ...pliki.flatMap((plik) => {
     const wczytaj = (): string => readFileSync(plik, 'utf8');
 
-    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzTylkoKomputer(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
+    return [...sprawdzReszte(plik, wczytaj), ...pozaWlascicielem(plik, wczytaj), ...sprawdzOdstepy(plik, wczytaj), ...sprawdzPrzewijanie(plik, wczytaj), ...sprawdzWarstwy(plik, wczytaj), ...sprawdzTylkoKomputer(plik, wczytaj), ...sprawdzRzedyPrzyciskow(plik, wczytaj, (sciezka) => readFileSync(sciezka, 'utf8'))];
   })];
 }
 

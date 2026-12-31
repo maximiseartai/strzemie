@@ -11,7 +11,7 @@ import { jestZRamy } from '@strzemie/edycja/z-ramy';
 import { useWidok } from '../stan/widok.ts';
 import { DodajStrop, WierszStropu } from '../strop/index.tsx';
 import { WarstwyPodlogi } from '../strop/Podloga.tsx';
-import { Dodaj, Dymek, KRESKA, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
+import { Dodaj, Dymek, KRESKA, ListaMenu, NAKLADKA, Przycisk, Przyciski } from '../ui/index.tsx';
 import { LIMITY, MIN_ODCINEK_M, NAZWA_RODZAJU, bez, dodaj, dodajObciazenie, edytuj, stropObciazenia, zmienObciazenie, zmienRaz } from './edycja.ts';
 import { ZNAK_OBCIAZENIA } from './ikony.tsx';
 import { OPCJE_POCHODZENIA, wartoscObciazenia } from './opisy.ts';
@@ -79,16 +79,12 @@ function DodajObciazenie() {
   return (
     <Menu.Root>
       <Menu.Trigger render={<Przycisk znak={Plus} rozwija><Dodaj />Obciążenie</Przycisk>} />
-      <Menu.Portal>
-        <Menu.Positioner positionMethod="fixed" className={NAKLADKA.warstwa} sideOffset={4} align="start">
-          <Menu.Popup className={NAKLADKA.menu}>
-            {RODZAJE.filter((r) => !bez?.includes(r)).map((r) => {
-              const Znak = ZNAK_OBCIAZENIA[r];
-              return <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}><Znak strokeWidth={KRESKA} />{NAZWA_RODZAJU[r]}</Menu.Item>;
-            })}
-          </Menu.Popup>
-        </Menu.Positioner>
-      </Menu.Portal>
+      <ListaMenu>
+        {RODZAJE.filter((r) => !bez?.includes(r)).map((r) => {
+          const Znak = ZNAK_OBCIAZENIA[r];
+          return <Menu.Item key={r} className={NAKLADKA.pozycja} onClick={() => dodajRodzaj(r)}><Znak strokeWidth={KRESKA} />{NAZWA_RODZAJU[r]}</Menu.Item>;
+        })}
+      </ListaMenu>
     </Menu.Root>
   );
 }

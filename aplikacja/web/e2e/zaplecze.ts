@@ -110,6 +110,22 @@ function bezPikseliBryly(): void {
   Object.assign(CanvasRenderingContext2D.prototype, { drawImage: kopiujObraz });
 }
 
+function pilnujWarstw(): void {
+  const WARSTWA = '[role="menu"], [role="listbox"], [role="tooltip"], [role="dialog"]:not([data-powiadomienie]), [data-side][data-open]';
+  const RUSZA_TRESC = /^(?:transform|translate|scale|rotate|zoom|top|right|bottom|left|inset|margin|padding|width|height|(?:max|min)(?:Width|Height))/;
+
+  const sprawdz = ({ target }: Event): void => {
+    if (!(target instanceof Element) || !target.matches(WARSTWA)) return;
+    const klatki = target.getAnimations().flatMap(({ effect }) => (effect instanceof KeyframeEffect ? effect.getKeyframes() : []));
+    const winna = klatki.flatMap((klatka) => Object.keys(klatka)).find((wlasnosc) => RUSZA_TRESC.test(wlasnosc));
+
+    if (winna) console.error(`Warstwa przyjmuje już kliknięcia, a jeszcze zmienia ${winna}: ${target.outerHTML.slice(0, 200)}`);
+  };
+
+  document.addEventListener('transitionrun', sprawdz, true);
+  document.addEventListener('animationstart', sprawdz, true);
+}
+
 const BUDZET_TESTU_NA_GITHUBIE_S = 20;
 
 interface Zaplecze {
@@ -133,6 +149,7 @@ async function pilnuj(okno: BrowserContext, { spodziewane, rysujBryle, pierwszyR
     bledy.push(stack || message);
   });
   await okno.addInitScript(pilnujSzerokosci);
+  await okno.addInitScript(pilnujWarstw);
 
   if (!pierwszyRaz) await okno.addInitScript(bylTuJuz);
 
@@ -198,9 +215,28 @@ export async function otworzWidok(page: Page, nazwa: '3D' | 'Wykresy' | 'Próba'
 /** Menu pod nazwą belki. */
 export const menuBelki = (page: Page): Locator => page.locator('header button[aria-haspopup="menu"]').first();
 
+export const pozycjaMenu = (page: Page, nazwa: string): Locator => page.getByRole('menuitem', { name: nazwa, exact: true });
+
 export async function zMenu(page: Page, nazwa: string): Promise<void> {
   await menuBelki(page).click();
-  await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
+  await pozycjaMenu(page, nazwa).click();
+}
+
+export const dokonczRuch = (page: Page): Promise<void> => page.evaluate(() => {
+  for (const ruch of document.getAnimations()) if (ruch.effect?.getComputedTiming().iterations !== Infinity) ruch.finish();
+});
+
+export async function srodek(cel: Locator): Promise<[x: number, y: number]> {
+  const pole = await cel.boundingBox();
+
+  if (!pole) throw new Error('Tego elementu nie ma na ekranie.');
+
+  return [pole.x + pole.width / 2, pole.y + pole.height / 2];
+}
+
+export async function nacisnij(page: Page, cel: Locator): Promise<void> {
+  await page.mouse.move(...(await srodek(cel)));
+  await page.mouse.down();
 }
 
 export async function otworzPrzyklad(page: Page, nazwa: string): Promise<void> {

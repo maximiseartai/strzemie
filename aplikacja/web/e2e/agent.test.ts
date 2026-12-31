@@ -9,7 +9,7 @@ import { odczytajWynik, odKlienta, type Nazwa, type Wynik } from '../../../pakie
 import { bezUwag } from './axe.ts';
 import { teksty } from './lista.ts';
 import { zajetaCzescObrazu } from './obraz.ts';
-import { doDruku, expect, menuBelki, odpowiedz, otworzGrupe, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
+import { doDruku, expect, menuBelki, nacisnij, odpowiedz, otworzGrupe, pozycjaMenu, test, wpisz, zMenu, type Serwer } from './zaplecze.ts';
 
 const AGENT = resolve(import.meta.dirname, '../../serwer/dist/agent.mjs');
 
@@ -50,6 +50,23 @@ test('strona Agent mówi, kto połączył się ostatnio', async ({ page, serwer 
   const a = await klient(serwer);
   await a.wolaj('stan');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Ostatnio połączył się Claude Code');
+  await a.zamknij();
+});
+
+test('agent zmienia belkę pod otwartym menu: naciśnięta pozycja zostaje pod palcem', async ({ page, serwer }) => {
+  await page.goto('/');
+  await wlacz(page);
+  const a = await klient(serwer);
+  const { wersja } = await a.wolaj('stan');
+  await page.addStyleTag({ content: ':root { --czas-lista: 0s !important; }' });
+  await menuBelki(page).click();
+  await expect(pozycjaMenu(page, 'Szybki algorytm')).toBeVisible();
+  await nacisnij(page, pozycjaMenu(page, 'Szybki algorytm'));
+  await a.wolaj('zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 650 }] });
+  await expect(page.getByText(/^Agent: wysokość przekroju/)).toBeVisible();
+  await page.mouse.up();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(page.locator('[aria-current="page"]', { hasText: 'Szybki algorytm' })).toBeVisible();
   await a.zamknij();
 });
 

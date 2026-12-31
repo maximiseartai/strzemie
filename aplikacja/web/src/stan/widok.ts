@@ -138,6 +138,8 @@ export function przelaczNaWykresach(co: Exclude<NaWykresach, 'wykresy'>): void {
   useWidok.setState((s) => ({ x: null, naWykresach: s.naWykresach === co ? 'wykresy' : co }));
 }
 
+export const wrocDoDokumentu = (): void => useWidok.setState({ strona: 'belka' });
+
 export function pokazObliczenia(sprawdzenie: string): void {
   useWidok.setState({ strona: 'belka', widok: 'obliczenia', sprawdzenie, otwarte: null, x: null });
 }
