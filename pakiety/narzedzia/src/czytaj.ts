@@ -16,10 +16,14 @@ export async function czytaj({ okno, kto, przerwij }: Zlecajacy & { okno: OknoOd
   if (m.stan === 'odmowa') throw new BladNarzedzia(m.powod);
 
   if (m.stan !== 'migawka') throw new BladNarzedzia(KOMUNIKATY.nieOdpowiada);
+
+  if (id !== undefined && oknoWersji(m.wersja) !== id) throw new BladNarzedzia(KOMUNIKATY.nieMaTegoOkna);
   const tresc = poprawnaTresc(m.tresc);
 
   return { ...m, tresc, cel: cel(tresc, element) };
 }
+
+export const ZMIENIL_TUZ_PO = 'Użytkownik zmienił dokument tuż po tym, więc werdykt obejmuje też jego zmianę. Zanim coś zmienisz, wywołaj stan.';
 
 export function zrobione(o: Odpowiedz): string {
   switch (o.stan) {

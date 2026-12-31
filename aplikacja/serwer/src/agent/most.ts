@@ -1,7 +1,7 @@
 import type { Json } from '@strzemie/edycja/json';
 import { randomBytes } from 'node:crypto';
 import {
-  CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoWersji, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
+  CZEKAJ_NA_CZLOWIEKA_MS, CZEKAJ_NA_OKNO_MS, KOMUNIKATY, odmowa, oknoPolecenia, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie, type Zlecajacy,
 } from '@strzemie/narzedzia';
 
 export interface ZlecenieOkna {
@@ -66,7 +66,7 @@ export function nowyMost(adres: () => string, zegar: Zegar = ZEGAR_SYSTEMU): Mos
   };
 
   const wybierz = (p: Polecenie): Otwarte | Odpowiedz => {
-    const id = 'wersja' in p ? oknoWersji(p.wersja) : p.okno;
+    const id = oknoPolecenia(p);
     const [ostatnie] = podlaczone();
 
     if (!ostatnie) return { stan: 'brakOkna', adres: adres() };

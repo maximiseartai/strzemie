@@ -65,6 +65,8 @@ export const zPolecenie = z.discriminatedUnion('co', [
 
 export type Polecenie = z.infer<typeof zPolecenie>;
 
+export const oknoPolecenia = (p: Polecenie): string | undefined => ('wersja' in p ? oknoWersji(p.wersja) : p.okno);
+
 export const zEkran = z.object({
   strona: z.string(),
   widok: z.string(),
@@ -121,6 +123,7 @@ export const KOMUNIKATY = {
   brakOkna: (adres: string) => `Strzemię działa, ale żadne jego okno nie jest otwarte. Poproś użytkownika, żeby otworzył ${adres}, i wywołaj stan jeszcze raz.`,
   nieMaTegoOkna: 'Tego okna już nie ma: zamknięto je albo odświeżono. Nic nie zrobiono. Wywołaj stan i użyj nowej wersji.',
   zamknietoWTrakcie: 'Okno zamknięto albo odświeżono w trakcie. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
+  programZamkniety: 'Strzemię zostało zamknięte razem z dokumentem, na którym pracujesz. Nic nie policzono i nic nie zmieniono. Poproś użytkownika, żeby je uruchomił i otworzył jego okno, a potem wywołaj stan.',
   nieOdpowiada: 'Okno nie odpowiedziało na czas. Nie wiadomo, czy zmiana doszła, więc jej nie powtarzaj. Wywołaj stan i sprawdź.',
   czlowiekNieOdpowiedzial: 'Użytkownik nie potwierdził tego w oknie Strzemienia. Nic nie zrobiono.',
   zajete: 'Użytkownik właśnie coś przesuwa albo wpisuje. Nic nie zmieniono. Spróbuj za chwilę.',

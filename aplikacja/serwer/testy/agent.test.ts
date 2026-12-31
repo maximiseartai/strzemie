@@ -81,6 +81,28 @@ describe('stdio bez okna', () => {
     await drugi.zamknij();
     posprzataj(drugi);
   });
+  it.each(['stan', 'policz', 'oddaj', 'dobierz', 'zmien', 'bez wersji'] as const)('po zamknięciu programu %s odmawia, zamiast liczyć belkę startową', async (co) => {
+    const p = await wlaczony();
+    await udawaneOkno(p);
+    const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);
+    const stan = await wolaj(k, 'stan');
+    const { dane: { wersja } } = await wolaj(k, 'dokument', { wersja: stan.dane.wersja, zrob: { co: 'nowy', rodzaj: 'belka', wymiary: { dlugosc: 9 }, nazwa: 'Podciąg 9 m' } });
+    await p.zamknij();
+
+    const po = await {
+      stan: () => wolaj(k, 'stan', { okno: wersja.split('.')[0]! }),
+      policz: () => wolaj(k, 'policz', { wersja, pytanie: { o: 'sily' } }),
+      oddaj: () => wolaj(k, 'oddaj', { wersja, format: 'json' }),
+      dobierz: () => wolaj(k, 'dobierz', { wersja, czego: 'zbrojenie' }),
+      zmien: () => wolaj(k, 'zmien', { wersja, dzialania: [{ co: 'ustaw', gdzie: 'przekroj.h', wartosc: 700 }] }),
+      'bez wersji': () => wolaj(k, 'stan'),
+    }[co]();
+
+    expect(po.tekst).toMatch(/Strzemię zostało zamknięte.*Nic nie policzono/);
+    expect(po.blad).toBe(true);
+    await k.close();
+    posprzataj(p);
+  });
   it('wyłączony agent i inna wersja programu kończą się zdaniem, a nie liczeniem', async () => {
     const p = await program();
     const k = await KLIENCI['pakiet 2.6 na nowym protokole'].stdio(p);

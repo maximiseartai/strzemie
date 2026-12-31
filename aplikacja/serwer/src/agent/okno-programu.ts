@@ -1,97 +1,125 @@
-import { KOMUNIKATY, odmowa, oknoWersji, oknoWPamieci, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie } from '@strzemie/narzedzia';
+import type { Tresc } from '@strzemie/dokumenty';
+import { KOMUNIKATY, odmowa, oknoPolecenia, oknoWPamieci, zOdpowiedz, type Odpowiedz, type Okno, type Polecenie } from '@strzemie/narzedzia';
 import { z } from 'zod';
-import { odczytajPlik } from './plik.ts';
+import type { PlikAgenta } from './plik.ts';
 
 const zOdProgramu = z.object({ wersja: z.string(), odpowiedz: zOdpowiedz.nullable() });
 
-type OdProgramu = { stan: 'nieDziala' } | { stan: 'odpowiedz'; odpowiedz: Odpowiedz };
+const zOdrzuconePolaczenie = z.object({ cause: z.object({ code: z.literal('ECONNREFUSED') }) });
+
+type OdProgramu = { stan: 'nieDziala' } | { stan: 'zerwane' } | { stan: 'odpowiedz'; odpowiedz: Odpowiedz };
 
 const inneWersje = (program: string, nasza: string): string => `Strzemię ma wersję ${program}, a agent uruchomił wersję ${nasza}. Poproś użytkownika, żeby uruchomił agenta jeszcze raz.`;
 
 const ID_PAMIECI = 'pamiec';
 
-const dotyczyPamieci = (p: Polecenie): boolean => ('wersja' in p ? oknoWersji(p.wersja) : p.okno) === ID_PAMIECI;
+const TYLKO_CZYTA: ReadonlySet<Polecenie['co']> = new Set<Polecenie['co']>(['migawka', 'zapisane']);
 
 export interface OknoProgramu extends Okno {
   przedstaw(kto: string): Promise<void>;
+  wPamieci(): readonly Tresc[];
 }
 
-export function oknoProgramu(plik: string, wersja: string): OknoProgramu {
+export interface Polaczenie {
+  plik(): PlikAgenta | null;
+  wyslij(adres: string, o: RequestInit): Promise<Pick<Response, 'ok' | 'status' | 'text' | 'json'>>;
+}
+
+function bezOkna(o: OdProgramu): { adres: string | null } | null {
+  if (o.stan !== 'odpowiedz') return { adres: null };
+
+  return o.odpowiedz.stan === 'brakOkna' ? { adres: o.odpowiedz.adres } : null;
+}
+
+export function oknoProgramu({ plik, wyslij: zapytaj }: Polaczenie, wersja: string): OknoProgramu {
   const pamiec = oknoWPamieci(undefined, ID_PAMIECI);
-  let doPrzeniesienia = false;
+  let przeniesione = 0;
   let byloOkno = false;
 
-  const bezOkna = (o: OdProgramu): { adres: string | null } | null => {
-    if (o.stan === 'nieDziala') return { adres: null };
-
-    return o.odpowiedz.stan === 'brakOkna' && !byloOkno ? { adres: o.odpowiedz.adres } : null;
-  };
-
   const wyslij = async (kto: string, polecenie: Polecenie | null, przerwij?: AbortSignal): Promise<OdProgramu> => {
-    const dane = odczytajPlik(plik);
+    const dane = plik();
 
     if (!dane) return { stan: 'odpowiedz', odpowiedz: odmowa(KOMUNIKATY.wylaczony) };
 
     if (!dane.adres) return { stan: 'nieDziala' };
 
-    const odp = await fetch(`${dane.adres}/okno`, {
+    const odp = await zapytaj(`${dane.adres}/okno`, {
       method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${dane.token}` }, body: JSON.stringify({ kto, polecenie }), ...(przerwij && { signal: przerwij }),
-    }).catch((cause: unknown) => {
+    }).then(async (o) => ({ ok: o.ok, status: o.status, tresc: await o.text() })).catch((cause: unknown) => {
       if (przerwij?.aborted) throw cause;
 
-      return null;
+      return zOdrzuconePolaczenie.safeParse(cause).success ? 'nieDziala' : 'zerwane';
     });
 
-    if (!odp || odp.status === 404) return { stan: 'nieDziala' };
+    if (odp === 'nieDziala' || odp === 'zerwane') return { stan: odp };
 
-    if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(await odp.text()) };
-    const w = zOdProgramu.safeParse(await odp.json());
+    if (odp.status === 404) return { stan: 'nieDziala' };
+
+    if (!odp.ok) return { stan: 'odpowiedz', odpowiedz: odmowa(odp.tresc) };
+    const w = zOdProgramu.safeParse(JSON.parse(odp.tresc));
 
     if (!w.success || w.data.wersja !== wersja) return { stan: 'odpowiedz', odpowiedz: odmowa(inneWersje(w.success ? w.data.wersja : 'inną', wersja)) };
-    const { odpowiedz } = w.data;
-    byloOkno ||= odpowiedz?.stan === 'migawka';
 
-    return { stan: 'odpowiedz', odpowiedz: odpowiedz ?? { stan: 'nic' } };
+    return { stan: 'odpowiedz', odpowiedz: w.data.odpowiedz ?? { stan: 'nic' } };
   };
+
+  const doPrzeniesienia = (): readonly Tresc[] => pamiec.prace().slice(przeniesione);
 
   const przenies = async (kto: string, przerwij: AbortSignal): Promise<Odpowiedz | null> => {
     const teraz = await wyslij(kto, { co: 'migawka' }, przerwij);
 
-    if (teraz.stan === 'nieDziala' || bezOkna(teraz)) return null;
+    if (teraz.stan !== 'odpowiedz' || bezOkna(teraz)) return null;
 
     if (teraz.odpowiedz.stan !== 'migawka') return teraz.odpowiedz;
-    const po = await wyslij(kto, { co: 'otworz', wersja: teraz.odpowiedz.wersja, tresc: pamiec.tresc(), opis: 'projekt z pracy bez okna' }, przerwij);
+    let { wersja: naEkranie } = teraz.odpowiedz;
 
-    if (po.stan === 'nieDziala') return null;
+    for (const tresc of doPrzeniesienia()) {
+      const po = await wyslij(kto, { co: 'otworz', wersja: naEkranie, tresc, opis: 'projekt z pracy bez okna' }, przerwij);
 
-    if (po.odpowiedz.stan !== 'zrobiono') return po.odpowiedz;
-    doPrzeniesienia = false;
+      if (po.stan !== 'odpowiedz') return null;
 
-    return { stan: 'zrobiono', wersja: po.odpowiedz.wersja };
+      if (po.odpowiedz.stan !== 'zrobiono') return po.odpowiedz;
+      przeniesione++;
+      naEkranie = po.odpowiedz.wersja;
+    }
+
+    byloOkno = true;
+
+    return { stan: 'zrobiono', wersja: naEkranie };
   };
 
   return {
     wykonaj: async (polecenie, zlecajacy) => {
       const { kto, przerwij } = zlecajacy;
 
-      if (doPrzeniesienia) {
-        const przeniesione = await przenies(kto, przerwij);
+      if (doPrzeniesienia().length > 0) {
+        const wOknie = await przenies(kto, przerwij);
 
-        if (przeniesione && przeniesione.stan !== 'zrobiono') return przeniesione;
+        if (wOknie && wOknie.stan !== 'zrobiono') return wOknie;
 
-        if (przeniesione && dotyczyPamieci(polecenie)) return odmowa(`Strzemię już działa i ten projekt jest teraz otwarty w jego oknie, w wersji ${przeniesione.wersja}. Nic więcej nie zmieniono. Powtórz to z tą wersją.`);
+        if (wOknie && oknoPolecenia(polecenie) === ID_PAMIECI) return odmowa(`Strzemię już działa i ten projekt jest teraz otwarty w jego oknie, w wersji ${wOknie.wersja}. Nic więcej nie zmieniono. Powtórz to z tą wersją.`);
       }
 
       const o = await wyslij(kto, polecenie, przerwij);
       const brak = bezOkna(o);
 
-      if (o.stan === 'odpowiedz' && !brak) return o.odpowiedz;
-      const wynik = await pamiec.wykonaj(polecenie, zlecajacy);
+      if (o.stan === 'odpowiedz' && !brak) {
+        byloOkno ||= o.odpowiedz.stan !== 'odmowa';
 
-      if (wynik.stan === 'zrobiono') doPrzeniesienia = true;
+        return o.odpowiedz;
+      }
+
+      if (byloOkno) {
+        if (o.stan === 'odpowiedz') return o.odpowiedz;
+
+        return odmowa(o.stan === 'zerwane' && !TYLKO_CZYTA.has(polecenie.co) ? KOMUNIKATY.zamknietoWTrakcie : KOMUNIKATY.programZamkniety);
+      }
+
+      const wynik = await pamiec.wykonaj(polecenie, zlecajacy);
 
       return wynik.stan === 'migawka' && brak ? { ...wynik, bezOkna: brak } : wynik;
     },
     przedstaw: async (kto) => { await wyslij(kto, null); },
+    wPamieci: doPrzeniesienia,
   };
 }

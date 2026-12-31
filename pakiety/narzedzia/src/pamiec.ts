@@ -2,18 +2,20 @@ import type { Tresc } from '@strzemie/dokumenty';
 import { zachowajWspolne, zeSladem } from '@strzemie/edycja/slad';
 import { projektStartowy } from '@strzemie/silnik';
 import { poprawnaTresc } from './czytnik.ts';
-import { odmowa, type Odpowiedz, type Okno, type Polecenie } from './okno.ts';
+import { KOMUNIKATY, odmowa, oknoPolecenia, type Odpowiedz, type Okno, type Polecenie } from './okno.ts';
 
 const BRAK_OKNA = 'To działa tylko w oknie Strzemienia, a żadne nie jest otwarte. Poproś użytkownika, żeby uruchomił i otworzył Strzemię.';
 
 export interface OknoWPamieci extends Okno {
   tresc(): Tresc;
+  prace(): readonly Tresc[];
   krokow(): number;
   zmienJakCzlowiek(tresc: Tresc): void;
 }
 
 export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec', bezOkna = true): OknoWPamieci {
   let teraz = poczatek;
+  let odlozone: readonly Tresc[] = [];
   let licznik = 1;
   let ostatnio = 'otwarto dokument';
   let przeszlosc: Tresc[] = [];
@@ -35,7 +37,11 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     return wstaw(t, co);
   };
 
+  const prace = (): readonly Tresc[] => (teraz === poczatek ? odlozone : [...odlozone, teraz]);
+
   const wykonaj = (p: Polecenie, kto: string): Odpowiedz => {
+    if ((oknoPolecenia(p) ?? id) !== id) return odmowa(KOMUNIKATY.nieMaTegoOkna);
+
     if (p.co === 'migawka') {
       return {
         stan: 'migawka', wersja: wersja(), tresc: structuredClone(teraz), ekran: { strona: 'dokument', widok: '3d', otwartyElement: null, zaznaczone: null, widoczne: true }, historia: { cofnij: przeszlosc.length > 0, ponow: przyszlosc.length > 0 },
@@ -76,7 +82,7 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
       }
 
       case 'otworz':
-        [przeszlosc, przyszlosc] = [[], []];
+        [odlozone, przeszlosc, przyszlosc] = [prace(), [], []];
 
         return wstaw(zeSladem(null, poprawnaTresc(p.tresc), { kto, kiedy, co: p.opis }), p.opis);
       case 'otworzZapisany':
@@ -90,5 +96,5 @@ export function oknoWPamieci(poczatek: Tresc = projektStartowy(), id = 'pamiec',
     }
   };
 
-  return { wykonaj: async (p, { kto }) => wykonaj(p, kto), tresc: () => teraz, krokow: () => przeszlosc.length, zmienJakCzlowiek: (t) => { zmien(t, 'użytkownik zmienił dokument'); } };
+  return { wykonaj: async (p, { kto }) => wykonaj(p, kto), tresc: () => teraz, prace, krokow: () => przeszlosc.length, zmienJakCzlowiek: (t) => { zmien(t, 'użytkownik zmienił dokument'); } };
 }
