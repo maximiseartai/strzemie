@@ -252,7 +252,7 @@
   max-width: 44ch;
 }
 
-/* Obok palca dymek zakryłby pół belki. W wąskim oknie leży płasko u góry, a wskazany element ma obrys. */
+/* Na wąskim rysunku dymek obok kursora zakryłby pół belki, więc leży płasko u góry, a wskazany element ma obrys. */
 @container (max-width: 35em) {
   .dymekSceny {
     right: var(--odstep-kontrolki);
@@ -264,7 +264,7 @@
   .pasek {
     width: 5rem;
   }
-  /* Słowo zasłoniłoby pół podpory, a dotknięcie belki i tak otwiera przekrój. */
+  /* Słowo zasłoniłoby pół podpory, a klik w belkę i tak otwiera przekrój. */
   .coOtwiera {
     display: none;
   }

@@ -60,7 +60,7 @@ Najpierw badanie narzędzi, które już ją mają: jak wygląda i jak się nią 
 
 ## Skala wizualna
 
-Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, pisma albo grubości spoza skali, a `npm run lint` odstęp, linię, ramkę i promień. Test dostępności mierzy na każdym ekranie, w trzech szerokościach, czy sąsiednie rzeczy dzieli co najmniej 4 px, czy napisy na siebie nie wchodzą i czy palec ma 44 px.
+Wartości stoją tylko w `aplikacja/web/src/styl/tokeny.css`. Test `aplikacja/web/testy/styl.test.ts` zgłasza plik i wiersz, gdy ktoś użyje koloru, pisma albo grubości spoza skali, a `npm run lint` odstęp, linię, ramkę i promień. Test dostępności mierzy na każdym ekranie, w trzech szerokościach, czy sąsiednie rzeczy dzieli co najmniej 4 px i czy napisy na siebie nie wchodzą.
 Nowej wartości się nie dodaje. Bierze się najbliższą, a gdy żadna nie pasuje, poprawia się układ.
 
 | Token | Wartość | Do czego |
@@ -273,6 +273,19 @@ Podstawa: [STOPA.md](STOPA.md). Katalog `stopa/`. Część kalkulatorów stóp o
 - **Podejście 2\*** znamy z cytatu z polskiego załącznika do Eurokodu 7, a nie z jego tekstu. Mówi to jedno zdanie w zakładce Norma i przy nośności gruntu w Obliczeniach.
 - **Ze słupa** przychodzi się z gotowymi zestawami sił (`stan/na-stope.ts`), a wraca strzałką nad odpowiedzią. Stopa jest wtedy osobnym dokumentem. Pod słupem ramy z obwiednią jest jej częścią: siły są do odczytania, bo zmienia się je w ramie.
 
+### Belka stalowa
+
+Katalog `stal/`. Dokumentem jest rama z jednym prętem i elementem `belkaStalowa`, więc profil i materiał stoją tylko w pręcie, a gatunek i to, kto trzyma pas, w elemencie.
+
+- **Pierwsze pytanie** brzmi „Kto trzyma górny pas?”, bo od niego zależy, czy ta sama belka wytrzyma. Stoi pod odpowiedzią, nad danymi, i razem z nimi mieści się w oknie 1280×640 bez przewijania.
+- **Kształt jest z obliczeń.** Belka ugina się i skręca tak, jak wychodzi z energii. Wychylenie to łuk z tablicy 5.1 powiększony przez obciążenie. Ugięcie na rysunku jest zawsze 10 razy większe, a wychylenie rośnie coraz wolniej, żeby belka przed momentem krytycznym nie wyglądała jak po nim.
+- **Ucieczka** rusza po puszczeniu, nigdy w ręku, zaczyna się powoli i przyspiesza. Zdanie nad belką mówi, że to, jak daleko ucieknie, jest pokazem. Ruch przerywa każda zmiana i idzie on dalej bez skoku (`stal/ruch.ts`). Kto prosi o mniej ruchu, widzi od razu gotowy kształt.
+- **Bliższa połowa stropu** jest odcięta do samego obrysu, bo cała zasłaniała pas, o którym jest ten ekran.
+- **Kolor** to naprężenie: górny pas jest ściskany i dlatego ucieka.
+- **Co się chwyta.** Belkę poprzeczną, wzdłuż pasa, co 5 cm, z Alt co 1 cm. Nie przechodzi przez sąsiednią. Odpowiedź, kształt i proponowany profil zmieniają się pod ręką.
+- **Profil stoi**, a obok jest najlżejszy, który wystarcza. Program nigdy nie zmienia go sam.
+- **Dwie drogi.** W Normie obok nośności z momentu krytycznego stoi ta z metody uproszczonej 6.3.2.4, bo jej uczy się na projektach.
+
 ### Strop
 
 Podstawa: [STROP.md](STROP.md) i projekty z zajęć z konstrukcji betonowych. Katalog `teczka/`. Obejrzane narzędzia: Calcs.com łączy reakcję z następnym elementem listą w formularzu, StructLoads i LoadTakedown zbierają obciążenie z powierzchni wprost na słup. Żadne z nich w swoich opisach nie pozwala postawić siły w dowolnym punkcie podłogi i zobaczyć liczby na każdym styku.
@@ -370,6 +383,15 @@ Na stropie:
 | Enter | otwiera zaznaczoną sztukę |
 | Delete | usuwa zaznaczony element |
 | Esc | przerywa gest, zdejmuje siłę albo zaznaczenie, a w otwartym elemencie wraca do stropu |
+
+Na belce stalowej:
+
+| Klawisz | Działanie |
+| --- | --- |
+| D, O, Q, K, M | rozpiętość, strop, użytkowe, profil, stal |
+| strzałki na belce poprzecznej | ruch o 5 cm, z Alt o 1 cm |
+| Delete | usuwa belkę poprzeczną |
+| Esc | przerywa ruch, a potem zamyka otwartą grupę |
 
 Na ścianie i płycie:
 
@@ -691,6 +713,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `uklad/` | konstrukcja z prętów: ekran startowy, rysowanie, bryła, wykresy i otwieranie rygla jak belki. `model.ts` zmienia dokument czystymi funkcjami, `gesty.ts` zamienia ruch myszy i palca na te zmiany, `belka.ts` wycina rygiel, `schematy.ts` zna symbole i relacje schematów, a `obwiednia.ts` pamięta policzoną obwiednię |
 | `slup/` | słup: bryła z siłą, krzywa M-N, przekrój z prętami do ciągnięcia, trzy długości wyboczeniowe, próba i obliczenia. `model.ts` zmienia dokument, `wynik.ts` pamięta rachunek, `prety.ts` zamienia ruch pręta na zbrojenie |
 | `stopa/` | stopa i ława: bryła z naciskiem gruntu, rzut, przekrój, przebicie, dobór i obliczenia. `model.ts` zmienia dokument, `ruchy.ts` mówi, co znaczy pociągnięcie każdej rzeczy, `przestrzen.ts` ma wspólne punkty bryły i uchwytów |
+| `stal/` | belka stalowa: bryła w obliczonym kształcie, pytanie o górny pas, dane, obliczenia. `ksztalt.ts` zamienia wynik na przekroje na rysunku, `ruch.ts` prowadzi je sprężynami, `klatki.ts` liczy klatki |
 | `teczka/` | strop: rzut z liniami, bryły z drogą siły, lista elementów i zestawienie sił. `geometria.ts` układa bryły i strumień, `linie.ts` i `polaczenia.ts` zmieniają dokument czystymi funkcjami, `elementy.ts` zamienia płytę i żebro na belkę i z powrotem, `sprawdzanie.ts` pilnuje sprawdzeń w tle |
 | `opis/` | opis obliczeń stropu do druku. `tresc.ts` zbiera wyniki pozycji, `pozycja.tsx` układa rozdziały, `brakuje.ts` mówi, co trzeba dopisać. Kartki i ich podział są z `notka/` |
 | `powierzchnia/` | ściana i płyta. `model.ts` zmienia dokument czystymi funkcjami, `licz.ts` liczy wszystko, co widać, w wątku z `pracownik.ts`, `rozmieszczenie.ts` mówi rysunkowi i ręce, gdzie co stoi, a `gesty.ts` zamienia ruch na zmiany |

@@ -1,4 +1,5 @@
 import { bezUwag } from './axe.ts';
+import { jestObok } from './lista.ts';
 import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { rysunek } from './rysownik.ts';
 import { expect, test, wpisz } from './zaplecze.ts';
@@ -28,7 +29,7 @@ test('nośność graniczna ramy: nazwany mechanizm, tyle kółek co przegubów, 
 
   const zatrzymaj = opis.getByRole('button', { name: 'Zatrzymaj ruch' });
 
-  if (await zatrzymaj.isVisible()) await zatrzymaj.click();
+  if (await jestObok(opis, zatrzymaj)) await zatrzymaj.click();
   await bezUwag(page, 'nośność graniczna ramy');
   expect(await bledyOdstepow(page)).toEqual([]);
 });

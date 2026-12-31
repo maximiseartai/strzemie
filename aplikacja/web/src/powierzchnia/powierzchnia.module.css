@@ -238,6 +238,17 @@
 p.zleZdanie {
   color: var(--zle);
 }
+.miejsceNaDopisek {
+  display: grid;
+}
+.miejsceNaDopisek::before {
+  visibility: hidden;
+  content: attr(data-miejsce-na);
+}
+.miejsceNaDopisek::before,
+.miejsceNaDopisek > span {
+  grid-area: 1 / 1;
+}
 
 /* Trzy siatki obok siebie, od rzadkiej do gęstej. */
 .siatki {

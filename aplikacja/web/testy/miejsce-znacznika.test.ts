@@ -14,6 +14,7 @@ const EKRANY = {
   '820': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 0, waski: false },
   '820 niskie': { szer: 820, wys: 500, lewo: 320, prawo: 0, dol: 0, waski: false },
   '820 z paskiem': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 320, waski: false },
+  '1280 niskie': { szer: 1280, wys: 592, lewo: 320, prawo: 0, dol: 0, waski: false },
   '1440': { szer: 1440, wys: 850, lewo: 320, prawo: 0, dol: 0, waski: false },
   '1440 z paskiem': { szer: 1440, wys: 850, lewo: 320, prawo: 360, dol: 0, waski: false },
 } as const satisfies Record<string, Ekran>;

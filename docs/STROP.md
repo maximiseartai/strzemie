@@ -67,6 +67,8 @@ interface Teczka {
 
 `Plyta` to `Projekt` pasma 1 m, w którym inaczej zapisuje się tylko przekrój i pręty: `grubosc` zamiast `przekroj`, a grupa prętów ma `rozstaw` zamiast `liczba`. Materiały, środowisko, podpory i obciążenia mają te same pola pod tymi samymi nazwami, więc służą im te same pola na ekranie. Obciążenia są w kN/m pasma, czyli liczbowo w kN/m².
 
+Podłoga płyty to jedno obciążenie stałe. Jej warstwy zapisuje to samo pole `zeStropu`, którego używa belka i rygiel ramy, z pasmem 1 m, więc suma w kN/m² jest wprost obciążeniem płyty. Sama liczba, bez warstw, zapisuje się tak jak dawniej, a lista pokazuje ją jako jedną warstwę. Podłogę zmienia tylko `zPodloga`, z ekranu i od agenta: w stropie wstępnym dobiera od nowa wymiary, a w stropie z wybranymi wymiarami rusza samo obciążenie.
+
 `analizujPlyte(plyta)` oddaje ten sam typ co `analizuj(projekt)`, więc wykresy, przekrój, ślad obliczeń i zapas działają bez zmian. Różnice:
 
 - pręty „φ8 co 190” mają w pasmie dokładnie 1000/190 pręta. Pole, średnica i rozstaw są prawdziwe, niczego nie zaokrąglamy do sztuk,

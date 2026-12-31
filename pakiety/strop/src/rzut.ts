@@ -2,8 +2,9 @@
  * Rzut odczytany z teczki. Nie jest zapisany, więc linie, które przeciąga się na ekranie, zawsze pochodzą z podpór i połączeń, a po zmianie
  * wracają do nich. Elementy dołożone do stropu ręcznie przechodzą przez tę zmianę bez szwanku.
  */
-import { geometriaPrzekroju } from '@strzemie/silnik';
+import { geometriaPrzekroju, type Plyta } from '@strzemie/silnik';
 import { dlugoscPlyty } from './bilans.ts';
+import { jedyneObciazenie, warstwyObciazenia, zWarstwami, type ObciazeniePodlogi } from './podloga.ts';
 import type { Rzut, Zalozenia } from './rozstawienie.ts';
 import { zalozeniaDomyslne } from './rozstawienie.ts';
 import { ileSztuk, type Element, type Teczka } from './schemat.ts';
@@ -61,9 +62,8 @@ export function zalozeniaTeczki(t: Teczka): Zalozenia {
   if (!plyta) return domyslne;
   const rowne = plyta.obciazenia.flatMap((o) => (o.rodzaj === 'liniowe' ? [o] : []));
   const zmienne = rowne.filter((o) => o.dzialanie !== 'G');
-  const suma = (lista: typeof rowne) => lista.reduce((s, o) => s + Math.max(o.q1, o.q2), 0);
   return {
-    g: suma(rowne.filter((o) => o.dzialanie === 'G')), q: suma(zmienne), dzialanie: zmienne[0]?.dzialanie ?? domyslne.dzialanie, beton: plyta.materialy.beton, stal: plyta.materialy.stalPodluzna,
+    warstwy: rowne.flatMap((o) => (o.dzialanie === 'G' ? warstwyObciazenia(o) : [])), q: zmienne.reduce((s, o) => s + Math.max(o.q1, o.q2), 0), dzialanie: zmienne[0]?.dzialanie ?? domyslne.dzialanie, beton: plyta.materialy.beton, stal: plyta.materialy.stalPodluzna,
     otulinaPlyty: plyta.zbrojenie.otulina, otulinaBelek: zebro?.zbrojenie.otulina ?? domyslne.otulinaBelek, wysokoscSlupa: slup?.wysokosc ?? domyslne.wysokoscSlupa, oporGruntu: grunt?.rodzaj === 'opor' ? grunt.q : domyslne.oporGruntu,
     parametry: plyta.parametry,
   };
@@ -81,6 +81,31 @@ export function zRzutem(t: Teczka, rzut: Rzut, zalozenia = zalozeniaTeczki(t)): 
   // Odczyt rzutu kosztuje tyle co jego złożenie, a przy ciąganiu linii pyta się o niego w tej samej klatce.
   pamiec.set(wynik, { rzut, zalozenia, wstepny });
   return wynik;
+}
+
+type ZmianaPodlogi = Partial<Pick<Zalozenia, 'warstwy' | 'q'>>;
+
+function wPlycie(plyta: Plyta, { warstwy, q }: ZmianaPodlogi): Plyta | null {
+  const zmienione = new Map<string, ObciazeniePodlogi>();
+  const [stale, zmienne] = [jedyneObciazenie(plyta, 'stale'), jedyneObciazenie(plyta, 'zmienne')];
+
+  if ((warstwy && !stale) || (q !== undefined && !zmienne)) return null;
+
+  if (warstwy && stale) zmienione.set(stale.id, zWarstwami(stale, warstwy));
+
+  if (q !== undefined && zmienne) zmienione.set(zmienne.id, { ...zmienne, q1: q, q2: q });
+
+  return { ...plyta, obciazenia: plyta.obciazenia.map((o) => zmienione.get(o.id) ?? o) as Plyta['obciazenia'] };
+}
+
+export function zPodloga(t: Teczka, zmiana: ZmianaPodlogi): Teczka | null {
+  const e = jest(t, 'plyta', 'plyta');
+  const plyta = e ? wPlycie(e.plyta, zmiana) : null;
+
+  if (!plyta) return null;
+  const r = rzutTeczki(t);
+
+  return r?.wstepny ? zRzutem(t, r.rzut, { ...r.zalozenia, ...zmiana }) : { ...t, elementy: t.elementy.map((q) => (q === e ? { ...e, plyta } : q)) };
 }
 
 export interface BetonStropu {

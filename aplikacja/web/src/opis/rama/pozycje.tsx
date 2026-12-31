@@ -183,6 +183,8 @@ function tresc(o: OpisRamy, { element: e, rachunek: r }: PozycjaRamy, pelne: boo
 
   const obciazenia = w ? <ObciazeniaPreta u={u} w={w} idPreta={e.prety[0]!} /> : NIC;
 
+  if (e.rodzaj === 'belkaStalowa') return { geometria: [], obciazenia, silyPrzedWykresami: [] };
+
   if (e.rodzaj === 'belka') return { geometria: [['Między węzłami', `${pret(u, e.prety[0]!).od} i ${pret(u, e.prety.at(-1)!).do}`]], obciazenia, silyPrzedWykresami: silyRygla(o, e.prety[0]!), ...zbrojenieRygla(o, e.prety[0]!) };
 
   return { geometria: samodzielny ? geometriaSamegoSlupa(u, e) : geometriaSlupa(u, e), obciazenia: samodzielny ? <Kawalki><PodaneSilySlupa u={u} /></Kawalki> : obciazenia, silyPrzedWykresami: r.rodzaj === 'slup' && r.wynik?.ok ? zestawySlupa(o, e, r.wynik, pelne) : [] };

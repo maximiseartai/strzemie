@@ -1,7 +1,7 @@
 /** Podpory i przeguby: każdy rodzaj zmienia wynik tak, jak liczy silnik, a wszystko da się zrobić myszą i klawiaturą. */
 import type { Locator, Page } from '@playwright/test';
 import { analizuj, RODZAJE_PODPOR, RODZAJE_PRZEGUBOW, type IdRodzajuPodpory, type IdRodzajuPrzegubu, type Projekt, type RodzajPodpory } from '@strzemie/silnik';
-import { ile, odczytaj } from './lista.ts';
+import { ile, jestObok, odczytaj } from './lista.ts';
 import { pl, policz, STARTOWA, szczyt } from './silnik.ts';
 import { dane, expect, odpowiedz, otworzGrupe, otworzWidok, przeciagnij, test, wpisz, wykres, zamknijGrupe, zapisana, zMenu } from './zaplecze.ts';
 
@@ -18,7 +18,7 @@ async function rozwin(page: Page, nazwa: RegExp): Promise<void> {
 async function wybierzPodpore(page: Page, rodzaj: IdRodzajuPodpory): Promise<void> {
   const { nazwa, inaczej }: RodzajPodpory = RODZAJE_PODPOR[rodzaj];
   const opcja = rodzajPodpory(page).getByRole('button', { name: inaczej ? `${nazwa}, ${inaczej}` : nazwa, exact: true });
-  if (!(await opcja.isVisible())) await page.getByRole('button', { name: 'Rzadsze podpory' }).click();
+  if (!(await jestObok(rodzajPodpory(page), opcja))) await page.getByRole('button', { name: 'Rzadsze podpory' }).click();
   await opcja.click();
   await expect(opcja).toHaveAttribute('aria-pressed', 'true');
 }

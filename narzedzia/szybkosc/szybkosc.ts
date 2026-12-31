@@ -172,6 +172,8 @@ for (const pomiar of badane.toSorted((a, b) => mediana(b.spowolnienia) - mediana
     bledy.push(`${opis}: wolniejszy o ponad ${100 * PROG_SPOWOLNIENIA}%.`);
   } else if (jaki === 'za duży szum') {
     bledy.push(`${opis}: za duży szum, żeby rozstrzygnąć. Powtórz, gdy komputer będzie mniej zajęty.`);
+  } else if (jaki === 'w normie mimo szumu') {
+    ostrzezenia.push(`${opis}: maszyna mierzyła bardzo nierówno, więc wierzymy tylko medianie.`);
   }
 
   const przekroczenie = przekroczenieGranicy({

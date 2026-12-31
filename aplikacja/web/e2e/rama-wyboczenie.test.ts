@@ -4,6 +4,7 @@ import { zbudujZaczatek } from '@strzemie/edycja/zaczatki';
 import { bezUwag } from './axe.ts';
 import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { rysunek } from './rysownik.ts';
+import { jestObok } from './lista.ts';
 import { expect, test } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
@@ -31,7 +32,7 @@ test('wyboczenie ramy: mnożnik z silnika, postać w ruchu, który da się zatrz
 
   const zatrzymaj = opis.getByRole('button', { name: 'Zatrzymaj ruch' });
 
-  if (await zatrzymaj.isVisible()) {
+  if (await jestObok(opis, zatrzymaj)) {
     const przed = await ksztalt();
 
     await expect.poll(ksztalt).not.toBe(przed);

@@ -4,7 +4,8 @@ import { CloudSnow, Lock, Pause, Play, Plus } from 'lucide-react';
 import { halaZRamy } from '@strzemie/klimat';
 import { liczonaSprezyscie } from '@strzemie/edycja/zastrzezenia';
 import { analizuj, zapasBelki, type StanKombinacji } from '@strzemie/silnik';
-import { ciagPreta, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
+import { odpowiedzStali } from '../stal/slowa.ts';
+import { ciagPreta, policzBelkeStalowa, zmienUklad as wykonajZmiany, type Uklad, type UkladZmienny, type ZmianaUkladu } from '@strzemie/uklady';
 import { Ostrzezenia } from '../powloka/Ostrzezenia.tsx';
 import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
 import { zJednostka } from '../format.ts';
@@ -60,6 +61,15 @@ function ocen(u: Uklad): OcenaRygla[] {
         const { zdanie, przekroczony } = odpowiedz({ sprawdzenia: w.s.wynik.sprawdzenia, zapas: w.zapas });
 
         return [{ pret: id, wytrzyma: przekroczony === null, zdanie: oPrecie(zdanie, nazwaPreta(u, p)) }];
+      }
+
+      if (e.rodzaj === 'belkaStalowa') {
+        const w = policzBelkeStalowa(u, e.id);
+
+        if (!w.ok) return [];
+        const { zdanie, przekroczony } = odpowiedzStali(w);
+
+        return [{ pret: id, wytrzyma: przekroczony === null, zdanie: zdanie.replace(w.belka.przekroj.nazwa, nazwaRygla(u, p)) }];
       }
 
       if (!daSieOtworzyc(u, p)) return [];

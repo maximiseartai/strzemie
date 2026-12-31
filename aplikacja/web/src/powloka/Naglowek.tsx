@@ -14,7 +14,7 @@ import {
 import type { PowodBraku } from '../api/klient.ts';
 import { otworzPorownanie } from '../porownanie/index.tsx';
 import { useKrotka } from '../stan/krotka.ts';
-import { jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
+import { jestSamaBelkaStalowa, jestSamymSlupem, useSlupNaEkranie, useUklad as useKonstrukcja } from '../stan/uklad.ts';
 import { otworzZakladke, pokazPanel, useWidok, zamknijPanel } from '../stan/widok.ts';
 import { useJestRysunek } from '../stan/rysunek.ts';
 import { useWydruk } from '../stan/wydruk.ts';
@@ -91,7 +91,7 @@ function Belka({ wydruki, nowa = false }: { wydruki?: Wydruki; nowa?: boolean })
   const konstrukcja = useDokument((d) => !jestBelka(d.tresc));
   const zPretow = useDokument((d) => jestUkladem(d.tresc));
   const zelbetowa = useDokument((d) => jestUkladem(d.tresc) && maCoBronic(d.tresc));
-  const dopelniacz = useDokument((d) => (jestUkladem(d.tresc) && jestSamymSlupem(d.tresc) ? 'słupa' : slowa(d.tresc).dopelniacz));
+  const dopelniacz = useDokument((d) => (jestUkladem(d.tresc) && jestSamymSlupem(d.tresc) ? 'słupa' : jestUkladem(d.tresc) && jestSamaBelkaStalowa(d.tresc) ? 'belki' : slowa(d.tresc).dopelniacz));
   // „Znajdź belkę” i porównanie z innym wynikiem liczą belkę, która stoi sama, a porównanie wersji stawia obok siebie dwie takie belki. Konstrukcja z prętów jeszcze go nie ma.
   const zmieniona = useDokument((d) => d.zmieniony) && !konstrukcja;
   const [zmiana, ustawZmiane] = useState(false);

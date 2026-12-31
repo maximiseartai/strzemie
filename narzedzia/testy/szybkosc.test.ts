@@ -126,7 +126,15 @@ describe('wyrok z rund', () => {
   });
 
   it('gdy szum jest większy od różnicy, wynikiem jest szum, a nie zgoda', () => {
-    expect(wyroki(0.1, 0.3).get('za duży szum')).toBeGreaterThan(1900);
+    expect(wyroki(0.1, 0.3).get('za duży szum')).toBeGreaterThan(1700);
+  });
+
+  it('na bardzo nierównej maszynie ta sama wersja przechodzi dzięki medianie, a spowolnienie o 20% nie', () => {
+    const taSama = wyroki(0, 0.3);
+
+    expect((taSama.get('w normie') ?? 0) + (taSama.get('w normie mimo szumu') ?? 0)).toBeGreaterThan(1700);
+    expect(taSama.get('wolniejszy') ?? 0).toBe(0);
+    expect(wyroki(0.2, 0.3).get('w normie mimo szumu') ?? 0).toBeLessThan(6);
   });
 });
 

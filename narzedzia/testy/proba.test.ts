@@ -32,7 +32,7 @@ function git(katalog: string, ...argumenty: readonly string[]): string {
 
 const DOBRA: JednaProba = { nazwa: 'a.test.ts › gest', wynik: 'przeszła', bledy: [], zdarzenia: '' };
 
-const ZLA: JednaProba = { nazwa: 'a.test.ts › gest', wynik: 'padła', bledy: ['Error: przycisk niewidoczny\n  szczegóły'], zdarzenia: '−1,204 s  touchstart  (10, 20) button „Rama”' };
+const ZLA: JednaProba = { nazwa: 'a.test.ts › gest', wynik: 'padła', bledy: ['Error: przycisk niewidoczny\n  szczegóły'], zdarzenia: '−1,204 s  pointerdown  (10, 20) button „Rama”' };
 
 const PLAN: PlanProby = { test: 'a.test.ts:5', projekt: 'chromium', testow: 1, powtorzen: [2, 1] };
 
@@ -113,7 +113,7 @@ describe('plan i podsumowanie próby', () => {
     expect({ przeszlo, razem, pewne }).toEqual({ przeszlo: 2, razem: 3, pewne: true });
     expect(wiersze[0]).toBe('a.test.ts:5 [chromium]: przeszło 2 z 3.');
     expect(wiersze).toContain('  1 × Error: przycisk niewidoczny');
-    expect(wiersze.at(-1)).toContain('touchstart');
+    expect(wiersze.at(-1)).toContain('pointerdown');
   });
 
   it('maszyna bez wyniku albo test pominięty w tym projekcie to wynik niepewny, a nie zgoda', () => {
@@ -160,7 +160,7 @@ describe('całe polecenie z podstawionym GitHubem', () => {
     const { kod, wyjscie, zdalne, wypchniete } = await pusc([2 * TESTOW_W_PLIKU, TESTOW_W_PLIKU], [ZLA, ...Array.from({ length: 7 }, () => DOBRA)]);
 
     expect(wyjscie).toContain('kamera.test.ts [chromium]: przeszło 10 z 12.');
-    expect(wyjscie).toContain('touchstart');
+    expect(wyjscie).toContain('pointerdown');
     expect(kod).toBe(1);
     expect(wypchniete.trim().split('\n')).toHaveLength(2);
     expect(wypchniete).toContain('refs/heads/proba/kamera.test.ts-');

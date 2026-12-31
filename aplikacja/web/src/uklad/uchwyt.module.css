@@ -1,0 +1,20 @@
+.uchwyt {
+  outline: 0;
+  cursor: grab;
+  pointer-events: auto;
+}
+.uchwyt[data-chwycony] {
+  cursor: grabbing;
+}
+.pole {
+  fill: transparent;
+  stroke: none;
+}
+.kolko {
+  fill: var(--chwyt);
+  stroke: var(--tlo);
+  stroke-width: 2;
+}
+.uchwyt:focus-visible .kolko {
+  stroke: var(--tekst);
+}

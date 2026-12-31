@@ -10,7 +10,7 @@ import { dlugosc, dlugoscCiagu, nazwaPreta, pret, rola, typyPretow } from '@strz
 import type { KsztaltPreta, PrzegubNaRysunku } from './RuchRamy.tsx';
 import { opisKombinacji } from '@strzemie/edycja/schematy';
 import type { GatunekProfili } from './stan.ts';
-import { punktNormy, razySlownie } from './wyboczenie.ts';
+import { punktNormy, razySlownie } from '@strzemie/edycja/wyboczenie';
 import type { Obliczona } from './wynik.ts';
 
 export type SkadMoment = 'wpisany' | 'profil' | 'zbrojenie' | 'zalozenie' | 'nieznany';

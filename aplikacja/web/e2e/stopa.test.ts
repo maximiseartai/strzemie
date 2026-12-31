@@ -293,14 +293,24 @@ test.describe('mysz i klawiatura', () => {
 });
 
 
-test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page }) => {
-  test.slow();
+test('dostępność: bryła', async ({ page }) => {
   await otworz(page);
   await bezUwag(page);
-  for (const w of ['Kształt', 'Grunt', 'Siły ze słupa', 'Zbrojenie', 'Materiały']) {
-    await wiersz(page, w).click();
-    await bezUwag(page);
-  }
+});
+
+for (const wiersze of [['Kształt', 'Grunt', 'Siły ze słupa'], ['Zbrojenie', 'Materiały']]) {
+  test(`dostępność: ${wiersze.join(', ')}`, async ({ page }) => {
+    await otworz(page);
+
+    for (const w of wiersze) {
+      await wiersz(page, w).click();
+      await bezUwag(page, w);
+    }
+  });
+}
+
+test('dostępność: grunt z φ i c, wykresy', async ({ page }) => {
+  await otworz(page);
   await wiersz(page, 'Grunt').click();
   await page.getByRole('button', { name: 'Znam φ i c' }).click();
   await page.getByRole('checkbox', { name: 'Słabsza warstwa głębiej' }).check();
@@ -308,6 +318,10 @@ test('dostępność: bryła, dane, wykresy, obliczenia i pasek', async ({ page }
   await wiersz(page, 'Grunt').click();
   await otworzWidok(page, 'Wykresy');
   await bezUwag(page);
+});
+
+test('dostępność: obliczenia i pasek obok nich', async ({ page }) => {
+  await otworz(page);
   await otworzWidok(page, 'Obliczenia');
   await page.getByRole('button', { name: /^Przebicie/ }).click();
   await bezUwag(page);

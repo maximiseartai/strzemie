@@ -20,13 +20,6 @@ const zapisany = async (page: Page, serwer: Serwer): Promise<Uklad> => {
 const miejsca = (u: Uklad) => u.wezly.map((w) => [w.x, w.y, -w.z + 0].map((v) => Math.round(v * 1000) / 1000).join(' ')).toSorted();
 
 async function wskaz(page: Page, [prawo, gora, glab]: Miejsce): Promise<void> {
-  await expect.poll(async () => {
-    const przed = await rysunek(page).getAttribute('data-kamera');
-    await page.waitForTimeout(60);
-
-    return przed === await rysunek(page).getAttribute('data-kamera');
-  }).toBe(true);
-
   const [x, y] = await naEkranie(page, { x: prawo, y: gora, z: -glab });
 
   await page.mouse.click(x, y);

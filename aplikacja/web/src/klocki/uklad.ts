@@ -1,8 +1,9 @@
 /** Układanie klocków: gdzie staje nowy, do czego się przykleja i co jedzie za krawędzią, gdy zmienia się wymiar. Bez Reacta. */
 import {
-  geometriaPrzekroju, PROFILE, ramkaCalosci, ramkaKlocka, SERIE, konturyKlocka, wymiaryKlocka, zlozKlocki,
-  type Klocek, type KsztaltKlocka, type Przekroj, type Ramka, type XY,
+  PROFILE, ramkaCalosci, ramkaKlocka, SERIE, konturyKlocka, wymiaryKlocka, zlozKlocki,
+  type Klocek, type KsztaltKlocka, type Ramka,
 } from '@strzemie/silnik';
+import { noweId, przesuniety, wRogu } from '@strzemie/edycja/klocki-przekroju';
 import { zapis } from '../format.ts';
 
 /** Bliżej niż tyle milimetrów to styk. */
@@ -25,22 +26,7 @@ export function nazwaKlocka(k: KsztaltKlocka): string {
 }
 export const nazwaProfilu = (nazwa: string): string => nazwa.replaceAll('x', ' × ').replaceAll('.', ',');
 
-let ostatni = 0;
-/** Krótki i różny od wszystkich, które już są, także z poprzedniej sesji. */
-export function noweId(klocki: readonly Klocek[]): string {
-  let id: string;
-  do id = `k${++ostatni}`; while (klocki.some((k) => k.id === id));
-  return id;
-}
-
 const srodek = ({ x0, x1 }: Ramka): number => (x0 + x1) / 2;
-const przesuniety = (k: Klocek, dx: number, dy: number): Klocek => (dx === 0 && dy === 0 ? k : { ...k, x: k.x + dx, y: k.y + dy });
-
-/** Klocek, którego opisany prostokąt ma lewy dolny róg w tym miejscu. */
-export function wRogu(k: Klocek, lewo: number, dol: number): Klocek {
-  const { x0, y0 } = ramkaKlocka(k);
-  return przesuniety(k, lewo - x0, dol - y0);
-}
 
 /**
  * Nowy klocek staje na górze i na środku tego, przy którym się pracuje, więc teownik powstaje bez przesuwania. Wycięcie zaczyna od spodu
@@ -279,32 +265,6 @@ export function przyklejonyWymiar(wartosc: number, krawedz: number, znak: number
     if (d < naj.d && v > 0.1) naj = { d, v };
   }
   return Math.round(naj.v * 1e6) / 1e6;
-}
-
-// ---------------------------------------------------------------- osie początkowe i kształt belki
-
-/**
- * Te same klocki w osiach, które zaczynają się w lewym dolnym rogu przekroju. Tak ustawia się je na zajęciach, żeby wszystkie odległości były
- * dodatnie. Zapisane położenia się nie zmieniają, bo rysunek pod palcem ma stać.
- */
-export function odRogu(klocki: readonly Klocek[]): Klocek[] {
-  if (klocki.length === 0) return [];
-  const { x0, y0 } = ramkaCalosci(klocki);
-  return klocki.map((k) => przesuniety(k, -x0, -y0));
-}
-
-/** Przekrój belki żelbetowej rozłożony na klocki. Pręty zostają w belce. */
-export function zBelki(p: Przekroj): Klocek[] {
-  const { kawalki } = geometriaPrzekroju(p);
-  const klocki: Klocek[] = [];
-  for (const { y0, y1, dol, gora } of kawalki) {
-    const prosty = dol.od === gora.od && dol.do === gora.do;
-    // Dodatnie z leży na rysunku po lewej.
-    const punkty: XY[] = [{ x: -dol.do, y: y0 }, { x: -dol.od, y: y0 }, { x: -gora.od, y: y1 }, { x: -gora.do, y: y1 }];
-    const ksztalt: KsztaltKlocka = prosty ? { rodzaj: 'prostokat', b: dol.do - dol.od, h: y1 - y0 } : { rodzaj: 'wielokat', punkty };
-    klocki.push(wRogu({ id: noweId(klocki), ksztalt, x: 0, y: 0, obrot: 0, odbity: false, odjety: false }, Math.min(...punkty.map((q) => q.x)), y0));
-  }
-  return odRogu(klocki);
 }
 
 // ---------------------------------------------------------------- gotowe układy

@@ -12,7 +12,7 @@ import { CZESCI_BELKI } from '../dane/opisy.ts';
 import Porownanie from '../porownanie/index.tsx';
 import { CECHA_POZARU } from '../pozar/slowa.ts';
 import { useUpuszczonyPlik } from '../roznica/upusc.ts';
-import { jestBelka, useDokument, useNaEkraniePowierzchnia, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
+import { jestBelka, useDokument, useNaEkranieBelkaStalowa, useNaEkraniePowierzchnia, useNaEkranieStopa, useNaEkranieStrop, useNaEkranieUklad } from '../stan/dokument.ts';
 import { naStope } from '../stan/na-stope.ts';
 import { useSlupNaEkranie } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
@@ -29,7 +29,7 @@ import { usePaski, useZasloniete } from './uklad.ts';
 import { CZESCI_POWIERZCHNI } from '../powierzchnia/opisy.ts';
 import { CZESCI_STROPU } from '../teczka/opisy.ts';
 import { CZESCI_KONSTRUKCJI } from '../uklad/opisy.ts';
-import { EkranKonstrukcji, EkranPowierzchni, EkranSlupa, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
+import { EkranKonstrukcji, EkranPowierzchni, EkranSlupa, EkranStali, EkranStartowy, EkranStopy, EkranStropu, STRONY, WIDOKI } from './widoki.ts';
 import css from './uklad.module.css';
 
 const Scena = lazy(() => import('../scena/index.tsx'));
@@ -56,6 +56,7 @@ export default function Powloka() {
   const konstrukcja = useNaEkranieUklad();
   const slup = useSlupNaEkranie() !== null;
   const stopa = useNaEkranieStopa();
+  const stalowa = useNaEkranieBelkaStalowa();
   const strop = useNaEkranieStrop();
   const powierzchnia = useNaEkraniePowierzchnia();
   const notka = useWidok((s) => s.notka);
@@ -63,7 +64,7 @@ export default function Powloka() {
 
   const DoWydruku = KARTKI[useWydruk() ?? 'notka'];
 
-  const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : konstrukcja ? EkranKonstrukcji : undefined;
+  const zDokumentu = powierzchnia ? EkranPowierzchni : strop ? EkranStropu : slup ? EkranSlupa : stopa ? EkranStopy : stalowa ? EkranStali : konstrukcja ? EkranKonstrukcji : undefined;
   const Dodatkowa = strona === 'nowa' ? EkranStartowy : (STRONY.find((s) => s.id === strona)?.Widok ?? zDokumentu);
   const krawedz = usePaski((s) => s.wReku);
   useSkroty();

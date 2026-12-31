@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { expect, odpowiedz, otworzGrupe, test, wpisz } from './zaplecze.ts';
+import { expect, odpowiedz, otworzGrupe, poKlatkach, test, wpisz } from './zaplecze.ts';
 
 interface Konstrukcja {
   readonly otworz: (page: Page) => Promise<void>;
@@ -30,7 +30,7 @@ async function skoki(pole: Locator, page: Page, { wartosci, naKoncu }: Pick<Kons
 
   for (const wartosc of wartosci) {
     await wpisz(pole, wartosc);
-    await page.waitForTimeout(300);
+    await poKlatkach(page, 18);
     wynik.push((await miejsce()) - start);
   }
 

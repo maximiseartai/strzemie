@@ -62,9 +62,16 @@ function nieStoi(p: Powierzchnia, mnozniki: readonly number[]): string {
 
 const bezObciazen = (w: Policzone): boolean => (w.praca === 'tarcza' ? w.reakcje.every((r) => Math.hypot(r.x, r.y) < 1e-6) : najwiekszeUgiecie(w).dol + najwiekszeUgiecie(w).gora < 1e-9);
 
+function zwyklyDopisek(p: Powierzchnia): string {
+  if (p.praca === 'plyta') return ZASTRZEZENIE_POWIERZCHNI.plyta;
+  const ciezar = maCiezar(p) ? ' Ciężar ściany zbiera się po drodze, więc jest w reakcji, a nitek nie ma.' : '';
+
+  return `Policzone w podporze dają jej reakcję.${ciezar} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}`;
+}
+
 function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x' | 'y', strona: 'dol' | 'gora', rogow: number): Zdanie {
   const nazwa = p.praca === 'tarcza' ? 'Ściana' : 'Płyta';
-  if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : `Wskaż następny róg. ${'Klik w pierwszy'} zamyka kształt.` };
+  if (p.obrys.length === 0) return { tekst: `Narysuj ${p.praca === 'tarcza' ? 'ścianę' : 'płytę'}`, zle: false, pod: rogow === 0 ? 'Wskaż pierwszy róg.' : rogow === 1 ? 'Wskaż przeciwległy róg albo koniec krawędzi.' : 'Wskaż następny róg. Klik w pierwszy zamyka kształt.' };
   if (p.podpory.length === 0) return { tekst: 'Dodaj podpory', pod: '', zle: false };
   if (!wynik) return { tekst: 'Liczę', pod: '', zle: false };
   if (!jestPoliczone(wynik)) return { tekst: wynik.uwagi[0]?.pole === 'obrys' ? 'Takiego kształtu nie da się wyciąć' : `${nazwa} się nie trzyma`, pod: wynik.uwagi.map((u) => u.tresc).join(' '), zle: true };
@@ -72,7 +79,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   if (wynik.praca === 'tarcza') {
     const [od, dokad] = wynik.naNitke;
     // Dwa obciążenia, które nie dzielą się na całe nitki, dają nitki o kilka procent różne.
-    const nitki: Zdanie = { tekst: dokad - od < 0.005 * dokad ? `Jedna nitka niesie ${bezZer(od, 1)}\u202fkN` : `Jedna nitka niesie około ${zapis((od + dokad) / 2, dokad < 10 ? 1 : 0)}\u202fkN`, zle: false, pod: `Policzone w podporze dają jej reakcję.${maCiezar(p) ? ' Ciężar ściany zbiera się po drodze, więc jest w reakcji, a nitek nie ma.' : ''} ${ZASTRZEZENIE_POWIERZCHNI.tarcza}` };
+    const nitki: Zdanie = { tekst: dokad - od < 0.005 * dokad ? `Jedna nitka niesie ${bezZer(od, 1)}\u202fkN` : `Jedna nitka niesie około ${zapis((od + dokad) / 2, dokad < 10 ? 1 : 0)}\u202fkN`, zle: false, pod: zwyklyDopisek(p) };
     // Zanim powstanie kratownica nowego kształtu, na ścianie płyną nitki, więc i zdanie mówi o nich.
     if (pokaz !== 'kratownica') return nitki;
     const k = kratownicaNaEkranie(p);
@@ -89,7 +96,7 @@ function zdanie(p: Powierzchnia, wynik: Wynik | null, pokaz: Pokaz, kierunek: 'x
   }
   // O szczycie pod siłą w punkcie mówi osobny blok pod narzędziami, a przy prętach to on zdecydował o rozstawie.
   const uwaga = [...wynik.uwagi, ...(wynik.zbrojenie?.uwagi.filter((u) => u.poziom === 'blad' || (pokaz === 'prety' && u.pole !== '')) ?? [])][0];
-  const pod = uwaga ? uwaga.tresc : ZASTRZEZENIE_POWIERZCHNI.plyta;
+  const pod = uwaga ? uwaga.tresc : zwyklyDopisek(p);
   if (pokaz === 'momenty') {
     let naj = 0;
     for (let i = kierunek === 'x' ? 0 : 1; i < 3 * wynik.siatka.wierzcholki; i += 3) naj = Math.max(naj, Math.abs(wynik.momenty[i]!));
@@ -118,7 +125,7 @@ export function Odpowiedz({ p }: { p: Powierzchnia }) {
     <section className={cssOdpowiedzi.odpowiedz} aria-label="Odpowiedź">
       <div className={cssPaska.zdania}>
         <h1 className={cssOdpowiedzi.zdanie} data-zle={zle || undefined}>{tekst}</h1>
-        {pod ? <p className={`${cssPaska.podZdaniem} ${zlePod ? css.zleZdanie : ''}`}>{pod}</p> : null}
+        <p className={`${cssPaska.podZdaniem} ${css.miejsceNaDopisek} ${zlePod ? css.zleZdanie : ''}`} data-miejsce-na={zwyklyDopisek(p)}><span>{pod}</span></p>
       </div>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
     </section>
