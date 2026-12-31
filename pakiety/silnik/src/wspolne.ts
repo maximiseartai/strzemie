@@ -40,3 +40,5 @@ export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trw
 export type { Krok as KrokRachunku, Sprawdzenie as SprawdzenieRachunku, Sytuacja, Tablica, Uwaga } from './wyniki.ts';
 
 export { doMiejsc, pl, plKrotko, tex, texKrotko, zapis, zapisKrotko } from './zapis.ts';
+
+export { wymagane } from './dane/wymagane.ts';

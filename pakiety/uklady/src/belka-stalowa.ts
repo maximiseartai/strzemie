@@ -1,4 +1,5 @@
 import { PARAMETRY_PL, zbierzStrop, type ParametryKombinacji } from '@strzemie/silnik';
+import { wymagane } from '@strzemie/silnik/wspolne';
 import {
   krokiBelki, policzBelke, przekrojDwuteowy, sprawdzeniaBelki,
   type BelkaStalowa, type GrupaKrokow, type KtoTrzymaPas, type ObciazenieBelki, type PasStropu, type SkladnikObciazenia, type WynikBelki,
@@ -6,7 +7,7 @@ import {
 import { miejscePreta, silaW } from './obwiednia.ts';
 import { najgorszaKombinacja, ramaWKombinacjach, wKombinacji, type RamaWKombinacjach } from './rama.ts';
 import type { ElementBelkaStalowa, ElementStalowy, Uklad } from './schemat.ts';
-import { czegoNieLiczy, nieLiczyTejSily, Odmowa, ZuzyteSily, type RachunekSil, type WykresSily, type WynikElementuStalowego, type Zuzycie } from './zuzycie-sil.ts';
+import { czegoNieLiczy, nieLiczyTejSily, Odmowa, ZuzyteSily, type PunktSily, type RachunekSil, type WykresSily, type WynikElementu } from './zuzycie-sil.ts';
 
 export interface BelkaStalowaUkladu {
   element: ElementBelkaStalowa;
@@ -19,7 +20,7 @@ export interface BelkaStalowaUkladu {
   kroki: GrupaKrokow[];
 }
 
-export type WynikBelkiStalowej = WynikElementuStalowego<BelkaStalowaUkladu>;
+export type WynikBelkiStalowej = WynikElementu<BelkaStalowaUkladu>;
 
 export const UGIECIE_BELKI_STROPOWEJ = 250;
 
@@ -58,16 +59,7 @@ const NIE_ROWNOMIERNE = new Odmowa('obciążenie inne niż równomierne na całe
 
 const DO_GORY = new Odmowa('obciążenie do góry');
 
-type Rownomierne = readonly number[];
-
-interface SilyBelki extends Zuzycie {
-  N: null;
-  V: Rownomierne;
-  M: Rownomierne;
-  T: null;
-  Vbok: null;
-  Mbok: null;
-}
+const punkt = (p: PunktSily | undefined): PunktSily => wymagane(p, 'punkt wykresu sił');
 
 const zMomentu = ({ punkty, L }: WykresSily): number => {
   const { x, wartosc } = punkty.reduce((a, b) => (Math.abs(b.x - L / 2) < Math.abs(a.x - L / 2) ? b : a));
@@ -75,25 +67,30 @@ const zMomentu = ({ punkty, L }: WykresSily): number => {
   return (2 * wartosc) / (x * (L - x));
 };
 
-const zPoprzecznej = ({ punkty, L }: WykresSily): number => (punkty[0]!.wartosc - punkty.at(-1)!.wartosc) / L;
+const zPoprzecznej = ({ punkty, L }: WykresSily): number => (punkt(punkty[0]).wartosc - punkt(punkty.at(-1)).wartosc) / L;
 
-const rownomierne = (odczytaj: (w: WykresSily) => number, wzor: (q: number, L: number, x: number) => number) => (wykresy: readonly WykresSily[]): Rownomierne | Odmowa => {
-  const q = wykresy.map(odczytaj);
+const rownomierne = (odczytaj: (w: WykresSily) => number, wzor: (q: number, L: number, x: number) => number) => (wykresy: readonly WykresSily[]): Odmowa | null => {
+  const odczytane = wykresy.map((w) => ({ ...w, q: odczytaj(w) }));
 
-  if (wykresy.some(({ punkty, L, pomijalna }, k) => punkty.some((p) => Math.abs(p.wartosc - wzor(q[k]!, L, p.x)) > pomijalna))) return NIE_ROWNOMIERNE;
+  if (odczytane.some(({ punkty, L, pomijalna, q }) => punkty.some((p) => Math.abs(p.wartosc - wzor(q, L, p.x)) > pomijalna))) return NIE_ROWNOMIERNE;
 
-  return wykresy.some(({ opis: { zwrot }, pomijalna }, k) => (zwrot ?? 1) * q[k]! < -pomijalna) ? DO_GORY : q;
+  return odczytane.some(({ zwrot, pomijalna, q }) => (zwrot ?? 1) * q < -pomijalna) ? DO_GORY : null;
 };
 
-const RACHUNEK_SIL: RachunekSil<SilyBelki> = {
+const RACHUNEK_SIL: RachunekSil = {
+  ogrzanie: 'nieliczone',
   N: nieLiczyTejSily('N'), T: nieLiczyTejSily('T'), Vbok: nieLiczyTejSily('Vbok'), Mbok: nieLiczyTejSily('Mbok'),
   V: rownomierne(zPoprzecznej, (q, L, x) => q * (L / 2 - x)), M: rownomierne(zMomentu, (q, L, x) => (q * x * (L - x)) / 2),
 };
 
-function zebraneZRamy(r: RamaWKombinacjach, nr: number, L: number, { wynik: { M: q } }: ZuzyteSily<SilyBelki>): ObciazenieBelki {
+function zebraneZRamy(r: RamaWKombinacjach, nr: number, L: number, { wykresy }: ZuzyteSily): ObciazenieBelki {
   const wSrodku = silaW(r, 'M', miejscePreta(r, nr, L / 2));
   const { mnozniki, ...kombinacja } = najgorszaKombinacja(r, 'sgn', wSrodku);
-  const wszystkie = r.opis.map(({ zrodlo }, k) => ({ dzialanie: zrodlo.dzialanie, kNm: q[k]!, mnoznik: mnozniki[k]!, wlasny: zrodlo.ciezarWlasny === true }));
+
+  const wszystkie = r.opis.map(({ zrodlo }, k) => ({
+    dzialanie: zrodlo.dzialanie, kNm: zMomentu(wymagane(wykresy.M[k], `wykres momentów przypadku ${k}`)), mnoznik: wymagane(mnozniki[k], `mnożnik przypadku ${k}`), wlasny: zrodlo.ciezarWlasny === true,
+  }));
+
   const wlasny = wszystkie.find((s) => s.wlasny);
   const inne = wszystkie.filter((s) => s !== wlasny && s.kNm !== 0);
   const razem = (stale: boolean): number => wszystkie.reduce((suma, s) => ((s.dzialanie === 'G') === stale ? suma + s.kNm : suma), 0);
@@ -107,7 +104,7 @@ function zebraneZRamy(r: RamaWKombinacjach, nr: number, L: number, { wynik: { M:
 function odmowaSlowami(odmowy: readonly string[]): string {
   const inne = odmowy.filter((o) => o !== NIE_ROWNOMIERNE.co);
 
-  return [...(inne.length > 0 ? [czegoNieLiczy(inne)] : []), ...(inne.length < odmowy.length ? [TYLKO_SWOBODNA] : [])].join(' ');
+  return [...(inne.length > 0 ? [czegoNieLiczy('belka', inne)] : []), ...(inne.length < odmowy.length ? [TYLKO_SWOBODNA] : [])].join(' ');
 }
 
 export const bezCiezaruBelki = ({ skladniki }: ObciazenieBelki): SkladnikObciazenia[] => skladniki.slice(1).map(({ dzialanie, kNm }) => ({ dzialanie, kNm }));
@@ -119,13 +116,14 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
   const r = ramaWKombinacjach(u, PARAMETRY_PL);
 
   if (!r.ok) return r;
-  const [idPreta, ...dalsze] = element.prety;
-  const nr = r.rama.model.numerPreta.get(idPreta!)!;
-  const { L, dane } = r.rama.model.prety[nr]!;
+  const [pierwszy, ...dalsze] = element.prety;
+  const idPreta = wymagane(pierwszy, `pręt elementu ${idElementu}`);
+  const nr = wymagane(r.rama.model.numerPreta.get(idPreta), `pręt ${idPreta}`);
+  const { L, dane } = wymagane(r.rama.model.prety[nr], `pręt ${idPreta}`);
   const przekroj = przekrojDwuteowy(u.przekroje.flatMap((p) => (p.id === dane.przekroj && p.rodzaj === 'wlasny' ? [p.nazwa ?? ''] : []))[0] ?? '');
 
   if (!przekroj || dalsze.length > 0) return nieDaSie(TYLKO_SWOBODNA);
-  const sily = ZuzyteSily.zRamy(r, nr, RACHUNEK_SIL);
+  const sily = ZuzyteSily.zRamy(r, [nr], RACHUNEK_SIL);
 
   if (!(sily instanceof ZuzyteSily)) return nieDaSie(odmowaSlowami(sily.odmowy));
   const obciazenie = zebraneZRamy(r, nr, L, sily);
@@ -145,4 +143,4 @@ export function policzBelkeStalowa(u: Uklad, idElementu: string): WynikBelkiStal
   return { ok: true, sily, element, belka, obciazenie, pas, parametry: r.parametry, wynik, sprawdzenia: sprawdzeniaBelki(belka, wynik), kroki: krokiBelki(belka, wynik, { o: obciazenie, pas }) };
 }
 
-export const RACHUNKI_STALI = { belkaStalowa: policzBelkeStalowa } as const satisfies Record<ElementStalowy, (u: Uklad, idElementu: string) => WynikElementuStalowego<Pick<BelkaStalowaUkladu, 'sprawdzenia'>>>;
+export const RACHUNKI_STALI = { belkaStalowa: policzBelkeStalowa } as const satisfies Record<ElementStalowy, (u: Uklad, idElementu: string) => WynikElementu<Pick<BelkaStalowaUkladu, 'sprawdzenia'>>>;
