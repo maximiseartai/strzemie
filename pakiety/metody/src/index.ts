@@ -65,3 +65,5 @@ export * from './wydluzeniePreta.ts';
 export * from './belkaFikcyjna.ts';
 
 export * from './luk.ts';
+
+export * from './literyRamy.ts';

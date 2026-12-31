@@ -117,7 +117,7 @@ function Rysunek({ luk, r }: { luk: Luk; r: RozwiazanieLuku }) {
       <svg className={css.lukKolowy} width={szer} height={WYSOKOSC} role="group" aria-label="Łuk kołowy z wykresem momentów i odkształceniem">
         <path className={css.promien} d={`${lamana([srodek, koniec])}${lamana([srodek, px(polowa.x, polowa.y)])}`} />
         <text className={css.kat} x={(srodek[0] + koniec[0]) / 2} y={(srodek[1] + koniec[1]) / 2 - 6}>R</text>
-        <text className={css.kat} x={srodek[0] + (px(polowa.x, polowa.y)[0] - srodek[0]) * 0.45 + 10} y={srodek[1] + (px(polowa.x, polowa.y)[1] - srodek[1]) * 0.45}>φ od wolnego końca</text>
+        <text className={css.kat} x={srodek[0] + (px(polowa.x, polowa.y)[0] - srodek[0]) * 0.45 + 10} y={srodek[1] + (px(polowa.x, polowa.y)[1] - srodek[1]) * 0.45}>φ</text>
         <path className={css.poleLinii} d={`${lamana([...os, ...wykres.toReversed()])}Z`} />
         <path className={css.liniaWplywu} d={lamana(wykres)} />
         <path className={css.lukBelki} d={lamana(os)} />
@@ -130,13 +130,18 @@ function Rysunek({ luk, r }: { luk: Luk; r: RozwiazanieLuku }) {
   );
 }
 
-function SilyKonca({ luk: { sily: { poziomoKN: H, pionowoKN: V, momentKNm: M }, podpartyNaKoncu }, koniec: [x, y] }: { luk: Luk; koniec: Px }) {
-  const strzalka = (dx: number, dy: number, tekst: string) => (
-    <g key={tekst}>
-      <path d={lamana([[x - 50 * dx, y - 50 * dy], [x - 14 * dx, y - 14 * dy]])} strokeWidth={2} /><path d={grot(x - 6 * dx, y - 6 * dy, dx, dy, 10)} />
-      <text x={x - 58 * dx} y={y - 58 * dy + 4} textAnchor={dx === 0 ? 'middle' : dx > 0 ? 'end' : 'start'}>{tekst}</text>
-    </g>
-  );
+function SilyKonca({ luk: { wolnyKoniec, sily: { poziomoKN: H, pionowoKN: V, momentKNm: M }, podpartyNaKoncu }, koniec: [x, y] }: { luk: Luk; koniec: Px }) {
+  const strzalka = (dx: number, dy: number, tekst: string) => {
+    const naZewnatrz = wolnyKoniec === 'zBoku' ? dy > 0 : dx < 0;
+    const [poczatek, ostrze, podpis] = naZewnatrz ? [8, 52, 66] : [-50, -6, -58];
+
+    return (
+      <g key={tekst}>
+        <path d={lamana([[x + poczatek * dx, y + poczatek * dy], [x + (ostrze - 8) * dx, y + (ostrze - 8) * dy]])} strokeWidth={2} /><path d={grot(x + ostrze * dx, y + ostrze * dy, dx, dy, 10)} />
+        <text x={x + podpis * dx} y={y + podpis * dy + 4} textAnchor={dx === 0 ? 'middle' : podpis * dx < 0 ? 'end' : 'start'}>{tekst}</text>
+      </g>
+    );
+  };
 
   const moment = M > 0 ? lukGrotu(x, y, 22, 22, 150, 390, 9) : lukGrotu(x, y, 22, 22, 30, -210, 9);
 

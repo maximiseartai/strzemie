@@ -311,6 +311,18 @@ test('twierdzenie redukcyjne: krok z wyprowadzeniem pojawia się razem z układe
   await expect(krok(page, 'redukcyjne')).toContainText('a tam prawdziwy układ się nie rusza');
 });
 
+test('rama i belka na literach: współczynniki, momenty i prawa strona układu macierzowego', async ({ page }) => {
+  await otworz(page, 'Rama ze słupem i ryglem');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń');
+  await otworzKrok(page, 'literyRamy');
+  await expect(krok(page, 'literyRamy').getByRole('heading', { name: 'Momenty na końcach prętów' })).toBeVisible();
+
+  await wybierz(page, 'Układ', 'Belka na trzech podporach');
+  await wybierz(page, 'Metoda', 'Metoda przemieszczeń, macierzowo');
+  await otworzKrok(page, 'prawaStrona');
+  await expect(krok(page, 'prawaStrona').getByRole('region', { name: 'Wektor prawej strony na literach' })).toBeVisible();
+});
+
 test('drugi zapis z Poznania: litery w obu metodach i wybór, który zostaje po powrocie', async ({ page }) => {
   await otworz(page, 'Belka na trzech podporach', 'Metoda sił');
   await wybierz(page, 'Oznaczenia z uczelni', 'Poznań, z tarczami');

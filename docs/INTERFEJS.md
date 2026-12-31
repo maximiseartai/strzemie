@@ -623,6 +623,8 @@ Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: 
 
 „Skąd wzór” to te same kroki co rachunek: wzór, podstawienie i liczba w każdym wierszu, więc widać, że przekształcenie niczego nie zmienia. Są trzy: σ_kr od smukłości pod wyboczeniem, moment statyczny z całki pod wzorami przekroju i twierdzenie redukcyjne przy przemieszczeniu punktu.
 
+„To samo na literach” w metodzie przemieszczeń i „Prawa strona na literach” w ujęciu macierzowym zapisują współczynniki, momenty i siły poprzeczne na a, b, c, q, P i M z dokładnymi ułamkami. Test podstawia do wzorów inne wymiary i inne siły i porównuje z rachunkiem na liczbach. Układ, w którym jedno obciążenie zależy od dwóch długości, dostaje powód zamiast wzoru.
+
 „Łuk kołowy” ma własne dane, bo nie jest prętami: promień, kąt i siły na wolnym końcu. Moment to zawsze a + b·sin φ + c·cos φ, więc całka po kącie jest dokładna. Podpora na końcu dokłada metodę sił. Test porównuje całkę z łamaną z 40 prętów i z całkowaniem krzywizny.
 
 W liniach wpływu po konstrukcji jedzie siła 1, a pod drogą stoi linia z rzędną w miejscu siły. Plus rysuje się w dół. Układ wyznaczalny idzie drogą z równowagi części bez siły, niewyznaczalny z metody sił i twierdzenia Maxwella, a kratownica przekrojem Rittera w węźle, w którym siła akurat stoi. Na końcu linia liczy wynik od sił z zadania.
