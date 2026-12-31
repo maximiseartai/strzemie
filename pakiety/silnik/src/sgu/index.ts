@@ -14,6 +14,7 @@ import { opiszMomentPodporowy } from '../statyka/moment-podporowy.ts';
 import { zrodlaNadPodpora } from '../sgn/podpora-kroki.ts';
 import { nazwaCzesci } from '../statyka/opis-ukladu.ts';
 import type { Krok, PolaStanu, Sprawdzenie, Tablica, Uwaga } from '../wyniki.ts';
+import { opiszZastepczyUzytkowy } from '../tarcza/zastepcze.ts';
 import { sprawdzBoki } from './boki.ts';
 import { krokiKrzywizny, pelzanieMocnoSciskanego } from './krzywizna-kroki.ts';
 import { KrokiKrzywiznyUkosnej } from './krzywizna-ukosna-kroki.ts';
@@ -124,7 +125,12 @@ function krokUkladu(u: Uzytkowanie, stan: StanUzytkowy, i: number, pole: PolaSta
   const nadPodpora = podporowy ? opiszMomentPodporowy(podporowy, slad, zrodlaNadPodpora({ model, przypadki, stan }, podporowy)) : null;
   const { mnozniki } = najgorszyUkladStanu(model, przypadki, stan, przypadki.map((p) => znak * p.sily.M[j]!));
   krokiUkladu({ model, przypadki, stan, mnozniki, i: j }, slad);
-  if (nadPodpora && slad.at(-1)!.wynik >= M + 1e-9 * Math.abs(M)) krokZUtwierdzenia(M, nadPodpora, slad);
+
+  const pelny = slad.at(-1);
+
+  if (pelny && opiszZastepczyUzytkowy(model, { i, M, pelny }, slad)) return;
+
+  if (nadPodpora && pelny && pelny.wynik >= M + 1e-9 * Math.abs(M)) krokZUtwierdzenia(M, nadPodpora, slad);
 }
 
 /** Ugięcia każdej części belki, każde w swoim najgorszym układzie. */

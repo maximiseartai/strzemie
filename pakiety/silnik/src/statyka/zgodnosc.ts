@@ -53,10 +53,10 @@ export interface Krzywizny {
   przesuniecia?: Float64Array;
 }
 
-export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tablica): Zgodnosc {
-  if (podzial.ogolny) return { ...przygotujOgolny(podzial, { x, podatnosc }), nadliczbowe: stanyWlasne(podzial).length };
+export function przygotujZgodnosc(podzial: Podzial, os: Os): Zgodnosc {
+  if (podzial.ogolny) return { ...przygotujOgolny(podzial, os), nadliczbowe: stanyWlasne(podzial).length };
   const { odcinki, wezly } = podzial;
-  const n = x.length;
+  const n = os.x.length;
   const niewiadoma = new Int16Array(2 * odcinki.length).fill(-1);
   let ile = 0;
   odcinki.forEach((o, k) => {
@@ -68,7 +68,7 @@ export function przygotujZgodnosc(podzial: Podzial, x: Tablica, podatnosc: Tabli
   });
 
   const z: Zwykla = {
-    podzial, x, podatnosc, niewiadoma, nadliczbowe: ile,
+    ...os, podzial, niewiadoma, nadliczbowe: ile,
     F: new Float64Array(4 * odcinki.length),
     d: new Float64Array(ile), g: new Float64Array(ile), m: new Float64Array(ile),
     bufor: {

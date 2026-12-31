@@ -1,5 +1,5 @@
 /** Projekt, który przechodzi przez schemat, nigdy nie kończy się wyjątkiem ani pustą liczbą, choćby nie miał sensu. */
-import { describe, expect, it } from 'vitest';
+import { assert, describe, expect, it } from 'vitest';
 import { dobierzZbrojenie, ileUniesie, krzywaMK, nowyProjekt, probaModelu, wykazStali, zbudujModel, zProjekt, type Projekt } from '../src/index.ts';
 import { obejdzSilnik } from './caly-silnik.ts';
 import { liniowe, policz, swobodna } from './pomoc.ts';
@@ -68,12 +68,13 @@ describe('to, co znalazły losowe projekty', () => {
     expect([teowy(1000, 120).success, teowy(250, 120).success, teowy(1000, 500).success, teowy(200, 120).success]).toEqual([true, true, false, false]);
   });
 
-  it('element niższy na długość niż na wysokość nie dostaje próby do zniszczenia ani propozycji zbrojenia', () => {
-    const p = swobodna(1, [liniowe('g', 'G', 5000, 0, 1)], (q) => { q.przekroj = { ksztalt: 'prostokat', b: 300, h: 1200 }; });
+  it('element krótszy niż wysoki też dostaje próbę do zniszczenia i propozycję zbrojenia', () => {
+    const p = swobodna(1, [liniowe('g', 'G', 900, 0, 1)], (q) => { q.przekroj = { ksztalt: 'prostokat', b: 300, h: 1200 }; });
     const w = probaModelu(zbudujModel(p), { materialy: 'srednie' });
-    expect(w).toMatchObject({ ok: false, powod: expect.stringContaining('krótszy niż wysoki') });
+    assert(w.ok);
+    expect(w.proba.mnoznikGraniczny).toBeGreaterThan(1);
     const d = dobierzZbrojenie(p);
-    expect(d.przekroczone.map((s) => s.id)).toContain('granicaBelki');
-    expect(d.propozycje).toEqual([]);
+    expect(d.przekroczone.map((s) => s.id)).toContain('siatkaPozioma');
+    expect(d.propozycje.length).toBeGreaterThan(0);
   });
 });

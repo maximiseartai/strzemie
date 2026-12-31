@@ -11,6 +11,7 @@ import type { Przestrzen } from '../przekroj/kierunek.ts';
 import { minOdstepPretow, najwiekszeStrzemie, poleKola } from '../przekroj/prety.ts';
 import { calaSzerokosc } from '../przekroj/wspolpraca.ts';
 import { niosace, zamocowana } from '../podpory.ts';
+import { PracaTarcz } from '../tarcza/tarcze.ts';
 import type { Analiza, Krok } from '../wyniki.ts';
 import { minimumPodluzne, srednicaStrony } from './konstrukcja.ts';
 import { wSytuacji } from './sytuacje.ts';
@@ -173,7 +174,16 @@ export function wymiarujZginanie(
 
   // Więcej warstw podnosi środek prętów, a mniejsze d zwiększa ich liczbę, więc powtarzamy, aż przestanie się zmieniać.
   let liczba = 1;
-  let r = policz(wspolne, h - srodekPretow(1), a2);
+  const ramie = PracaTarcz.belki(model)?.ramie(i, strona) ?? Infinity;
+
+  const policzTu = (d: number) => {
+    const w = policz(wspolne, d, a2);
+    const naSciag = Math.max(0, w.Ms) / (ramie * fy) + w.AsN;
+
+    return { ...w, As1: Math.max(w.As1, naSciag), naSciag };
+  };
+
+  let r = policzTu(h - srodekPretow(1));
   let AsMin = 0;
   const minimum = minimumPodluzne(model, sekcja, strona);
   const podejscia: Podejscie[] = [];
@@ -189,7 +199,7 @@ export function wymiarujZginanie(
     if (nowa <= liczba) break;
     liczba = nowa;
     if (liczba > NAJWIECEJ_WARSTW * wWarstwie) break;
-    r = policz(wspolne, h - srodekPretow(liczba), a2);
+    r = policzTu(h - srodekPretow(liczba));
   }
   if (r.d <= a2 || r.sigmaS2 <= 0) return null;
   const warstwy = Math.ceil(liczba / wWarstwie);
@@ -286,6 +296,11 @@ export function wymiarujZginanie(
     const zMomentuISily = `Moment podzielony przez ramię i granicę plastyczności daje pierwszą część. ${NEd > 0 ? 'Rozciąganie dokłada drugą' : 'Ściskanie ujmuje drugą'}.`;
     dodaj('A_{s1}', 'Potrzebne pręty rozciągane', zSila && czesci.length === 2 ? zMomentuISily : 'Suma wszystkich części.', cm2(r.As1), 'cm²', `A_{s1} = ${czesci.map(([symbol]) => symbol).join(' + ')}`, czesci.map(([, As]) => tex(cm2(As), 2)).join(' + '));
   }
+  if (r.As1 === r.naSciag && Number.isFinite(ramie)) {
+    dodaj('A_{s,t}', 'Pręty ściągu', 'Ta część belki jest krótsza niż trzy wysokości, więc działa jak tarcza i ma krótsze ramię sił. Potrzeba więc więcej prętów niż przy zwykłym zginaniu.', cm2(r.naSciag), 'cm²',
+      String.raw`A_{s,t} = \frac{M_{Ed}}{z_t \cdot f_{yd}}${zSila ? ' + A_{s,N}' : ''}`, String.raw`\frac{${tex(kNm(r.Ms), 2)} \cdot 10^{4}}{${tex(ramie)} \cdot ${tex(fy)}}${zSila ? ` + ${tex(cm2(r.AsN), 2)}` : ''}`, '5.3.1(3), 6.5.3(1)');
+  }
+
   const min = minimum;
   const zPolka: Krok[] = [];
   opiszPolke(min.polka, zPolka, model);

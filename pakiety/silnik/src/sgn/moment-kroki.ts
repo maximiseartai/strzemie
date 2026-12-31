@@ -10,7 +10,7 @@ export interface SzukanyMoment extends ObciazonaBelka {
   readonly strona: Strona;
   readonly x: number;
   readonly zasieg_m: number;
-  readonly zasieg: Liczba;
+  readonly zasieg: Liczba | null;
   readonly MEd: number;
 }
 
@@ -27,7 +27,7 @@ function skutkiW({ model, strona }: SzukanyMoment, x: number): readonly Skutek[]
 
   if (!strefa) return [momentWPrzekroju(gdzie, x, strona)];
 
-  return strefa.zasada === 'wierzcholek' ? [momentSciety(nrStrefy, gdzie, x)] : [...momentyStrefyWLicu(model, nrStrefy, strefa), momentWPrzekroju(gdzie, x, strona)];
+  return [...(strefa.zasada === 'wierzcholek' ? [momentSciety(nrStrefy, gdzie, x)] : momentyStrefyWLicu(model, nrStrefy, strefa)), momentWPrzekroju(gdzie, x, strona)];
 }
 
 function gdzieWypada({ model, obwiednia, strona, x: x0, zasieg_m, MEd }: SzukanyMoment): readonly number[] {
@@ -45,7 +45,7 @@ function miedzyPunktami(x: Tablica, wartosci: Tablica, v: number): number {
   return a === b ? A : A + ((B - A) * (v - a)) / (b - a);
 }
 
-function wOdleglosciOdPrzekroju({ model, strona, x, zasieg_m, zasieg }: SzukanyMoment, zwrot: 1 | -1): Skutek {
+function wOdleglosciOdPrzekroju({ model, strona, x, zasieg_m }: SzukanyMoment, zasieg: Liczba, zwrot: 1 | -1): Skutek {
   const znak = strona === 'dol' ? 1 : -1;
   const sprawdzany = kotwica(model, x);
   const wModelu: Skutek['wModelu'] = (m) => ({ sily }) => znak * miedzyPunktami(m.x, sily.M, sprawdzany.wModelu(m) + zwrot * zasieg_m);
@@ -70,5 +70,7 @@ export function momentZeZrodlami(szukany: SzukanyMoment): MomentZeZrodlami | nul
     }
   }
 
-  return opisany(szukany, wOdleglosciOdPrzekroju(szukany, -1)) ?? opisany(szukany, wOdleglosciOdPrzekroju(szukany, 1));
+  const { zasieg } = szukany;
+
+  return zasieg && (opisany(szukany, wOdleglosciOdPrzekroju(szukany, zasieg, -1)) ?? opisany(szukany, wOdleglosciOdPrzekroju(szukany, zasieg, 1)));
 }

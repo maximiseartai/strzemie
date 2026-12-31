@@ -1,6 +1,6 @@
 import { assert, describe, expect, it } from 'vitest';
 import { analizujPlyte, nowaPlyta, sladPlyty, wymiarujPlyte, type Plyta, type Sprawdzenie } from '../src/index.ts';
-import { ramieTarczy, type Uklad } from '../src/plyta/krotkie-przeslo.ts';
+import { ramieTarczy, type Uklad } from '../src/tarcza/ramie.ts';
 import { losowe, przegubowe } from './pomoc.ts';
 
 interface Dane {
@@ -80,33 +80,29 @@ describe('krótkie przęsło płyty, 5.3.1(3)', () => {
   const M = (GAMMA_G * q * L ** 2) / 8;
   const z = 0.3 * h * (3 - h / (1000 * L));
 
-  it('ściąg, 6.5.3(1): moment przez ramię tarczy względem prętów', () => {
-    expect(jeden('plyta-krotkiSciag').wartosc).toBeCloseTo((1000 * M) / z, 1);
-    expect(jeden('plyta-krotkiSciag').granica).toBeCloseTo((AS * FYD) / 1000, 6);
+  it('ściąg, 6.5.3(1): zginanie na ramieniu tarczy, a nie płaskiego przekroju', () => {
+    expect(jeden('zginanie').wartosc).toBeCloseTo(M, 6);
+    expect(jeden('zginanie').granica).toBeCloseTo((AS * FYD * z) / 1e6, 6);
   });
 
-  it('krzyżulec, 6.5.2(2) (6.56) i rys. 6.23: szerokość podpory z 0,6·ν′·f_cd i nachylenia do wypadkowej w L/4', () => {
+  it('krzyżulec, 6.5.2(2) (6.56) i rys. 6.23: ściskanie nad podporą przy nachyleniu do wypadkowej w L/4', () => {
     const V = (GAMMA_G * q * L) / 2;
     const cot = (1000 * L) / 4 / z;
 
-    expect(wynik('plyta-krotkiKrzyzulec', String.raw`\cot\theta`)).toBeCloseTo(cot, 2);
-    expect(jeden('plyta-krotkiKrzyzulec').wartosc).toBeCloseTo((1000 * V * (1 + cot ** 2)) / (1000 * 0.6 * (1 - 30 / 250) * FCD), 1);
+    expect(wynik('krzyzulecTarczy', String.raw`\cot\theta`)).toBeCloseTo(cot, 9);
+    expect(jeden('krzyzulecTarczy').wartosc).toBeCloseTo((1000 * V * (1 + cot ** 2)) / (200 * 1000), 6);
+    expect(jeden('krzyzulecTarczy').granica).toBeCloseTo(0.6 * (1 - 30 / 250) * FCD, 9);
   });
 
-  it('zakotwienie na podporze skrajnej, 9.7(3): pod siłą w środku kotwi się cały ściąg, a pod obciążeniem równym większa siła z krzyżulca', () => {
-    const P = 60;
-    const podSila = plyta({ przesla: [L], h, q: 0.001 });
-    const { wynik: zSila } = policz({ ...podSila, obciazenia: [...podSila.obciazenia, { id: 'P', nazwa: 'P', dzialanie: 'G', rodzaj: 'sila', x: L / 2, P, mimosrod: 0 }] });
-
-    expect(zSila('plyta-zakotwienieNaPodporze', 'F_{Ed}')).toBeCloseTo((1000 * GAMMA_G * P * L) / 4 / z, 0);
-    expect(wynik('plyta-zakotwienieNaPodporze', 'F_{Ed}')).toBeCloseTo((GAMMA_G * q * L) / 2 / 0.9, 0);
+  it('zakotwienie na podporze skrajnej, 9.7(3): kotwi się cały ściąg', () => {
+    expect(wynik('plyta-zakotwienieNaPodporze', 'F_{Ed}')).toBeCloseTo((1000 * M) / z, 6);
   });
 
   it('rysa, 7.3.4 (7.8), z 7.3.4(1) i 7.3.4(2): z naprężenia w ściągu, a nie w płaskim przekroju', () => {
-    const sigma = (1e6 * M) / GAMMA_G / (z * AS);
+    const mocniej = 1200;
+    const sigma = (1e6 * mocniej * L ** 2) / 8 / (z * AS);
 
-    expect(wynik('plyta-krotkieRysy', String.raw`\sigma_s`)).toBeCloseTo(sigma, 0);
-    expect(jeden('plyta-krotkieRysy').wartosc).toBeGreaterThan(0);
+    expect(policz(plyta({ przesla: [L], h, q: mocniej })).wynik('sgu-rysa', String.raw`\sigma_s`)).toBeCloseTo(sigma, 0);
   });
 
   it('dobór prętów bierze siłę ze ściągu', () => {
@@ -117,10 +113,10 @@ describe('krótkie przęsło płyty, 5.3.1(3)', () => {
   });
 
   it('bez szerokości podpory podaje, ile ma mieć', () => {
-    const s = policz(plyta({ przesla: [L], h, q, podpora: 0 })).jeden('plyta-krotkiKrzyzulec');
+    const s = policz(plyta({ przesla: [L], h, q, podpora: 0 })).jeden('krzyzulecTarczy');
 
     expect(s.status).toBe('przekroczone');
-    expect(s.opis).toContain('a podpora ma szerokość 0. Wpisz co najmniej 20 mm.');
+    expect(s.opis).toContain('a ta podpora ma szerokość 0. Wpisz co najmniej 20 mm.');
   });
 });
 
@@ -129,7 +125,7 @@ const uwagi = (przesla: readonly number[]): string => policz(plyta({ przesla, h:
 describe('własności płyty o dowolnie krótkich przęsłach', () => {
   const PLYT = 80;
 
-  it('każda ma odpowiedź z liczbami, a w jednym krótkim przęśle ściąg nigdy nie jest łagodniejszy niż zwykłe zginanie', () => {
+  it('każda ma odpowiedź z liczbami, a każde krótkie przęsło ma też krzyżulec', () => {
     let krotkich = 0;
 
     for (let ziarno = 1; ziarno <= PLYT; ziarno++) {
@@ -139,13 +135,14 @@ describe('własności płyty o dowolnie krótkich przęsłach', () => {
       const wynik = analizujPlyte(plyta({ przesla, h, q: r.miedzy(2, 80), podpora: 60 }));
       assert(wynik.ok, `płyta ${ziarno}`);
       const { sprawdzenia } = wynik.analiza;
-      const sciag = sprawdzenia.find((s) => s.id === 'plyta-krotkiSciag');
+      const krzyzulec = sprawdzenia.find((s) => s.id === 'krzyzulecTarczy');
 
       for (const s of sprawdzenia) expect(s.id.startsWith('plyta-') ? Number.isFinite(s.wytezenie) : !Number.isNaN(s.wytezenie), `płyta ${ziarno}, ${s.id}`).toBe(true);
 
-      if (!sciag || przesla.length > 1) continue;
-      krotkich++;
-      expect(sciag.wytezenie, `płyta ${ziarno}`).toBeGreaterThanOrEqual((sprawdzenia.find((s) => s.id === 'zginanie')?.wytezenie ?? 0) - 0.02);
+      const krotka = przesla.some((l) => 1000 * l < 3 * h);
+      expect(krzyzulec !== undefined, `płyta ${ziarno}`).toBe(krotka);
+
+      if (krotka) krotkich++;
     }
 
     expect(krotkich).toBeGreaterThan(5);

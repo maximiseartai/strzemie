@@ -5,7 +5,9 @@
  * Gdy równowagi brakuje, wynik mówi, w którym węźle i jakiej siły. Przy kilku kombinacjach każdy pręt dostaje największą siłę ze wszystkich,
  * w których kratownica stoi, a o pierwszej, w której nie stoi, wynik mówi osobno.
  */
-import { wgNormy, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
+import {
+  rozrywanie, szerokoscKrzyzulca, WEZLY, wgNormy, wytrzymaloscKrzyzulca, wytrzymaloscWezla, type Krok, type KrokRachunku, type RodzajWezla, type Uwaga,
+} from '@strzemie/silnik';
 import { rozwiazPelny } from '../mes/rownania.ts';
 import { glowne, type PoleNaprezen } from '../pole.ts';
 import { CIEZAR, odlegloscOdcinkow, type Kratownica, type ObciazenieTarczy, type Punkt, type Tarcza, type WezelKratownicy } from '../schemat.ts';
@@ -13,8 +15,6 @@ import { krawedzieKsztaltu, naKrawedzi, wBetonie, zakresNaKrawedzi, type Krawedz
 import { kierunek } from '../tarcza.ts';
 import { wytrzymalosci } from '../zbrojenie.ts';
 import { pl as plWspolne, tex as texWspolny } from '@strzemie/silnik/zapis';
-
-export type RodzajWezla = 'CCC' | 'CCT' | 'CTT';
 
 export interface PretKratownicy {
   id: string;
@@ -229,14 +229,14 @@ function wKombinacji({ p, k: { wezly, prety }, krawedzie, przypiete, geometria, 
 
   // --- Węzły ---
   const w = wytrzymalosci(p);
-  const niPrim = 1 - w.beton.fck / 250;
+  const beton = { fck: w.beton.fck, fcd: w.fcd };
   const przyWezle = wezly.map((_, i) => geometria.flatMap(({ a, b, c, s }, r) => (a === i ? [{ r, c, s }] : b === i ? [{ r, c: -c, s: -s }] : [])).filter(({ r }) => Math.abs(N[r]!) > NIEISTOTNA * calosc));
   const krawedzDocisku: (Krawedz | null)[] = [];
   const policzone = wezly.map((v, i): WezelPoliczony => {
     const sciagi = przyWezle[i]!.filter(({ r }) => N[r]! > 0);
     const kierunki = sciagi.filter((q, j) => sciagi.findIndex((z) => Math.abs(z.c * q.s - z.s * q.c) < 0.17) === j).length;
     const rodzaj: RodzajWezla = kierunki === 0 ? 'CCC' : kierunki === 1 ? 'CCT' : 'CTT';
-    const granica = { CCC: 1, CCT: 0.85, CTT: 0.75 }[rodzaj] * niPrim * w.fcd;
+    const granica = wytrzymaloscWezla(rodzaj, beton);
     let [bx, by] = [F[2 * i]! + R[2 * i]!, F[2 * i + 1]! + R[2 * i + 1]!];
     const sila = { x: bx, y: by };
     for (const { r, c, s } of przyWezle[i]!) { bx += N[r]! * c; by += N[r]! * s; }
@@ -270,17 +270,16 @@ function wKombinacji({ p, k: { wezly, prety }, krawedzie, przypiete, geometria, 
       // Kilka krzyżulców dzieli się dociskiem w stosunku tego, co na niego przenoszą.
       const razem = przyWezle[i]!.reduce((s, q) => s + (N[q.r]! < 0 ? -N[q.r]! * naKrawedz(q) : 0), 0);
       const udzial = razem > 0 ? (-sila * naKrawedz(g)) / razem : 1;
-      const a2 = udzial * v.docisk.a1 * naKrawedz(g) + v.docisk.u * wzdluz(g);
+      const a2 = szerokoscKrzyzulca({ docisk: udzial * v.docisk.a1, wysokosc: v.docisk.u }, { sin: naKrawedz(g), cos: wzdluz(g) });
       const sigma = (-1000 * sila) / (a2 * p.grubosc);
       v.docisk.sigma = Math.max(v.docisk.sigma, sigma);
       v.docisk.wytezenie = v.docisk.sigma / v.docisk.granica;
       if (a2 < szerokosc) { szerokosc = a2; granicaWezla = v.docisk.granica; }
     }
     if (szerokosc === Infinity) return { ...wspolne, sciag: null, krzyzulec: null };
-    const granica = Math.min(granicaWezla, wPoprzek(j) > 0 ? 0.6 * niPrim * w.fcd : w.fcd);
+    const granica = Math.min(granicaWezla, wytrzymaloscKrzyzulca(beton, wPoprzek(j) > 0 ? 'rozciagany' : 'nierozciagany'));
     const sigma = (-1000 * sila) / (szerokosc * p.grubosc);
-    const rozrywanie = (Math.max(0, 1 - (0.7 * szerokosc) / (500 * g.l)) * -sila) / 4;
-    return { ...wspolne, sciag: null, krzyzulec: { sila: -sila, szerokosc, sigma, granica, wytezenie: sigma / granica, rozrywanie } };
+    return { ...wspolne, sciag: null, krzyzulec: { sila: -sila, szerokosc, sigma, granica, wytezenie: sigma / granica, rozrywanie: rozrywanie(-sila, { przyWezle: szerokosc, miejsce: Infinity, dlugosc: 1000 * g.l }) } };
   });
 
   const brakuje = policzone.flatMap((v, i) => (Math.hypot(v.brakuje.x, v.brakuje.y) > NIEZROWNOWAZONA * calosc ? [i] : []));
@@ -445,11 +444,11 @@ function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: rea
   });
   const wezel = wezly.reduce<WezelPoliczony | null>((naj, v) => (v.docisk && v.docisk.wytezenie > (naj?.docisk?.wytezenie ?? 0) ? v : naj), null);
   if (wezel?.docisk) {
-    const k = { CCC: ['k_1', 1, '(6.60)'], CCT: ['k_2', 0.85, '(6.61)'], CTT: ['k_3', 0.75, '(6.62)'] }[wezel.rodzaj] as [string, number, string];
+    const { symbol, k, wzor, opis } = WEZLY[wezel.rodzaj];
     kroki.push({
-      symbol: String.raw`\sigma_{Rd,max}`, nazwa: `Wytrzymałość węzła ${wezel.id}`, punkt: `6.5.4(4) ${k[2]}`, jednostka: 'MPa',
-      opis: { CCC: 'W węźle spotykają się same krzyżulce.', CCT: 'W węźle kotwi się ściąg w jednym kierunku.', CTT: 'W węźle kotwią się ściągi w dwóch kierunkach.' }[wezel.rodzaj],
-      wzor: String.raw`${k[0]} \cdot (1 - \frac{f_{ck}}{250}) \cdot f_{cd}`, podstawienie: String.raw`${tex(k[1], 2)} \cdot (1 - \frac{${tex(fck)}}{250}) \cdot ${tex(fcd, 1)}`, wynik: wezel.docisk.granica,
+      symbol: String.raw`\sigma_{Rd,max}`, nazwa: `Wytrzymałość węzła ${wezel.id}`, punkt: `6.5.4(4) ${wzor}`, jednostka: 'MPa',
+      opis,
+      wzor: String.raw`${symbol} \cdot (1 - \frac{f_{ck}}{250}) \cdot f_{cd}`, podstawienie: String.raw`${tex(k, 2)} \cdot (1 - \frac{${tex(fck)}}{250}) \cdot ${tex(fcd, 1)}`, wynik: wezel.docisk.granica,
     });
   }
   const krzyzulec = prety.reduce<PretKratownicy | null>((naj, r) => (r.krzyzulec && r.krzyzulec.wytezenie > (naj?.krzyzulec?.wytezenie ?? 0) ? r : naj), null);

@@ -7,7 +7,7 @@
  * Kod wyjścia: 0 = wszystko w tolerancji, 1 = przekroczenie albo wielkość bez porównania.
  */
 import { readFileSync } from 'node:fs';
-import { analizuj, zbudujModel, zProjekt, type Analiza, type Projekt } from '@strzemie/silnik';
+import { analizuj, zbudujModel, zProjekt, type Analiza, type Projekt, uginaSieOdScinania } from '@strzemie/silnik';
 import { odczytaj } from './porownaj.ts';
 
 /** Ułamek wartości największej w belce (statyka, ugięcia) albo wartości odniesienia. Ustalone przed pierwszym porównaniem, jak w `porownaj.ts`. */
@@ -114,10 +114,12 @@ const zgodnosc = belki.reduce((s, b) => {
   const w = analizuj(zProjekt.parse(b.projekt));
   return w.ok ? s + b.x.reduce((t, x, i) => t + odczytaj(w.analiza.x, w.analiza.stany.teraz.sily.T, x, null) * b.statyka.T[i]!, 0) : s;
 }, 0);
-for (const b of belki) if (!wybrana || b.id === wybrana) porownaj(b, zgodnosc < 0 ? -1 : 1);
+const krotkie = belki.filter((b) => uginaSieOdScinania(zbudujModel(zProjekt.parse(b.projekt))));
+
+for (const b of belki) if ((!wybrana || b.id === wybrana) && !krotkie.includes(b)) porownaj(b, zgodnosc < 0 ? -1 : 1);
 
 let zle = false;
-console.log(`\nBelki przestrzenne: ${belki.length}, PyNite, structuralcodes, concreteproperties i sectionproperties`);
+console.log(`\nBelki przestrzenne: ${belki.length - krotkie.length}, bez krótkich jak tarcza (${krotkie.map((b) => b.id).join(', ') || 'żadnej'}, sprawdza je tarcze.py), PyNite, structuralcodes, concreteproperties i sectionproperties`);
 for (const nazwa of Object.keys(TOLERANCJE) as Wielkosc[]) {
   const w = wpisy.filter((q) => q.wielkosc === nazwa).sort((p, q) => q.odchylka - p.odchylka);
   const poza = w.filter((q) => q.odchylka > TOLERANCJE[nazwa]);

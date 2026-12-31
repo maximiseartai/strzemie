@@ -22,7 +22,7 @@ const DOKLADNOSC = 1e-7;
 export function wyboczenie(podzial: Podzial, x: Tablica, EI: number): Wyboczenie {
   const n = x.length;
   const { odcinki, wezly } = podzial;
-  const z = przygotujZgodnosc(podzial, x, new Float64Array(n).fill(1 / EI));
+  const z = przygotujZgodnosc(podzial, { x, podatnosc: new Float64Array(n).fill(1 / EI), naScinanie: 0 });
   const zera = new Float64Array(n);
   // Kształt na początek nie może być symetryczny, bo wtedy nie trafiłby na wyboczenie antysymetryczne.
   let w: Tablica = Float64Array.from(x, (v) => Math.sin(1 + (2.3 * v) / x[n - 1]!) + 0.3 * Math.sin((7.1 * v) / x[n - 1]!));
