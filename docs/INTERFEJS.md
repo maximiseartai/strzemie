@@ -447,7 +447,8 @@ Znaki budowlane są w `ui/znaki.tsx`, reszta pochodzi z `lucide-react`. Znaki gr
 | Przetnij belkę | prawy, `Przekrój`, Naprężenia | `scissors` |
 | Siły i pręty | prawy, `Przekrój`, Naprężenia | `table-2` |
 | Charakterystyki, Siła z tej belki | prawy, `Przekrój`, Rdzeń | `table-2`, `rotate-ccw` |
-| Zapisz rysunek, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
+| Rysunki: kopiuj, PNG, SVG albo wszystkie w jednym pliku | w oknie opisu, notki i rysunku zbrojenia obok `Drukuj`, a na ekranie nad wykresami | `images` |
+| Zapisz rysunek: kopiuj, PNG albo SVG | prawy, `Przekrój`, po rozwinięciu liczb, a w punkcie i w fazach od razu, bo liczby już stoją | `download` |
 | Założenia normy, stany obciążeń, tabela wyników | prawy, `Norma` | `download` przy tabeli |
 | Linie wpływu, skrót L | Wykresy, przy tytule pierwszego wykresu obok `Tabela`, a na telefonie w wierszu nad nim | własny `wplyw`, wciśnięty wraca do wykresów |
 | Najgorsze ustawienie siły i obciążenia rozłożonego | Linie wpływu, pod rysunkiem | `arrow-down-to-line`, własny `obciazenie` |
@@ -686,7 +687,7 @@ Zakres obliczeń, czyli czego program nie sprawdza, stoi tylko na papierze: w no
 | `roznica/` | porównanie z innym wynikiem, belka z Robota i żebro na podciągu |
 | `uniesie/`, `prety/` | ile jeszcze uniesie belka, rozrysowanie prętów z obwiednią i propozycje zmian |
 | `docx/` | opis i notka jako plik Worda: `z-tresci.ts` zamienia treść na bloki, a sam plik składa `@strzemie/wymiana` |
-| `druk/` | `obraz.ts` zapisuje rysunek z ekranu do SVG i PNG. Poza tym podgląd kartek, przycisk `Drukuj` i czekanie, aż kartki są ułożone. Drukuje tylko ten katalog, pilnuje tego reguła `repo/jeden-druk` |
+| `druk/` | `Rysunki.tsx` to lista rysunków z tego, co już stoi na stronie. Zbiera je i nazywa `rysunki.ts`: pozycja z ostatniego `h1` i pierwsze zdanie opisu, na przykład „Rygiel DE, moment zginający.png”. `obraz.ts` robi z nich SVG i PNG w 384 dpi, a `data-naglowek` to tytuł, którego rysunek sam nie ma. Poza tym podgląd kartek, przycisk `Drukuj` i czekanie, aż kartki są ułożone. Drukuje tylko ten katalog, pilnuje tego reguła `repo/jeden-druk` |
 | `rysunek/` | rysunek zbrojenia słupa, stopy i płyty. `zrodla.ts` bierze element z ekranu razem z sąsiadami, `arkusz.ts` układa części na kartkach. Okno i tabelka rysunkowa są z `prety/OknoKartek.tsx` |
 | `znajdz/` | belka z rozpiętości i obciążenia: pytanie z bieżącej belki, wątki przeglądu, wybór i chmura |
 | `pozar/` | przekrój w pożarze: mapa temperatury, suwak minut, spadek nośności |

@@ -1,8 +1,9 @@
 /** Trzy wykresy tej samej konstrukcji, każdy na własnym rysunku, tak jak oddaje się je na papierze. */
-import { useMemo, type PointerEvent } from 'react';
+import { useMemo, useRef, type PointerEvent } from 'react';
 import { Table2 } from 'lucide-react';
 import type { Uklad } from '@strzemie/uklady';
 import { useUklad } from '../stan/uklad.ts';
+import { Rysunki } from '../druk/Rysunki.tsx';
 import { Pusto, Przycisk } from '../ui/index.tsx';
 import { useKamera } from '../kamera/ekran.ts';
 import { DymekKombinacji } from './DymekKombinacji.tsx';
@@ -37,6 +38,7 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
   const u = useUklad((s) => s.uklad)!;
   const { wynik: w } = useWidziany(u);
   const tabela = useRysowanie((s) => s.tabela);
+  const wykresy = useRef<HTMLDivElement>(null);
 
   if (!jestObliczona(w) || w.stan === 'bezObciazen') return <Pusto>{w.stan === 'blad' ? w.tresc : POWODY[w.stan as keyof typeof POWODY]}</Pusto>;
   const widoczne = WYKRESY.filter(({ id }) => id === 'N' || !jestKratownica(u));
@@ -45,8 +47,8 @@ export function WykresyKonstrukcji({ telefon }: { telefon: boolean }) {
 
   return (
     <div className={css.zTabela}>
-      <header className={cssWykresow.nadTabela}><Przelacznik tabela={false} /></header>
-      <div className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
+      <header className={cssWykresow.nadTabela}><Rysunki zrodlo={() => wykresy.current} nazwa={u.nazwa} /><Przelacznik tabela={false} /></header>
+      <div ref={wykresy} className={css.wykresy} data-ile={widoczne.length} tabIndex={0} role="region" aria-label="Wykresy">
         {widoczne.map((q) => <Wykres key={q.id} u={u} w={w} telefon={telefon} {...q} />)}
       </div>
     </div>
@@ -76,14 +78,15 @@ function Wykres({ u, w, telefon, id, nazwa, jednostka }: { u: Uklad; w: Obliczon
   };
 
   const linie = !k ? [] : w.obwiednia ? obwiedniaPretow(u, w, w.obwiednia, k, id, rzedna) : wykresPretow(u, w, k, id, rzedna, 'wszystkie');
+  const tytul = w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa;
   const nazwy = k && r ? nazwyWezlow(bez, k, { ...r, podpisy: [] }, konceNajwiekszego(u, w.naj[id].pret), linie.flatMap((q) => q.podpisy.map(poleTekstu))) : [];
 
   return (
     <figure className={css.wykres}>
-      <figcaption>{w.obwiednia ? `Obwiednia: ${nazwa.charAt(0).toLowerCase()}${nazwa.slice(1)}` : nazwa}, {jednostka}</figcaption>
+      <figcaption>{tytul}, {jednostka}</figcaption>
       <div ref={podlacz} className={css.pole}>
         {r ? (
-          <svg width={szer} height={wys} role="img" aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
+          <svg width={szer} height={wys} role="img" data-tytul={tytul} data-naglowek={`${tytul}, ${jednostka}`} aria-label={`${nazwa}, największa wartość ${pl(Math.abs(w.naj[id].wartosc), 1)} ${jednostka} w pręcie ${w.naj[id].pret}`} className={`${cssRysunku.nakladka} ${css.rysunek}`} onPointerMove={wskazTu} onPointerDown={wskazTu} onPointerLeave={(e) => { if (e.pointerType === 'mouse') ustawRysowanie({ wskazane: null }); }}>
             {linie.map((q) => <path key={q.pret} className={cssRysunku.wykres} d={q.d} />)}
             {u.prety.map((p) => { const [a, b] = [r.wezly.get(p.od)!, r.wezly.get(p.do)!];
 

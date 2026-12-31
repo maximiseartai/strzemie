@@ -9,6 +9,7 @@ import { useProjekt } from '../stan/projekt.ts';
 import type { Rzut } from '@strzemie/edycja/kierunki';
 import { useJestPlyta } from '../stan/uklad.ts';
 import { przelaczNaWykresach, useWidok, type NaWykresach, type WielkoscWykresu } from '../stan/widok.ts';
+import { Rysunki } from '../druk/Rysunki.tsx';
 import { Dymek, Przycisk, Przyciski, Pusto, Segmenty } from '../ui/index.tsx';
 import { Kursor, useWskazywanie } from '../ui/kursor.tsx';
 import { miejscaCharakterystyczne } from './miejsca.ts';
@@ -26,7 +27,7 @@ import { useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
 
 /** Poniżej tej szerokości przełącznik ma jeden wiersz, a przyciski drugi, px. */
-const DWA_WIERSZE = 680;
+const DWA_WIERSZE = 740;
 
 /** Przełącznik i przyciski z odstępem nad nimi, tyle samo co w `wykresy.module.css`. Na telefonie są wyższe, bo trafia w nie palec. */
 const wysPrzyciskow = (szerokosc: number): number => (szerokosc < 560 ? 7 : szerokosc < DWA_WIERSZE ? 5.5 : 3.75) * REM;
@@ -83,9 +84,10 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   const miejsca = useMemo(() => miejscaCharakterystyczne(projekt, dane), [projekt, dane]);
   const podpory = useMemo(() => projekt.belka.podpory.map((p) => p.x), [projekt.belka.podpory]);
   // W węższym oknie przełącznik i przyciski nie mieszczą się obok tytułu, więc mają własny wiersz.
-  const osobno = os.szerokosc < 940;
+  const osobno = os.szerokosc < 1000;
   const wysokosci = useMemo(() => rozdzielWysokosc(miejsce - (osobno ? wysPrzyciskow(os.szerokosc) : WYS_PRZYCISKOW_PRZY_TYTULE), dane.map((d) => d.wielkosc)), [miejsce, osobno, os.szerokosc, wielkosci]);
 
+  const wykresy = useRef<HTMLDivElement>(null);
   const [maWplyw, wplyw, tabela] = [useMaLinieWplywu(), useWidacWplyw(), useWidok((s) => s.naWykresach === 'tabela')];
 
   useKlawiszWplywu(maWplyw, () => przelaczNaWykresach('wplyw'));
@@ -111,11 +113,11 @@ function Zestaw({ projekt, model, analiza, miejsce }: { projekt: Projekt; model:
   }
 
   const doPretow = plyta ? null : <Dymek tresc="Rozrysowanie prętów pod obwiednią momentów"><Przycisk znak={ZnakPretow} onPointerDown={(e) => e.stopPropagation()} onClick={() => useWidok.setState({ strona: 'prety' })}>Pręty</Przycisk></Dymek>;
-  const przyciski = <Przyciski>{doPretow}{zamiast}</Przyciski>;
+  const przyciski = <Przyciski>{doPretow}{zamiast}<div onPointerDown={(e) => e.stopPropagation()}><Rysunki zrodlo={() => wykresy.current} nazwa={projekt.nazwa} samZnak /></div></Przyciski>;
   const wybor = <CoPokazujemy analiza={analiza} stan={stan} rzut={rzut} wielkosc={dane[0]!.wielkosc} />;
 
   return (
-    <div className={css.zestaw}>
+    <div ref={wykresy} className={css.zestaw}>
       {osobno ? <div className={css.przyciski} data-dwa={os.szerokosc < DWA_WIERSZE || undefined}>{wybor}{przyciski}</div> : null}
       <PoleKursora dane={dane} miejsca={miejsca.map((m) => m.x)} maksimum={() => najwiekszyBezwzglednie(dane[0]!)}>
         {dane.map((d, i) => (

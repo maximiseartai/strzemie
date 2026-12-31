@@ -9,6 +9,8 @@ const SVG = 'http://www.w3.org/2000/svg';
 
 const SKALA_PNG = 4;
 
+export const PIKSELI_NA_METR = Math.round((SKALA_PNG * 96) / 0.0254);
+
 export interface Ramka {
   readonly margines: number;
   readonly podpis: string | null;

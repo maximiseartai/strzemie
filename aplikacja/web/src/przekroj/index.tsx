@@ -23,10 +23,9 @@ import { TabelaPretow, TabelaSil, TabelaStrefy } from './Tabele.tsx';
 import { nazwaKsztaltu, wymiaryZewnetrzne } from './nazwa.ts';
 import { useSzerokosc } from './szerokosc.ts';
 import { KrzywaNosnosci, nosnoscUkosna } from './Ukosnie.tsx';
-import { zapiszRysunek, type Format } from './zapisz.ts';
+import { oddajRysunek, type Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from './ZapisRysunku.tsx';
 import css from './przekroj.module.css';
-import { pl } from '@strzemie/silnik/zapis';
 
 export default function Przekroj() {
   const wynik = useAnaliza();
@@ -43,7 +42,7 @@ export default function Przekroj() {
     if (co !== 'pozar') wybierz(co);
     useWidok.setState((s) => (co === 'pozar' ? { mapa: 'temperatura', ciecie: true } : { mapa: s.mapa === 'temperatura' ? 'wytezenie' : s.mapa }));
   };
-  const zapisz = (co: string, plik: string) => (svg: SVGSVGElement, format: Format) => void zapiszRysunek(svg, `${opisKsztaltu(projekt)}, ${co}`, plik, format);
+  const zapisz = (co: string) => (svg: SVGSVGElement, sposob: Sposob) => void oddajRysunek({ svg, naglowek: `${opisKsztaltu(projekt)}, ${co}`, plik: `${projekt.nazwa}, ${co}` }, sposob);
   return (
     <div className={css.ramka}><div className={css.panel}>
       <h2 className="tylko-czytnik">Przekrój</h2>
@@ -56,9 +55,9 @@ export default function Przekroj() {
       </div>
       {wynik.ok && ogien ? <PrzekrojWPozarze model={wynik.model} pozar={ogien} x={x} ciecie={<Ciecie />} />
         : wybrany === 'naprezenia' ? <Naprezenia uchwyt={uchwyt} {...zCzego} />
-          : wybrany === 'rdzen' ? <Rdzen uchwyt={uchwyt} onZapisz={zapisz('rdzeń', 'rdzen-przekroju')} />
-            : wybrany === 'punkt' ? <Punkt uchwyt={uchwyt} {...zCzego} onZapisz={zapisz(`naprężenia główne, x = ${zJednostka(x, 'polozenie')}`, 'naprezenia-glowne')} />
-              : <Fazy uchwyt={uchwyt} onZapisz={zapisz(`faza I i II, x = ${zJednostka(x, 'polozenie')}`, 'faza-1-i-2')} />}
+          : wybrany === 'rdzen' ? <Rdzen uchwyt={uchwyt} onZapisz={zapisz('rdzeń przekroju')} />
+            : wybrany === 'punkt' ? <Punkt uchwyt={uchwyt} {...zCzego} onZapisz={zapisz(`naprężenia główne, x = ${zJednostka(x, 'polozenie')}`)} />
+              : <Fazy uchwyt={uchwyt} onZapisz={zapisz(`faza I i II, x = ${zJednostka(x, 'polozenie')}`)} />}
       <Dymki uchwyt={uchwyt} />
     </div></div>
   );
@@ -99,9 +98,9 @@ function Naprezenia({ uchwyt, material, onMaterial }: { uchwyt: UchwytDymkow } &
   const sciskana = useMemo(() => (wynik.ok && szczegoly && !samBeton ? strefaWMiejscu(wynik.model, wynik.analiza, przekroj, x) : null), [wynik, szczegoly, samBeton, przekroj, x]);
   const zaznaczonaGrupa = zaznaczenie?.rodzaj === 'prety' ? zaznaczenie.id : null;
 
-  const zapisz = (format: Format) => {
-    const podpis = `${opisKsztaltu(projekt)}, x = ${zJednostka(x, 'polozenie')}${przekroj ? `, M = ${zJednostka(przekroj.M, 'moment')}` : ''}`;
-    void zapiszRysunek(rysunek.current!, podpis, `przekroj-x-${pl(x, 2)}-m`, format);
+  const zapisz = (sposob: Sposob) => {
+    const miejsce = `x = ${zJednostka(x, 'polozenie')}`;
+    void oddajRysunek({ svg: rysunek.current!, naglowek: `${opisKsztaltu(projekt)}, ${miejsce}${przekroj ? `, M = ${zJednostka(przekroj.M, 'moment')}` : ''}`, plik: `${projekt.nazwa}, przekrój w ${miejsce}` }, sposob);
   };
 
   return (

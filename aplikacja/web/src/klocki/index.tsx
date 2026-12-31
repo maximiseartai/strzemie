@@ -5,7 +5,7 @@ import { ZPaskami } from '../powloka/Paski.tsx';
 import { useUklad } from '../powloka/uklad.ts';
 import { Dymki, utworzUchwyt } from '../przekroj/Dymki.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
-import { zapiszRysunek, type Format } from '../przekroj/zapisz.ts';
+import { oddajRysunek, type Sposob } from '../druk/zapis.ts';
 import { ZapisRysunku } from '../przekroj/ZapisRysunku.tsx';
 import { Przyciski, Segmenty } from '../ui/index.tsx';
 import { cm } from './liczby.ts';
@@ -21,7 +21,7 @@ import { Charakterystyki, Droga, useSkrecanie, Wklady } from './Wyniki.tsx';
 import css from './klocki.module.css';
 
 const SPOJRZENIA = [{ wartosc: 'klocki', etykieta: 'Klocki' }, { wartosc: 'rdzen', etykieta: 'Rdzeń' }, { wartosc: 'naprezenia', etykieta: 'Naprężenia' }] as const;
-const PLIKI: Record<Spojrzenie, string> = { klocki: 'przekroj-z-klockow', rdzen: 'rdzen-przekroju', naprezenia: 'naprezenia-w-przekroju' };
+const PLIKI: Record<Spojrzenie, string> = { klocki: 'Przekrój z klocków', rdzen: 'Przekrój z klocków, rdzeń', naprezenia: 'Przekrój z klocków, naprężenia' };
 
 export default function Klocki() {
   const { klocki } = useKlocki((s) => s.przekroj);
@@ -43,7 +43,7 @@ export default function Klocki() {
   const nr = Math.min(wybrany ?? (zly ? lista.indexOf(zly) : 0), Math.max(lista.length - 1, 0));
 
   const wysokosc = telefon ? 300 : 440;
-  const zapisz = (format: Format) => void zapiszRysunek(rysunek.current!, podpis(p), PLIKI[spojrzenie], format);
+  const zapisz = (sposob: Sposob) => void oddajRysunek({ svg: rysunek.current!, naglowek: podpis(p), plik: PLIKI[spojrzenie] }, sposob);
   const wspolne = { ref: rysunek, szerokosc, wysokosc };
   const uwagi = useMemo(() => uwagiKlockow(klocki, p), [klocki, p]);
 
