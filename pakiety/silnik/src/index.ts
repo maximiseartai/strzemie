@@ -117,7 +117,7 @@ export { GRANICE, wGranicach, zdanieGranicy, zGranic, type RodzajGranicy, type Z
 
 export * from './dane/oddzialywania.ts';
 
-export { PARAMETRY_LICZONE, type LiczoneW, type ParametrLiczony, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
+export { PARAMETRY_LICZONE, type LiczoneW, type ParametrKrajowy, type ParametrLiczony, type ParametryPominiete, type WartoscKrajowa } from './dane/parametry-krajowe.ts';
 
 export { GATUNKI_KONSTRUKCYJNE, NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
