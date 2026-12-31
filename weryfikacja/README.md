@@ -45,7 +45,7 @@ cd weryfikacja && uv run strop.py # stropy i płyty: siły między elementami
 npx tsx weryfikacja/porownaj-strop.ts
 cd weryfikacja && uv run opis_stropu.py # tabele obciążeń z opisu stropu, składnik po składniku
 npx tsx weryfikacja/porownaj-opis-stropu.ts
-npx tsx weryfikacja/porownaj-roznica.ts   # czy program wskazuje prawdziwy powód różnicy, do minuty, bez Pythona
+npx tsx weryfikacja/roznica/calosc.ts      # czy program wskazuje prawdziwy powód różnicy, pół minuty, bez Pythona
 ```
 
 `npm run weryfikacja` uruchamia naraz wszystkie pliki `porownaj*.ts` z tego katalogu.
@@ -71,7 +71,7 @@ Kod wyjścia porównania: 0 = zgodne, 1 = przekroczona tolerancja albo wielkoś�
 | `odniesienie/skrecanie.json` | 43 przekroje z rozwiązaniem zamkniętym i 10 profili z siatki trójkątów |
 | `odniesienie/wyboczenie.json` | 120 prętów o przekrojach z `klocki.json`, w dwóch płaszczyznach podpartych różnie |
 | `odniesienie/przedzialy.json` | 80 belek, ram i kratownic: siły w siedmiu przekrojach każdego pręta i reakcje |
-| `roznica/` | drugi program do belek i losowe pomyłki dla `porownaj-roznica.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
+| `roznica/` | drugi program do belek i losowe pomyłki dla `roznica/porownaj-*.ts`, wyniki w [docs/ROZNICA.md](../docs/ROZNICA.md) |
 | `belki.py`, `geometria.py` | generator zestawu, położenia prętów |
 | `przekroje.py`, `norma.py`, `statyka.py` | nakładki na biblioteki |
 
