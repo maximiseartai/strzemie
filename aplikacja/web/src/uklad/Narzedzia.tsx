@@ -47,7 +47,7 @@ import { naKtorySchemat, ogladanySchemat, pokazObciazenie, rysowanie, ustaw, use
 import { usePokaz, useWidziany } from './useWidziany.ts';
 import { patrz } from './widok.ts';
 import { silyPreta } from './wykres.ts';
-import { stropObciazeniaRamy } from './warstwy.ts';
+import { nazwaZeStropu, stropObciazeniaRamy } from './warstwy.ts';
 import { dodajTemperature } from './wymuszenia.ts';
 import { PolaOsiadania, PolaTemperatury, UwagiObciazenia } from './Wymuszenia.tsx';
 import { jestObliczona, naRysunku } from './wynik.ts';
@@ -384,7 +384,7 @@ const gdzieLezy = (u: Uklad, o: ObciazenieUkladu): string => ('wezel' in o ? `w�
 function Obciazenie({ u, o, zwiezle }: { u: Uklad; o: ObciazenieUkladu; zwiezle: boolean }) {
   const strop = stropObciazeniaRamy(o);
 
-  if (strop) return <Grupa nazwa={strop.nazwa}><StropRygla key={strop.id} u={u} strop={strop} /></Grupa>;
+  if (strop) return <Grupa nazwa={strop.nazwa}><StropRygla key={strop.id} u={u} strop={strop} wskazane={o} gdzie={gdzieLezy(u, o)} /></Grupa>;
   const zmien = (f: (q: ObciazenieUkladu) => ObciazenieUkladu) => (s: Uklad) => zmienObciazenie(s, o.id, f);
   const L = 'prety' in o ? o.prety.reduce((s, id) => s + dlugosc(u, pret(u, id)), 0) : 0;
   const od = 'prety' in o ? pret(u, o.prety[0]!).od : '';
@@ -436,7 +436,7 @@ function DaneKonstrukcji() {
         <Wiersz znak={ZNAK_GRUPY.obciazenia} nazwa="Obciążenia" streszczenie={`${obciazenia.length}${typeof co === 'string' && maCiezar(u) ? ' i ciężar własny' : ''}`} klawisz="O" otwarty={otwarte === 'obciazenia'} onZmiana={otworz('obciazenia')}>
           <ZaznacznikUkladu nazwa="Ciężar własny" wartosc={maCiezar(u)} onZmiana={(tak) => zmienUklad((q) => zCiezarem(q, tak))} />
           <ul className={css.lista}>
-            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => pokazObciazenie(u, o.id)}><span>{stropObciazeniaRamy(o) ? o.nazwa : NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{slowemWartosc(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
+            {obciazenia.map((o) => <li key={o.id}><button type="button" onClick={() => pokazObciazenie(u, o.id)}><span>{nazwaZeStropu(o) ?? NAZWA_OBCIAZENIA[o.rodzaj]}, {gdzieLezy(u, o)}</span><span>{slowemWartosc(o)}</span><ChevronRight size={16} aria-hidden /></button></li>)}
           </ul>
         </Wiersz>
       </div>

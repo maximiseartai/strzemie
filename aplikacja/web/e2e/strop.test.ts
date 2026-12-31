@@ -1,4 +1,5 @@
 import { GOTOWE_STROPY, ZAWARTOSC_STROPU, type GotowyStrop } from '@strzemie/silnik';
+import { bledyOdstepow } from './odstepy-ekranu.ts';
 import { pl, policz, procent, sprawdzenie } from './silnik.ts';
 import { dane, expect, otworzGrupe, test, wpisz, zapisana } from './zaplecze.ts';
 
@@ -26,6 +27,7 @@ test('każdy z gotowych stropów i zmieniona warstwa dają obciążenie policzon
   await dane(page).getByRole('button', { name: /^Warstwy/ }).click();
   await wpisz(dane(page).getByRole('textbox', { name: 'Jastrych, grubość, mm' }), '100');
   await expect(strop(stale + PASMO * 0.06 * 21, uzytkowe)).toBeVisible();
+  expect(await bledyOdstepow(page)).toEqual([]);
 
   const belka = await zapisana(page, serwer);
   expect(belka.obciazenia.map((o) => (o.rodzaj === 'liniowe' ? o.q1 : o.id))).toEqual([expect.closeTo(stale + 6.3, 9), expect.closeTo(uzytkowe, 9), 'P-1']);
