@@ -89,6 +89,12 @@ interface Skladowa {
   waga: number;
 }
 
+function bezSladowych(momenty: readonly Tablica[]): readonly Tablica[] {
+  const prog = 1e-9 * momenty.reduce((m, t) => t.reduce((a, v) => Math.max(a, v), m), 0);
+
+  return momenty.map((t) => t.map((v) => (Math.abs(v) < prog ? 0 : v)));
+}
+
 export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki: readonly Przypadek[], lbd: readonly number[]): ZginanieUkosne {
   const { x, geometria, projekt, przestrzen } = model;
   const n = x.length;
@@ -163,8 +169,8 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
   let kierunkowe: Tablica[] | undefined;
 
   /** Moment, który dokłada ściskanie w danym kierunku, i najmniejszy moment, który trzeba przyjąć. */
-  const odSciskania = (i: number, c: number, s: number): { dodatek: number; najmniej: number } => {
-    const Nc = Math.max(0, -sila(i).min);
+  const odSciskania = (i: number, N0: number, c: number, s: number): { dodatek: number; najmniej: number } => {
+    const Nc = Math.max(0, -N0);
     if (!sciskanie || Nc <= PROG_N) return { dodatek: 0, najmniej: 0 };
     const { pion, bok } = sciskanie;
     const [ac, as] = [Math.abs(c), Math.abs(s)];
@@ -174,6 +180,12 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
       najmniej: Nc * Math.max(ac * pion.e0, bok ? as * bok.e0 : 0),
     };
   };
+
+  const zeSciskaniem = (momenty: readonly Tablica[], N0: (i: number) => number): readonly Tablica[] => (sciskanie ? momenty.map((t, k) => t.map((M, i) => {
+    const { dodatek, najmniej } = odSciskania(i, N0(i), COS[k]!, SIN[k]!);
+
+    return Math.max(M + dodatek, najmniej);
+  })) : momenty);
 
   const zginanie: ZginanieUkosne = {
     sciskanie,
@@ -189,22 +201,14 @@ export function przygotujZginanie(model: Model, obwiednia: Obwiednia, przypadki:
         momenty[k] = Mmax ?? momenty[c >= 0 ? 0 : KIERUNKI / 2]!.map((v) => Math.abs(c) * v);
         momenty[k + KIERUNKI / 2] = Mmin ? Mmin.map((v) => -v) : momenty[c >= 0 ? KIERUNKI / 2 : 0]!.map((v) => Math.abs(c) * v);
       }
-      if (sciskanie) {
-        for (let k = 0; k < KIERUNKI; k++) {
-          const t = momenty[k]!.slice();
-          for (let i = 0; i < n; i++) {
-            const { dodatek, najmniej } = odSciskania(i, COS[k]!, SIN[k]!);
-            t[i] = Math.max(t[i]! + dodatek, najmniej);
-          }
-          momenty[k] = t;
-        }
-      }
-      // Moment na poziomie zaokrągleń to brak momentu. Bez tego koniec wspornika bez prętów wyglądałby na wyczerpany.
-      const prog = 1e-9 * momenty.reduce((m, t) => t.reduce((a, v) => Math.max(a, v), m), 0);
-      for (const t of momenty) for (let i = 0; i < n; i++) if (Math.abs(t[i]!) < prog) t[i] = 0;
+
+      const przyMin = bezSladowych(zeSciskaniem(momenty, (i) => sila(i).min));
+      const przyMax = sciskanie ? bezSladowych(zeSciskaniem(momenty, (i) => sila(i).max)) : przyMin;
+
       return Float64Array.from({ length: n }, (_, i) => {
         const { min, max } = sila(i);
-        return polacz(i, (b) => wytezenieObwiedni(b, [min, max], momenty, i));
+
+        return polacz(i, (b) => Math.max(wytezenieObwiedni(b, [min, min], przyMin, i), min === max ? 0 : wytezenieObwiedni(b, [max, max], przyMax, i)));
       });
     },
     wytezenie: (i, s) => polacz(i, (b) => wytezeniePunktu(b, s.N, s.M, s.Mbok)),
