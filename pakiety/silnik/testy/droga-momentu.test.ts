@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { Liczba, nowyProjekt, type Obciazenie, type Projekt } from '../src/index.ts';
 import { liniowe, losowe, przegubowe, sila } from './pomoc.ts';
-import { miejsceZginania, sladZginania } from './slad-zginania.ts';
+import { policzTex } from './policz-tex.ts';
+import { miejsceZginania, sladZginania, type SladZginania } from './slad-zginania.ts';
 import { sprawdzDroge, wszystkieZDrogi, type Obraz } from './sprawdz-droge.ts';
 
 function losowaBelka(ziarno: number): Projekt {
@@ -11,7 +12,7 @@ function losowaBelka(ziarno: number): Projekt {
   const przesla = z([[miedzy(4, 8)], [miedzy(4, 7), miedzy(4, 7)], [miedzy(4, 6), miedzy(5, 7), miedzy(4, 6)]]);
   const wspornik = z([0, 0, miedzy(1, 2)]);
   const osie = [0, ...przesla.map((_, i) => przesla.slice(0, i + 1).reduce((suma, l) => suma + l, 0))];
-  const L = osie.at(-1)! + wspornik;
+  const L = przesla.reduce((suma, l) => suma + l, wspornik);
   const kategoria = z(['B', 'E', 'snieg'] as const);
   const wMiejscu = (id: string, dzialanie: Obciazenie['dzialanie'], P: number): Obciazenie => sila(id, dzialanie, miedzy(0.15, 0.85) * L, P);
 
@@ -26,7 +27,13 @@ function losowaBelka(ziarno: number): Projekt {
   };
 }
 
-const moment = (projekt: Projekt): Liczba => Liczba.zKroku(sladZginania(projekt)!.kroki.find((k) => k.symbol === 'M_{Ed}')!);
+function krokiBelki(projekt: Projekt): SladZginania['kroki'] {
+  const slad = sladZginania(projekt);
+
+  if (!slad) throw new Error('Tej belki nie da się policzyć.');
+
+  return slad.kroki;
+}
 
 function obraz(projekt: Projekt): Obraz | null {
   const slad = sladZginania(projekt);
@@ -55,10 +62,14 @@ const PRZYPADKI: readonly (readonly [string, Projekt, readonly string[]])[] = [
   ['między osią a licem podpory', losowaBelka(14), ['Przekrój między lewym licem a osią podpory B']],
 ];
 
+const DO_POLICZENIA: ReadonlySet<string> = new Set(['M_{Ed}', 'f_{cd}', 'f_{yd}', 'b_{eff}', 'A_{s1}', 'd', 'F_{s1}', 'z', 'M_{Rd}', String.raw`\frac{M_{Ed}}{M_{Rd}}`]);
+
+const ZAOKRAGLENIA = 0.005;
+
 describe('droga zginania belki, od wykorzystania do danych', () => {
   it.each(PRZYPADKI)('moment %s: zmienia się dokładnie to, co świeci', (_, projekt, maByc) => {
     const { par, urwane, zapomniane, naDarmo } = sprawdzDroge(projekt, obraz);
-    const nazwy = [...obraz(projekt)!.liczby.keys()];
+    const nazwy = [...(obraz(projekt)?.liczby.keys() ?? [])];
 
     expect({ zapomniane, naDarmo }).toEqual({ zapomniane: [], naDarmo: [] });
     expect(urwane.filter((symbol) => !NAD_PODPORA_BEZ_ZRODEL.has(symbol))).toEqual([]);
@@ -66,15 +77,23 @@ describe('droga zginania belki, od wykorzystania do danych', () => {
     expect(par).toBeGreaterThan(500);
   });
 
+  it.each(PRZYPADKI)('moment %s: podstawienie policzone z tekstu daje wynik kroku', (_, projekt) => {
+    const policzalne = krokiBelki(projekt).filter((k) => DO_POLICZENIA.has(k.symbol));
+
+    expect(policzalne.map((k) => k.symbol)).toEqual(expect.arrayContaining(['M_{Ed}', 'F_{s1}', 'z', 'M_{Rd}']));
+
+    for (const { symbol, podstawienie, wynik } of policzalne) expect(Math.abs(policzTex(podstawienie) / wynik - 1), `${symbol} = ${podstawienie}`).toBeLessThan(ZAOKRAGLENIA);
+  });
+
   it('rozkłada się na współczynniki i momenty charakterystyczne: belka swobodna, 1,35 · g·l²/8 + 1,5 · q·l²/8', () => {
     const wzor = nowyProjekt();
     const L = 6;
     const [g, q] = [10, 8];
     const projekt: Projekt = { ...wzor, ciezarWlasny: false, parametry: { ...wzor.parametry, kombinacja: '6.10' }, belka: { dlugosc: L, podpory: przegubowe([0, L]) }, obciazenia: [liniowe('g', 'G', g, 0, L), liniowe('q', 'B', q, 0, L)] };
-    const MEd = moment(projekt);
+    const MEd = krokiBelki(projekt).find((k) => k.symbol === 'M_{Ed}');
 
-    expect(MEd.wartosc).toBeCloseTo(((1.35 * g + 1.5 * q) * L ** 2) / 8, 6);
-    expect(MEd.krok!.podstawienie).toBe(String.raw`1{,}35 \cdot 45{,}00 + 1{,}50 \cdot 36{,}00`);
-    expect(MEd.krok!.opis).toContain('Wypada w przęśle, w x = 3,00 m.');
+    expect(MEd?.wynik).toBeCloseTo(((1.35 * g + 1.5 * q) * L ** 2) / 8, 6);
+    expect(MEd?.podstawienie).toBe(String.raw`1{,}35 \cdot 45{,}00 + 1{,}50 \cdot 36{,}00`);
+    expect(MEd?.opis).toContain('Wypada w przęśle, w x = 3,00 m.');
   });
 });
