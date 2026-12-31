@@ -22,7 +22,7 @@ export function Szczyt({ p }: { p: Powierzchnia }) {
   // Ta, o której mówi zaznaczenie, a bez niego pierwsza bez pola.
   const sila = sily.find((o) => zaznaczone?.co === 'obciazenie' && o.id === zaznaczone.id) ?? sily.find((o) => !o.slad);
   const miejsce = useMemo((): Punkt | null => (sila && !wReku ? { x: sila.x, y: sila.y } : null), [sila?.x, sila?.y, wReku]);
-  const wartosci = useSzczyt(p, miejsce);
+  const { wartosci, nieudane } = useSzczyt(p, miejsce);
   if (!sila) return null;
   const { slad } = sila;
   const wszystkie = wartosci.length === SIATKI.length;
@@ -42,7 +42,7 @@ export function Szczyt({ p }: { p: Powierzchnia }) {
             <div key={nazwa}>
               <Wycinek siatka={v?.siatka ?? null} srodek={{ x: sila.x, y: sila.y }} />
               <dt>{nazwa} siatka</dt>
-              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : 'liczę'}</dd>
+              <dd>{v ? <><strong>{zapis(Math.abs(v.wartosc), 1)}</strong>{'\u202f'}kNm/m</> : nieudane ? 'nie udało się policzyć' : 'liczę'}</dd>
             </div>
           );
         })}

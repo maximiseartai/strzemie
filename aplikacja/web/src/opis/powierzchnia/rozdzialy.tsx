@@ -8,7 +8,7 @@ import { bezPowtorzen, krokiZNaglowkiem } from '../kroki.tsx';
 import { Lista, wCzesciach, zdanie, type Rozdzialy } from '../pozycja.tsx';
 import { DanePowierzchni, obciazeniaPowierzchni, tabelaPodpor } from './dane.tsx';
 import { RysunekPowierzchni, skrajne, type WielkoscPlyty } from './Rysunek.tsx';
-import type { OpisPowierzchni, StanPowierzchni, ZKratownica } from './tresc.ts';
+import { jestKratownica, type OpisPowierzchni, type StanPowierzchni, type ZKratownica } from './tresc.ts';
 import css from './powierzchnia.module.css';
 
 const NAJWYZEJ_PX = { ksztalt: 400, caly: 340, obok: 300 } as const;
@@ -176,7 +176,7 @@ function krokiPowierzchni(s: StanPowierzchni): ReactNode[] {
 
   if (s.stan === 'plyta') return potrzebne(s.w).flatMap((k) => krokiZNaglowkiem(k, <h3>{NAZWA_WARSTWY[k]}</h3>, nowe(s.w.zbrojenie!.kroki[k])));
 
-  return s.stan === 'sciana' && s.kratownica !== 'szuka' && s.kratownica !== 'nieMa' ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
+  return s.stan === 'sciana' && jestKratownica(s.kratownica) ? krokiZNaglowkiem('krata', <h3>Najmocniejszy ściąg, węzeł i krzyżulec</h3>, nowe(s.kratownica.wynik.kroki)) : [];
 }
 
 type CzesciWyniku = Pick<Rozdzialy, 'statyka' | 'nosnosc' | 'uzytkowalnosc' | 'przyjete'>;
@@ -188,7 +188,7 @@ function zWyniku({ p, s, zdanie: oWyniku }: OpisPowierzchni, szerokosc: number):
       const statyka = wCzesciach('statyka', statykaSciany(p, s.w, szerokosc));
       const uzytkowalnosc = zdanie(UZYTKOWALNOSC_POWIERZCHNI.tarcza);
 
-      if (s.kratownica === 'szuka' || s.kratownica === 'nieMa') return { statyka, nosnosc: zdanie(oWyniku), uzytkowalnosc, przyjete: zdanie(BEZ_WYNIKU) };
+      if (!jestKratownica(s.kratownica)) return { statyka, nosnosc: zdanie(oWyniku), uzytkowalnosc, przyjete: zdanie(BEZ_WYNIKU) };
 
       return { statyka, nosnosc: wCzesciach('nosnosc', nosnoscSciany(p, s.kratownica, szerokosc)), uzytkowalnosc, przyjete: wCzesciach('przyjete', przyjeteSciany(p, s.w, s.kratownica)) };
     }

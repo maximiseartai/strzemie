@@ -1,39 +1,58 @@
 /** To, co jest na ekranie ramy: obwiednia, schemat albo wszystko naraz. Zdanie, rysunek, wykresy i lista pytają o to samo miejsce. */
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
+import type { StanKombinacji } from '@strzemie/silnik';
 import { ramaWKombinacjach, skladKombinacji, type SkladnikKombinacji, type Uklad } from '@strzemie/uklady';
-import { kolejkaWatku } from '../stan/kolejka-watku.ts';
+import { kolejkaWatku, useWynikZWatku } from '../stan/kolejka-watku.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { gotowa, jestDuza, najwieksze, obwiednie, wMiejscu, zapamietaj, type Obwiednie, type WMiejscu } from './obwiednia.ts';
-import { obwiedniaWTle, type PytanieOObwiednie } from './obwiednia-w-tle.ts';
 import { coWidac, useRysowanie, type Pokaz } from './stan.ts';
 import { jestObliczona, widziany, wynikRamy, type Widziany } from './wynik.ts';
 import Pracownik from './obwiednia.worker.ts?worker&inline';
 
-/** Ostatnia obwiednia. Gdy duża rama liczy się w tle, stoi na ekranie, aż przyjdzie nowa. */
+interface PytanieOObwiednie {
+  readonly u: Uklad;
+  readonly stan: StanKombinacji;
+  readonly sesja: number;
+}
+
+/** Gdy duża rama liczy się w tle, ostatnia obwiednia stoi na ekranie, aż przyjdzie nowa. */
 let ostatnia: { sesja: number; o: Obwiednie | null } | null = null;
 
-const liczenie = kolejkaWatku<Pick<PytanieOObwiednie, 'u' | 'stan'>, Obwiednie>(() => new Pracownik());
+export interface UmowaObwiedni {
+  readonly pytanie: PytanieOObwiednie;
+  readonly odpowiedz: Obwiednie | null;
+}
 
-const RAMA = Symbol('obwiednia ramy');
-
-const wTle = obwiedniaWTle(
-  ({ u, stan }, oddaj) => liczenie.zapytaj(RAMA, { u, stan }, oddaj),
-  ({ u, stan, sesja }, o) => {
-    zapamietaj(u, stan, o);
-    ostatnia = { sesja, o };
+const liczenie = kolejkaWatku<UmowaObwiedni>(() => new Pracownik(), {
+  toSamo: (a, b) => a.u === b.u && a.stan === b.stan && a.sesja === b.sesja,
+  zapamietaj: ({ u, stan, sesja }, { wynik }) => {
+    zapamietaj(u, stan, wynik);
+    ostatnia = { sesja, o: wynik };
   },
-);
+});
 
 export function useObwiednie(u: Uklad, potrzebna: boolean): Obwiednie | 'liczy' | null {
   const stan = useRysowanie((s) => s.stanObwiedni);
   const sesja = useUklad((s) => s.sesja);
-  useSyncExternalStore(wTle.sluchaj, wTle.numerWyniku);
   const czeka = potrzebna && jestDuza(u) && gotowa(u, stan) === undefined;
-  useEffect(() => { if (czeka) wTle.zapytaj({ u, stan, sesja }); }, [czeka, u, stan, sesja]);
+  const pytanie = useMemo(() => (czeka ? { u, stan, sesja } : null), [czeka, u, stan, sesja]);
+  const odpowiedz = useWynikZWatku(liczenie, pytanie);
+
   if (!potrzebna) return null;
-  if (czeka) return ostatnia?.sesja === sesja && ostatnia.o?.stan === stan && ostatnia.o.skrajne.length === u.prety.length ? ostatnia.o : 'liczy';
+
+  if (czeka) {
+    if (odpowiedz?.stan === 'nieudane' && odpowiedz.pytanie === pytanie) {
+      ostatnia = null;
+
+      return null;
+    }
+
+    return ostatnia?.sesja === sesja && ostatnia.o?.stan === stan && ostatnia.o.skrajne.length === u.prety.length ? ostatnia.o : 'liczy';
+  }
+
   const o = obwiednie(u, stan);
   ostatnia = { sesja, o };
+
   return o;
 }
 

@@ -8,7 +8,7 @@ import { z } from 'zod';
 const MODEL = new URL('../../../.agents/skills/verify-obliczenia/model/', import.meta.url);
 
 const AKCJE = [
-  'Zmieniasz', 'Odchodzisz', 'KlikaszDobierz', 'PrzychodziKawalek', 'PrzychodziWynik', 'PrzychodziDobor', 'PrzychodziPorzucony', 'PrzychodziSiatka', 'SiatkaSieWywraca', 'PrzychodziPorcja', 'PorcjaSieWywraca', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCzas',
+  'Zmieniasz', 'Odchodzisz', 'PrzychodziKawalek', 'WatekUstepuje', 'PrzychodziCalosc', 'PrzychodziPorcja', 'LiczenieSieWywraca', 'KodSieNiePobiera', 'MijaCzas',
 ] as const;
 
 const zDrogi = z.strictObject({ model: z.string(), akcje: z.array(z.tuple([z.enum(AKCJE), z.number()])), stany: z.array(z.string()), miejsca: z.record(z.string(), z.array(z.string())) });
@@ -56,7 +56,7 @@ export async function przejdzDrogi(miejsce: string, nowySwiat: () => Promise<Swi
   }
 }
 
-export const opisStanu = (pytanie: number | null, ekran: string, zadania: readonly string[]): string => `${pytanie ?? '-'} | ${ekran} | ${zadania.join(', ')}`;
+export const opisStanu = (pytanie: number | null, ekran: string, wWatku: string): string => `${pytanie ?? '-'} | ${ekran} | ${wWatku}`;
 
 export function numerPytania<T>(pytania: ReadonlyMap<number, T>, szukane: T): number {
   for (const [numer, pytanie] of pytania) {

@@ -1,12 +1,25 @@
 /** Web Worker ze sprawdzeniami elementów stropu. Jeden element trwa od kilku do kilkudziesięciu milisekund, a dobór całego stropu sekundy. */
-import { dobierzStrop, policzSily, sprawdzElement, type SkrotWyniku, type Teczka, type WynikElementu } from '@strzemie/strop';
+import { dobierzStrop, policzSily, sprawdzElement, type Sily, type SkrotWyniku, type Teczka, type WynikElementu } from '@strzemie/strop';
 import { czyPozar, type Sprawdzenie } from '@strzemie/silnik';
 import { config } from 'zod';
-import type { Ocena, OdpowiedzPracownika, ZlecenieStropu } from './sprawdzanie.ts';
+import { odpowiadaj } from '../stan/pracownik.ts';
+import type { Ocena, UmowaStropu } from './sprawdzanie.ts';
 
 config({ jitless: true });
 
-let ostatnia: { teczka: Teczka; sily: ReturnType<typeof policzSily> } | null = null;
+interface PoliczonaTeczka {
+  readonly nr: number;
+  readonly teczka: Teczka;
+  readonly sily: Sily;
+}
+
+let ostatnia: PoliczonaTeczka | null = null;
+
+function zSilami(nr: number, teczka: Teczka): PoliczonaTeczka {
+  if (ostatnia?.nr !== nr) ostatnia = { nr, teczka, sily: policzSily(teczka) };
+
+  return ostatnia;
+}
 
 function sprawdzenia(w: WynikElementu): readonly Sprawdzenie[] {
   if (w.rodzaj === 'plyta' || w.rodzaj === 'belka') {
@@ -17,8 +30,8 @@ function sprawdzenia(w: WynikElementu): readonly Sprawdzenie[] {
   return wynik?.ok ? wynik.wynik.sprawdzenia : [];
 }
 
-function ocen(teczka: Teczka, id: string): Ocena | null {
-  const w = sprawdzElement(teczka, ostatnia!.sily, id);
+function ocen({ teczka, sily }: PoliczonaTeczka, id: string): Ocena | null {
+  const w = sprawdzElement(teczka, sily, id);
   if (!w) return null;
   const wersje = w.wersje.map(({ nry, wytezenie, decyduje, blad }) => ({ nry, wytezenie, decyduje, ...(blad && { blad }) }));
   const skrot: SkrotWyniku = { rodzaj: w.rodzaj, wejscie: w.wejscie, miarodajny: w.miarodajny, wersje };
@@ -26,8 +39,6 @@ function ocen(teczka: Teczka, id: string): Ocena | null {
   return { skrot, sprawdzenia: wszystkie.filter((s) => s.status === 'przekroczone'), pytania: wszystkie.filter((s) => czyPozar(s.id) && s.przyjete !== undefined) };
 }
 
-onmessage = ({ data }: MessageEvent<ZlecenieStropu>) => {
-  if (data.rodzaj === 'dobor') return postMessage({ rodzaj: 'dobor', nr: data.nr, teczka: dobierzStrop(data.teczka, data.co) } satisfies OdpowiedzPracownika);
-  if (data.teczka) ostatnia = { teczka: data.teczka, sily: policzSily(data.teczka) };
-  return postMessage({ rodzaj: 'element', nr: data.nr, id: data.id, ocena: ocen(ostatnia!.teczka, data.id) } satisfies OdpowiedzPracownika);
-};
+odpowiadaj<UmowaStropu>((pytanie) => (pytanie.rodzaj === 'dobor'
+  ? { rodzaj: 'dobor', teczka: dobierzStrop(pytanie.teczka, pytanie.co) }
+  : { rodzaj: 'element', ocena: ocen(zSilami(pytanie.nrTeczki, pytanie.teczka), pytanie.id) }));

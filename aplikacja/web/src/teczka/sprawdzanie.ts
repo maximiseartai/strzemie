@@ -5,7 +5,8 @@
 import { useEffect } from 'react';
 import { create } from 'zustand';
 import type { Sprawdzenie } from '@strzemie/silnik';
-import { doSprawdzenia, stanElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka } from '@strzemie/strop';
+import { doSprawdzenia, stanElementu, teSameWejscia, wejscieElementu, type CoDobrac, type SkrotWyniku, type StanElementu, type Teczka, type Wejscie } from '@strzemie/strop';
+import { kolejkaWatku } from '../stan/kolejka-watku.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import Pracownik from './pracownik.ts?worker&inline';
 import { silyStropu } from './stan.ts';
@@ -17,101 +18,136 @@ export interface Ocena {
   pytania: Sprawdzenie[];
 }
 
-export type ZlecenieStropu =
-  /** `teczka` tylko wtedy, gdy zmieniła się od poprzedniego zlecenia. */
-  | { rodzaj: 'element'; nr: number; id: string; teczka: Teczka | null }
-  | { rodzaj: 'dobor'; nr: number; teczka: Teczka; co: CoDobrac };
-export type OdpowiedzPracownika =
-  | { rodzaj: 'element'; nr: number; id: string; ocena: Ocena | null }
-  | { rodzaj: 'dobor'; nr: number; teczka: Teczka };
+type PytanieStropu =
+  | { readonly rodzaj: 'element'; readonly id: string; readonly nrTeczki: number; readonly teczka: Teczka }
+  | { readonly rodzaj: 'dobor'; readonly teczka: Teczka; readonly co: CoDobrac };
+
+type OdpowiedzStropu = { readonly rodzaj: 'element'; readonly ocena: Ocena | null } | { readonly rodzaj: 'dobor'; readonly teczka: Teczka };
+
+export interface UmowaStropu {
+  readonly pytanie: PytanieStropu;
+  readonly odpowiedz: OdpowiedzStropu;
+}
 
 interface Sprawdzanie {
   oceny: ReadonlyMap<string, Ocena>;
-  /** Dobór całego stropu trwa. */
+  nieudane: ReadonlyMap<string, Wejscie>;
   dobiera: boolean;
+  nieDobrano: Teczka | null;
 }
-export const useSprawdzanie = create<Sprawdzanie>(() => ({ oceny: new Map(), dobiera: false }));
+
+export const useSprawdzanie = create<Sprawdzanie>(() => ({ oceny: new Map(), nieudane: new Map(), dobiera: false, nieDobrano: null }));
 
 export const sprawdzone = (oceny: ReadonlyMap<string, Ocena>): ReadonlyMap<string, SkrotWyniku> => new Map([...oceny].map(([id, o]) => [id, o.skrot]));
 
-let pracownik: Worker | null = null;
-let nr = 0;
-/** Zlecenie, na które czekamy. Następne rusza dopiero po odpowiedzi, więc po serii zmian liczy się od razu najnowsza. */
-let trwa: { nr: number; teczka: Teczka } | null = null;
-let wyslana: Teczka | null = null;
-let poDoborze: ((t: Teczka) => void) | null = null;
+const liczenie = kolejkaWatku<UmowaStropu>(() => new Pracownik(), {
+  toSamo: (a, b) => a.rodzaj === 'element' && b.rodzaj === 'element' && a.id === b.id && a.teczka === b.teczka,
+});
 
-function uruchom(): Worker {
-  const w = new Pracownik();
-  w.onmessage = ({ data }: MessageEvent<OdpowiedzPracownika>) => {
-    if (data.rodzaj === 'dobor') {
-      useSprawdzanie.setState({ dobiera: false });
-      poDoborze?.(data.teczka);
-      poDoborze = null;
-    } else if (trwa?.nr === data.nr) {
-      const { teczka } = trwa;
-      trwa = null;
-      przyjmij(teczka, data.id, data.ocena);
-    }
-    nastepny();
-  };
-  w.onerror = () => {
-    trwa = null;
-    poDoborze = null;
-    useSprawdzanie.setState({ dobiera: false });
-  };
-  return w;
+const DOBOR = Symbol('dobór stropu');
+
+const pytajacy = new Map<string, symbol>();
+
+function ktoPytaO(id: string): symbol {
+  const kto = pytajacy.get(id) ?? Symbol(id);
+  pytajacy.set(id, kto);
+
+  return kto;
 }
+
+const numery = new WeakMap<Teczka, number>();
+
+let ostatniNumer = 0;
+
+function numer(teczka: Teczka): number {
+  const nr = numery.get(teczka) ?? (ostatniNumer += 1);
+  numery.set(teczka, nr);
+
+  return nr;
+}
+
+const nieUdaloSie = (t: Teczka, nieudane: ReadonlyMap<string, Wejscie>, id: string): boolean => {
+  const wtedy = nieudane.get(id);
+  const teraz = wtedy && wejscieElementu(t, silyStropu(t), id);
+
+  return wtedy !== undefined && !!teraz && teSameWejscia(wtedy, teraz);
+};
 
 /** Dokument wrócił z wątku jako kopia, a stan elementu poznaje się po tożsamości obiektu, więc wstawiamy własny. */
 function przyjmij(teczka: Teczka, id: string, ocena: Ocena | null): void {
-  const sily = silyStropu(teczka);
-  const dokument = sily.ok ? sily.sztuki.get(`${id}#0`)?.dokument : undefined;
-  useSprawdzanie.setState(({ oceny }) => {
-    const nowe = new Map(oceny);
-    if (ocena && dokument) nowe.set(id, { ...ocena, skrot: { ...ocena.skrot, wejscie: { ...ocena.skrot.wejscie, dokument } } });
-    else nowe.delete(id);
-    return { oceny: nowe };
+  const wejscie = wejscieElementu(teczka, silyStropu(teczka), id);
+
+  useSprawdzanie.setState((s) => {
+    const [oceny, nieudane] = [new Map(s.oceny), new Map(s.nieudane)];
+    oceny.delete(id);
+    nieudane.delete(id);
+
+    if (wejscie && ocena) oceny.set(id, { ...ocena, skrot: { ...ocena.skrot, wejscie } });
+    else if (wejscie) nieudane.set(id, wejscie);
+
+    return { oceny, nieudane };
   });
 }
 
-/** Następny element od góry, który nie pasuje już do obecnych sił. W trakcie ciągnięcia sprawdzenia czekają. */
-function nastepny(): void {
+/** Od góry stropu w dół pyta o każdy element, który nie pasuje już do obecnych sił. W trakcie ciągnięcia i doboru sprawdzenia czekają. */
+function sprawdzaj(): void {
   const { teczka, gest } = useTeczka.getState();
-  if (!teczka || gest !== null || trwa || poDoborze) return;
-  const [id] = doSprawdzenia(teczka, silyStropu(teczka), sprawdzone(useSprawdzanie.getState().oceny));
-  if (id === undefined) return;
-  pracownik ??= uruchom();
-  trwa = { nr: ++nr, teczka };
-  pracownik.postMessage({ rodzaj: 'element', nr, id, teczka: wyslana === teczka ? null : teczka } satisfies ZlecenieStropu);
-  wyslana = teczka;
+  const { oceny, nieudane, dobiera } = useSprawdzanie.getState();
+  const potrzebne = teczka && gest === null && !dobiera ? doSprawdzenia(teczka, silyStropu(teczka), sprawdzone(oceny)).filter((id) => !nieUdaloSie(teczka, nieudane, id)) : [];
+
+  for (const [id, kto] of pytajacy) {
+    if (!potrzebne.includes(id)) liczenie.odwolaj(kto);
+  }
+
+  if (!teczka) return;
+
+  for (const id of potrzebne) {
+    liczenie.zapytaj(ktoPytaO(id), { rodzaj: 'element', id, nrTeczki: numer(teczka), teczka }, ({ wynik }) => przyjmij(teczka, id, wynik?.rodzaj === 'element' ? wynik.ocena : null));
+  }
 }
 
 /** Uruchamia sprawdzanie, dopóki strop jest na ekranie. Praca w otwartym elemencie to jeden długi gest, więc sprawdzenia ruszają po powrocie. */
 export function useSprawdzajStrop(): void {
   const [teczka, gest] = [useTeczka((s) => s.teczka), useTeczka((s) => s.gest)];
-  useEffect(nastepny, [teczka, gest]);
+  const dobiera = useSprawdzanie((s) => s.dobiera);
+  useEffect(sprawdzaj, [teczka, gest, dobiera]);
 }
 
 /** Dobiera cały strop od płyty po stopę. `potem` dostaje strop sprzed doboru i po nim. */
 export function dobierz(co: CoDobrac, potem: (przed: Teczka, po: Teczka) => void): void {
   const { teczka } = useTeczka.getState();
-  if (!teczka || poDoborze) return;
-  pracownik ??= uruchom();
-  poDoborze = (po) => potem(teczka, po);
-  useSprawdzanie.setState({ dobiera: true });
-  pracownik.postMessage({ rodzaj: 'dobor', nr: ++nr, teczka, co } satisfies ZlecenieStropu);
+
+  if (!teczka || useSprawdzanie.getState().dobiera) return;
+  useSprawdzanie.setState({ dobiera: true, nieDobrano: null });
+  sprawdzaj();
+
+  liczenie.zapytaj(DOBOR, { rodzaj: 'dobor', teczka, co }, ({ wynik }) => {
+    useSprawdzanie.setState({ dobiera: false, nieDobrano: wynik ? null : teczka });
+
+    if (wynik?.rodzaj === 'dobor') potem(teczka, wynik.teczka);
+  });
 }
 
+useTeczka.subscribe((s, przed) => {
+  if (s.sesja === przed.sesja) return;
+  liczenie.odwolaj(DOBOR);
+  useSprawdzanie.setState({ dobiera: false, nieDobrano: null });
+});
+
 export interface StanNaLiscie {
-  stan: StanElementu;
+  stan: StanElementu | 'nieudany';
   powod: string;
   /** null = jeszcze nie policzono albo nic tego elementu nie obciąża. */
   wytezenie: number | null;
   ocena: Ocena | undefined;
 }
-export function stanNaLiscie(t: Teczka, oceny: ReadonlyMap<string, Ocena>, id: string): StanNaLiscie {
+export function stanNaLiscie(t: Teczka, { oceny, nieudane }: Pick<Sprawdzanie, 'oceny' | 'nieudane'>, id: string): StanNaLiscie {
   const ocena = oceny.get(id);
   const naj = ocena?.skrot.wersje[ocena.skrot.miarodajny];
-  return { ...stanElementu(t, silyStropu(t), sprawdzone(oceny), id), wytezenie: naj?.decyduje ? naj.wytezenie : null, ocena };
+  const stan = stanElementu(t, silyStropu(t), sprawdzone(oceny), id);
+
+  return {
+    ...(stan.stan === 'nieaktualny' && nieUdaloSie(t, nieudane, id) ? { stan: 'nieudany', powod: 'Nie udało się sprawdzić tego elementu.' } : stan),
+    wytezenie: naj?.decyduje ? naj.wytezenie : null, ocena,
+  };
 }
