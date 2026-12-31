@@ -53,6 +53,7 @@ function wplywNaBeton(model: Model, N: ZakresSily, slad?: Krok[]): number {
     wzor: String.raw`\sigma_{cp} = \min(\frac{N_{Ed}}{A_c}; 0{,}2 \cdot f_{cd})`,
     podstawienie: String.raw`\min(\frac{${tex(-N.max, 2)} \cdot 10^{3}}{${tex(model.geometria.A, 0)}}; ${tex(granica, 2)})`,
   });
+
   return K1_PODLUZNEJ * wynik;
 }
 
@@ -64,6 +65,7 @@ export function alfaCw(model: Model, N: ZakresSily | undefined, slad?: Krok[]): 
   if (!N) return 1;
   const wzgledne = Math.max(0, sigmaCp(model, N.min)) / fcd(model);
   const wynik = Math.max(0, Math.min(1, 2.5 * (1 - wzgledne)));
+
   if (slad && wynik < 1) {
     slad.push({
       symbol: String.raw`\alpha_{cw}`, punkt: '6.2.3(3) (6.11.cN)', jednostka: '', wynik,
@@ -72,6 +74,7 @@ export function alfaCw(model: Model, N: ZakresSily | undefined, slad?: Krok[]): 
       podstawienie: String.raw`\min(1; 2{,}5 \cdot (1 - ${tex(wzgledne, 3)}))`,
     });
   }
+
   return wynik;
 }
 
@@ -102,9 +105,11 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
   const strona: Strona = sily.MEd < 0 ? 'gora' : 'dol';
   const d = wysokoscUzyteczna(model, sekcja, strona);
   const s = sekcja.strzemiona;
+
   if (d === 0) {
     return { strona, d, VRdc: 0, VRdcA: 0, VRds: 0, VRdmax: 0, VRd: 0, cotTheta: wGranicach(model, 1), al: 0 };
   }
+
   const { bw } = model.geometria;
   const pas: PasScinany = { b: bw, d, Asl: sily.Asl ?? polePretow(model, sekcja, strona), N: sily.N };
   const VRdc = nosnoscBezStrzemion(model, pas, slad);
@@ -124,6 +129,7 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
       opis: 'O tyle przesuwa się wykres momentów, bo ukośna rysa przenosi rozciąganie do sąsiedniego przekroju.',
       wzor: 'a_l = d', podstawienie: tex(d),
     });
+
     return { strona, d, VRdc, VRdcA, VRds: 0, VRdmax, VRd: VRdc, cotTheta: wGranicach(model, 1), al: d };
   }
 
@@ -171,6 +177,7 @@ export function nosnoscScinania(model: Model, sekcja: Sekcja, sily: SilyPrzekroj
       podstawienie: String.raw`\frac{${tex(z)} \cdot ${tex(cotTheta, 3)}}{2}`,
     },
   );
+
   return { strona, d, VRdc, VRdcA, VRds, VRdmax, VRd, cotTheta, al };
 }
 
@@ -186,10 +193,12 @@ interface PasScinany {
 function naprezeniaBezStrzemion({ beton: { fck }, projekt: { parametry: { gammaC } } }: Model, { b, d, Asl }: PasScinany) {
   const k = Math.min(2, 1 + Math.sqrt(200 / d));
   const rho = Math.min(0.02, Asl / (b * d));
+
   return { k, rho, zPretow: (0.18 / gammaC) * k * Math.cbrt(100 * rho * fck), vmin: 0.035 * k ** 1.5 * Math.sqrt(fck) };
 }
 
 const wplyw = (model: Model, { N }: PasScinany, slad?: Krok[]): number => (N ? wplywNaBeton(model, N, slad) : 0);
+
 const naPrzekroj = ({ b, d }: PasScinany, v: number, zPodluzna: number): number => (Math.max(0, v + zPodluzna) * b * d) / 1e3;
 
 /** Większa z nośności (6.2.a) i (6.2.b), kN. */
@@ -229,6 +238,7 @@ export function nosnoscBezStrzemion(model: Model, pas: PasScinany, slad?: Krok[]
         : String.raw`\max(\frac{0{,}18}{${tex(gammaC, 2)}} \cdot ${tex(k, 3)} \cdot (100 \cdot ${tex(rho, 5)} \cdot ${tex(fck)})^{1/3}; ${tex(vmin, 3)}) \cdot ${tex(b)} \cdot ${tex(d)} \cdot 10^{-3}`,
     },
   );
+
   return VRdc;
 }
 
@@ -242,6 +252,7 @@ export const wGranicach = ({ projekt: { parametry: p } }: Model, cot: number): n
 export function najwiekszyCot(model: Model, VEd: number, VRdmax45: number): number | null {
   const nacisk = VEd / VRdmax45;
   const cot = wGranicach(model, 1 / Math.tan(0.5 * Math.asin(Math.min(1, nacisk))));
+
   return nacisk * (cot + 1 / cot) > 2 + 1e-9 ? null : cot;
 }
 
@@ -256,12 +267,14 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   const s = sekcja.strzemiona!;
   const { bw } = model.geometria;
   const { parametry: p } = model.projekt;
+
   if (p.cotTheta !== null) {
     slad?.push({
       symbol: String.raw`\cot\theta`, punkt: '6.2.3(2)', jednostka: '', wynik: p.cotTheta,
       opis: 'Pochylenie krzyżulców narzucone w ustawieniach projektu.',
       wzor: String.raw`\cot\theta = const`, podstawienie: tex(p.cotTheta, 3),
     });
+
     return p.cotTheta;
   }
 
@@ -270,6 +283,7 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
   const TEd = Math.abs(sily.TEd) * 1e6;
   const rura = TEd > 0 ? przekrojZastepczy(model, sekcja) : null;
   let cot: number;
+
   if (!rura || rura.Ak === 0) {
     cot = Math.sqrt(Math.max(0, (bw * s.rozstaw * nuFcd) / (s.Asw * fyw) - 1));
     slad?.push({
@@ -283,12 +297,14 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
     // Wykorzystanie strzemion przy cot θ = 1 i połowa wykorzystania betonu przy cot θ = 1.
     let strzemion = VEd / ((s.Asw / s.rozstaw) * z * fyw) + TEd / (rura.oporStrzemion * fyw);
     let betonu = VEd / (bw * z * nuFcd) + TEd / (nuFcd * rura.oporBetonu);
+
     if (!rura.lity) {
       // W skrzynce liczy się bardziej obciążona ścianka, a w płycie samo skręcanie. Tak samo sprawdzamy ją potem.
       const obieScianki = 2e3 * silaWSciance(rura.rury[0]!, sily.VEd, sily.TEd);
       strzemion = obieScianki / ((s.Asw / s.rozstaw) * z * fyw);
       betonu = Math.max(obieScianki / (bw * z * nuFcd), TEd / (nuFcd * rura.oporBetonu));
     }
+
     const zBetonu = Math.sqrt(Math.max(0, strzemion / betonu - 1));
     const zPretow = granicaZPretow(model, sekcja, strona, sily, strzemion, rura);
     cot = Math.min(zBetonu, zPretow);
@@ -299,6 +315,7 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
       podstawienie: String.raw`\min(${tex(zBetonu, 3)}; ${tex(zPretow, 3)})`,
     });
   }
+
   const wynik = wGranicach(model, cot);
   slad?.push({
     symbol: String.raw`\cot\theta`, punkt: '6.2.3(2), NA.2.5', jednostka: '', wynik,
@@ -306,6 +323,7 @@ function dobierzKat(model: Model, sekcja: Sekcja, strona: Strona, z: number, sil
     wzor: String.raw`\cot\theta = \min(\max(\cot\theta^*; \cot\theta_{min}); \cot\theta_{max})`,
     podstawienie: String.raw`\min(\max(${tex(cot, 3)}; ${tex(p.cotThetaMin, 2)}); ${tex(p.cotThetaMax, 2)})`,
   });
+
   return wynik;
 }
 
@@ -315,10 +333,13 @@ export function granicaZPretow(
 ): number {
   const TEd = Math.abs(sily.TEd) * 1e6;
   const fy = fyd(model);
+
   return Math.min(...(['dol', 'gora'] as const).map((pas) => {
     const wolne = pas === strona && sily.MEd !== 0
       ? Math.max(0, 1 - Math.abs(sily.MEd) / (sily.MRd ?? nosnoscZginania(model, sekcja, strona).MRd)) : 1;
+
     const pretow = (TEd * rura.uk) / (4 * rura.Ak * fy);
+
     return Math.sqrt((strzemion * wolne * polePasa(model, sekcja, pas)) / pretow);
   }));
 }
@@ -329,6 +350,7 @@ export function katSamegoSkrecania(model: Model, sekcja: Sekcja): number {
   // Ramię sił liczy się tylko w skrzynce, gdzie skręcanie działa w ściance jak siła poprzeczna.
   const { h, otwor } = model.geometria;
   const z = otwor ? wysokoscRury(przekrojZastepczy(model, sekcja).rury[0]!) : 0.9 * h;
+
   return dobierzKat(model, sekcja, 'dol', z, { VEd: 0, MEd: 0, TEd: 1 });
 }
 
@@ -350,8 +372,10 @@ export interface StykPolki {
 export function stykiPolek(model: Model, sekcja: Sekcja, rozciagana: Strona): StykPolki[] {
   return pracujacy(model, sekcja, rozciagana).polki.flatMap(({ strona, y0, y1, b, wysiegi }): StykPolki[] => {
     const wspolne = { strona, hf: y1 - y0 };
+
     if (strona !== rozciagana) return [{ ...wspolne, rodzaj: 'sciskana', zaStykiem: Math.max(...wysiegi), calosc: b }];
     const zaStykiem = pretyZaStykiem(model, sekcja, strona);
+
     return zaStykiem > 0 ? [{ ...wspolne, rodzaj: 'rozciagana', zaStykiem, calosc: polePretow(model, sekcja, strona) }] : [];
   });
 }
@@ -360,14 +384,18 @@ export function stykiPolek(model: Model, sekcja: Sekcja, rozciagana: Strona): St
 function pretyZaStykiem(model: Model, sekcja: Sekcja, strona: Strona): number {
   const { srodniki } = model.geometria;
   const pola = srodniki.map(() => ({ lewo: 0, prawo: 0 }));
+
   for (const p of sekcja.prety) {
     if (polozeniePreta(model, p) !== strona) continue;
     const doLica = srodniki.map((s) => Math.max(0, Math.abs(p.z - s.z) - s.b / 2));
     const najblizej = Math.min(...doLica);
+
     if (najblizej === 0) continue;
     const bliskie = doLica.flatMap((d, i) => (d - najblizej < 1e-6 ? [i] : []));
+
     for (const i of bliskie) pola[i]![p.z < srodniki[i]!.z ? 'lewo' : 'prawo'] += p.As / bliskie.length;
   }
+
   return Math.max(...pola.flatMap((q) => [q.lewo, q.prawo]));
 }
 
@@ -402,9 +430,12 @@ export interface PolaczeniePolki {
  */
 export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyStyku, slad?: Krok[]): PolaczeniePolki | null {
   const [pierwsza] = model.geometria.polki;
+
   if (!pierwsza) return null;
+
   const { rodzaj, hf, zaStykiem, calosc } = styk
     ?? { rodzaj: 'sciskana', hf: pierwsza.y1 - pierwsza.y0, zaStykiem: Math.max(...pierwsza.wysiegi), calosc: pierwsza.b };
+
   const sciskana = rodzaj === 'sciskana';
   const vV = (zaStykiem / calosc) * ((Math.abs(VEd) * 1e3) / (z * hf));
   slad?.push({
@@ -418,6 +449,7 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
     podstawienie: String.raw`\frac{${tex(zaStykiem)}}{${tex(calosc)}} \cdot \frac{${tex(Math.abs(VEd), 2)} \cdot 10^{3}}{${tex(z)} \cdot ${tex(hf)}}`,
   });
   const vEd = vV + (skrecanie?.v ?? 0);
+
   if (skrecanie && skrecanie.v > 0) {
     slad?.push({
       symbol: 'v_{Ed,V+T}', punkt: '6.2.4, 6.3.2(1)', jednostka: 'MPa', wynik: vEd,
@@ -425,6 +457,7 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
       wzor: String.raw`v_{Ed,V+T} = v_{Ed} + \frac{T_{Ed}}{2 \cdot A_k \cdot h_f}`, podstawienie: `${tex(vV, 3)} + ${tex(skrecanie.v, 3)}`,
     });
   }
+
   const nu = ni(model, slad);
   const fc = fcd(model, slad);
   const vRdmax = 0.5 * nu * fc;
@@ -442,6 +475,7 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
   });
 
   let odScinania = 0;
+
   if (vEd > prog) {
     // Najmniej prętów daje największy cot θ_f, przy którym krzyżulce jeszcze wytrzymują: do 2 w półce ściskanej i do 1,25 w rozciąganej.
     const cotF = Math.min(sciskana ? 2 : 1.25, 1 / Math.tan(0.5 * Math.asin(Math.min(1, vEd / vRdmax))));
@@ -454,7 +488,9 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
       podstawienie: String.raw`\frac{${tex(vV, 3)} \cdot ${tex(hf)}}{${tex(fy)} \cdot ${tex(cotF, 3)}}`,
     });
   }
+
   const AsfNaS = odScinania + (skrecanie?.AsNaS ?? 0);
+
   if (skrecanie && skrecanie.AsNaS > 0) {
     slad?.push({
       symbol: String.raw`\sum A_{sf}/s_f`, punkt: '6.2.4(4), 6.3.2(2)', jednostka: 'mm²/mm', wynik: AsfNaS,
@@ -462,7 +498,9 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
       wzor: String.raw`\sum \frac{A_{sf}}{s_f} = \frac{A_{sf,V}}{s_f} + \frac{A_{sf,T}}{s_f}`, podstawienie: `${tex(odScinania, 4)} + ${tex(skrecanie.AsNaS, 4)}`,
     });
   }
+
   const { polki } = model.projekt.zbrojenie;
+
   if (polki?.zginaniePlyty === undefined) return { vEd, prog, vRdmax, AsfNaS, zeZginaniem: null };
   const naZginanie = polki.zginaniePlyty / 10;
   // Skręcanie rozkłada się na wszystkie ramiona, a zginanie bierze jedno.
@@ -474,6 +512,7 @@ export function polaczeniePolki(model: Model, { VEd, z, styk, skrecanie }: SilyS
     wzor: String.raw`\frac{A_{sf,g}}{s_f} = A_{s,pl} + \frac{1}{2} \cdot \frac{A_{sf}}{s_f}`,
     podstawienie: `${tex(naZginanie, 4)} + \\frac{1}{2} \\cdot ${tex(odScinania, 4)}${odSkrecania > 0 ? ` + ${tex(odSkrecania, 4)}` : ''}`,
   });
+
   return { vEd, prog, vRdmax, AsfNaS, zeZginaniem };
 }
 

@@ -37,6 +37,7 @@ export function Podpory({ projekt, os, yGora, yDol, pole, zaznaczone, akcje, onZ
     const znak = znakPodpory(p, { x, yGora, yDol, strona });
     const zBoku = zamocowana(p) && strona !== 0;
     const polSzer = ((p.szerokosc / 2000) * (os.doPx(os.L) - os.doPx(0))) / os.L;
+
     return (
       <g
         key={p.id}
@@ -62,6 +63,7 @@ function suwak({ projekt, cel, x, nazwa, akcje, onZaznacz, onOtworz }: {
   projekt: Projekt; cel: Cel & { id: string }; x: number; nazwa: string;
 } & Pick<Props, 'akcje' | 'onZaznacz' | 'onOtworz'>) {
   const { min, max } = zakresPolozenia(projekt, cel);
+
   return {
     role: 'slider',
     tabIndex: 0,
@@ -91,6 +93,7 @@ export function Przeguby({ projekt, os, yGora, yDol, pole, zaznaczony, akcje, on
     const rodzaj = rodzajPrzegubu(g);
     const znak = znakPrzegubu(g, { x, yGora, yDol });
     const nazwa = rodzaj ? RODZAJE_PRZEGUBOW[rodzaj].nazwa.toLowerCase() : 'przecięcie';
+
     return (
       <g
         key={g.id} className={css.podpora} data-zaznaczone={g.id === zaznaczony || undefined}
@@ -110,23 +113,30 @@ export function Przeguby({ projekt, os, yGora, yDol, pole, zaznaczony, akcje, on
 function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPodpory, wskazana: boolean, rzut: Rzut): string[] {
   const zakresem = (min: number, max: number, w: 'sila' | 'moment') => (liczba(min, w) === liczba(max, w) ? zJednostka(max, w) : `${liczba(min, w)} do ${zJednostka(max, w)}`);
   const wPoprzek = trzyma(rzut === 'gory' ? podporaWBok(podpora).przesuw : podpora.wiezy.pion);
+
   if (wskazana && wPoprzek) {
     const R = zakresem(r.Rmin, r.Rmax, 'sila');
     const M = Math.max(Math.abs(r.Mmin), Math.abs(r.Mmax)) >= 0.05 ? `\u2002M\u202f${zakresem(r.Mmin, r.Mmax, 'moment')}` : '';
     const T = Math.max(Math.abs(r.Tmin), Math.abs(r.Tmax)) >= 0.05 ? `\u2002T\u202f${zakresem(r.Tmin, r.Tmax, 'moment')}` : '';
     const kotwa = podpora.kotwa && !odrywaSie ? `, kotwa ${zJednostka(podpora.kotwa, 'sila')}` : '';
+
     return [`${R}${kotwa}${M}${T}`, `${R}${M}${T}`, `${R}${M}`, R];
   }
+
   if (odrywaSie) {
     const sila = zJednostka(Math.ceil(przytrzymaj * 10 - 1e-9) / 10, 'sila');
+
     return [`odrywa się, przytrzymaj ${sila}`, `przytrzymaj ${sila}`, `\u2212${sila}`];
   }
+
   const M = Math.max(Math.abs(r.Mmin), Math.abs(r.Mmax));
   const moment = M >= 0.05 ? `M do ${zJednostka(M, 'moment')}` : '';
+
   // Łyżwa puszcza w poprzek belki, więc zostaje jej sam moment.
   if (!wPoprzek) return moment ? [moment, zJednostka(M, 'moment')] : [''];
   // W bok podpora trzyma belkę tak samo z obu stron, więc liczy się większa siła, bez znaku.
   const naj = rzut === 'gory' ? Math.max(Math.abs(r.Rmin), Math.abs(r.Rmax)) : r.Rmax;
+
   return [...(moment ? [`do ${zJednostka(naj, 'sila')}, ${moment}`] : []), `do ${zJednostka(naj, 'sila')}`, zJednostka(naj, 'sila'), liczba(naj, 'sila')];
 }
 
@@ -134,6 +144,7 @@ function napisyReakcji({ podpora, zakres: r, przytrzymaj, odrywaSie }: ReakcjaPo
 export function Reakcje({ projekt, os, yDol, wskazana, rzut }: { projekt: Projekt; os: OsX; yDol: number; wskazana: string | null; rzut: Rzut }) {
   const wynik = useAnaliza();
   const stan = useWidok((s) => s.stan);
+
   if (!wynik.ok) return null;
   const reakcje = reakcjePodpor(projekt, wynik.analiza, stanReakcji(stan), rzut).filter((r) => Number.isFinite(r.zakres.Rmax));
   const x = reakcje.map((r) => os.doPx(r.podpora.x));
@@ -157,12 +168,15 @@ export function Reakcje({ projekt, os, yDol, wskazana, rzut }: { projekt: Projek
     const pelny = i === nrWskazanej && razem && obok !== napisy[0];
     // Na wąskim ekranie liczba jest ważniejsza od litery, więc litera przechodzi wyżej, obok znaku podpory.
     const tekst = pelny ? napisy.find((t) => zLitera(t) <= luka - 14) ?? napisy.at(-1)! : obok ?? napisy.find((t) => szer(t) <= miejsce) ?? '';
+
     return { r, x: x[i]!, prawo, tekst, literaWyzej: !pelny && obok === undefined, zaslania: pelny ? sasiad : -1 };
   });
+
   return podpisy.map(({ r, x: xs, prawo, tekst, literaWyzej }, i) => {
     if (podpisy.some((p) => p.zaslania === i)) return null;
     const wGore = !r.odrywaSie;
     const [y0, y1] = wGore ? [yDol + 33, yDol + 18] : [yDol + 18, yDol + 33];
+
     return (
       <g key={r.podpora.id} className={css.reakcja} data-zle={r.odrywaSie || undefined}>
         {r.odrywaSie || r.zakres.Rmax >= 0.05 || (rzut === 'gory' && r.zakres.Rmin <= -0.05) ? (
@@ -186,6 +200,7 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
   const granice = graniceStref(projekt);
   const { strzemiona } = projekt.zbrojenie;
   const przeszkody = projekt.belka.podpory.map((p) => os.doPx(p.x));
+
   return (
     <>
       {strzemiona.filter((s) => s.id === zaznaczona).map((s) => {
@@ -193,13 +208,17 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
         const wewnatrz = przeszkody.filter((x) => x > od - 12 && x < doo + 12).sort((a, b) => a - b);
         const brzegi = [od, ...wewnatrz.flatMap((x) => [x - 13, x + 13]), doo];
         let luka = { od: 0, dl: 0 };
+
         for (let i = 0; i < brzegi.length; i += 2) {
           const dl = brzegi[i + 1]! - brzegi[i]!;
+
           if (dl > luka.dl) luka = { od: brzegi[i]!, dl };
         }
+
         const srednica = liczba(s.srednica, 'wymiar');
         const rozstaw = liczba(s.rozstaw, 'wymiar');
         const tekst = [`⌀${srednica} co ${rozstaw} mm`, `⌀${srednica}/${rozstaw}`].find((t) => szerokoscTekstu(t, PISMO) <= luka.dl);
+
         return tekst ? <text key={s.id} className={css.opisStrefy} x={luka.od + luka.dl / 2} y={yDol + 13} textAnchor="middle">{tekst}</text> : null;
       })}
       {granice.map((x, nr) => {
@@ -207,6 +226,7 @@ export function Strefy({ projekt, os, yDol, pole, akcje, onZaznacz, zaznaczona }
         const { min, max } = zakresPolozenia(projekt, cel);
         const px = os.doPx(x);
         const strefa = strzemiona.find((s) => s.odX === x) ?? strzemiona.find((s) => s.doX === x)!;
+
         return (
           <g
             key={nr}
@@ -244,6 +264,7 @@ export function Wymiary({ punkty, os, y }: { punkty: readonly number[]; os: OsX;
         const tekst = zJednostka(x - punkty[i]!, 'polozenie');
         const szer = szerokoscTekstu(tekst, PISMO) + 8;
         const srodek = (a + b) / 2;
+
         return (
           <g key={i}>
             <path d={`M${a} ${y - 4}V${y + 4}M${b} ${y - 4}V${y + 4}M${a} ${y}H${b}`} />

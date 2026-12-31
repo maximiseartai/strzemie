@@ -30,11 +30,14 @@ const TYLKO_BELKA = new Set([
 export function analizujPlyte(plyta: Plyta): WynikPlyty {
   const model = modelPlyty(plyta);
   const statyka = przypadkiPodstawowe(model);
+
   if (!statyka.ok) {
     const { blad } = statyka;
     const pole = blad.rodzaj === 'przegub' ? `belka.przeguby.${plyta.belka.przeguby!.findIndex((g) => g.id === blad.idPrzegubu)}` : 'belka.podpory';
+
     return { ok: false, uwagi: [{ poziom: 'blad', pole, tresc: blad.opis }], mechanizm: blad.rodzaj === 'mechanizm' ? blad : null };
   }
+
   const przypadki = statyka.wartosc;
   const nosnosc = nosnoscBelki(model, przypadki);
   const { sgn, wytezenia: w } = nosnosc;
@@ -43,28 +46,37 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
 
   const zlozony = (stan: IdStanu) => {
     const mnozniki = wspolczynnikiStanu(model, przypadki, stan);
+
     return { mnozniki, ...zlozStan(przypadki, mnozniki) };
   };
+
   const stany = { teraz: zlozony('teraz'), sgn: zlozony('sgn'), charakterystyczna: zlozony('charakterystyczna'), quasiStala: zlozony('quasiStala') };
+
   const pola = (stan: Exclude<IdStanu, 'quasiStala'>): PolaStanu => {
     const { mnozniki, sily } = stany[stan];
     const udzial = (id: string) => mnozniki[przypadki.findIndex((p) => p.idObciazenia === id)] ?? 0;
     const p = polaStanu(model, sily, stan, { wymuszona: krzywiznaTemperatury(model, udzial) });
+
     return stan === 'charakterystyczna' && uzytkowanie.zMomentemWLicu ? uzytkowanie.zMomentemWLicu(stan, mnozniki, p) : p;
   };
+
   const charakterystyczna = pola('charakterystyczna');
 
   const obwiednieReakcji = {
     sgn: obwiedniaReakcji(model, przypadki, 'sgn'), rownowaga: obwiedniaRownowagi(model, przypadkiRownowagi(model, przypadki)),
     charakterystyczna: obwiedniaReakcji(model, przypadki, 'charakterystyczna'), quasiStala: obwiedniaReakcji(model, przypadki, 'quasiStala'),
   };
+
   const wyrownanie = model.wyrownaneMomenty ? oIleWyrownano(porownajMomenty(model, przypadki)) : 0;
   const kontekst = { plyta, model, obwiednia: sgn, wyrownanie };
+
   const sprawdzenia = [
     ...[...nosnosc.sprawdzenia, ...nosnosc.graniczne].filter((s) => !TYLKO_BELKA.has(s.id)),
     ...warunkiPlyty(kontekst), ...sgu.sprawdzenia.filter((s) => !TYLKO_BELKA.has(s.id)),
   ];
+
   const najmniejsze = [obwiednieReakcji.sgn, obwiednieReakcji.rownowaga].map((z) => z.map((r) => ({ idPodpory: r.idPodpory, R: r.Rmin })));
+
   const analiza: Analiza = {
     x: model.x, sgn, sgnPrzesunieta: nosnosc.sgnPrzesunieta, VEdMiarodajne: nosnosc.VEdMiarodajne,
     stany: { teraz: pola('teraz'), sgn: pola('sgn'), charakterystyczna, quasiStala: uzytkowanie.pokazUklad(stany.quasiStala.mnozniki, popekaneUkosnie(charakterystyczna)) },
@@ -78,12 +90,15 @@ export function analizujPlyte(plyta: Plyta): WynikPlyty {
     uwagi: [...uwagiZasiegu(plyta), ...[...uwagiUnoszenia(plyta.belka.podpory, najmniejsze), ...uwagiPozaNorma(model.projekt), ...sgu.uwagi].map((u) => ({ ...u, tresc: oPlycie(u.tresc) }))],
     pozar: null, krzywe: null, strop: null,
   };
+
   const wynik = { ok: true, model, analiza, plyta, ...(model.wyrownaneMomenty && { wyrownanie }) } as const;
+
   return { ...wynik, analiza: { ...analiza, sprawdzenia: analiza.sprawdzenia.map((s) => poPlytowemu(wynik, s)) } };
 }
 
 /** Zdania silnika mówią o belce, a „płyta” odmienia się tak samo. */
 const oPlycie = (tekst: string): string => tekst.replace(/(?<!\p{L})([Bb])el(ka|ki|ce|kę|ką|ek)(?!\p{L})/gu, (_, b: string, koniec: keyof typeof ODMIANA) => (b === 'B' ? 'P' : 'p') + ODMIANA[koniec]);
+
 const ODMIANA = { ka: 'łyta', ki: 'łyty', ce: 'łycie', kę: 'łytę', ką: 'łytą', ek: 'łyt' } as const;
 
 /** Te same liczby co w belce, ale zdanie mówi o płycie: rozstaw zamiast sztuk i grubość zamiast strzemion. */
@@ -91,15 +106,19 @@ function poPlytowemu({ model, analiza, plyta }: Extract<WynikPlyty, { ok: true }
   if (s.x === null || (s.id !== 'zginanie' && s.id !== 'scinanie')) return { ...s, opis: oPlycie(s.opis) };
   const gdzie = `x = ${pl(s.x, 2)} m`;
   const zle = s.status === 'przekroczone';
+
   if (s.id === 'scinanie') {
     return { ...s, opis: zle ? `Sam beton nie przeniesie siły poprzecznej w ${gdzie}. Zwiększ grubość płyty albo zagęść nad podporą pręty. Strzemion w płycie cieńszej niż 200 mm norma nie pozwala liczyć (9.3.2(1)).` : `Sam beton przenosi siłę poprzeczną w ${gdzie}. ${zapas(s.wytezenie)}` };
   }
+
   const i = analiza.x.findIndex((x) => x >= s.x! - 1e-9);
   const strona: Strona = analiza.sgnPrzesunieta.Mmax[i]! / analiza.nosnosci.MRdDol[i]! >= -analiza.sgnPrzesunieta.Mmin[i]! / analiza.nosnosci.MRdGora[i]! ? 'dol' : 'gora';
+
   if (!zle) return { ...s, opis: `Pręty ${NAZWA[strona]} przenoszą moment w ${gdzie}. ${zapas(s.wytezenie)}` };
   const srednica = plyta.zbrojenie.prety.find((g) => g.polozenie === strona)?.srednica ?? 8;
   const As = potrzebnePole(model.beton.eta * fcd(model), fyd(model), dWMiejscu(model, i, strona), s.wartosc);
   const rozstaw = As === null ? 0 : Math.floor(rozstawNaPole(srednica, As) / 10) * 10;
+
   return {
     ...s, opis: As === null || rozstaw < 70 ? `Płyta jest za cienka na moment w ${gdzie}. Zwiększ grubość${As === null ? '' : ` albo użyj prętów grubszych niż ⌀${pl(srednica)}`}.`
       : `W ${gdzie} pręty ${NAZWA[strona]} nie wystarczą: potrzeba ${wGore(As / 100, 2)} cm²/m, na przykład ⌀${pl(srednica)} co ${pl(rozstaw)} mm.`,
@@ -109,12 +128,14 @@ function poPlytowemu({ model, analiza, plyta }: Extract<WynikPlyty, { ok: true }
 /** Pole prętów na metr z prostokątnego wykresu naprężeń, mm²/m. null = beton nie zrównoważy takiego momentu. @param M kNm/m */
 export function potrzebnePole(fc: number, fy: number, d: number, M: number): number | null {
   const mu = (M * 1e6) / (fc * 1000 * d * d);
+
   return mu > 0.5 ? null : ((1 - Math.sqrt(1 - 2 * mu)) * fc * 1000 * d) / fy;
 }
 
 function uwagiZasiegu({ belka, obciazenia }: Plyta): Uwaga[] {
   return obciazenia.flatMap((o, i): Uwaga[] => {
     const [od, dokad] = o.rodzaj === 'liniowe' ? [o.x1, o.x2] : 'x' in o ? [o.x, o.x] : [0, 0];
+
     return od < 0 || dokad > belka.dlugosc + 1e-9 || dokad < od
       ? [{ poziom: 'ostrzezenie', pole: `obciazenia.${i}`, tresc: `${o.nazwa || 'Obciążenie'}: część leży poza płytą i nie jest liczona.` }] : [];
   });

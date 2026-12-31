@@ -4,19 +4,29 @@ import { policz, przecietaPlyta, stanPlyty, wPunkciePlyty, zaleznoscOdSiatki, ty
 import { okno, plyta, prostokat, rzad } from './pomoc.ts';
 
 const Q = 10;
+
 const KRAWEDZIE = ['dol', 'prawa', 'gora', 'lewa'] as const;
+
 const naKrawedziach = (obrot: 'wolny' | 'zablokowany', v: { tylkoDociska?: true } = {}): Plyta['podpory'] => KRAWEDZIE.map((krawedz) => ({ id: krawedz, rodzaj: 'krawedz', krawedz, ugiecie: 'zablokowany', obrot, ...v }));
 
 interface Uklad { a?: number; b?: number; ni?: number; podpory?: Plyta['podpory']; gestosc?: number; reszta?: Partial<Plyta> }
+
 function licz({ a = 6, b = 6, ni = 0, podpory = naKrawedziach('wolny'), gestosc = 1, reszta = {} }: Uklad): { w: PoliczonaPlyta; s: StanPlyty; M: (x: number, y: number) => [number, number, number]; ugiecie: (x: number, y: number) => number } {
   const p = plyta({ obrys: prostokat(a, b), podpory, materialy: { beton: 'C30/37', stal: 'B500SP', ciezar: 25, poisson: ni }, obciazenia: [{ id: 'q', rodzaj: 'powierzchniowe', przypadek: 'P', q: Q }], ...reszta });
   const w = policz(p, { gestosc });
+
   if (!w.ok) throw new Error(w.uwagi[0]!.tresc);
   const s = stanPlyty(w, [1]);
   const wP = (x: number, y: number) => wPunkciePlyty(w, s, { x, y })!;
+
   // Momenty w q·a², ugięcie w q·a⁴/D.
-  return { w, s, M: (x, y) => { const v = wP(x, y); return [v.Mx, v.My, v.Mxy].map((m) => m / (Q * a * a)) as [number, number, number]; }, ugiecie: (x, y) => (wP(x, y).ugiecie * w.sztywnosc.D) / (1000 * Q * a ** 4) };
+  return { w, s, M: (x, y) => {
+    const v = wP(x, y);
+
+    return [v.Mx, v.My, v.Mxy].map((m) => m / (Q * a * a)) as [number, number, number];
+  }, ugiecie: (x, y) => (wP(x, y).ugiecie * w.sztywnosc.D) / (1000 * Q * a ** 4) };
 }
+
 const R = (s: StanPlyty, id: string) => s.reakcje.find((r) => r.idPodpory === id)!;
 
 describe('płyta podparta przegubowo na obwodzie', () => {
@@ -38,6 +48,7 @@ describe('płyta podparta przegubowo na obwodzie', () => {
   it('ν = 0,3: naroża chcą się unieść siłą 0,065·q·a², a w środku krawędzi nacisk to 0,42·q·a (Timoszenko, tablica 8)', () => {
     const { s } = licz({ ni: 0.3 });
     expect(s.naroza).toHaveLength(4);
+
     for (const n of s.naroza) expect(n.R / (Q * 36)).toBeCloseTo(-0.065, 2);
     const { s: gdzie, q } = R(s, 'dol').rozklad!;
     const srodek = gdzie.reduce((naj, v, i) => (Math.abs(v - 3) < Math.abs(gdzie[naj]! - 3) ? i : naj), 0);
@@ -68,6 +79,7 @@ describe('płyta podparta przegubowo na obwodzie', () => {
     expect(ugiecie(3, 3)).toBeGreaterThan(1.05 * 0.00406);
     const naroze = w.siatka.x.findIndex((x, i) => x === 0 && w.siatka.y[i] === 0);
     expect(s.ruch[3 * naroze]!).toBeLessThan(0);
+
     for (const r of s.reakcje) for (const q of r.rozklad!.q) expect(q).toBeGreaterThan(-1e-3);
     expect(s.reakcje.reduce((a, r) => a + r.R, 0) + s.naroza.reduce((a, n) => a + n.R, 0)).toBeCloseTo(Q * 36, 6);
   });
@@ -84,6 +96,7 @@ describe('inne podparcie', () => {
   it('łatka i pasmo: płyta na dwóch krawędziach przy ν = 0 pracuje jak belka', () => {
     const podpory = naKrawedziach('wolny').filter((v) => v.id === 'lewa' || v.id === 'prawa');
     const { w, s, M } = licz({ podpory });
+
     for (const y of [0.5, 3, 5.5]) expect(M(3, y)[0]).toBeCloseTo(0.125, 3);
     expect(R(s, 'lewa').R + s.naroza.filter((n) => n.podpory[0] === 'lewa').reduce((a, n) => a + n.R, 0)).toBeCloseTo((Q * 36) / 2, 6);
     // Całe pasmo przecięte w środku: q·a²/8 na metr, razy 6 m.
@@ -99,6 +112,7 @@ describe('inne podparcie', () => {
 
   it('cztery słupy w narożach niosą po jednej czwartej', () => {
     const podpory: Plyta['podpory'] = [[0.3, 0.3], [5.7, 0.3], [5.7, 5.7], [0.3, 5.7]].map(([x, y], i) => ({ id: `S${i}`, rodzaj: 'slup', x: x!, y: y!, a: 300, b: 300, ugiecie: 'zablokowany' }));
+
     for (const r of licz({ podpory }).s.reakcje) expect(r.R).toBeCloseTo((Q * 36) / 4, 3);
   });
 
@@ -112,8 +126,10 @@ describe('inne podparcie', () => {
 describe('obciążenia płyty', () => {
   const zObciazeniem = (o: Plyta['obciazenia'][number]) => {
     const w = policz(plyta({ obrys: prostokat(6, 6), otwory: [okno(2, 2, 2, 2)], podpory: naKrawedziach('wolny'), obciazenia: [o] }));
+
     if (!w.ok) throw new Error();
     const s = stanPlyty(w, [1]);
+
     return { uwagi: w.uwagi.map((u) => u.tresc), R: s.reakcje.reduce((a, r) => a + r.R, 0) + s.naroza.reduce((a, n) => a + n.R, 0) };
   };
 
