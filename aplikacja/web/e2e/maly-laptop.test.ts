@@ -32,10 +32,11 @@ for (const karta of KARTY) {
     for (const [nazwa, okno] of Object.entries(OKNA)) {
       await page.setViewportSize(okno);
       await stoi(page);
-      const { bledy, odpowiedz: widacOdpowiedz, rysunek } = await coWidac(page);
+      const { bledy, odpowiedz: widacOdpowiedz, grupyPozaOknem, rysunek } = await coWidac(page);
 
       expect.soft([...bledy, ...await bledyOdstepow(page)], nazwa).toEqual([]);
       expect.soft(widacOdpowiedz, `${nazwa}: odpowiedź`).toBe(true);
+      expect.soft(grupyPozaOknem, `${nazwa}: dane pod krawędzią`).toEqual([]);
       expect.soft(rysunek, `${nazwa}: część okna na rysunek`).toBeGreaterThan(NAJMNIEJ_NA_RYSUNEK);
     }
 
