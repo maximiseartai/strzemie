@@ -4,7 +4,7 @@ import { wartosc, type ObciazenieUkladu, type Policzony, type Stan, type Uklad }
 import {
   lamana, podporaNaEkranie, pretNaEkranie, przedzialyNaRysunku, przegubyUkladu, sciezkaOdksztalcona, sciezkaWykresu, type Punkt, type Rzut, type WielkoscWykresu,
 } from './geometria.ts';
-import { ilePasmPodSila, pietroPasma, rysunekObciazenia } from './obciazenia.ts';
+import { ilePasmPodSila, nakladyPojazdu, pietroPasma, rysunekObciazenia } from './obciazenia.ts';
 import { podpisyWykresu, rozstaw, type PodpisRysunku } from './podpisy.ts';
 import css from './rysunek.module.css';
 
@@ -52,7 +52,7 @@ export function Podpory({ uklad, rzut, puszczone }: { uklad: Uklad; rzut: Rzut; 
 }
 
 export function Obciazenia({ uklad, rzut, zapis, pokaz }: { uklad: Uklad; rzut: Rzut; zapis: (v: number, jednostka: string) => string; pokaz?: (o: ObciazenieUkladu) => boolean }) {
-  const widoczne = uklad.obciazenia.filter((o) => !pokaz || pokaz(o));
+  const widoczne = uklad.obciazenia.filter((o) => !pokaz || pokaz(o)).flatMap(nakladyPojazdu);
   const rysunki = widoczne.flatMap((o, i) => rysunekObciazenia(uklad, o, rzut, zapis, pietroPasma(o, widoczne.slice(0, i)) || ilePasmPodSila(uklad, o, widoczne)) ?? []);
   const podpisy = rozstaw(rysunki.flatMap((r) => r.podpis ?? []), rysunki.flatMap((r) => (r.trzon ? [r.trzon] : [])));
   return (
