@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { parseArgs, promisify } from 'node:util';
 
 import { limitCzasu } from '../../pakiety/silnik/testy/szybkosc.ts';
+import { mojePomiary, wczytajCzesc } from './podzial.ts';
 import { DOKLADANE_RUNDY, mediana, NAJWIECEJ_RUND, PIERWSZE_RUNDY, PROG_SPOWOLNIENIA, rozstrzygnij, type Wyrok } from './rozstrzygnij.ts';
 import type { WynikRundy, ZlecenieRundy } from './umowa.ts';
 import { commitOdniesienia, przygotujWersje } from './wersja-odniesienia.ts';
@@ -19,9 +20,13 @@ interface Badany {
 
 const RUND_NARAZ = 4;
 
+const NAJDLUZSZA_RUNDA_MS = 300_000;
+
 const { values } = parseArgs({
-  options: { wobec: { type: 'string' }, 'sztuczne-spowolnienie': { type: 'string', default: '0' }, tylko: { type: 'string', default: '' } },
+  options: { wobec: { type: 'string' }, 'sztuczne-spowolnienie': { type: 'string', default: '0' }, tylko: { type: 'string', default: '' }, czesc: { type: 'string', default: '1/1' } },
 });
+
+const mojaCzesc = wczytajCzesc(values.czesc);
 
 const sztuczneSpowolnienie = Number(values['sztuczne-spowolnienie']);
 
@@ -39,7 +44,7 @@ const bledy: string[] = [];
 
 const ostrzezenia: string[] = [];
 
-const badane: Badany[] = [];
+const znalezione: Badany[] = [];
 
 function procent(czesc: number): string {
   return `${czesc < 0 ? '−' : '+'}${Math.abs(100 * czesc).toFixed(1).replace('.', ',')}%`;
@@ -61,7 +66,7 @@ async function puscRunde(plik: string, nazwy: readonly string[], nr: number): Pr
   const zlecenie: ZlecenieRundy = { plikKandydata: join(process.cwd(), plik), plikDawny: join(katalogOdniesienia, plik), nazwy, nr, sztuczneSpowolnienie };
 
   try {
-    const { stdout } = await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'runda.ts'), JSON.stringify(zlecenie)], { maxBuffer: 2 ** 26 });
+    const { stdout } = await promisify(execFile)(process.execPath, [join(import.meta.dirname, 'runda.ts'), JSON.stringify(zlecenie)], { maxBuffer: 2 ** 26, timeout: NAJDLUZSZA_RUNDA_MS });
 
     const wynik: WynikRundy = JSON.parse(stdout);
 
@@ -89,7 +94,7 @@ async function wczytajListe(plik: string): Promise<void> {
   for (const { nazwa, granicaMs, porownywalny } of wynik.opisy) {
     if (nazwa.includes(values.tylko)) {
       if (porownywalny === 'tak') {
-        badane.push({ plik, nazwa, granicaMs, spowolnienia: [], najkrotsze: new Map() });
+        znalezione.push({ plik, nazwa, granicaMs, spowolnienia: [], najkrotsze: new Map() });
       } else {
         ostrzezenia.push(`„${nazwa}” nie ma z czym porównać, bo ${porownywalny === 'nowy' ? 'na main nie ma takiego pomiaru' : 'zmieniło się samo zadanie'}.`);
       }
@@ -116,6 +121,8 @@ function wyrok({ spowolnienia }: Badany): Wyrok {
 }
 
 await kilkaNaraz(globSync('pakiety/*/testy/pomiary.ts'), wczytajListe);
+
+const badane = mojePomiary(znalezione, mojaCzesc);
 
 for (let zrobione = 0; zrobione < NAJWIECEJ_RUND && bledy.length === 0; ) {
   const nierozstrzygniete = badane.filter((pomiar) => zrobione === 0 || wyrok(pomiar) === 'za duży szum');

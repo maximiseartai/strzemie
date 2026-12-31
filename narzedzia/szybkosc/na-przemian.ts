@@ -28,13 +28,19 @@ export interface WynikNaPrzemian {
   readonly najkrotszeKandydata: readonly (readonly [przypadek: number, ms: number])[];
 }
 
+function odswiezLicznikWatkuKtoryLinuksPrzesuwaCoKilkaMilisekund(): void {
+  process.cpuUsage();
+}
+
 function procesorMs(): number {
+  odswiezLicznikWatkuKtoryLinuksPrzesuwaCoKilkaMilisekund();
+
   const { user, system } = process.threadCpuUsage();
 
   return (user + system) / 1000;
 }
 
-const ZEGAR_PROCESORA: Zegar = {
+export const ZEGAR_PROCESORA: Zegar = {
   teraz: procesorMs,
   zajmij: (ms) => {
     const koniec = procesorMs() + ms;
@@ -77,7 +83,13 @@ function rozgrzej(wersja: Wersja, przypadki: number, zegar: Zegar): number {
 export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: number, kandydatPierwszy: boolean, zegar = ZEGAR_PROCESORA): WynikNaPrzemian {
   const [pierwsza, druga] = kandydatPierwszy ? [kandydat, dawna] : [dawna, kandydat];
 
-  const ile = Math.max(1, Math.round(PORCJA_MS / Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar))));
+  const najkrotszyMs = Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar));
+
+  if (najkrotszyMs <= 0) {
+    throw new Error('Zegar procesora nie widzi tak krótkiej pracy, więc nie wiadomo, ile razy ją powtórzyć.');
+  }
+
+  const ile = Math.max(1, Math.round(PORCJA_MS / najkrotszyMs));
 
   const najmniejCzworek = Math.max(NAJMNIEJ_POWTORZEN, przypadki);
 
