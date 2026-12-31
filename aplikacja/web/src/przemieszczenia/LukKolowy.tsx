@@ -1,14 +1,13 @@
-import type { ReactNode } from 'react';
 import {
   katLuku, momentNaLuku, momentOdJedynki, odksztalconyLuk, przemieszczenieKonca, punktLuku, rozwiazLuk, tex4,
   type CalkaLuku, type FunkcjaKata, type KierunekNaLuku, type Luk, type MomentLuku, type RozwiazanieLuku, type SilyNaKoncu,
 } from '@strzemie/metody';
 import { bezResztek, najwiekszyModul } from '@strzemie/uklady';
 import { Wzor } from '../obliczenia/Wzor.tsx';
-import { ZPaskami } from '../powloka/Paski.tsx';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { grot, luk as lukGrotu } from '../schemat/ksztalty.ts';
 import { PoleLiczbowe, Segmenty, Wybor } from '../ui/index.tsx';
+import { ArkuszWlasnychDanych, type PropsWlasnychDanych } from './Arkusz.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
 import { zPlusem } from './KrokiSil.tsx';
 import { W4 } from './liczby.ts';
@@ -47,36 +46,36 @@ function zdanie(luk: Luk, r: RozwiazanieLuku, k: KierunekNaLuku): string {
   return `Koniec łuku ${k === 'obrot' ? 'obróci się' : 'przesunie się'} o ${W4(Math.abs(v))}\u202f${jednostka(k)} ${STRONY[k][v > 0 ? 0 : 1]}`;
 }
 
-export function LukKolowy({ gora }: { gora: ReactNode }) {
+export function LukKolowy({ gora }: PropsWlasnychDanych) {
   const luk = usePrzemieszczenia((s) => s.luk);
   const szukane = usePrzemieszczenia((s) => s.szukaneNaLuku);
   const { sztywnosc } = useSymbole();
   const r = rozwiazLuk(luk);
   const { sily } = luk;
 
-  const kolumna = (
+  const odpowiedz = (
     <>
-      <div className={css.gora}>
-        {gora}
-        <Segmenty<KierunekNaLuku> nazwa="Czego szukam" wartosc={szukane} opcje={SZUKANE} onZmiana={(szukaneNaLuku) => ustaw({ szukaneNaLuku })} />
-        <div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>{zdanie(luk, r, szukane)}</h1></div>
-      </div>
-      <section className={css.dane} aria-label="Dane łuku">
-        <div className={css.podanaLinia}>
-          <Segmenty<Luk['wolnyKoniec']> nazwa="Gdzie jest wolny koniec" wartosc={luk.wolnyKoniec} opcje={KONCE} onZmiana={(wolnyKoniec) => zmien({ wolnyKoniec })} />
-          <PoleLiczbowe etykieta="Promień R" jednostka="m" krok={0.5} min={0.1} max={1000} miejsca={3} wartosc={luk.promienM} onZmiana={(promienM) => zmien({ promienM })} />
-          <PoleLiczbowe etykieta="Kąt łuku α" jednostka="°" krok={15} min={5} max={180} miejsca={2} wartosc={luk.katStopnie} onZmiana={(katStopnie) => zmien({ katStopnie })} />
-          <PoleLiczbowe etykieta={`Sztywność ${sztywnosc}`} jednostka="kNm²" krok={1000} min={1} max={1e9} miejsca={1} wartosc={luk.EI} onZmiana={(EI) => zmien({ EI })} />
-          <PoleLiczbowe etykieta="Siła w prawo H" jednostka="kN" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.poziomoKN} onZmiana={(poziomoKN) => zmienSile({ poziomoKN })} />
-          <PoleLiczbowe etykieta="Siła w dół P" jednostka="kN" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.pionowoKN} onZmiana={(pionowoKN) => zmienSile({ pionowoKN })} />
-          <PoleLiczbowe etykieta="Moment M" jednostka="kNm" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.momentKNm} onZmiana={(momentKNm) => zmienSile({ momentKNm })} />
-          <Wybor nazwa="Podpora na końcu" wartosc={luk.podpartyNaKoncu ?? 'brak'} opcje={PODPORY} onZmiana={(v) => zmien({ podpartyNaKoncu: v === 'brak' ? null : v })} />
-        </div>
-      </section>
+      <Segmenty<KierunekNaLuku> nazwa="Czego szukam" wartosc={szukane} opcje={SZUKANE} onZmiana={(szukaneNaLuku) => ustaw({ szukaneNaLuku })} />
+      <div className={css.odpowiedz} role="region" aria-label="Odpowiedź"><h1 className={css.zdanie}>{zdanie(luk, r, szukane)}</h1></div>
     </>
   );
 
-  return <ZPaskami strona srodek="dokument" kolumna={kolumna}><div className={css.arkusz}><Rysunek luk={luk} r={r} /><Kroki kroki={kroki(luk, r, szukane, sztywnosc)} /></div></ZPaskami>;
+  const dane = (
+    <section className={css.dane} aria-label="Dane łuku">
+      <div className={css.podanaLinia}>
+        <Segmenty<Luk['wolnyKoniec']> nazwa="Gdzie jest wolny koniec" wartosc={luk.wolnyKoniec} opcje={KONCE} onZmiana={(wolnyKoniec) => zmien({ wolnyKoniec })} />
+        <PoleLiczbowe etykieta="Promień R" jednostka="m" krok={0.5} min={0.1} max={1000} miejsca={3} wartosc={luk.promienM} onZmiana={(promienM) => zmien({ promienM })} />
+        <PoleLiczbowe etykieta="Kąt łuku α" jednostka="°" krok={15} min={5} max={180} miejsca={2} wartosc={luk.katStopnie} onZmiana={(katStopnie) => zmien({ katStopnie })} />
+        <PoleLiczbowe etykieta={`Sztywność ${sztywnosc}`} jednostka="kNm²" krok={1000} min={1} max={1e9} miejsca={1} wartosc={luk.EI} onZmiana={(EI) => zmien({ EI })} />
+        <PoleLiczbowe etykieta="Siła w prawo H" jednostka="kN" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.poziomoKN} onZmiana={(poziomoKN) => zmienSile({ poziomoKN })} />
+        <PoleLiczbowe etykieta="Siła w dół P" jednostka="kN" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.pionowoKN} onZmiana={(pionowoKN) => zmienSile({ pionowoKN })} />
+        <PoleLiczbowe etykieta="Moment M" jednostka="kNm" krok={5} min={-1e6} max={1e6} miejsca={3} wartosc={sily.momentKNm} onZmiana={(momentKNm) => zmienSile({ momentKNm })} />
+        <Wybor nazwa="Podpora na końcu" wartosc={luk.podpartyNaKoncu ?? 'brak'} opcje={PODPORY} onZmiana={(v) => zmien({ podpartyNaKoncu: v === 'brak' ? null : v })} />
+      </div>
+    </section>
+  );
+
+  return <ArkuszWlasnychDanych gora={gora} odpowiedz={odpowiedz} dane={dane}><Rysunek luk={luk} r={r} /><Kroki kroki={kroki(luk, r, szukane, sztywnosc)} /></ArkuszWlasnychDanych>;
 }
 
 type Px = readonly [number, number];
