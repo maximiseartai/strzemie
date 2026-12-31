@@ -16,6 +16,7 @@ import { ustaw, useStopa } from './stan.ts';
 import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './wykresy.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { policzonaZ } from './podstawa.ts';
 
 export function WykresyStopy() {
   const u = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
@@ -49,7 +50,7 @@ export function WykresyStopy() {
       >{(szer, wys) => <Przekroj u={u} o={o} kierunek={kierunek} szer={szer} wys={wys} />}</Rysunek>
       {zProfilem ? (
         <Rysunek tytul="Grunt" obok={osiadanie ? <Segmenty nazwa="Co pokazać w gruncie" wartosc={wGruncie} opcje={[{ wartosc: 'nosnosc', etykieta: 'Nośność' }, { wartosc: 'osiadanie', etykieta: `Osiadanie ${zJednostka(osiadanie.s, 'ugiecie')}` }]} onZmiana={(co) => ustaw({ wGruncie: co })} /> : null}>
-          {(szer, wys) => <Profil u={u} wynik={o.policzone!.wynik} kierunek={kierunek} szer={szer} wys={wys} />}
+          {(szer, wys) => <Profil u={u} wynik={policzonaZ(o).wynik} kierunek={kierunek} szer={szer} wys={wys} />}
         </Rysunek>
       ) : null}
       {przebicie ? <Rysunek tytul="Przebicie">{(szer, wys) => <WykresPrzebicia o={o} przebicie={przebicie} szer={szer} wys={wys} />}</Rysunek> : null}

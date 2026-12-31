@@ -9,6 +9,7 @@ import type { Punkt } from '@strzemie/edycja/uklad';
 import { ktoreSily, policzona, slupZ, stopaZ, wysokosc, type Bryla, type Slup } from './model.ts';
 import { numerKombinacji } from './stan.ts';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { podstawaZ } from './podstawa.ts';
 
 export interface Obraz {
   stopa: Bryla;
@@ -38,7 +39,12 @@ export function obraz(u: Uklad, kombinacja: number | null): Obraz {
   return { ...wspolne, policzone: { dane: r.dane, wynik: r.wynik, nr, k }, sila: V > 0 ? { V, e: mimosrod } : null, odpor };
 }
 
-const najdluzszy = ({ stopa: { stopnie: [p] } }: Pick<Obraz, 'stopa'>): number => Math.max(p!.L, p!.B);
+function najdluzszy({ stopa }: Pick<Obraz, 'stopa'>): number {
+  const p = podstawaZ(stopa);
+
+  return Math.max(p.L, p.B);
+}
+
 /** Jak głęboko na rysunku sięga nacisk równy `skala`, m. */
 export const glebokoscNacisku = (o: Obraz, skala: number): ((sigma: number) => number) => { const d = 0.3 * najdluzszy(o); return (sigma) => (d * sigma) / skala; };
 /** Nacisk, od którego wykres ma pełną głębokość: największy z tego, co jest, i tego, co wolno. */
@@ -57,7 +63,7 @@ export function przechyl(o: Obraz, skala: number, wlaczony: boolean): (p: Punkt)
   const osiada = (0.05 * najdluzszy(o)) / skala;
   if (!odpor) {
     // Siła poza podstawą: stopa obraca się wokół krawędzi, za którą wypadła.
-    const [p] = o.stopa.stopnie as [Bryla['stopnie'][number]];
+    const p = podstawaZ(o.stopa);
     const [u, w] = [Math.abs(e.L) / p.L, Math.abs(e.B) / p.B];
     const [tL, tB] = u >= w ? [-Math.sign(e.L) * NAJWIEKSZY_PRZECHYL, 0] : [0, -Math.sign(e.B) * NAJWIEKSZY_PRZECHYL];
     const krawedz = u >= w ? NAJWIEKSZY_PRZECHYL * (p.L / 2) : NAJWIEKSZY_PRZECHYL * (p.B / 2);

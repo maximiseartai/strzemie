@@ -17,6 +17,7 @@ import { n, sciezka, useStojaca, type Px } from './skala.ts';
 import { ustaw, useStopa } from './stan.ts';
 import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { podstawaZ } from './podstawa.ts';
 
 const GORA = 46;
 
@@ -185,11 +186,12 @@ function opisProfilu(podloze: Podloze, lista: readonly Plaszczyzna[]): string {
 export function Profil({ u, wynik, kierunek, szer, wys }: { u: Uklad; wynik: WynikStopy; kierunek: KierunekStopy; szer: number; wys: number }) {
   const przedrostek = useId();
   const { stopa, grunt } = stopaZ(u);
-  const { glebokosc: D, stopnie: [podstawa] } = stopa;
+  const { glebokosc: D } = stopa;
+  const podstawa = podstawaZ(stopa);
   const podloze = wymagane(podlozeStopy({ stopa, grunt }), 'podłoże stopy');
-  const bok = podstawa![kierunek];
+  const bok = podstawa[kierunek];
   const lista = plaszczyzny(wynik, kierunek, D, bok);
-  const wezszy = stopa.rodzaj === 'lawa' ? podstawa!.B : Math.min(podstawa!.L, podstawa!.B);
+  const wezszy = stopa.rodzaj === 'lawa' ? podstawa.B : Math.min(podstawa.L, podstawa.B);
   const najszerszy = Math.max(...lista.map((p) => p.bok));
   const doGlebokosci = Math.max(D + 2.2 * wezszy, Math.min(wymagane(podloze.warstwy.at(-1), 'warstwa').strop + 0.8, D + 4 * wezszy), D + 1.15 * (wynik.osiadanie?.zasieg ?? 0));
   const nowa = Math.max(8, Math.min((wys - GORA) / doGlebokosci, (szer - LEWY - NA_GLEBOKOSC - PRAWY) / najszerszy));

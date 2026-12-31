@@ -11,6 +11,7 @@ import { POBOCZE } from './bryla.ts';
 import { podpisyNacisku } from './podpisy.ts';
 import { glebokoscNacisku, nadStopa, nowaSkala, obraz, type Obraz } from './przestrzen.ts';
 import { stanStopy, ustaw } from './stan.ts';
+import { NAROZA_PROSTOKATA, podstawaZ } from './podstawa.ts';
 
 let okno: Okno = { szer: 800, wys: 600, lewo: 0, prawo: 0, dol: 0 };
 
@@ -24,9 +25,9 @@ export const strzalka = (t: boolean): number => (t ? STRZALKA.mala : STRZALKA.du
 export const NAJNIZSZY_RYSUNEK = 240;
 
 function rogi(o: Obraz, skala: number): Punkt[] {
-  const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
+  const p = podstawaZ(o.stopa);
   const m = 0.6 * POBOCZE * Math.max(p.L, p.B);
-  const naOkolo = (a: number, b: number, y: number) => [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([s, t]) => ({ x: s! * a, y, z: t! * b }));
+  const naOkolo = (a: number, b: number, y: number) => NAROZA_PROSTOKATA.map(([s, t]) => ({ x: s * a, y, z: t * b }));
   const gleboko = glebokoscNacisku(o, skala)(Math.min(nowaSkala(o), skala));
   const s = o.stopa.przesuniecie;
 
@@ -34,7 +35,7 @@ function rogi(o: Obraz, skala: number): Punkt[] {
 }
 
 export function ogladanaStopa(o: Obraz, skala: number, waski: boolean): OgladaneRownolegle {
-  const [p] = o.stopa.stopnie as [Obraz['stopa']['stopnie'][number]];
+  const p = podstawaZ(o.stopa);
   const { przesuniecie: s } = o.stopa;
   const boki = waski ? 28 : 56;
 

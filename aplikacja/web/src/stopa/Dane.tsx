@@ -111,6 +111,14 @@ function streszczenieGruntu(grunt: Grunt): string {
   return `φ = ${zapis(grunt.fi, 0)}°, c = ${zJednostka(grunt.c, 'nacisk')}`;
 }
 
+const bezPolaGruntu = (klucz: string): void => zmienUklad((q) => {
+  const grunt = { ...stopaZ(q).grunt };
+
+  Reflect.deleteProperty(grunt, klucz);
+
+  return zmienElement(q, { grunt });
+});
+
 const zmienGrunt = (zmiana: object): void => zmienUklad((q) => zmienElement(q, { grunt: { ...stopaZ(q).grunt, ...zmiana } }));
 
 const poleGruntu = (klucz: string) => (q: Uklad, v: number): Uklad => zmienElement(q, { grunt: { ...stopaZ(q).grunt, [klucz]: v } });
@@ -119,11 +127,10 @@ function PolaGruntu({ u }: { u: Uklad }) {
   const { grunt: g, stopa: { glebokosc } } = stopaZ(u);
   // Kto przełączy się tam i z powrotem, nie traci wpisanych liczb.
   const [drugi, ustawDrugi] = useState<typeof g | null>(null);
-  const bez = (klucz: string) => zmienUklad((q) => { const { [klucz]: _, ...reszta } = stopaZ(q).grunt as Record<string, unknown>; return zmienElement(q, { grunt: reszta as typeof g }); });
   /** Liczba, której można nie znać. Bez niej program mówi, czego nie sprawdził. */
   const nieobowiazkowe = (klucz: string, nazwa: string, podpis: string, wartosc: number | undefined, domyslna: number, jednostka: string, max: number, krok = 1) => (
     <>
-      <ZaznacznikUkladu nazwa={nazwa} wartosc={wartosc !== undefined} onZmiana={(tak) => (tak ? zmienGrunt({ [klucz]: domyslna }) : bez(klucz))} />
+      <ZaznacznikUkladu nazwa={nazwa} wartosc={wartosc !== undefined} onZmiana={(tak) => (tak ? zmienGrunt({ [klucz]: domyslna }) : bezPolaGruntu(klucz))} />
       {wartosc === undefined ? null : <PoleUkladu nazwa={podpis} jednostka={jednostka} krok={krok} miejsca={2} min={0} max={max} wartosc={wartosc} zmien={poleGruntu(klucz)} />}
     </>
   );
@@ -167,10 +174,11 @@ function PolaGruntu({ u }: { u: Uklad }) {
 
 // ---------------------------------------------------------------- siły
 
-const WIERSZE = (kierunki: readonly KierunekStopy[]) => [{ id: 'V', nazwa: 'V', jednostka: 'kN', kierunek: null }, ...kierunki.flatMap((k) => [{ id: `M${k}`, nazwa: `M ${k}`, jednostka: 'kNm', kierunek: k }, { id: `H${k}`, nazwa: `H ${k}`, jednostka: 'kN', kierunek: k }])] as const;
+const WIERSZE = (kierunki: readonly KierunekStopy[]) => [{ id: 'V', co: null, nazwa: 'V', jednostka: 'kN' } as const, ...kierunki.flatMap((k) => [{ id: `M${k}`, co: 'M' as const, nazwa: `M ${k}`, jednostka: 'kNm', kierunek: k }, { id: `H${k}`, co: 'H' as const, nazwa: `H ${k}`, jednostka: 'kN', kierunek: k }])] as const;
 type WierszSil = ReturnType<typeof WIERSZE>[number];
-const odczytaj = (s: SilyStopy, w: WierszSil): number => (w.kierunek === null ? s.V : s[w.id[0] as 'M' | 'H'][w.kierunek]);
-const wpisz = (s: SilyStopy, w: WierszSil, v: number): SilyStopy => { if (w.kierunek === null) return { ...s, V: v }; const co_ = w.id[0] as 'M' | 'H'; return { ...s, [co_]: { ...s[co_], [w.kierunek]: v } }; };
+const odczytaj = (s: SilyStopy, w: WierszSil): number => (w.co === null ? s.V : s[w.co][w.kierunek]);
+const wpisz = (s: SilyStopy, w: WierszSil, v: number): SilyStopy => 
+  (w.co === null ? { ...s, V: v } : { ...s, [w.co]: { ...s[w.co], [w.kierunek]: v } });
 
 /** Siły ze stropu: te same liczby, tylko do oglądania. */
 function PodaneSily({ u }: { u: Uklad }) {
@@ -222,8 +230,8 @@ function WpisaneSily({ u }: { u: Uklad }) {
                   <span>{lawa ? w.nazwa.replace(' B', '') : w.nazwa}</span>
                   {kolumny.map((k) => (
                     <Liczba
-                      key={k.klucz} nazwa={`${w.nazwa}, ${k.nazwa.toLowerCase()}`} jednostka={`${w.jednostka}${jednostka}`} bezJednostki={kolumny.length > 1} wartosc={odczytaj(k.s, w)} miejsca={2} krok={w.kierunek === null ? 10 : 1} {...(w.kierunek === null ? { min: 0 } : {})}
-                      onZmiana={(v) => zmien(z.id, (q) => ({ ...q, sily: { ...bezRamy(q.sily), [k.klucz]: wpisz(q.sily[k.klucz as keyof typeof q.sily] as unknown as SilyStopy, w, v) } }), `sily:${z.id}:${w.id}:${k.klucz}`)}
+                      key={k.klucz} nazwa={`${w.nazwa}, ${k.nazwa.toLowerCase()}`} jednostka={`${w.jednostka}${jednostka}`} bezJednostki={kolumny.length > 1} wartosc={odczytaj(k.s, w)} miejsca={2} krok={w.co === null ? 10 : 1} {...(w.co === null ? { min: 0 } : {})}
+                      onZmiana={(v) => zmien(z.id, (q) => ({ ...q, sily: zSilami(q.sily, k.klucz, (s) => wpisz(s, w, v)) }), `sily:${z.id}:${w.id}:${k.klucz}`)}
                       onKoniec={zakonczGestUkladu}
                     />
                   ))}
@@ -241,6 +249,14 @@ function WpisaneSily({ u }: { u: Uklad }) {
   );
 }
 /** Siły poprawione ręką nie są już kombinacją, którą wybrała rama. */
+function zSilami(sily: ZestawSilStopy['sily'], klucz: string, wpisane: (s: SilyStopy) => SilyStopy): ZestawSilStopy['sily'] {
+  const bez = bezRamy(sily);
+
+  if (bez.rodzaj === 'obliczeniowe') return { ...bez, razem: wpisane(bez.razem) };
+
+  return klucz === 'stale' ? { ...bez, stale: wpisane(bez.stale) } : { ...bez, zmienne: wpisane(bez.zmienne) };
+}
+
 function bezRamy(s: ZestawSilStopy['sily']): ZestawSilStopy['sily'] {
   if (s.rodzaj !== 'charakterystyczne') return s;
   const { zRamy: _, ...reszta } = s;

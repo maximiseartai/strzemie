@@ -5,7 +5,9 @@ import { barwa, mieszanka, nowyBufor, trojkat, utworzScene, wstaw, wstawLinie, t
 import type { Punkt } from '@strzemie/edycja/uklad';
 import type { Pokaz } from './stan.ts';
 import { glebokoscNacisku, naciskWPunkcie, nadStopa, odsuniety, type Obraz } from './przestrzen.ts';
-import { paryWKolo, wymagane } from '@strzemie/silnik/krotki';
+import { element, paryWKolo, wTrojke, wymagane } from '@strzemie/silnik/krotki';
+import { podstawaZ } from './podstawa.ts';
+import { zszyj } from '../zszyj.ts';
 
 export interface BrylaStopy extends Pick<Scena3d, 'rysuj' | 'rozmiar' | 'zwolnij'> {
   zbuduj(o: Obraz, P: (p: Punkt) => Punkt, pokaz: Pokaz, skala: number, obwod: { a: number; zle: boolean } | null): void;
@@ -80,13 +82,18 @@ function graniastoslup(b: Bufor, obrys: readonly PunktRzutu[], dol: (p: PunktRzu
   if (obrys.length < 3) return;
   const pierscien = (f: (p: PunktRzutu) => Punkt, kolor: (p: PunktRzutu) => string) => obrys.map((p) => [w3(f(p)), barwa(kolor(p))] as const);
   const [d, g] = [pierscien(dol, kolorDolu), pierscien(gora, kolorGory)];
-  for (let i = 0; i < obrys.length; i++) {
-    const j = (i + 1) % obrys.length;
-    trojkat(b, wymagane(d[i], 'wartość')[0], wymagane(d[j], 'wartość')[0], wymagane(g[j], 'grupa prętów')[0], wymagane(d[i], 'wartość')[1], wymagane(d[j], 'wartość')[1], wymagane(g[j], 'grupa prętów')[1]);
-    trojkat(b, wymagane(d[i], 'wartość')[0], wymagane(g[j], 'grupa prętów')[0], wymagane(g[i], 'grupa prętów')[0], wymagane(d[i], 'wartość')[1], wymagane(g[j], 'grupa prętów')[1], wymagane(g[i], 'grupa prętów')[1]);
+
+  for (const [[d1, d2], [g1, g2]] of zszyj(paryWKolo(d), paryWKolo(g), 'bok graniastosłupa')) {
+    trojkat(b, d1[0], d2[0], g2[0], d1[1], d2[1], g2[1]);
+    trojkat(b, d1[0], g2[0], g1[0], d1[1], g2[1], g1[1]);
   }
-  for (const [x, y, z] of ShapeUtils.triangulateShape(obrys.map((p) => new Vector2(p.L, p.B)), []) as Trojka[]) {
-    for (const s of [d, g]) trojkat(b, wymagane(s[x], 'odcinek')[0], wymagane(s[y], 'odcinek')[0], wymagane(s[z], 'odcinek')[0], wymagane(s[x], 'odcinek')[1], wymagane(s[y], 'odcinek')[1], wymagane(s[z], 'odcinek')[1]);
+
+  for (const numery of ShapeUtils.triangulateShape(obrys.map((p) => new Vector2(p.L, p.B)), [])) {
+    for (const s of [d, g]) {
+      const [x, y, w] = wTrojke([0, 1, 2], (i) => wymagane(s[element(numery, i)], 'naroże graniastosłupa'));
+
+      trojkat(b, x[0], y[0], w[0], x[1], y[1], w[1]);
+    }
   }
 }
 const staly = (kolor: string) => () => kolor;
@@ -101,7 +108,7 @@ function beton({ stopa, slup, c, h, odpor, ...o }: Obraz, P: (p: Punkt) => Punkt
     const obrys = prostokat(q.L, q.B, i === 0 ? undefined : s);
     const [dol, gora] = [naWysokosci(P, y), naWysokosci(P, y + q.h)];
     const oderwana = odpor && odpor.udzial < 1 ? przytnij(obrys, odwrotna(odpor.plaszczyzna)) : [];
-    const dociska = oderwana.length > 0 ? przytnij(obrys, odpor!.plaszczyzna) : obrys;
+    const dociska = odpor && oderwana.length > 0 ? przytnij(obrys, odpor.plaszczyzna) : obrys;
     graniastoslup(wnetrze ? blade : pelne, dociska, dol, gora, staly(BETON));
     graniastoslup(blade, oderwana, dol, gora, staly(BETON));
     krawedz(krawedzie, obrys, dol, gora);
@@ -126,13 +133,14 @@ function krawedz(b: Bufor, obrys: readonly PunktRzutu[], dol: (p: PunktRzutu) =>
 
 /** Powierzchnia gruntu na poziomie posadowienia, naokoło stopy. Wykres nacisku wisi pod nią, a oderwana część stopy nad nią. */
 export const POBOCZE = 0.35;
-function podloze({ stopa: { stopnie: [p] } }: Obraz, b: Bufor): void {
-  const [a, w, m] = [p!.L / 2, p!.B / 2, POBOCZE * Math.max(p!.L, p!.B) * 0.6];
+function podloze({ stopa }: Obraz, b: Bufor): void {
+  const p = podstawaZ(stopa);
+  const [a, w, m] = [p.L / 2, p.B / 2, POBOCZE * Math.max(p.L, p.B) * 0.6];
   const plat = (x0: number, x1: number, z0: number, z1: number) => {
-    const [A, B, C, D]: Trojka[] = [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]] as Trojka[];
+    const [A, B, C, D]: readonly [Trojka, Trojka, Trojka, Trojka] = [[x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1]];
     const k = barwa(GRUNT);
-    trojkat(b, A!, B!, C!, k, k, k);
-    trojkat(b, A!, C!, D!, k, k, k);
+    trojkat(b, A, B, C, k, k, k);
+    trojkat(b, A, C, D, k, k, k);
   };
   plat(-a - m, a + m, -w - m, -w);
   plat(-a - m, a + m, w, w + m);
@@ -162,8 +170,9 @@ function nacisk(o: Obraz, P: (p: Punkt) => Punkt, skala: number, b: Bufor): void
 }
 
 const BOKI_PRETA = 6;
-function prety({ stopa: { stopnie: [podstawa], zbrojenie: z } }: Obraz, P: (p: Punkt) => Punkt, pokaz: Pokaz, b: Bufor): void {
-  const a = podstawa!;
+function prety({ stopa }: Obraz, P: (p: Punkt) => Punkt, pokaz: Pokaz, b: Bufor): void {
+  const a = podstawaZ(stopa);
+  const { zbrojenie: z } = stopa;
   const kolor = barwa(pokaz === 'zginanie' ? PRET_ZGINANY : PRET);
   for (const k of ['L', 'B'] as const) {
     const w = k === 'L' ? 'B' : 'L';

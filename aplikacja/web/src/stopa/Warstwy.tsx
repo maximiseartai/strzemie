@@ -27,9 +27,11 @@ interface OpisPola {
   readonly domyslnie: (warstwa: WarstwaGruntu) => number;
 }
 
+const modulPierwotny = ({ M0 }: WarstwaGruntu): number => wymagane(M0, 'moduł pierwotny');
+
 const NIEOBOWIAZKOWE: readonly OpisPola[] = [
-  { klucz: 'M0', pytanie: 'Znam moduł M₀', nazwa: 'Moduł pierwotny M₀', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop }) => nowaWarstwa(rodzaj, strop).M0! },
-  { klucz: 'M', pytanie: 'Znam moduł wtórny', nazwa: 'Moduł wtórny M', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop, M0 }) => nowaWarstwa(rodzaj, strop).M ?? M0! },
+  { klucz: 'M0', pytanie: 'Znam moduł M₀', nazwa: 'Moduł pierwotny M₀', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop }) => modulPierwotny(nowaWarstwa(rodzaj, strop)) },
+  { klucz: 'M', pytanie: 'Znam moduł wtórny', nazwa: 'Moduł wtórny M', jednostka: 'MPa', od: 0.1, krok: 1, domyslnie: ({ rodzaj, strop, M0 }) => nowaWarstwa(rodzaj, strop).M ?? wymagane(M0, 'moduł pierwotny') },
   { klucz: 'ciezarPodWoda', pytanie: 'Znam ciężar pod wodą', nazwa: 'Ciężar pod wodą γ′', jednostka: 'kN/m³', od: 1, krok: 0.1, domyslnie: ({ ciezar }) => Math.round((ciezar - 9.81) * 10) / 10 },
   { klucz: 'cu', pytanie: 'Sprawdź bez odpływu', nazwa: 'Wytrzymałość bez odpływu', jednostka: 'kPa', od: 1, krok: 5, domyslnie: () => 60 },
   { klucz: 'wodaUstabilizowana', pytanie: 'Woda pod ciśnieniem', nazwa: 'Ustabilizowana na', jednostka: 'm', od: -10, krok: 0.1, domyslnie: ({ strop }) => Math.round(strop * 5) / 10 },

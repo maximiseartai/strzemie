@@ -6,7 +6,7 @@ import { zJednostka } from '../format.ts';
 import { zmienUklad } from '../stan/uklad.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 
-import { stopaZ, zmienBryle, type Bryla } from './model.ts';
+import { stopaZ, zmienBryle, zmienElement, type Bryla } from './model.ts';
 
 const NIEZNANA = 'nieznana';
 
@@ -28,7 +28,8 @@ function zPrzemarzaniem(u: Uklad, wartosc: string): Uklad {
   const { przemarzanie: _, ...bez } = stopaZ(u).stopa;
   const przemarzanie = PRZEMARZANIE.get(wartosc);
 
-  return { ...u, elementy: u.elementy!.map((e) => (e === stopaZ(u) ? { ...stopaZ(u), stopa: przemarzanie ? { ...bez, przemarzanie } : bez } : e)) };
+
+  return zmienElement(u, { stopa: przemarzanie ? { ...bez, przemarzanie } : bez });
 }
 
 export function Miejscowosc({ u }: { u: Uklad }) {

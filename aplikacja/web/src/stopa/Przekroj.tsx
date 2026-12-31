@@ -14,6 +14,7 @@ import { Kolko, Uchwyt } from './Uchwyt.tsx';
 import css from './rysunek.module.css';
 import cssPlaski from './plaski.module.css';
 import { wymagane } from '@strzemie/silnik/krotki';
+import { podstawaZ, policzonaZ } from './podstawa.ts';
 
 /** Tyle miejsca zajmuje strzałka siły nad terenem i wykres nacisku pod spodem, px. */
 const GORA = 60;
@@ -27,7 +28,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const ciagnie = useStopa((s) => s.ciagnie);
   const zeStropu = useZeStropu();
   const { stopa: { stopnie, przesuniecie, glebokosc: D, zbrojenie: z, naziom }, c, h, policzone, sila, odpor, granica } = o;
-  const [a] = stopnie as [(typeof stopnie)[number]];
+  const a = podstawaZ(o.stopa);
   const drugi = k === 'L' ? 'B' : 'L';
   const p = przesuniecie[k];
   const s0 = Math.max(Math.min((szer - 2 * BOKI) / (a[k] * 1.12), (wys - GORA - DOL) / D), 8);
@@ -49,7 +50,7 @@ export function Przekroj({ u, o, kierunek: k, szer, wys }: { u: Uklad; o: Obraz;
   const prawa = lewa.map(([x, w], i): Px => [2 * srodek(i) - x, w]).toReversed();
   const beton = [...lewa, ...prawa].map(([x, w]): Px => [X(x), Y(w)]);
   const zg = policzone?.wynik.zginanie[k];
-  const wzdluz = (x: number) => ({ [k]: x, [drugi]: sila?.e[drugi] ?? 0 }) as { L: number; B: number };
+  const wzdluz = (x: number) => (k === 'L' ? { L: x, B: sila?.e.B ?? 0 } : { L: sila?.e.L ?? 0, B: x });
   const e = sila?.e[k] ?? 0;
   const eRys = Math.min(Math.max(e, -0.6 * a[k]), 0.6 * a[k]);
   const ciezar = policzone?.wynik.ciezar;
@@ -124,7 +125,8 @@ function Nacisk({ o: { odpor, granica }, X, y0, wzdluz, bok, skala }: { o: Obraz
   const [a, b] = [w(poczatek), w(koniec)];
   const zero = a * b < 0 ? -bok / 2 + (bok * a) / (a - b) : null;
   const y = (v: number) => y0 + (NACISK * v) / skala;
-  const punkty: Px[] = [[X(-bok / 2), y(lewy)], ...(zero === null ? [] : [[X(zero), y0] as Px]), [X(bok / 2), y(prawy)]];
+  const wZerze: Px[] = zero === null ? [] : [[X(zero), y0]];
+  const punkty: Px[] = [[X(-bok / 2), y(lewy)], ...wZerze, [X(bok / 2), y(prawy)]];
   const obrys = (gora: number, dol: (v: number) => number): string => sciezka([[X(-bok / 2), gora], ...punkty.map(([x, v]): Px => [x, dol(v)]), [X(bok / 2), gora]]);
   return (
     <g>
@@ -147,8 +149,9 @@ function NadGranica({ punkty, y }: { punkty: readonly Px[]; y: number }) {
 }
 
 /** Ile waży beton, grunt i posadzka i ile wypycha woda. Każda liczba stoi na tym, co opisuje. */
-function Ciezary({ o: { policzone, stopa, h }, X, Y, lewo, slup, s, naziom }: { o: Obraz; X: (v: number) => number; Y: (v: number) => number; lewo: number; slup: number; s: number; naziom: number }) {
-  const c = policzone!.wynik.ciezar;
+function Ciezary({ o, X, Y, lewo, slup, s, naziom }: { o: Obraz; X: (v: number) => number; Y: (v: number) => number; lewo: number; slup: number; s: number; naziom: number }) {
+  const { stopa, h } = o;
+  const c = policzonaZ(o).wynik.ciezar;
   const x = X((lewo + slup) / 2);
   const wolne = (slup - lewo) * s;
   if (wolne < 88) return null;

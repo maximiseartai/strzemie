@@ -9,7 +9,7 @@ import { NAZWY_WSPOLCZYNNIKOW, WSPOLCZYNNIKI } from './opis.ts';
 import { SKAD_WSPOLCZYNNIKI } from './slowa.ts';
 import css from '../powloka/norma.module.css';
 import cssPaska from '../uklad/pasek.module.css';
-import { wymagane } from '@strzemie/silnik/krotki';
+import { klucze, wymagane } from '@strzemie/silnik/krotki';
 
 const PARAMETRY = [['gammaGsup', 'Stałe, gdy szkodzą'], ['gammaGinf', 'Stałe, gdy pomagają'], ['gammaQ', 'Zmienne'], ['ksi', 'Redukcja ξ w 6.10b'], ['gammaC', 'Beton'], ['gammaS', 'Stal']] as const satisfies readonly (readonly [keyof Parametry, string])[];
 
@@ -19,12 +19,26 @@ const ODPREZENIE: readonly { wartosc: OpcjeStopy['odprezenie']; etykieta: string
   { wartosc: 'pominiete', etykieta: 'Pominięte, budowa do roku' },
 ];
 
+type Nadpisane<T> = { readonly [K in keyof T]?: T[K] | undefined };
+
+function zNadpisanymi<T extends object>(domyslne: T, nadpisane: Nadpisane<T> | undefined): T {
+  const wynik = { ...domyslne };
+
+  for (const k of klucze(domyslne)) {
+    const v = nadpisane?.[k];
+
+    if (v !== undefined) wynik[k] = v;
+  }
+
+  return wynik;
+}
+
 export default function NormaStopy() {
   const uklad = wymagane(useUklad((s) => s.uklad), 'otwarta rama');
   const e = stopaZ(uklad);
   const parametry = parametryStopy(uklad);
-  const opcje = { ...OPCJE_STOPY, ...e.opcje } as OpcjeStopy;
-  const wspolczynniki = { ...WSPOLCZYNNIKI_GRUNTU_PL, ...e.wspolczynniki } as WspolczynnikiGruntu;
+  const opcje: OpcjeStopy = zNadpisanymi<OpcjeStopy>(OPCJE_STOPY, e.opcje);
+  const wspolczynniki: WspolczynnikiGruntu = zNadpisanymi<WspolczynnikiGruntu>(WSPOLCZYNNIKI_GRUNTU_PL, e.wspolczynniki);
   const zmienOpcje = (zmiana: Partial<OpcjeStopy>) => zmienUklad((u) => zmienElement(u, { opcje: { ...stopaZ(u).opcje, ...zmiana } }));
   const bez = (k: keyof WspolczynnikiGruntu) => zmienUklad((u) => { const { [k]: _, ...reszta } = stopaZ(u).wspolczynniki ?? {}; return zmienElement(u, { wspolczynniki: reszta }); });
   return (
