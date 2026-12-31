@@ -54,10 +54,10 @@ export const obraz = (sztuka: SztukaStropu) => (surowy: Teczka): Obraz | null =>
   const miejsce = gotowe && miejsceZginania(gotowe.slad);
 
   if (!miejsce) return null;
-  const strop = new DrogaStropu(t, sily);
+  const strop = new DrogaStropu(t, sily).zna(sztuka, ...gotowe.dokumenty);
   const oddane = [sztuka, ...nadSztuka(t, sztuka)].flatMap((q, i) => strop.dostaje(q).map((l, j) => [`${i}.${j} ${'nazwa' in l.pochodzenie ? l.pochodzenie.nazwa : ''}`, l] as const));
 
-  return { liczby: new Map([...gotowe.slad.kroki.map((k) => [k.symbol, Liczba.zKroku(k)] as const), ...oddane]), miejsce, droga: (l) => strop.droga(l, sztuka, ...gotowe.dokumenty) };
+  return { liczby: new Map([...gotowe.slad.kroki.map((k) => [k.symbol, Liczba.zKroku(k)] as const), ...oddane]), miejsce, droga: (l) => strop.droga(l) };
 };
 
 const WYBORY: readonly InneWybory[] = [
@@ -66,12 +66,10 @@ const WYBORY: readonly InneWybory[] = [
   { sciezka: ['elementy', '1', 'projekt', 'materialy', 'beton'], inne: KLASY_BETONU },
 ];
 
-const NAD_PODPORA_BEZ_ZRODEL = /^M_\{\\text\{(?:oś|lico|podp)\}\}$/u;
-
 export function swieciTylkoToCoZmienia(sztuka: SztukaStropu, ziarno: number): void {
   const { par, urwane, zapomniane, naDarmo } = sprawdzDroge(losowyStrop(ziarno), obraz(sztuka), WYBORY);
 
   expect({ zapomniane, naDarmo }).toEqual({ zapomniane: [], naDarmo: [] });
-  expect(urwane.filter((n) => !NAD_PODPORA_BEZ_ZRODEL.test(n))).toEqual([]);
+  expect(urwane).toEqual([]);
   expect(par).toBeGreaterThan(500);
 }

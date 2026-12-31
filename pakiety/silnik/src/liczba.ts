@@ -188,8 +188,8 @@ export class Czlon {
     return new Czlon(texKrotko(liczba.wartosc, ...miejsca), [liczba]);
   }
 
-  static nieDecyduje(liczba: Liczba, miejsca = 1, razy = 1): Czlon {
-    return new Czlon(tex(liczba.wartosc * razy, miejsca), []);
+  static nieDecyduje(co: Liczba | Czlon, miejsca = 1, razy = 1): Czlon {
+    return new Czlon(co instanceof Czlon ? co.#tekst : tex(co.wartosc * razy, miejsca), []);
   }
 
   static czlon(teksty: TemplateStringsArray, ...wstawki: readonly (Liczba | Czlon)[]): Czlon {
@@ -249,6 +249,17 @@ export type SkadDana = (miejsce: MiejsceWDokumencie) => readonly ZrodloLiczby[] 
 
 const zDokumentu: SkadDana = () => null;
 
+const miejsceZrodla = (zrodlo: ZrodloLiczby): MiejsceWDokumencie | null => (zrodlo instanceof Wybor ? zrodlo.miejsce : zrodlo.pochodzenie.rodzaj === 'dane' ? zrodlo.pochodzenie : null);
+
+export function zrodlaWprost(zrodlo: ZrodloLiczby, skad: SkadDana = zDokumentu): readonly ZrodloLiczby[] | null {
+  const miejsce = miejsceZrodla(zrodlo);
+  const wyzej = miejsce && skad(miejsce);
+
+  if (wyzej) return wyzej.length > 0 ? wyzej : null;
+
+  return zrodlo instanceof Liczba ? zrodlaLiczby(zrodlo) : [];
+}
+
 export function droga(koniec: Liczba, skad: SkadDana = zDokumentu): Droga {
   const [byly, urwana] = [new Set<ZrodloLiczby>(), [] as Liczba[]];
   const dane = new Map<Dokument, Map<string, MiejsceWDokumencie>>();
@@ -264,13 +275,12 @@ export function droga(koniec: Liczba, skad: SkadDana = zDokumentu): Droga {
     if (byly.has(zrodlo)) continue;
     byly.add(zrodlo);
 
-    const miejsce = zrodlo instanceof Wybor ? zrodlo.miejsce : zrodlo.pochodzenie.rodzaj === 'dane' ? zrodlo.pochodzenie : null;
-    const wyzej = miejsce && skad(miejsce);
+    const miejsce = miejsceZrodla(zrodlo);
+    const dalej = zrodlaWprost(zrodlo, skad);
 
-    if (miejsce && !wyzej) zapisz(miejsce);
-    const dalej = wyzej ?? (zrodlo instanceof Liczba ? zrodlaLiczby(zrodlo) : []);
+    if (miejsce && dalej?.length === 0) zapisz(miejsce);
 
-    if (dalej && !(wyzej && wyzej.length === 0)) doPrzejscia.push(...dalej);
+    if (dalej) doPrzejscia.push(...dalej);
     else if (zrodlo instanceof Liczba) urwana.push(zrodlo);
   }
 
