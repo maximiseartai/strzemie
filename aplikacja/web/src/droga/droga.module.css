@@ -1,0 +1,77 @@
+.panel {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--odstep-kontrolki);
+  margin: 0 var(--brzeg);
+}
+.liczba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--odstep-kontrolki);
+  width: 100%;
+  margin: var(--odstep-rzeczy) 0 0;
+  font-size: var(--t-2);
+  font-weight: 400;
+}
+.liczba strong {
+  font-family: var(--kroj-waski);
+  font-size: var(--t-3);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.opis {
+  margin: 0;
+  color: var(--tekst-2);
+}
+.lista {
+  width: calc(100% + 2 * var(--odstep-kontrolki));
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
+  padding: 0;
+  list-style: none;
+}
+.wiersz {
+  display: flex;
+  align-items: center;
+  gap: var(--odstep-kontrolki);
+  width: 100%;
+  min-height: var(--wiersz);
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki);
+  border: 0;
+  border-radius: var(--r);
+  background: transparent;
+  text-align: left;
+}
+button.wiersz:focus-visible {
+  outline-offset: -2px;
+}
+.nazwa {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+}
+.wartosc {
+  flex-shrink: 0;
+  max-width: 60%;
+  font-family: var(--kroj-waski);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.wiersz[data-najwieksza] :is(.nazwa, .wartosc) {
+  font-weight: 600;
+}
+.znak {
+  flex-shrink: 0;
+  width: 1rem;
+  color: var(--tekst-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button.wiersz:hover {
+    background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  }
+}

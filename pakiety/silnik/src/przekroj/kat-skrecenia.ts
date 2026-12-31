@@ -30,14 +30,19 @@ function promienie(klocki: readonly Klocek[]): { zewnetrznyCm: number; wewnetrzn
   return { zewnetrznyCm: pelny.ksztalt.d / 20, wewnetrznyCm: otwor.ksztalt.d / 20 };
 }
 
+function zFunkcjiNaprezen(p: PrzekrojKlockow): number | null {
+  const s = skrecanieKlockow(p);
+
+  return s && s.J / 1e4;
+}
+
 export function katSkrecenia(p: PrzekrojKlockow, MsKNm: number, { E, nu }: { E: number; nu: number }, dlugoscM: number): KatSkrecenia | null {
   const kolo = promienie(p.klocki);
-  const zFunkcjiNaprezen = kolo ? null : skrecanieKlockow(p);
+  const bezwladnoscCm4 = kolo ? (Math.PI / 2) * (kolo.zewnetrznyCm ** 4 - kolo.wewnetrznyCm ** 4) : zFunkcjiNaprezen(p);
 
-  if (!kolo && !zFunkcjiNaprezen) return null;
+  if (bezwladnoscCm4 === null) return null;
 
   const modulGPa = E / (2 * (1 + nu));
-  const bezwladnoscCm4 = kolo ? (Math.PI / 2) * (kolo.zewnetrznyCm ** 4 - kolo.wewnetrznyCm ** 4) : zFunkcjiNaprezen!.J / 1e4;
   const naMetrRad = MsKNm / (modulGPa * 1e6 * bezwladnoscCm4 * 1e-8);
   const calyRad = naMetrRad * dlugoscM;
   const I = kolo ? 'I_0' : 'I_s';

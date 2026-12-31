@@ -201,7 +201,7 @@ function zaWezel(u: Uklad, p: Pret, id: string, s: ReadonlyMap<string, PrzekrojU
   };
   const wymiary = (q: Pret): [number, number] => { const o = obrys(s.get(q.przekroj)!); return [Math.max(...o.map((k) => k[1])) * 2, Math.max(...o.map((k) => k[0])) * 2]; };
   const [d, h] = [doSasiada(p), wymiary(p)[0]];
-  let chowaSie = false;
+  const chowaSie = new Set<string>();
   const siega = wWezle(u, id).filter((q) => q !== p && !maPrzegub(q, q.od === id ? 'od' : 'do')).map((q) => {
     const { osie } = osiePreta(...konce(u, q), q.obrot);
     const [y, z] = [wiersz(osie, 1), wiersz(osie, 2)];
@@ -209,10 +209,10 @@ function zaWezel(u: Uklad, p: Pret, id: string, s: ReadonlyMap<string, PrzekrojU
     const rzut = (o: readonly number[]) => Math.abs(d[0] * o[0]! + d[1] * o[1]! + d[2] * o[2]!);
     const e = doSasiada(q);
     const cos = Math.min(Math.max(-(d[0] * e[0] + d[1] * e[1] + d[2] * e[2]), -1), 1);
-    if (!jestPionowy(...konce(u, q)) && Math.abs(cos) < 0.7 && (hq > h || (hq === h && u.prety.indexOf(q) < u.prety.indexOf(p)))) chowaSie = true;
+    if (!jestPionowy(...konce(u, q)) && Math.abs(cos) < 0.7 && (hq > h || (hq === h && u.prety.indexOf(q) < u.prety.indexOf(p)))) chowaSie.add(q.id);
     return ((hq * rzut(y) + bq * rzut(z)) / 2) * POD_SCIANA * Math.min(1, Math.tan(Math.acos(cos) / 2));
   });
-  return siega.length === 0 ? 0 : chowaSie ? Math.min(...siega) : Math.max(...siega);
+  return siega.length === 0 ? 0 : chowaSie.size > 0 ? Math.min(...siega) : Math.max(...siega);
 }
 
 function pretDo(b: Bufor, u: Uklad, p: Pret, s: PrzekrojUkladu, { przesuniecie, kolor }: WygladPreta): void {

@@ -376,7 +376,7 @@ type IdRozdzialuSlupa = Extract<Rozdzial['id'], 'przechyl' | 'dlugoscWyboczeniow
 
 export const KROKI_SLUPA = {
   'slup-dane': 'geometria', dlugoscWyboczeniowa: 'geometria', przechyl: 'statyka', 'slup-sily': 'statyka', 'slup-smuklosc': 'statyka', 'slup-imperfekcje': 'statyka', 'slup-momenty': 'statyka',
-  'slup-zbrojenie': 'nosnosc', 'slup-nosnosc': 'nosnosc', 'slup-ukosne': 'nosnosc', 'slup-scinanie': 'nosnosc', 'slup-pozar': 'nosnosc', 'slup-konstrukcja': 'przyjete',
+  'slup-zbrojenie': 'nosnosc', 'slup-nosnosc': 'nosnosc', 'slup-ukosne': 'nosnosc', 'slup-scinanie': 'nosnosc', 'slup-skrecanie': 'nosnosc', 'slup-pozar': 'nosnosc', 'slup-konstrukcja': 'przyjete',
 } as const satisfies Record<IdRozdzialuSlupa, DzialKrokow>;
 
 export const KROKI_STOPY = {

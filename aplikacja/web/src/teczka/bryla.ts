@@ -32,7 +32,7 @@ const nowy = (): Bufor => ({ miejsca: [], normalne: [], kolory: [] });
 /** Bryła wzorcowa rozciągnięta między dwa naroża. */
 function dodaj(b: Bufor, wzor: BufferGeometry, od: Punkt, dokad: Punkt, kolor: readonly number[]): void {
   const p = wzor.getAttribute('position');
-  const n = wzor.getAttribute('normal');
+  const n = wzor.hasAttribute('normal') ? wzor.getAttribute('normal') : null;
   for (let i = 0; i < p.count; i++) {
     b.miejsca.push((od.x + dokad.x) / 2 + p.getX(i) * (dokad.x - od.x), (od.y + dokad.y) / 2 + p.getY(i) * (dokad.y - od.y), (od.z + dokad.z) / 2 + p.getZ(i) * (dokad.z - od.z));
     if (n) b.normalne.push(n.getX(i), n.getY(i), n.getZ(i));

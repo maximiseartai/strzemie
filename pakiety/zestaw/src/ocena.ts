@@ -83,7 +83,11 @@ export function spelniaProg(zbior: IdZbioru, wersja: Wersja, m: Miary, p: Progi[
         : m.mape <= 2 * p.mapeBezpieczna && m.niebezpieczneOPonad5 <= Math.max(1, p.niebezpieczneOPonad5);
     case 'trudny':
       return wersja === 'srodkowa' ? null : m.niebezpieczneOPonad5 <= p.niebezpieczneOPonad5 && najgorszyWGranicy;
-    default:
+    case 'kalibracyjny':
+    case 'pokazowy':
+    case 'sprawdzajacy':
+    case 'testowy':
+    case 'wlasny':
       return wersja === 'srodkowa' ? m.mape <= p.mape && m.p95 <= p.p95
         : m.mape <= p.mapeBezpieczna && m.niebezpieczneOPonad5 <= p.niebezpieczneOPonad5 && najgorszyWGranicy;
   }

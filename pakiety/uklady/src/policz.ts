@@ -88,7 +88,7 @@ const POWODY: Record<Pominiete['powod'], { poziom: Uwaga['poziom']; tresc: strin
   przejazd: { poziom: 'informacja', tresc: 'pojazd stoi tam, gdzie go postawiono. Przejazd liczy na razie tylko belka.' },
 };
 
-function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazenia, powod }: Pominiete): Uwaga {
+export function uwagaPominietego({ obciazenia, przypadki }: Uklad, { idObciazenia, powod }: Pominiete): Uwaga {
   const i = obciazenia.findIndex((o) => o.id === idObciazenia);
   const o = obciazenia[i]!;
   const nazwa = o.nazwa || przypadki.find((p) => p.id === o.przypadek)!.nazwa || o.id;

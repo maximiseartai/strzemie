@@ -4,6 +4,7 @@ import { probaBezCiezaru, tex4, type Mechanizm, type Rozklad, type ZadanieGranic
 import type { Projekt } from '@strzemie/silnik';
 import { Wzor } from '../obliczenia/Wzor.tsx';
 import { Kroki, type KrokMetody } from './Krok.tsx';
+import { krokStref, type PoliczonyPrzekroj } from './KrokStref.tsx';
 import { W4 } from './liczby.ts';
 import { Plotno } from './Plotno.tsx';
 import { lamana, Podpory, pretNaEkranie, punktPreta, Schemat, type Punkt, type Rzut } from './rysunek/index.ts';
@@ -22,9 +23,10 @@ interface Props {
   obciazenie: (mnoznik: number) => { krotko: string; wartosci: string[] };
   /** Belka z programu, z której wziął się M_pl. */
   projekt: Projekt | null;
+  przekroj: PoliczonyPrzekroj | null;
 }
 
-export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad, statyczna, obciazenie, projekt }: Props) {
+export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad, statyczna, obciazenie, projekt, przekroj }: Props) {
   const L = (pret: number) => z.wynik.model.prety[pret]!.L;
   const gdzie = (q: Mechanizm['przeguby'][number]) => nazwaMiejsca(z.uklad, q, L(q.pret));
   const jest = m.mnoznik !== null;
@@ -107,6 +109,7 @@ export const KrokiNosnosci = memo(function KrokiNosnosci({ z, m, lista, rozklad,
         </>
       ) : null,
     },
+    ...(projekt ? [] : [krokStref(z, rozklad, zamkniete, przekroj)]),
     ...(projekt ? [{ id: 'proba', tytul: 'Zgodność z Próbą', tresc: <ZProba projekt={projekt} statyczna={statyczna} obciazenie={obciazenie} /> } satisfies KrokMetody] : []),
   ];
   return <Kroki kroki={kroki} />;

@@ -60,7 +60,7 @@
 .naglowekGrupy:has([data-panel-open]) {
   position: sticky;
   z-index: 2;
-  top: 0;
+  top: var(--pod-zdaniem, 0);
   background: var(--tlo);
 }
 .przelacznikGrupy[data-panel-open] .nazwaGrupy {

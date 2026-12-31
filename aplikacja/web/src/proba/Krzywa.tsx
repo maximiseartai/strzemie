@@ -4,6 +4,7 @@ import { PISMO } from '../ui/etykiety.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
 import css from './proba.module.css';
 import { zKropka } from '@strzemie/silnik/zapis';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export interface Punkt {
   x: number;
@@ -59,7 +60,8 @@ export function Krzywa({ tytul, punkty, znaki, naOsiX, naOsiY, szerokosc, wysoko
     ostatni = y;
     return { ...p, yTekstu: y, naLewo: p.x > szerokosc - PRAWY - 120 };
   });
-  const koniec = punkty.at(-1)!;
+  const koniec = wymagane(punkty.at(-1), 'punkty krzywej');
+
   return (
     <figure className={css.krzywa}>
       <figcaption id={idTytulu}>{tytul}</figcaption>

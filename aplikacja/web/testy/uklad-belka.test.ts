@@ -100,7 +100,7 @@ describe.each(KONSTRUKCJE)('$nazwa', ({ u }) => {
 
     // Belka, która liczy się sama z sił na końcach, i belka z siłami podanymi z ramy.
     zgodne(policz(analizuj(belka)).analiza.stany.teraz.sily, 'belka', 1e-5);
-    const zRamy = policz(analizuj(belka, undefined, otwartyPret(u, id).sily(belka)!));
+    const zRamy = policz(otwartyPret(u, id).policz(belka));
     zgodne(zRamy.analiza.stany.teraz.sily, 'z ramy', 1e-5);
 
     // Podpory belki nie osiadają, więc ugięcie liczy się od nich.
@@ -119,7 +119,7 @@ describe('rygiel ramy z zadania', () => {
     expect(belka.obciazenia.map((q) => [q.id, q.rodzaj])).toEqual([['q1', 'liniowe'], ['z-ramy-Mp', 'moment'], ['z-ramy-Mk', 'moment'], ['z-ramy-N', 'sila']]);
   });
   it('kombinacje biorą moment i obciążenie razem, więc nie mnożą się na niby układy', () => {
-    const [sama, zRamy] = [policz(analizuj(belka)), policz(analizuj(belka, undefined, o.sily(belka)!))];
+    const [sama, zRamy] = [policz(analizuj(belka)), policz(o.policz(belka))];
     const M = zRamy.analiza.stany.teraz.sily.M;
     // Wszystko jest z jednego przypadku, a obciążenie z pręta i z węzła to jego dwie części.
     expect(Math.max(...zRamy.analiza.sgn.Mmax)).toBeLessThan(Math.max(...sama.analiza.sgn.Mmax));
@@ -200,7 +200,7 @@ describe('rygiel podzielony węzłami to jedna belka', () => {
     const [a, b] = [cala, u].map((k) => {
       const o = otwartyPret(k, pierwszyRygiel(k));
 
-      return { o, w: policz(analizuj(o.poczatek, undefined, o.sily(o.poczatek)!)) };
+      return { o, w: policz(o.policz(o.poczatek)) };
     }) as [{ o: ReturnType<typeof otwartyPret>; w: Policzona }, { o: ReturnType<typeof otwartyPret>; w: Policzona }];
 
     expect(b.o.nazwa).toBe('Rygiel BC');

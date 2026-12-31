@@ -60,11 +60,11 @@ describe('zestawy przykładów', () => {
   });
 
   it('w trakcie losowania odpowiada na inne zapytania', { retry: 2 }, async () => {
-    let gotowy = false;
-    const duzy = zlec({ liczba: 1500, ziarno: 1, zakres: 'podstawowy' }).then((o) => { gotowy = true; return o; });
+    const losowanie = { gotowe: false };
+    const duzy = zlec({ liczba: 1500, ziarno: 1, zakres: 'podstawowy' }).then((o) => { losowanie.gotowe = true; return o; });
     let najdluzej = 0;
     let zapytan = 0;
-    while (!gotowy) {
+    while (!losowanie.gotowe) {
       const od = performance.now();
       expect((await pobierz('/projekty')).status).toBe(200);
       najdluzej = Math.max(najdluzej, performance.now() - od);

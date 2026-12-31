@@ -252,7 +252,7 @@ interface NaciskNaPodpore {
  */
 export function szerokoscOparcia({ pasy, otwor, srodniki, kawalki }: Geometria): number {
   const spod = pasy[0]!.b0;
-  const plyta = kawalki[0]!;
+  const plyta = kawalki[0];
 
   return otwor ? Math.min(spod, srodniki.reduce((s, q) => s + q.b + (plyta.y1 - plyta.y0), 0)) : spod;
 }

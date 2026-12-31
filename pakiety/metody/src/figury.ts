@@ -3,7 +3,7 @@
  * przez rzędną wykresu jednostkowego pod jej środkiem ciężkości. Tak samo mnożą się momenty, siły podłużne i momenty skręcające,
  * różni je tylko sztywność w mianowniku.
  */
-import { przedzialyPreta, wartosc, type Rachunek, type Wielkosc } from '@strzemie/uklady';
+import { bezResztek, najwiekszyModul, przedzialyPreta, wartosc, type Rachunek, type Wielkosc } from '@strzemie/uklady';
 
 export type WielkoscMnozona = Extract<Wielkosc, 'M' | 'Mbok' | 'T' | 'N' | 'V' | 'Vbok'>;
 type Trojka = readonly [number, number, number];
@@ -140,9 +140,17 @@ export function pomnoz(jednostkowy: Rachunek, rzeczywisty: Rachunek, wielkosc: W
       }
     }
   }
-  const figury = odcinki.flatMap(figuryOdcinka);
+  const skale = { rzeczywisty: skalaWykresu(odcinki, 'rzeczywisty'), jednostkowy: skalaWykresu(odcinki, 'jednostkowy') };
+  const figury = odcinki.flatMap((o, nr) => figuryOdcinka(o, nr, skale));
   return { wielkosc, odcinki, figury, suma: figury.reduce((s, f) => s + f.wklad, 0) };
 }
+
+interface SkaleWykresow {
+  rzeczywisty: number;
+  jednostkowy: number;
+}
+
+const skalaWykresu = (odcinki: readonly Odcinek[], ktory: keyof SkaleWykresow): number => najwiekszyModul(odcinki.map((o) => najwiekszy(o[ktory], o.h)));
 
 export interface FiguraNaPrecie {
   pret: number;
@@ -152,10 +160,13 @@ export interface FiguraNaPrecie {
 }
 
 export function figuryMomentow(r: Rachunek): FiguraNaPrecie[] {
-  return r.wynik.model.prety.flatMap(({ nr }) => przedzialyPreta(r.wynik, r.stan, nr, 'M').flatMap(({ od, do: dokad, a }, odcinek) => {
+  const przedzialy = r.wynik.model.prety.map(({ nr }) => ({ nr, odcinki: przedzialyPreta(r.wynik, r.stan, nr, 'M') }));
+  const skala = najwiekszyModul(przedzialy.flatMap(({ odcinki }) => odcinki.map(({ od, do: dokad, a }) => najwiekszy(a, dokad - od))));
+
+  return przedzialy.flatMap(({ nr, odcinki }) => odcinki.flatMap(({ od, do: dokad, a }, odcinek) => {
     const k = sztywnosc(r, nr, 'M');
 
-    return figuryOdcinka({ rzeczywisty: a, jednostkowy: a, h: dokad - od, sztywnosc: k }, odcinek).map((figura) => ({ pret: nr, odPoczatkuPreta: od + figura.srodek, sztywnosc: k, figura }));
+    return figuryOdcinka({ rzeczywisty: a, jednostkowy: a, h: dokad - od, sztywnosc: k }, odcinek, { rzeczywisty: skala, jednostkowy: skala }).map((figura) => ({ pret: nr, odPoczatkuPreta: od + figura.srodek, sztywnosc: k, figura }));
   }));
 }
 
@@ -170,11 +181,11 @@ function dalej(a: Float64Array, h: number, b: Float64Array, hb: number): boolean
  * Prosta część wykresu to trójkąt, prostokąt albo dwa trójkąty, a to, co ponad nią wystaje pod obciążeniem ciągłym, to parabola
  * o strzałce ql²/8. Obciążenie, które rośnie, dokłada figurę trzeciego stopnia.
  */
-function figuryOdcinka({ rzeczywisty: a, jednostkowy, h, sztywnosc: k }: Pick<Odcinek, 'rzeczywisty' | 'jednostkowy' | 'h' | 'sztywnosc'>, odcinek: number): Figura[] {
+function figuryOdcinka({ rzeczywisty: a, jednostkowy, h, sztywnosc: k }: Pick<Odcinek, 'rzeczywisty' | 'jednostkowy' | 'h' | 'sztywnosc'>, odcinek: number, skale: SkaleWykresow): Figura[] {
   const [lewa, prawa] = [a[0]!, wartosc(a, h)];
   const figura = (rodzaj: Figura['rodzaj'], wierzcholek: Figura['wierzcholek'], wspolczynnik: number, wysokosc: number, srodek: number): Figura[] => {
-    if (wysokosc === 0) return [];
-    const [pole, rzedna] = [wspolczynnik * wysokosc * h, wartosc(jednostkowy, srodek)];
+    if (bezResztek(wysokosc, skale.rzeczywisty) === 0) return [];
+    const [pole, rzedna] = [wspolczynnik * wysokosc * h, bezResztek(wartosc(jednostkowy, srodek), skale.jednostkowy)];
     return [{ rodzaj, odcinek, wierzcholek, wspolczynnik, wysokosc, podstawa: h, pole, srodek, rzedna, wklad: (pole * rzedna) / k }];
   };
   const prosta = Math.abs(lewa - prawa) <= PYLEK * Math.max(Math.abs(lewa), Math.abs(prawa)) ? figura('prostokat', null, 1, (lewa + prawa) / 2, h / 2)

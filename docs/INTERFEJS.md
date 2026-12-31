@@ -22,6 +22,7 @@ Przy sprzeczności wygrywa ten plik.
 | Zapas z normy i wynik próby | W Próbie odpowiedź mówi tylko, czy belka spełnia normę, bez procentu | Dwie liczby o tym, ile belka zniesie, wyglądają na sprzeczne, choć jedna ma w sobie współczynniki bezpieczeństwa, a druga nie. Zapas jest o jedno kliknięcie dalej, na liście warunków |
 | Próba do zniszczenia | Osobny widok, nie dodatek | Pokazuje kolejność: rysa, uplastycznienie, zniszczenie. Pozwala porównać program z badaniem laboratoryjnym |
 | Dobór zbrojenia | Jest, jako podpowiedź przy niespełnionym warunku, z uzasadnieniem. Nigdy nie zmienia belki sam | Projektant go potrzebuje, a student widzi skutek po zastosowaniu i może cofnąć |
+| Skąd ta liczba | Wynik kroku w Obliczeniach da się kliknąć. Lewy pasek pokazuje jeden poziom źródeł naraz, każdy wiersz prowadzi głębiej, a na końcu stoi pole do zmiany. Kroki spoza drogi cichną, bryła wskazuje przekrój i obciążenie. Droga zostaje przy zmianie widoku, a Esc wraca o poziom | Cała droga podciągu to kilkadziesiąt liczb. Naraz nikt by jej nie przeczytał, a po jednym poziomie każda liczba tłumaczy się sama |
 | Motyw ciemny | Poza pierwszą wersją | Mniej, ale dopracowane |
 
 ## Stopniowe odsłanianie
@@ -148,7 +149,9 @@ Klik w belkę otwiera przekrój, klik w pręt przekrój i edycję pręta.
 - Schowany lewy pasek zostawia na górze krótką odpowiedź. Klik w nią przywraca pasek.
 - Pasek wjeżdża w `--czas-okno`, a chowa się w 200 ms, po krzywej `--ease-drawer`, i kamera rusza się razem z nim. Dokument między paskami zmienia miejsce od razu, bo dane się nie animują.
 
-Od 1100 px prawy pasek stoi z prawej, od 600 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak. Próg 600 px jest zmierzony: tam układ komputera jeszcze się mieści, a pół ekranu najmniejszego laptopa ma 638 px. Węższa strona się nie robi: kto na pół ekranu powiększy ją do 150%, przewija ją w bok, a reguła `repo/tylko-komputer` nie wpuszcza układu na telefon. Rysunek, na który zostaje mniej niż 544 px, ma mniejsze marginesy i niższe wykresy na prętach.
+Od 1100 px prawy pasek stoi z prawej, od 600 px pod bryłą, z poziomą krawędzią. W tym zakresie podpis widoku schodzi pod jego znak. Próg 600 px jest zmierzony: tam układ komputera jeszcze się mieści, a pół ekranu najmniejszego laptopa ma 638 px. Węższa strona się nie robi: kto na pół ekranu powiększy ją do 150%, przewija ją w bok, a reguła `repo/tylko-komputer` nie wpuszcza układu na telefon. Rysunek, na który zostaje mniej niż 544 px, ma mniejsze marginesy i niższe wykresy na prętach. Znacznik osi jest wtedy jednym przyciskiem z listą stron, tak samo gdy rysunek jest niższy niż 360 px. Decyduje o tym jedno miejsce, `kamera/miejsce-znacznika.ts`.
+Gdy ktoś przewinie dane tak, że odpowiedź znika, jej krótka wersja zostaje na górze paska. Kto zmienia obciążenie na małym ekranie, od razu widzi, czy belka wytrzyma.
+Szerokie tabele obliczeń nie przewijają się w bok: na pół ekranu każdy wiersz ma dwa rzędy liczb, a nagłówek tabeli zostaje na górze.
 
 ### Podpory i przeguby
 
@@ -575,7 +578,7 @@ Strop:
 Strop ma trzy widoki: Rzut, 3D i Obliczenia. Konstrukcja z prętów ma dwa widoki: 3D i Wykresy (przycisk „Tabela” zamienia je na siły, reakcje, przemieszczenia i ugięcia, a kliknięty wiersz pokazuje pręt na rysunku), rama z obwiednią także Obliczenia, stopa trzy, bo ma też własne Obliczenia. „Śnieg i wiatr” otwiera się z listy schematów i nie ma zakładki. Słup ma wszystkie cztery, tak jak belka. W konstrukcji Próba i Obliczenia należą do otwartego pręta, a `Drukuj` ma wszystko, co jest już narysowane. Co się wydrukuje, mówi `wydruk` w `stan/wydruk.ts`. Które widoki ma otwarta rzecz, mówi `zakladkiKonstrukcji` w `powloka/widoki.ts`. „Znajdź belkę” i „Porównaj z innym wynikiem” liczą belkę, która stoi sama, więc przy konstrukcji i jej ryglu ich nie ma.
 
 1. **3D**: bryła. Nic poza nią.
-2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna.
+2. **Wykresy**: schemat z przeciąganiem, a pod nim M, V, T i ugięcie, z nośnością lub granicą. T tylko przy skręcaniu, N tylko przy sile wzdłuż belki. Gdy belka zgina się też w bok, nad schematem jest wybór „Z boku” albo „Z góry”. Wykresy dzielą między siebie całą wysokość okna, a na małym laptopie tytuły stoją bliżej, żeby moment, siłę poprzeczną i ugięcie było widać naraz.
    Na schemacie każdy rząd obciążeń ma własne miejsce, a nad nim własną linię na podpis, więc z liczbą obciążeń rośnie schemat, a nie ścisk. Powyżej czterech rzędów, a w niskim oknie trzech, dalsze obciążenia pokazuje jedno pasmo z ich sumą, na przykład „Razem 6 innych”, a kliknięcie otwiera listę. Zaznaczone obciążenie ma zawsze swój rząd i podpis. Podczas przeciągania belka stoi, a nowy rząd pojawia się po puszczeniu. Podpisy sił stoją u góry i łączą je z siłami linie, które się nie krzyżują, a gdy brakuje miejsca, najpierw znikają nazwy, a potem podpisy najmniejszych sił.
    Przełącznik „To obciążenie / Obwiednia” stoi przy tytule i ma w sobie obie największe liczby: bez współczynników i tę, która trafia do Obliczeń. Stany użytkowe zostają w zakładce Norma. W obwiedni szczyt nad podporą pośrednią jest ścięty na jej szerokości, a obok stoją dwie podpisane liczby: „w osi” i „w licu” albo „ścięty”. Przy liczbie pod kursorem mały schemat pokazuje, które przęsła są wtedy obciążone. Na czerwono jest to, co naprawdę przekracza warunek, czyli obwiednia przesunięta o a_l.
    Po kliknięciu „Linie wpływu” wykresy i schemat ustępują jednemu rysunkowi. Różowa siła 1 kN stoi na belce i tylko ją się chwyta, a przekrój przesuwa się znacznikiem na osi. Linia stoi, a pod siłą i w przekroju zmienia się ta sama liczba. Przy momencie widać też zwykły wykres od tej siły, bo te dwa rysunki najłatwiej pomylić. Dodatnie rzędne idą w dół, jak w materiałach Politechniki Poznańskiej. Skala nie zależy od miejsca siły.
@@ -634,6 +637,16 @@ W twierdzeniach o wzajemności stoją obok siebie dwa stany z przyczyną równą
 Praca obciążenia stoi pod przemieszczeniem punktu, gdy działają same siły: połowa iloczynu siły i jej przemieszczenia, a obok ta sama liczba z energii w prętach. Kąt skręcenia jest w klockach pod naprężeniami, gdy przekrój jest skręcany, i pyta tylko o długość pręta.
 
 „Co się stanie po latach” stoi przy punkcie z bliska, bo tam są już jego σ i ε. Przełącznik mówi, co się nie zmienia: obciążenie (pełzanie) albo długość (relaksacja). Oba wykresy są obok siebie i liczą się z jednego φ.
+
+„Wypadkowa układu sił” ma własne dane, bo to pierwsze zadanie ze statyki, zanim pojawi się belka. Siłę chwyta się w punkcie przyłożenia, a jej kierunek zmienia za drugi koniec. Rachunek na rzutach i sposób wykreślny (wielobok sił i sznurowy) liczą się osobno i mają się spotkać na jednej prostej. W ostatnim kroku student wpisuje to, co zmierzył na kartce, i widzi błąd względny.
+
+„Układ tarcz” ma szesnaście schematów z ćwiczeń, a student wpisuje swoje wymiary i obciążenia. Najpierw liczy się więzi, potem dowodzi niezmienności regułami dwóch i trzech tarcz, także z przegubem fikcyjnym w przecięciu dwóch prętów, a na końcu wycina każdą tarczę i pisze jej trzy równania. Gdy przy tych wymiarach układ jest chwiejny, zdanie mówi to od razu, a kroki z siłami czekają.
+
+„Płyta kołowa” liczy płytę pełną albo z otworem ze wzoru zamkniętego, więc liczby są dokładne, a stałe C₁ do C₄ widać w kroku. Wykresy w, M_r, M_φ i Q_r stoją pod przekrojem przez środek, w tej samej skali poziomej. Pod siłą skupioną momenty są teoretycznie nieskończone, więc wykres zaczyna się kawałek dalej, a zdanie mówi dlaczego.
+
+„Drgania z masą prętów” to osobna metoda obok „Drgań z masami”: tam masa stoi w punkcie, a tu drga sama konstrukcja. Jeden pręt to jeden element, jak na zajęciach, a ostatni krok pokazuje, o ile taki podział zawyża częstości wobec gęstego. Masę metra bierze się z dobranego profilu, a bez profilu wpisuje ręką.
+
+„Strefa sprężysta i moment graniczny” stoi pod punktem z bliska. Suwak prowadzi moment od zera do M₀, a na przekroju i na wykresie σ widać tę samą granicę między tym, co płynie, a tym, co jest jeszcze sprężyste. W „Nośności granicznej” jeden przycisk bierze stamtąd M₀ dla wszystkich prętów. Dopiero wtedy ostatni krok może pokazać strefy plastyczne wzdłuż belki, bo sama liczba M_pl nie mówi, przy jakim momencie płynie pierwsze włókno. Ręczna zmiana M_pl odcina ten krok od przekroju.
 
 „Pytania o przekrój” pod klockami zadaje się po jednym: kiedy oba momenty bezwładności są równe, pod jakim kątem siła zgina tak samo w obu kierunkach, czy siła w danym miejscu skręca pręt i ile wynosi I względem innej osi. Wynik da się od razu wstawić do przekroju albo do naprężeń.
 

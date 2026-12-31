@@ -10,7 +10,7 @@ import { Przycisk, Przyciski, Pusto } from '../ui/index.tsx';
 import { zmienne } from '@strzemie/edycja/zadanie';
 import { faktyBelki } from './karta.ts';
 import { Kartki } from './Kartki.tsx';
-import { symbolWielkosci, zdanieOceny } from './opis.ts';
+import { symbolWielkosci, wielkoscZ, zdanieOceny } from './opis.ts';
 import { Podpis, PustaLiczba, szerokoscNapisu } from './pola.tsx';
 import { Rysunek } from './Rysunek.tsx';
 import { odpowiedz, useZadania, wrocDoUkladania, zmienNumer, type Rozwiazywane } from './stan.ts';
@@ -68,12 +68,12 @@ function naglowek(zadanie: Zadanie, numer: number | null, oceny: Readonly<Record
 }
 
 function Odpowiedzi({ zadanie, odpowiedzi, oceny }: { zadanie: Zadanie; odpowiedzi: Readonly<Record<string, number>>; oceny: Readonly<Record<string, Ocena>> }) {
-  const wielkosci = useMemo(() => new Map(wielkosciZadania(zadanie).map((w) => [w.id, w])), [zadanie]);
-  const symbol = (id: string) => symbolWielkosci(wielkosci.get(id)!, zadanie);
+  const wielkosci = useMemo(() => wielkoscZ(zadanie), [zadanie]);
+  const symbol = (id: string) => symbolWielkosci(wielkosci(id), zadanie);
   return (
     <ol className={css.odpowiedzi} aria-label="Twoje liczby" data-pola="">
       {zadanie.pytania.map(({ wielkosc }) => {
-        const w = wielkosci.get(wielkosc)!;
+        const w = wielkosci(wielkosc);
         const ocena = oceny[wielkosc];
         const id = `ocena-${wielkosc}`;
         return (

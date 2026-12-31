@@ -6,6 +6,7 @@ import {
 import { otworzPlik } from '../api/zapis.ts';
 import { useWidok } from '../stan/widok.ts';
 import { ramaZPliku, type RamaZPliku } from './rama.ts';
+import { wymagane } from '@strzemie/silnik/krotki';
 
 export type WyborDzialania = IdOddzialywania | 'pomin' | 'nieWiem';
 
@@ -52,7 +53,7 @@ export async function wczytajPlik(plik: File): Promise<void> {
 export function belka({ plik, ciag, dzialania }: StanRobota): Wczytane<Projekt> | null {
   if (!plik) return null;
   const wybrane = new Map(Object.entries(dzialania).flatMap(([nr, d]) => (d === 'pomin' || d === 'nieWiem' ? [] : [[Number(nr), d] as const])));
-  return belkaZRobota(plik.model, plik.ciagi[ciag]!, wybrane, plik.nazwa.replace(/\.str$/i, ''));
+  return belkaZRobota(plik.model, wymagane(plik.ciagi[ciag], 'wybrany ciąg prętów'), wybrane, plik.nazwa.replace(/\.str$/i, ''));
 }
 
 /** Ta sama droga co przy otwieraniu pliku projektu: poprzednia belka zapisuje się, a nowa ma własną historię. */

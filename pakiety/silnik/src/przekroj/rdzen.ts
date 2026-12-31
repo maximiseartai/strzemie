@@ -8,8 +8,14 @@
  *
  * Wymiary w mm, osie jak w `geometria.ts`. Naprężenia dodatnie przy rozciąganiu.
  */
+import { paryWKolo } from '../krotki.ts';
 import type { Geometria, Punkt } from './geometria.ts';
 import type { PretWPrzekroju } from './prety.ts';
+
+/** Punkt obrysu. `luk` to promień łuku, gdy punkt leży w jego środku, a nie w narożu, mm. */
+export interface PunktObrysu extends Punkt {
+  luk?: number;
+}
 
 /** Przekrój, który cały pracuje: sam beton albo beton z prętami zamienionymi na beton. */
 export interface PrzekrojSprezysty {
@@ -21,7 +27,7 @@ export interface PrzekrojSprezysty {
   Ibok: number;
   D: number;
   /** Otoczka wypukła betonu, przeciwnie do ruchu wskazówek, gdy z rośnie w prawo. Na niej leżą największe i najmniejsze naprężenia. */
-  otoczka: readonly Punkt[];
+  otoczka: readonly PunktObrysu[];
 }
 
 /** Pręty, które wchodzą do przekroju sprowadzonego. */
@@ -50,13 +56,21 @@ export function przekrojSprezysty(g: Pick<Geometria, 'A' | 'yc' | 'zc' | 'I' | '
 }
 
 /** Algorytm Andrew. Punkty leżące na boku odpadają, bo dałyby dwa razy ten sam wierzchołek rdzenia. */
-export function otoczkaWypukla(punkty: readonly Punkt[]): Punkt[] {
+export function otoczkaWypukla<P extends Punkt>(punkty: readonly P[]): P[] {
   const p = [...punkty].sort((a, b) => a.z - b.z || a.y - b.y);
   const rozmiar = Math.max(...p.map((q) => Math.abs(q.y)), ...p.map((q) => Math.abs(q.z)));
-  const polowa = (lista: readonly Punkt[]): Punkt[] => {
-    const h: Punkt[] = [];
+
+  const polowa = (lista: readonly P[]): P[] => {
+    const h: P[] = [];
+
+    const zawadza = (q: P): boolean => {
+      const [a, b] = [h.at(-2), h.at(-1)];
+
+      return a !== undefined && b !== undefined && skret(a, b, q) <= 1e-12 * rozmiar * rozmiar;
+    };
+
     for (const q of lista) {
-      while (h.length >= 2 && skret(h.at(-2)!, h.at(-1)!, q) <= 1e-12 * rozmiar * rozmiar) h.pop();
+      while (zawadza(q)) h.pop();
       h.push(q);
     }
     return h.slice(0, -1);
@@ -66,16 +80,23 @@ export function otoczkaWypukla(punkty: readonly Punkt[]): Punkt[] {
 
 const skret = (a: Punkt, b: Punkt, c: Punkt): number => (b.z - a.z) * (c.y - a.y) - (b.y - a.y) * (c.z - a.z);
 
-/** Wierzchołki rdzenia w kolejności boków otoczki: i-ty odpowiada osi obojętnej wzdłuż boku od punktu i do i+1. */
-export function rdzenPrzekroju({ A, yc, zc, I, Ibok, D, otoczka }: PrzekrojSprezysty): Punkt[] {
-  return otoczka.map((a, i) => {
-    const b = otoczka[(i + 1) % otoczka.length]!;
+export interface WierzcholekRdzenia {
+  readonly wierzcholek: Punkt;
+  readonly a: PunktObrysu;
+  readonly b: PunktObrysu;
+}
+
+export function rdzenZBokami({ A, yc, zc, I, Ibok, D, otoczka }: PrzekrojSprezysty): WierzcholekRdzenia[] {
+  return paryWKolo(otoczka).map(([a, b]) => {
     // Normalna na zewnątrz i odległość boku od środka ciężkości, obie razy długość boku.
     const [ny, nz] = [a.z - b.z, b.y - a.y];
     const c = ny * (a.y - yc) + nz * (a.z - zc);
-    return { y: yc - (I * ny + D * nz) / (A * c), z: zc - (D * ny + Ibok * nz) / (A * c) };
+
+    return { a, b, wierzcholek: { y: yc - (I * ny + D * nz) / (A * c), z: zc - (D * ny + Ibok * nz) / (A * c) } };
   });
 }
+
+export const rdzenPrzekroju = (p: PrzekrojSprezysty): Punkt[] => rdzenZBokami(p).map(({ wierzcholek }) => wierzcholek);
 
 /** Prosta, na której naprężenie jest zerem. */
 export interface OsZerowa {

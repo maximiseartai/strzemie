@@ -66,7 +66,7 @@ const poleElementu = (element: Element): Pole => {
 };
 
 function wagaNapisu(tekst: SVGTextElement): Napis['waga'] {
-  if (tekst.closest('[role="slider"], [role="button"]')) return 'staly';
+  if (tekst.closest('[role="slider"], [role="button"], [data-uchwyt]')) return 'staly';
 
   return /\d/.test(tekst.textContent) ? 'liczba' : 'nazwa';
 }
@@ -87,8 +87,12 @@ function odsunKarte(karta: HTMLElement, napisy: readonly Napis[], calosc: Pole):
 
 const jestPrzezroczyste = (wypelnienie: string): boolean => wypelnienie === 'none' || wypelnienie === 'transparent' || wypelnienie.endsWith(', 0)');
 
-const kolkaPrzyciskow = (ramka: HTMLElement): Pole[] => [...ramka.querySelectorAll(':scope > svg :is([role="button"], [role="slider"]) circle')]
+const kolkaPrzyciskow = (ramka: HTMLElement): Pole[] => [...ramka.querySelectorAll(':scope > svg :is([role="button"], [role="slider"], [data-uchwyt]) circle')]
   .flatMap((kolko) => (jestPrzezroczyste(getComputedStyle(kolko).fill) ? [] : [poleElementu(kolko)]));
+
+export const rozsunWRamce = ({ current }: { readonly current: HTMLElement | null }): void => {
+  if (current) rozsunNapisy(current);
+};
 
 export function rozsunNapisy(ramka: HTMLElement): void {
   const teksty = [...ramka.querySelectorAll<SVGTextElement>(':scope > svg text')];

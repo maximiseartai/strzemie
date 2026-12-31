@@ -2,12 +2,13 @@
  * Droga od klocków do osi głównych i rdzenia, taka jaką oddaje się w projekcie. W centymetrach, bo w nich są tablice.
  * Litery jak na ekranie: y w prawo, z w górę, a I_y = ∫z² dA to zginanie w pionie.
  */
+import { trojkiWKolo } from '../krotki.ts';
 import { Z_MECHANIKI, type KrokZeZrodlem as Krok } from '../normy.ts';
 import type { XY } from './kontur.ts';
 import type { Wklad, Zlozony } from './klocki.ts';
 import type { PrzekrojKlockow } from './naprezenia-klockow.ts';
-import { KROK_LUKU, type PunktObrysu } from './pasma-klockow.ts';
-import { rdzenPrzekroju } from './rdzen.ts';
+import { KROK_LUKU } from './pasma-klockow.ts';
+import { rdzenZBokami } from './rdzen.ts';
 import { miejscaDlaCyfr, pl, texKrotko } from '../zapis.ts';
 
 export interface OsieGlowne {
@@ -57,7 +58,8 @@ function pole({ klocek: { ksztalt: k }, A }: Wklad): string {
     case 'kolo': return String.raw`\frac{\pi \cdot ${cyfry(k.d / CM)}^2}{4}`;
     case 'polkole': return String.raw`\frac{\pi \cdot ${cyfry(k.r / CM)}^2}{2}`;
     case 'cwiercKole': return String.raw`\frac{\pi \cdot ${cyfry(k.r / CM)}^2}{4}`;
-    default: return cyfry(Math.abs(A) / CM2);
+    case 'wielokat': case 'profil': return cyfry(Math.abs(A) / CM2);
+    default: return k satisfies never;
   }
 }
 
@@ -129,8 +131,6 @@ const SKRET = 1.2 * KROK_LUKU;
  *               `boki`: oś obojętna wzdłuż kolejnych boków, każda daje wierzchołek rdzenia, jak w Krakowie i Gdańsku.
  */
 export function krokiRdzenia({ sprezysty: s }: PrzekrojKlockow, sposob: 'naroza' | 'boki'): KrokRdzenia[] {
-  const otoczka = s.otoczka as readonly PunktObrysu[];
-  const n = otoczka.length;
   const odSrodka = (q: { y: number; z: number }): XY => ({ x: s.zc - q.z || 0, y: q.y - s.yc || 0 });
   const blisko0 = 1e-9 * Math.sqrt(s.I / s.A);
   const odcinki = (gx: number, gy: number, c: number) => ({ y: Math.abs(gx) < 1e-9 * Math.hypot(gx, gy) ? Infinity : -c / gx, z: Math.abs(gy) < 1e-9 * Math.hypot(gx, gy) ? Infinity : -c / gy });
@@ -140,11 +140,13 @@ export function krokiRdzenia({ sprezysty: s }: PrzekrojKlockow, sposob: 'naroza'
     const wynik: KrokRdzenia[] = [];
     let ciag: KrokRdzenia[] = [];
     const zamknij = () => {
-      if (ciag.length > 0) wynik.push({ ...ciag[ciag.length >> 1]!, luk: true });
+      const srodkowy = ciag[ciag.length >> 1];
+
+      if (srodkowy) wynik.push({ ...srodkowy, luk: true });
       ciag = [];
     };
-    for (let i = 0; i < lista.length; i++) {
-      const q = lista[(start + i) % lista.length]!;
+
+    for (const q of [...lista.slice(start), ...lista.slice(0, start)]) {
       if (q.naLuku) ciag.push(q.krok);
       else {
         zamknij();
@@ -156,20 +158,21 @@ export function krokiRdzenia({ sprezysty: s }: PrzekrojKlockow, sposob: 'naroza'
   };
   if (sposob === 'naroza') {
     const w = s.I * s.Ibok - s.D * s.D;
-    return zwin(otoczka.map((q, i) => {
-      const [przed, po] = [otoczka[(i + n - 1) % n]!, otoczka[(i + 1) % n]!];
+
+    return zwin(trojkiWKolo(s.otoczka).map(([przed, q, po]) => {
       const skret = Math.abs(Math.sin(Math.atan2(po.y - q.y, po.z - q.z) - Math.atan2(q.y - przed.y, q.z - przed.z)));
       const [ey, ez] = [q.y - s.yc, q.z - s.zc];
       const [gy, gz] = [(s.A * (s.Ibok * ey - s.D * ez)) / w, (s.A * (s.I * ez - s.D * ey)) / w];
       return { krok: { punkty: [odSrodka(q)], odcinki: odcinki(-gz, gy, 1), wierzcholek: null, luk: false }, naLuku: q.luk !== undefined || skret < Math.sin(SKRET) };
     }));
   }
-  return zwin(rdzenPrzekroju(s).map((r, i) => {
-    const [a, b] = [otoczka[i]!, otoczka[(i + 1) % n]!];
+
+  return zwin(rdzenZBokami(s).map(({ wierzcholek, a, b }) => {
     const promien = a.luk ?? b.luk;
     const [p, q] = [odSrodka(a), odSrodka(b)];
     const [nx, ny] = [q.y - p.y, p.x - q.x];
-    const { x, y } = odSrodka(r);
+    const { x, y } = odSrodka(wierzcholek);
+
     return {
       krok: { punkty: [p, q], odcinki: odcinki(nx, ny, -(nx * p.x + ny * p.y)), wierzcholek: { x: Math.abs(x) < blisko0 ? 0 : x, y: Math.abs(y) < blisko0 ? 0 : y }, luk: false },
       naLuku: promien !== undefined && Math.hypot(q.x - p.x, q.y - p.y) <= 1.1 * promien * KROK_LUKU,

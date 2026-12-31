@@ -10,7 +10,10 @@ import { useUniesie } from './stan.ts';
 import css from './uniesie.module.css';
 import { MASA_OSOBY, zdanieNastepnego } from './zdania.ts';
 
-const KATEGORIE = OPCJE_POCHODZENIA.filter((o): o is { wartosc: Kategoria; etykieta: string } => /^([A-F]|Gp|H)$/.test(o.wartosc));
+const UZYTKOWE = ['A', 'B', 'C', 'D', 'E', 'F', 'Gp', 'H'] as const satisfies readonly Kategoria[];
+
+const KATEGORIE = UZYTKOWE.flatMap((wartosc) => OPCJE_POCHODZENIA.flatMap((o) => (o.wartosc === wartosc ? [{ wartosc, etykieta: o.etykieta }] : [])));
+
 const NAJKROTSZY = 0.05;
 
 const zmien = useUniesie.setState;

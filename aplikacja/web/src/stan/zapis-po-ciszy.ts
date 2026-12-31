@@ -14,7 +14,7 @@ export function zapisPoCiszy<T>(zapisz: (wartosc: T) => void, ciszaMs: number): 
     zapisz(wartosc);
   };
 
-  globalThis.window?.addEventListener('pagehide', domknij);
+  if ('window' in globalThis) window.addEventListener('pagehide', domknij);
 
   return {
     domknij,

@@ -19,7 +19,7 @@ const serwer = await uruchomSerwer(magazyn, {
   agent: { katalogDanych, polecenie: [process.execPath, resolve(KATALOG, 'aplikacja/serwer/dist/agent.mjs'), katalogDanych], wersja: WERSJA_PROGRAMU },
 });
 
-console.log(`Strzemię działa na http://localhost:${serwer.port}`);
+process.stdout.write(`Strzemię działa na http://localhost:${serwer.port}\n`);
 
 for (const sygnal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(sygnal, async () => {

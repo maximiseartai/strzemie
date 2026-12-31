@@ -5,23 +5,39 @@ import { describe, expect, it } from 'vitest';
 import { OD_BRZEGU_PX, poleZnacznika, PRZYCISK_Z_UKOSA_WYSTAJE_PX, WYMIARY_ZNACZNIKA } from '../src/kamera/miejsce-znacznika.ts';
 import { kadrCalosci, type Katy, type P2 } from '../src/kamera/prawo.ts';
 import { kameraKadru } from '../src/kamera/rownolegla.ts';
+import { miejsceNaRysunek, SZEROKI_OD, ZAKRES } from '../src/powloka/uklad.ts';
+import { REM } from '../src/ui/rem.ts';
 import { PISMO, PISMO_TRESCI, poleNachodzi, szerokoscTekstu, type PoleTekstu } from '../src/ui/etykiety.ts';
 import { slup, Z_WYKRESEM, ZE_STALYMI_NAPISAMI, type Ekran, type GotowyRysunek } from './gotowe-rysunki.ts';
 
-const EKRANY = {
-  '638': { szer: 638, wys: 558, lewo: 280, prawo: 0, dol: 0, waski: true },
-  '766': { szer: 766, wys: 702, lewo: 286, prawo: 0, dol: 0, waski: true },
-  '820': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 0, waski: false },
-  '820 niskie': { szer: 820, wys: 500, lewo: 320, prawo: 0, dol: 0, waski: false },
-  '820 z paskiem': { szer: 820, wys: 750, lewo: 320, prawo: 0, dol: 320, waski: false },
-  '1280 niskie': { szer: 1280, wys: 592, lewo: 320, prawo: 0, dol: 0, waski: false },
-  '1440': { szer: 1440, wys: 850, lewo: 320, prawo: 0, dol: 0, waski: false },
-  '1440 z paskiem': { szer: 1440, wys: 850, lewo: 320, prawo: 360, dol: 0, waski: false },
-} as const satisfies Record<string, Ekran>;
+const NAGLOWEK_PX = 56;
 
-type NazwaEkranu = keyof typeof EKRANY;
+const OKNA = {
+  'pół ekranu laptopa': { szer: 638, wys: 614, szczegoly: false },
+  'pół ekranu laptopa, szczegóły': { szer: 638, wys: 614, szczegoly: true },
+  'pół ekranu 1366': { szer: 683, wys: 690, szczegoly: true },
+  'pół ekranu 1536': { szer: 768, wys: 790, szczegoly: false },
+  'pół ekranu 1536, szczegóły': { szer: 768, wys: 790, szczegoly: true },
+  'pół ekranu 1920': { szer: 958, wys: 1000, szczegoly: true },
+  'mały laptop': { szer: 1264, wys: 607, szczegoly: false },
+  'mały laptop, szczegóły': { szer: 1264, wys: 607, szczegoly: true },
+  'duży ekran': { szer: 1440, wys: 900, szczegoly: false },
+  'duży ekran, szczegóły': { szer: 1440, wys: 900, szczegoly: true },
+} as const;
 
-const WSZYSTKIE = Object.keys(EKRANY) as NazwaEkranu[];
+type NazwaOkna = keyof typeof OKNA;
+
+const WSZYSTKIE = Object.keys(OKNA) as NazwaOkna[];
+
+const DOMYSLNE = { lewy: ZAKRES.lewy.domyslnie, prawy: ZAKRES.prawy.domyslnie, dol: ZAKRES.dol.domyslnie };
+
+function ekran(nazwa: NazwaOkna): Ekran {
+  const { szer, wys, szczegoly } = OKNA[nazwa];
+  const uklad = szer >= SZEROKI_OD * REM ? 'szeroki' : 'sredni';
+  const { zaslonieteLewo, zaslonietePrawo, zaslonietyDol, waski } = miejsceNaRysunek({ szerokosc: szer, wysokosc: wys, uklad, lewy: true, prawy: szczegoly }, DOMYSLNE);
+
+  return { szer, wys: wys - NAGLOWEK_PX, lewo: zaslonieteLewo, prawo: zaslonietePrawo, dol: zaslonietyDol, waski };
+}
 
 interface Napis extends PoleTekstu {
   tekst: string;
@@ -54,23 +70,23 @@ const napisy = (html: string, pismo: number): Napis[] => [...html.matchAll(/<tex
   });
 });
 
-function wSpoczynku(rysunek: GotowyRysunek, ekran: Ekran, katy: Katy, pismo: number) {
-  const okno = rysunek.okno(ekran);
+function wSpoczynku(rysunek: GotowyRysunek, naEkranie: Ekran, katy: Katy, pismo: number) {
+  const okno = rysunek.okno(naEkranie);
   const rzecz = rysunek.rzecz(okno);
   const kadr = kadrCalosci(rzecz, okno, katy, rzecz.podpisy?.(okno, katy) ?? null);
   const k = kameraKadru(katy, kadr);
-  const znacznik = poleZnacznika(okno, rysunek.znacznik(okno.waski));
+  const znacznik = poleZnacznika(okno, rysunek.miejsceZnacznika);
   const wszystkie = napisy(renderToStaticMarkup(rysunek.nakladka(k, okno)), pismo);
 
   return { ile: wszystkie.length, pod: wszystkie.filter((napis) => poleNachodzi(napis, znacznik)).map((napis) => napis.tekst.trim()) };
 }
 
-function napisyPodZnacznikiem(rysunek: GotowyRysunek, ekrany: readonly NazwaEkranu[], pismo: number = PISMO): string[] {
-  return ekrany.flatMap((ekran) => Object.entries(rysunek.strony).flatMap(([strona, katy]) => {
-    const { ile, pod } = wSpoczynku(rysunek, EKRANY[ekran], katy, pismo);
-    expect(ile, `${rysunek.nazwa}, ${ekran}, ${strona}: rysunek ma napisy`).toBeGreaterThan(0);
+function napisyPodZnacznikiem(rysunek: GotowyRysunek, okna: readonly NazwaOkna[], pismo: number = PISMO): string[] {
+  return okna.flatMap((okno) => Object.entries(rysunek.strony).flatMap(([strona, katy]) => {
+    const { ile, pod } = wSpoczynku(rysunek, ekran(okno), katy, pismo);
+    expect(ile, `${rysunek.nazwa}, ${okno}, ${strona}: rysunek ma napisy`).toBeGreaterThan(0);
 
-    return pod.map((tekst) => `${ekran}, ${strona}: ${tekst}`);
+    return pod.map((tekst) => `${okno}, ${strona}: ${tekst}`);
   }));
 }
 
@@ -83,8 +99,10 @@ describe('znacznik osi ma swoje miejsce', () => {
     expect(napisyPodZnacznikiem(rysunek, WSZYSTKIE)).toEqual([]);
   });
 
+  const BEZ_PASKA_POD_SLUPEM = WSZYSTKIE.filter((okno) => ekran(okno).dol === 0);
+
   it.each([0, 40, -40])('słup z momentem %i kNm w podstawie: mimośród stoi obok znacznika', (moment) => {
-    expect(napisyPodZnacznikiem(slup(moment), ['638', '766', '820', '1440', '1440 z paskiem'], PISMO_TRESCI)).toEqual([]);
+    expect(napisyPodZnacznikiem(slup(moment), BEZ_PASKA_POD_SLUPEM, PISMO_TRESCI)).toEqual([]);
   });
 });
 
@@ -104,8 +122,8 @@ describe('miejsce na znacznik nie szarpie rysunkiem pod ręką', () => {
     const { bok, start, gora } = rysunek.strony as Record<'bok' | 'start' | 'gora', Katy>;
     const drogi = [naDrodze(bok, start), naDrodze(start, gora), naDrodze(start, { ...start, obrot: start.obrot + 2 * Math.PI })];
 
-    for (const ekran of WSZYSTKIE) {
-      const okno = rysunek.okno(EKRANY[ekran]);
+    for (const nazwa of WSZYSTKIE) {
+      const okno = rysunek.okno(ekran(nazwa));
       const [rzecz, samePodpisy] = [rysunek.rzecz(okno), rysunek.samePodpisy(okno)];
 
       const doklada = (katy: Katy) => {
@@ -117,7 +135,7 @@ describe('miejsce na znacznik nie szarpie rysunkiem pod ręką', () => {
       for (const droga of drogi) {
         const ruch = droga.map(doklada);
         const kroki = ruch.slice(1).map(({ x, y }, i) => Math.hypot(x - ruch[i]!.x, y - ruch[i]!.y));
-        expect(Math.max(...kroki), ekran).toBeLessThanOrEqual(NAJWYZEJ_NA_KROK_PX);
+        expect(Math.max(...kroki), nazwa).toBeLessThanOrEqual(NAJWYZEJ_NA_KROK_PX);
       }
     }
   });
@@ -125,7 +143,6 @@ describe('miejsce na znacznik nie szarpie rysunkiem pod ręką', () => {
 
 describe('kod zna rozmiar znacznika z arkusza', () => {
   const [ARKUSZ, TOKENY] = ['kamera/znacznik.module.css', 'styl/tokeny.css'].map((plik) => readFileSync(resolve(import.meta.dirname, '../src', plik), 'utf8')) as [string, string];
-  const REM = 16;
 
   const px = (klasa: string, wlasnosc: string): number => {
     const reguly = [...ARKUSZ.matchAll(new RegExp(`^\\.${klasa} \\{([^}]*)\\}`, 'gm'))].map(([, tresc]) => tresc!);

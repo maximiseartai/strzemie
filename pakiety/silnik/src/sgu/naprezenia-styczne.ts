@@ -58,7 +58,7 @@ function odSilyBocznej(model: Model, sekcja: Sekcja, { M, V }: { M: number; V: n
   const { srodniki } = model.geometria;
   const strona = M < 0 ? 'tyl' : 'przod';
   const { b, d } = pasBoczny(model, sekcja, strona);
-  const [od, dokad] = [srodniki[0]!.z - srodniki[0]!.b / 2, srodniki.at(-1)!.z + srodniki.at(-1)!.b / 2];
+  const [od, dokad] = [srodniki[0].z - srodniki[0].b / 2, srodniki.at(-1)!.z + srodniki.at(-1)!.b / 2];
   const szerokosc = dokad - od;
   const sila = Math.abs(V) * 1e3;
   const poRysie = zarysowany && d > 0;

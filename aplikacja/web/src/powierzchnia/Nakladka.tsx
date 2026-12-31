@@ -408,7 +408,7 @@ function Pioro({ p, E, kratownica }: { p: Powierzchnia; E: NaEkran; kratownica: 
       {pioro.map((q, i) => { const [x, y] = E(q);
 
  return <circle key={i} className={cssRysunku.wezel} cx={x} cy={y} r={5} />; })}
-      {c ? (cel?.zamyka ? <circle className={cssRysunku.obwodka} cx={c[0]} cy={c[1]} r={11} /> : <circle className={cssRysunku.wezel} cx={c[0]} cy={c[1]} r={4} />) : null}
+      {c ? (cel.zamyka ? <circle className={cssRysunku.obwodka} cx={c[0]} cy={c[1]} r={11} /> : <circle className={cssRysunku.wezel} cx={c[0]} cy={c[1]} r={4} />) : null}
       {opis && c && !wpis ? <g data-dymek=""><rect className={cssRysunku.dymek} x={c[0] - szer / 2} y={c[1] - NAD_KURSOREM_PX - 17} width={szer} height={24} rx={6} /><text className={cssRysunku.dymekTekst} x={c[0]} y={c[1] - NAD_KURSOREM_PX} textAnchor="middle">{opis}</text></g> : null}
     </>
   );

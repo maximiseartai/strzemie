@@ -922,7 +922,7 @@
 .trescKroku > * {
   max-width: 100%;
 }
-.trescKroku > :is(.stany, .wybory, :has(> .dwaWykresy)) {
+.trescKroku > :is(.stany, .wybory, .pasStref, :has(> .dwaWykresy)) {
   width: 100%;
 }
 .trescKroku p {
@@ -1294,6 +1294,26 @@ figure > figcaption {
   .rownaniaReakcji li {
     grid-template-columns: minmax(0, 1fr);
   }
+  .naglowekKroku {
+    grid-template: 'nr tytul strzalka' auto '. wynik wynik' auto / 1.5rem minmax(0, 1fr) 1rem;
+  }
+  .nr {
+    grid-area: nr;
+  }
+  .tytulKroku {
+    grid-area: tytul;
+  }
+  .wynikKroku,
+  .czeka {
+    position: relative;
+    grid-area: wynik;
+    justify-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .naglowekKroku .strzalka {
+    grid-area: strzalka;
+  }
 }
 .maleNiewiadome {
   width: min(100%, 26rem);
@@ -1367,4 +1387,140 @@ figure > figcaption {
 }
 .dwaStany {
   padding-top: var(--odstep-grupy);
+}
+
+.pasStref {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  max-width: 56rem;
+}
+.pasStref figcaption {
+  color: var(--tekst-2);
+}
+.pasStref svg {
+  display: block;
+}
+
+.planSil,
+.wykreslny {
+  overflow: hidden;
+}
+.strzalkaSily {
+  fill: var(--dane-3);
+  stroke: var(--dane-3);
+  stroke-width: 2;
+}
+.strzalkaWypadkowejSil {
+  fill: var(--chwyt);
+  stroke: var(--chwyt);
+  stroke-width: 3;
+}
+.literaUchwytu {
+  fill: var(--tlo);
+  font-weight: 600;
+}
+.nazwaWypadkowejSil {
+  fill: var(--chwyt);
+  font-weight: 600;
+}
+.prostaSily,
+.ramieSily {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.prostaSily {
+  stroke-dasharray: 8 4 2 4;
+}
+.ramieSily {
+  stroke-dasharray: 3 3;
+}
+.prostaWypadkowej {
+  fill: none;
+  stroke: var(--chwyt);
+  stroke-width: 2;
+}
+.sznur {
+  fill: none;
+  stroke: var(--dane-2);
+  stroke-width: 1.5;
+}
+.sznur[data-skrajny] {
+  stroke-width: 2.5;
+}
+.dwaPlany {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--odstep-grupy);
+  width: 100%;
+  max-width: 60rem;
+}
+.dwaPlany figure {
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  min-width: 0;
+}
+@container kroki (max-width: 37.49em) {
+  .dwaPlany {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tarczaPelna {
+  fill: color-mix(in oklab, var(--dane-2) 15%, var(--tlo));
+  stroke: var(--tekst);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.tarczaPretowa,
+.wnetrzeTarczyPretowej {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wnetrzeTarczyPretowej {
+  stroke: color-mix(in oklab, var(--dane-2) 15%, var(--tlo));
+  stroke-width: 8;
+}
+.pretTarcz,
+.pretRozciaganyTarcz,
+.pretSciskanyTarcz {
+  fill: none;
+  stroke: var(--tekst);
+  stroke-width: 1.75;
+}
+.pretRozciaganyTarcz {
+  stroke: var(--rozciaganie);
+  stroke-width: 3;
+}
+.pretSciskanyTarcz {
+  stroke: var(--sciskanie);
+  stroke-width: 3;
+}
+.podlozeTarcz,
+.wymiaryTarcz path {
+  fill: none;
+  stroke: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
+}
+.wymiaryTarcz text {
+  fill: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+}
+.strzalkaReakcji {
+  fill: var(--chwyt);
+  stroke: var(--chwyt);
+  stroke-width: 2.5;
+}
+.rownaniaTarczy {
+  position: relative;
+  display: grid;
+  gap: var(--odstep-rzeczy);
+  max-width: 100%;
+  overflow-x: auto;
+}
+.rownaniaTarczy h4 {
+  font-size: var(--t-2);
+  font-weight: 600;
 }

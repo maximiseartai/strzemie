@@ -92,29 +92,36 @@ const S = ({ l, i }: { l: string; i: string }) => <>{l}<sub>{i}</sub></>;
 /** Dwie tabele z projektu: najpierw środek ciężkości, potem momenty ze Steinera. Wiersz i klocek na planszy zaznaczają się nawzajem. */
 export function Wklady({ p }: { p: PrzekrojKlockow }) {
   const razem = (f: (w: Wklad) => number) => p.wklady.reduce((s, w) => s + f(w), 0);
+  const pola = { A: cm(p.A, 2), Ay: cm(razem((w) => w.Sx), 3), Az: cm(razem((w) => w.Sy), 3) };
+  const momenty = {
+    y: cm(razem((w) => w.wlasnyIx), 4), Az2: cm(razem((w) => w.steinerIx), 4), z: cm(razem((w) => w.wlasnyIy), 4), Ay2: cm(razem((w) => w.steinerIy), 4),
+    yz: cm(razem((w) => w.wlasnyIxy), 4), Ayz: cm(razem((w) => w.steinerIxy), 4),
+  };
+
   const pierwsza: Kolumna[] = [
-    { naglowek: <><S l="A" i="i" />, cm²</>, suma: cm(p.A, 2), wartosc: (w) => cm(w.A, 2) },
+    { naglowek: <><S l="A" i="i" />, cm²</>, suma: pola.A, wartosc: (w) => cm(w.A, 2) },
     { naglowek: <><S l="y" i="i" />, cm</>, suma: '', wartosc: (w) => cm(w.x) },
     { naglowek: <><S l="z" i="i" />, cm</>, suma: '', wartosc: (w) => cm(w.y) },
-    { naglowek: <><S l="A" i="i" />·<S l="y" i="i" />, cm³</>, suma: cm(razem((w) => w.Sx), 3), wartosc: (w) => cm(w.Sx, 3) },
-    { naglowek: <><S l="A" i="i" />·<S l="z" i="i" />, cm³</>, suma: cm(razem((w) => w.Sy), 3), wartosc: (w) => cm(w.Sy, 3) },
+    { naglowek: <><S l="A" i="i" />·<S l="y" i="i" />, cm³</>, suma: pola.Ay, wartosc: (w) => cm(w.Sx, 3) },
+    { naglowek: <><S l="A" i="i" />·<S l="z" i="i" />, cm³</>, suma: pola.Az, wartosc: (w) => cm(w.Sy, 3) },
   ];
+
   const druga: Kolumna[] = [
-    { naglowek: <><S l="I" i="y,i" />, cm⁴</>, suma: cm(razem((w) => w.wlasnyIx), 4), wartosc: (w) => cm(w.wlasnyIx, 4) },
+    { naglowek: <><S l="I" i="y,i" />, cm⁴</>, suma: momenty.y, wartosc: (w) => cm(w.wlasnyIx, 4) },
     { naglowek: <>Δ<S l="z" i="i" />, cm</>, suma: '', wartosc: (w) => cm(w.dy) },
-    { naglowek: <><S l="A" i="i" />·Δz², cm⁴</>, suma: cm(razem((w) => w.steinerIx), 4), wartosc: (w) => cm(w.steinerIx, 4) },
-    { naglowek: <><S l="I" i="z,i" />, cm⁴</>, suma: cm(razem((w) => w.wlasnyIy), 4), wartosc: (w) => cm(w.wlasnyIy, 4) },
+    { naglowek: <><S l="A" i="i" />·Δz², cm⁴</>, suma: momenty.Az2, wartosc: (w) => cm(w.steinerIx, 4) },
+    { naglowek: <><S l="I" i="z,i" />, cm⁴</>, suma: momenty.z, wartosc: (w) => cm(w.wlasnyIy, 4) },
     { naglowek: <>Δ<S l="y" i="i" />, cm</>, suma: '', wartosc: (w) => cm(w.dx) },
-    { naglowek: <><S l="A" i="i" />·Δy², cm⁴</>, suma: cm(razem((w) => w.steinerIy), 4), wartosc: (w) => cm(w.steinerIy, 4) },
-    { naglowek: <><S l="I" i="yz,i" />, cm⁴</>, suma: cm(razem((w) => w.wlasnyIxy), 4), wartosc: (w) => cm(w.wlasnyIxy, 4) },
-    { naglowek: <><S l="A" i="i" />·Δy·Δz, cm⁴</>, suma: cm(razem((w) => w.steinerIxy), 4), wartosc: (w) => cm(w.steinerIxy, 4) },
+    { naglowek: <><S l="A" i="i" />·Δy², cm⁴</>, suma: momenty.Ay2, wartosc: (w) => cm(w.steinerIy, 4) },
+    { naglowek: <><S l="I" i="yz,i" />, cm⁴</>, suma: momenty.yz, wartosc: (w) => cm(w.wlasnyIxy, 4) },
+    { naglowek: <><S l="A" i="i" />·Δy·Δz, cm⁴</>, suma: momenty.Ayz, wartosc: (w) => cm(w.steinerIxy, 4) },
   ];
   return (
     <>
-      <Tabela tytul="Środek ciężkości" p={p} kolumny={pierwsza} wynik={<><S l="y" i="c" /> = {pierwsza[3]!.suma} / {pierwsza[0]!.suma} = <b>{cm(p.x)} cm</b>, <S l="z" i="c" /> = {pierwsza[4]!.suma} / {pierwsza[0]!.suma} = <b>{cm(p.y)} cm</b></>} />
+      <Tabela tytul="Środek ciężkości" p={p} kolumny={pierwsza} wynik={<><S l="y" i="c" /> = {pola.Ay} / {pola.A} = <b>{cm(p.x)} cm</b>, <S l="z" i="c" /> = {pola.Az} / {pola.A} = <b>{cm(p.y)} cm</b></>} />
       <Tabela
         tytul="Momenty bezwładności, twierdzenie Steinera" p={p} kolumny={druga}
-        wynik={<><S l="I" i="y" /> = {druga[0]!.suma} + {druga[2]!.suma} = <b>{cm(p.Ix, 4)} cm⁴</b>, <S l="I" i="z" /> = {druga[3]!.suma} + {druga[5]!.suma} = <b>{cm(p.Iy, 4)} cm⁴</b>, <S l="I" i="yz" /> = {druga[6]!.suma} + {wNawiasie(druga[7]!.suma)} = <b>{cm(p.Ixy, 4)} cm⁴</b></>}
+        wynik={<><S l="I" i="y" /> = {momenty.y} + {momenty.Az2} = <b>{cm(p.Ix, 4)} cm⁴</b>, <S l="I" i="z" /> = {momenty.z} + {momenty.Ay2} = <b>{cm(p.Iy, 4)} cm⁴</b>, <S l="I" i="yz" /> = {momenty.yz} + {wNawiasie(momenty.Ayz)} = <b>{cm(p.Ixy, 4)} cm⁴</b></>}
       />
     </>
   );
