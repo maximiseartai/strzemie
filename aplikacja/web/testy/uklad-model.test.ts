@@ -148,6 +148,6 @@ it('okrągły słup z zapisu, którego ekran jeszcze nie rysuje, przetrwa przesu
   // Rygiel dochodzi w połowie wysokości, więc słup dzieli się na dwa pręty, ale zostaje jednym słupem.
   const zRyglem = poprawny(dodajPret(wyzszy, { x: gora.x, y: 2, z: gora.z }, { x: gora.x + 5, y: 2, z: gora.z }).u);
   expect(zRyglem.prety).toHaveLength(3);
-  expect(zRyglem.elementy).toMatchObject([{ rodzaj: 'slup', zbrojenie: slup.zbrojenie, prety: [expect.any(String), expect.any(String)] }]);
+  expect(zRyglem.elementy).toMatchObject([{ rodzaj: 'slup', zbrojenie: 'zbrojenie' in slup ? slup.zbrojenie : null, prety: [expect.any(String), expect.any(String)] }]);
   expect(CZESCI_KONSTRUKCJI.find((c) => c.nazwa === 'Zbrojenie')!.opis(zRyglem)).toBe('1 słup');
 });

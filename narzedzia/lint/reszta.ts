@@ -57,6 +57,14 @@ const TOML: Skladnia = {
   komentarze: [{ otwarcie: '#', zamkniecie: '\n' }],
 };
 
+const STRINGS: Skladnia = {
+  napisy: [{ otwarcie: '"', zamkniecie: '"', ucieczka: true }],
+  komentarze: [
+    { otwarcie: '/*', zamkniecie: '*/' },
+    { otwarcie: '//', zamkniecie: '\n' },
+  ],
+};
+
 const ZNACZNIKI: Skladnia = { napisy: [], komentarze: [{ otwarcie: '<!--', zamkniecie: '-->' }] };
 
 function numerLinii(tresc: string, pozycja: number): number {
@@ -191,7 +199,7 @@ const ROZSZERZENIA_OXLINT = ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.cjs', '.mts
 
 const PROZA = ['.md'];
 
-const DANE = ['.csv', '.txt', '.str'];
+const DANE = ['.csv', '.txt', '.str', '.png'];
 
 const ZAPISANE_PRZEZ_PROGRAM = ['.lock', '.snap'];
 
@@ -211,6 +219,8 @@ const SPRAWDZENIA_ROZSZERZEN = new Map<string, Sprawdzenie>([
   ['.json', json],
   ['.css', komentarzeSkladni(CSS, 'Usuń komentarz CSS.')],
   ['.toml', komentarzeSkladni(TOML, 'Usuń komentarz TOML.')],
+  ['.strings', komentarzeSkladni(STRINGS, 'Usuń komentarz z pliku .strings.')],
+  ['.nsh', wiersze(/^\s*[;#]/u, KOMENTARZ, 'Usuń komentarz ze skryptu instalatora.')],
   ['.html', znaczniki],
   ['.svg', znaczniki],
 ]);

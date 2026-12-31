@@ -122,13 +122,13 @@ describe('bramka sprawdza jeden commit', () => {
 
     writeFileSync(join(katalog, 'nowy.ts'), '');
 
-    expect(await bramka(katalog, [DOBRE])).toMatchObject({ wynik: 'FAIL', sprawdzenia: [] });
+    expect(await bramka(katalog, [DOBRE])).toMatchObject({ wynik: 'FAIL', powody: [expect.any(String), 'nowy plik nowy.ts'], sprawdzenia: [] });
   });
 
   it.each([
-    ['plik zmieniony w trakcie', 'echo x >> kod.ts', 'W trakcie zmienił się plik: kod.ts'],
-    ['plik zmieniony i cofnięty', 'cp kod.ts .bramka/k; echo x >> kod.ts; cat .bramka/k > kod.ts', 'W trakcie zmienił się plik: kod.ts'],
-    ['nowy plik', 'touch obcy.ts', 'W trakcie zmienił się plik: ?? obcy.ts'],
+    ['plik zmieniony w trakcie', 'echo x >> kod.ts', 'W trakcie pojawił się zmieniony plik kod.ts'],
+    ['plik zmieniony i cofnięty', 'cp kod.ts .bramka/k; echo x >> kod.ts; cat .bramka/k > kod.ts', 'W trakcie pojawił się zmieniony plik kod.ts'],
+    ['plik zostawiony przez narzędzie', 'mkdir -p .vitest/json; touch .vitest/json/output.json', 'W trakcie pojawił się nowy plik .vitest/json/output.json'],
     ['nowy commit', 'git -c user.name=T -c user.email=t@example.com commit -q --allow-empty -m x', 'W trakcie zmienił się commit.'],
   ])('%s', async (_, polecenie, powod) => {
     const wynik = await bramka(czysteRepo(), [proba('testy', `${polecenie}; echo "3 passed"`)]);

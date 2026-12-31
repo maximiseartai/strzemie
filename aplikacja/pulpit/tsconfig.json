@@ -12,6 +12,7 @@
   "include": [
     "src",
     "testy",
-    "e2e"
+    "e2e",
+    "playwright.config.ts"
   ]
 }

@@ -64,13 +64,16 @@ function git(katalog: string, ...argumenty: readonly string[]): string {
 }
 
 function zmienionePliki(katalog: string): string[] {
-  return git(katalog, 'status', '--porcelain', '--untracked-files=all').split('\n').filter(Boolean);
+  return git(katalog, 'status', '--porcelain', '--untracked-files=all')
+    .split('\n')
+    .filter(Boolean)
+    .map((wiersz) => (wiersz.startsWith('??') ? `nowy plik ${wiersz.slice(3)}` : `zmieniony plik ${wiersz.slice(3)}`));
 }
 
 function ruszoneOd(katalog: string, odMs: number): string[] {
   return git(katalog, 'ls-files', '-z')
     .split('\0')
-    .filter((plik) => plik !== '' && (lstatSync(join(katalog, plik), { throwIfNoEntry: false })?.ctimeMs ?? Number.POSITIVE_INFINITY) > odMs);
+    .flatMap((plik) => (plik !== '' && (lstatSync(join(katalog, plik), { throwIfNoEntry: false })?.ctimeMs ?? Number.POSITIVE_INFINITY) > odMs ? [`zmieniony plik ${plik}`] : []));
 }
 
 function polecenieCzesci({ id, polecenie, github }: Sprawdzenie, czesc: number | undefined): string {
@@ -254,7 +257,7 @@ export async function uruchomBramke(zlecenie: Zlecenie, poSprawdzeniu: (wynik: W
     ...potrzebne.flatMap((id) => (wyniki.some((wynik) => wynik.id === id) ? [] : [`${id}: ${NIEURUCHOMIONE}`])),
     ...wyniki.flatMap(({ id, wynik, dowod }) => (wynik === 'PASS' ? [] : [`${id}: ${dowod}`])),
     ...(git(katalog, 'rev-parse', 'HEAD') === sha ? [] : ['W trakcie zmienił się commit.']),
-    ...zmienione.map((plik) => `W trakcie zmienił się plik: ${plik}`),
+    ...zmienione.map((zmiana) => `W trakcie pojawił się ${zmiana}`),
   ];
 
   return zapisz({ ...wzor, wynik: powody.length === 0 ? 'PASS' : 'FAIL', koniec: new Date().toISOString(), powody, ostrzezenia, sprawdzenia: wyniki });

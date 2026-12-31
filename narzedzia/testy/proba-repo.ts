@@ -21,6 +21,7 @@ export interface ProbneRepo {
   readonly commit: () => Promise<string>;
   readonly lint: (podstawa?: string) => Promise<Wynik>;
   readonly zapiszDlug: () => Promise<Wynik>;
+  readonly typy: (...argumenty: readonly string[]) => Promise<Wynik>;
 }
 
 const KORZEN = resolve(import.meta.dirname, '../..');
@@ -82,6 +83,7 @@ export async function probneRepo(pliki: Readonly<Record<string, string>>): Promi
     },
     lint: (podstawa) => uruchom(process.execPath, [SPRAWDZ], podstawa),
     zapiszDlug: () => uruchom(process.execPath, [SPRAWDZ, '--zapisz']),
+    typy: (...argumenty) => uruchom(process.execPath, [join(KORZEN, 'narzedzia/typy.ts'), ...argumenty]),
   };
 
   await git('init', '--quiet', '--initial-branch', 'main');

@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.baza.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM"],
+    "jsx": "react-jsx",
+    "resolveJsonModule": true,
+    "types": ["node", "vite/client"]
+  },
+  "include": ["."]
+}

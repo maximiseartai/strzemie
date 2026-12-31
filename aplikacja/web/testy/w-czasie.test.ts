@@ -25,7 +25,7 @@ describe('oś czasu', () => {
   });
 });
 
-it.each([['start', projektStartowy()], ...PRZYKLADY.map((p) => [p.id, p.projekt] as const)])('%s: zdanie ma liczby silnika, a na końcu tę, którą sprawdza warunek', (_, projekt) => {
+it.each([['start', projektStartowy()] as const, ...PRZYKLADY.map((p) => [p.id, p.projekt] as const)])('%s: zdanie ma liczby silnika, a na końcu tę, którą sprawdza warunek', (_, projekt) => {
   const w = analizuj(projekt);
   if (!w.ok) throw new Error('statyka');
   const { czasy, czesci } = ugiecieWCzasie(w)!;

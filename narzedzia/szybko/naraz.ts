@@ -3,12 +3,12 @@ import { join } from 'node:path';
 
 const KORZEN = join(import.meta.dirname, '../..');
 
-export async function puscNaraz(...programy: readonly string[]): Promise<boolean> {
+export async function puscNaraz(...programy: readonly (readonly string[])[]): Promise<boolean> {
   const wyniki = await Promise.all(
     programy.map(
-      (program) =>
+      ([program = '', ...argumenty]) =>
         new Promise<boolean>((gotowe) => {
-          execFile(process.execPath, [join(KORZEN, program)], { cwd: KORZEN, maxBuffer: 2 ** 28 }, (blad, stdout, stderr) => {
+          execFile(process.execPath, [join(KORZEN, program), ...argumenty], { cwd: KORZEN, maxBuffer: 2 ** 28 }, (blad, stdout, stderr) => {
             console.log(`${stdout}${stderr}`.trim());
             gotowe(blad === null);
           });
@@ -19,4 +19,4 @@ export async function puscNaraz(...programy: readonly string[]): Promise<boolean
   return wyniki.every(Boolean);
 }
 
-export const TYPY_I_LINT = ['narzedzia/typy.ts', 'narzedzia/lint/sprawdz.ts'];
+export const TYPY_I_LINT = [['narzedzia/typy.ts', '--pomin-bez-zaleznosci'], ['narzedzia/lint/sprawdz.ts']];
