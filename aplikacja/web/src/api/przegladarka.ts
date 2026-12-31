@@ -149,7 +149,12 @@ export function szuflada<T>(nazwa: string, sprawdz: (surowe: unknown) => T | nul
   const wSzufladzie = <W>(tryb: IDBTransactionMode, praca: (s: IDBObjectStore) => Promise<W>) =>
     wykonaj<W>(SZUFLADY, tryb, async (s) => ({ stan: 'ok', dane: await praca(s) }));
   const zmien = async (praca: (s: IDBObjectStore) => IDBRequest): Promise<Zapisano> => {
-    const o = await wSzufladzie('readwrite', (s) => wynik(praca(s)));
+    const o = await wSzufladzie('readwrite', (s) => {
+      const zlecone = wynik(praca(s));
+      s.transaction.commit();
+
+      return zlecone;
+    });
     return o.stan === 'brakZapisu' && o.powod === 'miejsce' ? 'miejsce' : o.stan === 'ok' ? 'ok' : 'pamiec';
   };
   return {

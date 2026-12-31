@@ -6,12 +6,12 @@ import { ZPaskami, type ZakladkaPaska } from '../powloka/Paski.tsx';
 import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { Kolumna } from './Kolumna.tsx';
+import { Dane, Odpowiedz } from './Kolumna.tsx';
 import { useKlawisze } from './klawisze.ts';
 import NormaStopy from './Norma.tsx';
 import { Obliczenia } from './Obliczenia.tsx';
 import { Rysunek } from './Rysunek.tsx';
-import { odNowa, stanStopy } from './stan.ts';
+import { odNowa, stanStopy, useStopa } from './stan.ts';
 import WidokStopy from './Widok.tsx';
 import { WykresyStopy } from './Wykresy.tsx';
 import css from '../powloka/uklad.module.css';
@@ -27,6 +27,7 @@ export default function EkranStopy() {
   const telefon = useUkladOkna() === 'telefon';
   const widok = useWidok((s) => s.widok);
   const panel = useWidok((s) => s.panel);
+  const otwarte = useStopa((s) => s.otwarte);
   useKlawisze();
   // Przekrój należy do belki, a próby stopa nie ma.
   useEffect(() => { if (panel === 'przekroj') useWidok.setState({ panel: 'widok' }); }, [panel]);
@@ -43,7 +44,7 @@ export default function EkranStopy() {
   if (!uklad?.elementy?.some((e) => e.rodzaj === 'stopa')) return null;
   const Dokument = widok === 'wykresy' ? WykresyStopy : widok === 'obliczenia' ? Obliczenia : null;
   return (
-    <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} kolumna={<Granica><Kolumna telefon={telefon} /></Granica>}>
+    <ZPaskami srodek={Dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} otwarte={otwarte} odpowiedz={<Odpowiedz u={uklad} />} dane={<Dane u={uklad} telefon={telefon} />}>
       <Granica>{Dokument ? <div className={css.widok}><Dokument /></div> : <Bryla telefon={telefon} />}</Granica>
     </ZPaskami>
   );

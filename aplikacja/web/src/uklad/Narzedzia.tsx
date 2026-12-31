@@ -6,11 +6,10 @@ import { ciagPreta, type ObciazenieUkladu, type Pret, type PrzekrojUkladu, type 
 import { ZNAK_GRUPY, ZNAK_OBCIAZENIA } from '../dane/ikony.tsx';
 import { odmiana } from '../dane/opisy.ts';
 import { WyborZRysunku } from '../dane/WyborZRysunku.tsx';
-import { liczba, zJednostka } from '../format.ts';
+import { zJednostka } from '../format.ts';
 import { nowaPowierzchnia } from '../api/zapis.ts';
 import { pusta as pustaPowierzchnia } from '@strzemie/edycja/powierzchnia-wzory';
 import { useUklad, zmienUklad } from '../stan/uklad.ts';
-import { useWidok } from '../stan/widok.ts';
 import { Wiecej } from '../dane/pola.tsx';
 import { useUklad as useUkladOkna } from '../powloka/uklad.ts';
 import { KRESKA, Przycisk, Przyciski, Segmenty } from '../ui/index.tsx';
@@ -29,8 +28,9 @@ import {
   przesunWezel, rola, RYGIEL, SLUP, jestRura, typyPretow, ustawDlugosc, ustawKratownice, ustawProfil, ustawKsztalt, wezel, wKierunku, zCiezarem, zespol, zmienObciazenie, zmienTyp, type IdKierunku, type Os,
 } from '@strzemie/edycja/uklad';
 import { maNaprezenia, otworzNaprezenia } from './naprezenia.ts';
+import { nazwaKsztaltuPreta } from './nazwy-przekrojow.ts';
 import { dodajOsiadanie, trzymaneRuchy } from '@strzemie/edycja/osiadanie';
-import { NastepnyKrok, Odpowiedz, pierwszaZla, useOceny } from './Odpowiedz.tsx';
+import { NastepnyKrok, pierwszaZla, useOceny } from './Odpowiedz.tsx';
 import { otworzPretRamy } from './otworz.ts';
 import { czemuBezOceny, oceniaProgram } from '@strzemie/edycja/ocena-pretow';
 import { PoleNarzedzia, PoleUkladu, PoleWyboruUkladu, Wiersz, ZaznacznikUkladu } from './Pola.tsx';
@@ -61,26 +61,20 @@ const NARZEDZIA: readonly { id: Narzedzie; nazwa: string; znak: Znak }[] = [
   { id: 'sila', nazwa: 'Siła', znak: ZNAK_OBCIAZENIA.sila }, { id: 'rozlozone', nazwa: 'Obciążenie', znak: ZNAK_OBCIAZENIA.liniowe }, { id: 'moment', nazwa: 'Moment', znak: ZNAK_OBCIAZENIA.moment },
 ];
 
-export function Kolumna({ telefon }: { telefon: boolean }) {
+export function Rysowanie({ telefon }: { telefon: boolean }) {
   const jestZaznaczenie = useRysowanie((s) => s.zaznaczone !== null);
   const rysuje = useRysowanie((s) => s.narzedzie !== null);
   const u = useUklad((s) => s.uklad)!;
   const lista = u.obwiednia ? <Schematy u={u} /> : null;
-  // Wykresy i zestawienia biorą na telefonie cały ekran, tak jak przy belce. Narzędzia i dane czekają pod rysunkiem.
-  const samoZdanie = useWidok((s) => telefon && s.widok !== '3d');
-  if (samoZdanie) return <Odpowiedz telefon />;
   return (
-    <>
-      <Odpowiedz telefon={telefon} />
-      <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
-        {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
-        {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
-          : telefon && jestZaznaczenie ? <Zaznaczone />
-            // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
-              : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
-                : <><Narzedzia />{lista}<NastepnyKrok /><PolaZaczatku /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /></>}
-      </section>
-    </>
+    <section className={css.pasek} aria-label="Rysowanie" onKeyDown={klawiszPola}>
+      {/* Na telefonie pod rysunkiem jest jedno miejsce. W trakcie rysowania należy do narzędzia, więc rysunek nie zmienia wysokości, a potem do zaznaczonej rzeczy. */}
+      {telefon && rysuje ? <><Narzedzia /><NastepnyKrok /><OpcjeNarzedzia /><Zaznaczone zwiezle /></>
+        : telefon && jestZaznaczenie ? <Zaznaczone />
+          // Rama ze schematami jest już narysowana, więc najpierw stoi to, co się z niej czyta, a narzędzia czekają niżej.
+            : lista && !telefon ? <>{lista}<Zaznaczone /><NastepnyKrok /><Narzedzia /><OpcjeNarzedzia /><PolaZaczatku /><DaneKonstrukcji /></>
+              : <><Narzedzia />{lista}<NastepnyKrok /><PolaZaczatku /><OpcjeNarzedzia /><Zaznaczone /><DaneKonstrukcji /></>}
+    </section>
   );
 }
 
@@ -322,9 +316,6 @@ function Wezly({ u, ids, zwiezle }: { u: Uklad; ids: readonly string[]; zwiezle:
 }
 
 const CZESTE: readonly Przekroj[] = [SLUP, RYGIEL, ...([[250, 400], [300, 400], [300, 600], [400, 400], [400, 700]] as const).map(([b, h]): Przekroj => ({ ksztalt: 'prostokat', b, h }))];
-const nazwaKsztaltuPreta = (s: PrzekrojUkladu): string => (s.rodzaj === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : s.rodzaj !== 'ksztalt' ? (s.nazwa ?? 'Własny')
-  : s.ksztalt.ksztalt === 'prostokat' ? `${liczba(s.ksztalt.b, 'wymiar')} × ${zJednostka(s.ksztalt.h, 'wymiar')}` : `${s.ksztalt.ksztalt}, ${zJednostka(s.ksztalt.h, 'wymiar')}`);
-
 /** Dlaczego przy tym pręcie nie ma odpowiedzi, czy wytrzyma. */
 function bezOdpowiedzi(u: Uklad, p: Pret): string | null {
   return p.praca === 'osiowa' ? null : czemuBezOceny(u, p);

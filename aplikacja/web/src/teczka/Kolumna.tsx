@@ -22,22 +22,16 @@ import css from './kolumna.module.css';
 import cssOdpowiedzi from '../powloka/odpowiedz.module.css';
 import cssPaska from '../uklad/pasek.module.css';
 
-export function Kolumna({ telefon, zestawienie }: { telefon: boolean; zestawienie: boolean }) {
-  const t = useTeczka((s) => s.teczka)!;
-  // Na telefonie pod rysunkiem jest jedno miejsce, więc zaznaczona rzecz staje przed listą, a zestawienie sił dostaje cały ekran.
-  if (telefon && zestawienie) return <Odpowiedz t={t} />;
+export function Elementy({ t, telefon }: { t: Teczka; telefon: boolean }) {
   return (
-    <>
-      <Odpowiedz t={t} />
-      <section className={cssPaska.pasek} aria-label="Elementy stropu">
-        {telefon ? <Zaznaczona t={t} /> : null}
-        <NastepnyKrok t={t} />
-        <Lista t={t} />
-        {telefon ? null : <Zaznaczona t={t} />}
-        <Przekazywanie t={t} />
-        <Odpornosc t={t} />
-      </section>
-    </>
+    <section className={cssPaska.pasek} aria-label="Elementy stropu">
+      {telefon ? <Zaznaczona t={t} /> : null}
+      <NastepnyKrok t={t} />
+      <Lista t={t} />
+      {telefon ? null : <Zaznaczona t={t} />}
+      <Przekazywanie t={t} />
+      <Odpornosc t={t} />
+    </section>
   );
 }
 
@@ -86,7 +80,7 @@ function werdykt(t: Teczka, sily: Sily, oceny: ReadonlyMap<string, Ocena>): Werd
   return dobrze(`${nazwy(sprawdzone)} ${sprawdzone.length > 1 ? 'wytrzymają' : 'wytrzyma'}`);
 }
 
-function Odpowiedz({ t }: { t: Teczka }) {
+export function Odpowiedz({ t }: { t: Teczka }) {
   const sily = useSily();
   const oceny = useSprawdzanie((s) => s.oceny);
   const teraz = werdykt(t, sily, oceny);

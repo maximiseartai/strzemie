@@ -1,4 +1,5 @@
 .przewijana {
+  position: relative;
   overflow-x: auto;
 }
 .tabela {

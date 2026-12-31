@@ -7,7 +7,7 @@ import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
 import { useTeczka } from '../stan/teczka.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
-import { Kolumna } from './Kolumna.tsx';
+import { Elementy, Odpowiedz } from './Kolumna.tsx';
 import { KolumnaRzutu, silaNaStart } from './KolumnaRzutu.tsx';
 import { Obliczenia } from './Obliczenia.tsx';
 import { Plotno } from './Plotno.tsx';
@@ -45,7 +45,7 @@ export default function EkranStropu() {
   // Zamykany ekran rysuje się jeszcze raz, zanim zniknie, a dokumentu już wtedy nie ma.
   if (!teczka) return null;
   return (
-    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} kolumna={<Granica>{widok === 'rzut' ? <KolumnaRzutu /> : <Kolumna telefon={telefon} zestawienie={widok === 'obliczenia'} />}</Granica>}>
+    <ZPaskami srodek={widok === 'obliczenia' ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={widok === 'rzut' ? <KolumnaRzutu /> : <Odpowiedz t={teczka} />} dane={widok === 'rzut' ? null : <Elementy t={teczka} telefon={telefon} />}>
       <Granica>{widok === 'obliczenia' ? <Obliczenia /> : <Rysunek telefon={telefon} naRzucie={widok === 'rzut'} />}</Granica>
     </ZPaskami>
   );

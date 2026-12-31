@@ -66,7 +66,7 @@ const PIONOWY = Math.SQRT1_2;
 export const jestSlupem = (p: Pick<PretModelu, 'osie'>): boolean => Math.abs(p.osie[1]!) > PIONOWY;
 
 /** Rygle, które pękają, z mniejszą sztywnością na zginanie. Słupy zostają, bo l₀ odnosi się do sztywności samego słupa. */
-function oslabRygle(model: Model, ile: number): Model {
+export function oslabRygle(model: Model, ile: number): Model {
   return {
     ...model, prety: model.prety.map((p) => {
       if (jestSlupem(p) || pekaniePreta(model.uklad, p.dane) === 'niePeka') return p;

@@ -7,7 +7,7 @@ import { useUklad as useUkladOkna, useZasloniete } from '../powloka/uklad.ts';
 import { usePowierzchnia } from '../stan/powierzchnia.ts';
 import { useWidok } from '../stan/widok.ts';
 import { useKlawisze } from './klawisze.ts';
-import { Kolumna } from './Kolumna.tsx';
+import { Odpowiedz, Rysowanie } from './Kolumna.tsx';
 import { ObliczeniaPowierzchni } from './Obliczenia.tsx';
 import { Plotno } from './Plotno.tsx';
 import { odNowa } from './stan.ts';
@@ -45,7 +45,7 @@ export default function EkranPowierzchni() {
   if (!p) return null;
   const dokument = widok === 'wykresy' || widok === 'obliczenia';
   return (
-    <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} kolumna={<Granica><Kolumna telefon={telefon} /></Granica>}>
+    <ZPaskami srodek={dokument ? 'dokument' : 'bryla'} szczegoly={SZCZEGOLY} odpowiedz={<Odpowiedz p={p} telefon={telefon} />} dane={<Rysowanie p={p} telefon={telefon} />}>
       <Granica>{widok === 'wykresy' ? <WykresPowierzchni telefon={telefon} /> : widok === 'obliczenia' ? <ObliczeniaPowierzchni /> : <Rysunek telefon={telefon} />}</Granica>
     </ZPaskami>
   );

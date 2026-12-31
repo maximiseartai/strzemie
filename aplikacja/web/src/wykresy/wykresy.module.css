@@ -198,6 +198,7 @@
   padding-right: var(--odstep-czesci);
 }
 .przewijana {
+  position: relative;
   overflow-x: auto;
   padding-right: var(--odstep-czesci);
 }

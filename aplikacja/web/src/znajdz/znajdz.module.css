@@ -111,6 +111,7 @@
 /* ---- Środek ---- */
 
 .srodek {
+  position: relative;
   display: grid;
   grid-template-rows: auto minmax(16rem, 1fr) auto;
   gap: var(--odstep-grupy);

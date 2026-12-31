@@ -3,6 +3,7 @@
  */
 import { create } from 'zustand';
 import { zPrzekrojZKlockow, type Klocek, type PrzekrojZKlockow as Przekroj, type SilyKlockow } from '@strzemie/silnik';
+import { zapisPoCiszy } from '../stan/zapis-po-ciszy.ts';
 import { GOTOWE } from './uklad.ts';
 
 export type Material = Przekroj['material'];
@@ -61,17 +62,16 @@ export const useKlocki = create<StanKlockow>(() => ({
   przekroj: odczytaj(), przeszlosc: [], przyszlosc: [], gest: null, zaznaczony: null, spojrzenie: 'klocki', hipoteza: 'huber', pret: null, odlozone: null,
 }));
 
-let czeka: ReturnType<typeof setTimeout> | undefined;
+const zapis = zapisPoCiszy<Przekroj>((przekroj) => {
+  try {
+    globalThis.localStorage?.setItem(KLUCZ, JSON.stringify(przekroj));
+  } catch {
+    // Pełna albo zablokowana pamięć przeglądarki. Przekrój dalej działa, tylko nie przetrwa zamknięcia karty.
+  }
+}, 300);
+
 useKlocki.subscribe((s, poprzedni) => {
-  if (s.przekroj === poprzedni.przekroj || s.pret || poprzedni.pret) return;
-  clearTimeout(czeka);
-  czeka = setTimeout(() => {
-    try {
-      globalThis.localStorage?.setItem(KLUCZ, JSON.stringify(s.przekroj));
-    } catch {
-      // Pełna albo zablokowana pamięć przeglądarki. Przekrój dalej działa, tylko nie przetrwa zamknięcia karty.
-    }
-  }, 300);
+  if (s.przekroj !== poprzedni.przekroj && !s.pret && !poprzedni.pret) zapis.zaplanuj(s.przekroj);
 });
 
 /** Zmiany z tym samym `gest` tworzą jeden krok cofania. */

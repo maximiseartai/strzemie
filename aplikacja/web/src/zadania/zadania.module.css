@@ -19,6 +19,7 @@
   color: var(--tekst-2);
 }
 .arkusz {
+  position: relative;
   display: grid;
   grid-template-columns: minmax(0, 68rem);
   align-content: start;
@@ -314,6 +315,7 @@
   color: var(--tekst-2);
 }
 .tabelaPrzewijana {
+  position: relative;
   overflow-x: auto;
 }
 .klucz {

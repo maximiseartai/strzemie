@@ -14,7 +14,7 @@ interface PlikWorda {
 
 async function pobierz(page: Page): Promise<PlikWorda> {
   await poUlozeniu(page);
-  const [plik] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.getByRole('button', { name: 'Pobierz do Worda' }).click()]);
+  const [plik] = await Promise.all([page.waitForEvent('download', { timeout: 60_000 }), page.getByRole('button', { name: 'Word, pobierz plik' }).click()]);
   const bajty = new Uint8Array(await readFile((await plik.path())!));
   const [tekst, surowe] = await Promise.all([rozpakuj(bajty, 'plik Worda'), rozpakujBajty(bajty, 'plik Worda')]);
 
@@ -69,5 +69,5 @@ test('opis stropu w Wordzie: tabele i wzory są prawdziwe, a rysunki ostre i nie
     expect(szerokosc, `obraz ${i + 1}`).toBeGreaterThanOrEqual(Math.floor(mm * PIKSELI_NA_MM) - 8);
   }
 
-  await expect(okno.getByRole('button', { name: 'Pobierz do Worda' })).toBeEnabled();
+  await expect(okno.getByRole('button', { name: 'Word, pobierz plik' })).toBeEnabled();
 });
