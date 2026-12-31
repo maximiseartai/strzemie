@@ -1,9 +1,10 @@
+import { czyPozar } from '@strzemie/silnik';
 import { expect, it } from 'vitest';
 import { dobierzStrop, policzSily, przelicz, projektZSilami, silySztuki, stanElementu, stropHali, zTeczka, type Teczka, type WynikElementu } from '../src/index.ts';
 import { zmienElement } from './pomoc.ts';
 
 const zKlasa = (odpornosc: NonNullable<Teczka['ustawienia']['odpornosc']>, t = stropHali()): Teczka => ({ ...t, ustawienia: { ...t.ustawienia, odpornosc } });
-const pozary = (w: WynikElementu) => w.wersje.flatMap(({ wynik }) => (!wynik?.ok ? [] : 'analiza' in wynik ? wynik.analiza.sprawdzenia : wynik.wynik.sprawdzenia)).filter((s) => s.id.startsWith('pozar-'));
+const pozary = (w: WynikElementu) => w.wersje.flatMap(({ wynik }) => (!wynik?.ok ? [] : 'analiza' in wynik ? wynik.analiza.sprawdzenia : wynik.wynik.sprawdzenia)).filter((s) => czyPozar(s.id));
 
 it('jedna klasa dla stropu dochodzi do płyty, belek i słupa, a stopy nie dotyczy', () => {
   const { sprawdzone } = przelicz(zKlasa(60));

@@ -86,7 +86,9 @@ export type IdSprawdzeniaPozaru = `pozar-${PostacWPozarze | 'tablica'}`;
 
 const SPRAWDZENIA_POZARU: Record<IdSprawdzeniaPozaru, true> = { 'pozar-zginanie': true, 'pozar-scinanie': true, 'pozar-skrecanie': true, 'pozar-odpryskiwanie': true, 'pozar-tablica': true };
 
-export const czyPozar = (id: string): id is IdSprawdzeniaPozaru => Object.hasOwn(SPRAWDZENIA_POZARU, id);
+export const czyPozarBelki = (id: string): id is IdSprawdzeniaPozaru => Object.hasOwn(SPRAWDZENIA_POZARU, id);
+
+export const czyPozar = (id: string): boolean => id.startsWith('pozar-');
 
 export function analizaPozarowa(model: Model, zimna: BelkaNaZimno, ustawienia: UstawieniaPozaru): AnalizaPozarowa {
   return policz(model, zimna, ustawienia).analiza;
