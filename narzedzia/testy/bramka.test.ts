@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -62,7 +62,9 @@ function przebieg(sha: string, trwaS = 100, reszta: Partial<Przebieg> = {}): Prz
     status: 'completed',
     conclusion: 'success',
     head_sha: sha,
+    head_branch: 'kolejka/kandydat',
     html_url: 'https://example.com/1',
+    path: '.github/workflows/sprawdz.yml',
     run_started_at: '2026-12-31T01:00:00Z',
     updated_at: new Date(Date.parse('2026-12-31T01:00:00Z') + trwaS * 1000).toISOString(),
     ...reszta,
@@ -164,7 +166,7 @@ describe('część na GitHubie', () => {
 
     return bramka(czysteRepo(), [DOBRE, ZDALNE], {
       wymagane: ['testy', 'lint'],
-      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania) }, sha, zdalne, zegar),
+      zdalnie: (sha, zdalne) => sprawdzNaGitHubie({ przebiegi: () => Promise.resolve(przebiegi(sha)), zadania: () => Promise.resolve(zadania), dziennik: () => Promise.resolve('') }, sha, zdalne, zegar),
     });
   }
 
@@ -187,10 +189,10 @@ describe('część na GitHubie', () => {
     expect(wynik.powody).toContain('lint: nieuruchomione');
   });
 
-  it('błąd połączenia to porażka z powodem, a część lokalna dobiega do końca', async () => {
+  it('błąd połączenia to porażka z powodem', async () => {
     const wynik = await bramka(czysteRepo(), [DOBRE, ZDALNE], { wymagane: ['testy', 'lint'], zdalnie: () => Promise.reject(new Error('brak sieci')) });
 
-    expect(wynik).toMatchObject({ wynik: 'FAIL', powody: ['Część na GitHubie się nie udała: brak sieci', 'lint: nieuruchomione'], sprawdzenia: [{ id: 'testy', wynik: 'PASS' }] });
+    expect(wynik).toMatchObject({ wynik: 'FAIL', powody: ['Część na GitHubie się nie udała: brak sieci', 'testy: nieuruchomione', 'lint: nieuruchomione'], sprawdzenia: [] });
   });
 
   it.each([
@@ -198,7 +200,30 @@ describe('część na GitHubie', () => {
     ['zadanie pominięte', [zadanie('Lint, część 1', 'skipped'), zadanie('Lint, część 2', 'success')], 'lint: Lint, część 1: skipped'],
     ['zadania nie ma', [zadanie('Lint, część 1', 'success')], 'lint: Lint, część 2: nie ma'],
   ])('%s', async (_, zadania, powod) => {
-    expect(await zGitHubem((sha) => [przebieg(sha)], zadania)).toMatchObject({ wynik: 'FAIL', powody: [powod] });
+    expect(await zGitHubem((sha) => [przebieg(sha)], zadania)).toMatchObject({ wynik: 'FAIL', powody: ['testy: nieuruchomione', powod] });
+  });
+
+  it('sprawdzenia na tym komputerze ruszają dopiero po zielonym GitHubie', async () => {
+    const katalog = czysteRepo();
+
+    const slad = join(katalog, KATALOG_WYNIKOW, 'ruszylo');
+
+    const tutejsze = proba('testy', `echo x > ${slad}; echo "3 passed"`);
+
+    const czerwone = await bramka(katalog, [tutejsze, ZDALNE], {
+      wymagane: ['testy', 'lint'],
+      zdalnie: (sha, zdalne) =>
+        sprawdzNaGitHubie({ przebiegi: () => Promise.resolve([przebieg(sha)]), zadania: () => Promise.resolve([zadanie('Lint, część 1', 'failure')]), dziennik: () => Promise.resolve('') }, sha, zdalne),
+    });
+
+    expect(czerwone.wynik).toBe('FAIL');
+    expect(existsSync(slad)).toBe(false);
+  });
+
+  it('przebieg na main, który pominął sprawdzony już commit, nie zasłania przebiegu kandydata', async () => {
+    const wynik = await zGitHubem((sha) => [przebieg(sha, 10, { id: 9, head_branch: 'main' }), przebieg(sha)]);
+
+    expect(wynik.wynik).toBe('PASS');
   });
 
   it('jeden wolny przebieg ostrzega z nazwą kroku, a blokuje dopiero P90', async () => {
@@ -209,7 +234,7 @@ describe('część na GitHubie', () => {
     expect(raz.wynik).toBe('PASS');
     expect(raz.ostrzezenia).toContain('Lint, część 1 trwało 250 s, a ma trwać do 240. Najdłuższy krok: Najwolniejszy krok, 50 s.');
 
-    expect(await zGitHubem((sha) => [przebieg(sha, 320), ...dawnePrzebiegi(400)], wolne)).toMatchObject({ wynik: 'FAIL', powody: [expect.stringContaining('P90 z ostatnich przebiegów to 400 s')] });
+    expect(await zGitHubem((sha) => [przebieg(sha, 320), ...dawnePrzebiegi(400)], wolne)).toMatchObject({ wynik: 'FAIL', powody: expect.arrayContaining([expect.stringContaining('P90 z ostatnich przebiegów to 400 s')]) });
     expect(await zGitHubem((sha) => [przebieg(sha, 250), ...dawnePrzebiegi(400)])).toMatchObject({ wynik: 'PASS' });
   });
 });

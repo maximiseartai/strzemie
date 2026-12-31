@@ -10,9 +10,9 @@ import { otworzElement } from './otworz.ts';
 import { usunElement } from './polaczenia.ts';
 import { odznacz, silyStropu, strop, ustaw, zaznaczSztuke } from './stan.ts';
 import { patrzNaStrop } from './Widok.tsx';
+import { wPolu } from '../ui/w-polu.ts';
 
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
-const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
 
 /** Esc cofa po jednym poziomie: gest, siła albo zaznaczenie, otwarta grupa. */
 function zamknij(): boolean {

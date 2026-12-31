@@ -7,7 +7,6 @@ import { describe, expect, it } from 'vitest';
 import { geometriaPrzekroju, type Przekroj } from '../src/index.ts';
 import { klatkaPola, przebiegTemperatury, type PoleTemperatury } from '../src/pozar/index.ts';
 import { obrysPrzekroju, poleTemperatury, policzPole, type Prostokat, type WarunkiPozaru } from '../src/pozar/pole.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 
 const TRZY: WarunkiPozaru = { strony: 'trzy', wilgotnosc: 1.5, oslona: 0 };
 const pole = (p: Przekroj, w: Partial<WarunkiPozaru> = {}) => poleTemperatury(geometriaPrzekroju(p), { ...TRZY, ...w });
@@ -158,16 +157,6 @@ describe('własności pola', () => {
 });
 
 describe('wydajność', () => {
-  const zmierz = (ile: number, f: () => unknown) => Math.min(...Array.from({ length: ile }, () => {
-    const t0 = performance.now();
-    f();
-    return performance.now() - t0;
-  }));
-
-  mierz('pole liczy się w 60 ms', { retry: 2 }, () => {
-    const obrys = obrysPrzekroju(geometriaPrzekroju({ ksztalt: 'teowy', bw: 400, h: 900, bf: 1200, hf: 200, polka: 'gora' }));
-    expect(zmierz(5, () => policzPole(obrys, TRZY))).toBeLessThan(limitCzasu(60));
-  });
 
   it('dla tego samego przekroju i warunków pole wraca z pamięci', () => {
     expect(pole(prostokat(300, 500))).toBe(pole(prostokat(300, 500)));

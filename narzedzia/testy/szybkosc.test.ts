@@ -1,0 +1,198 @@
+import { spawnSync } from 'node:child_process';
+import { globSync } from 'node:fs';
+import { join } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import type { Pomiar } from '../../pakiety/silnik/testy/szybkosc.ts';
+import { zmierzNaPrzemian, type Zegar } from '../szybkosc/na-przemian.ts';
+import { DOKLADANE_RUNDY, dozwoloneWyjatki, NAJWIECEJ_RUND, PIERWSZE_RUNDY, rozstrzygnij, type Wyrok } from '../szybkosc/rozstrzygnij.ts';
+
+const KORZEN = join(import.meta.dirname, '../..');
+
+function losowe(ziarno: number): () => number {
+  let stan = ziarno;
+
+  return () => {
+    stan = (stan * 48_271) % 2_147_483_647;
+
+    return stan / 2_147_483_647;
+  };
+}
+
+function wyrokPoRundach(runda: () => number): Wyrok {
+  const spowolnienia = Array.from({ length: PIERWSZE_RUNDY }, runda);
+
+  while (rozstrzygnij(spowolnienia) === 'za duży szum' && spowolnienia.length < NAJWIECEJ_RUND) {
+    spowolnienia.push(...Array.from({ length: DOKLADANE_RUNDY }, runda));
+  }
+
+  return rozstrzygnij(spowolnienia);
+}
+
+function wyroki(spowolnienie: number, szum: number, ile = 2000): Map<Wyrok, number> {
+  const los = losowe(20_261_231);
+
+  const zSzumem = () => {
+    const normalny = Math.sqrt(-2 * Math.log(los())) * Math.cos(2 * Math.PI * los());
+
+    const odstaje = los() < 0.05 ? 0.4 * (los() - 0.5) : 0;
+
+    return (1 + spowolnienie) * (1 + szum * normalny + odstaje) - 1;
+  };
+
+  const licznik = new Map<Wyrok, number>();
+
+  for (let i = 0; i < ile; i++) {
+    const wyrok = wyrokPoRundach(zSzumem);
+
+    licznik.set(wyrok, (licznik.get(wyrok) ?? 0) + 1);
+  }
+
+  return licznik;
+}
+
+function podstawionyZegar(): Zegar {
+  let minelo = 0;
+
+  return {
+    teraz: () => minelo,
+    zajmij: (ms) => {
+      minelo += ms;
+    },
+  };
+}
+
+function zmierzPrace(zwyklyMs: number, przypadki: number) {
+  const zegar = podstawionyZegar();
+
+  const slad: string[] = [];
+
+  const wersja = (nazwa: string) => {
+    const znane = new Set<number>();
+
+    return {
+      sztucznieWolniejszaOCzesc: 0,
+      praca: {
+        praca: (nr: number) => {
+          slad.push(`${nazwa} ${nr}`);
+          zegar.zajmij(znane.has(nr % przypadki) ? zwyklyMs : 30);
+          znane.add(nr % przypadki);
+        },
+      },
+    };
+  };
+
+  return { slad, ...zmierzNaPrzemian(wersja('main'), wersja('kandydat'), przypadki, false, zegar) };
+}
+
+describe('wyrok z rund', () => {
+  it.each([
+    [11, -1],
+    [12, 0],
+    [16, 1],
+    [40, 8],
+    [100, 32],
+  ])('przy %i rundach wolno mieć %i wyjątków', (rund, wyjatkow) => {
+    expect(dozwoloneWyjatki(rund)).toBe(wyjatkow);
+  });
+
+  it('ta sama wersja przechodzi zawsze, także gdy co dwudziesta runda odstaje', () => {
+    expect(wyroki(0, 0.06)).toEqual(new Map([['w normie', 2000]]));
+  });
+
+  it('ta sama wersja przechodzi zawsze także na bardzo zajętym komputerze, gdy odstaje co dziesiąta runda', () => {
+    expect(wyroki(0, 0.08)).toEqual(new Map([['w normie', 2000]]));
+  });
+
+  it('spowolnienie o 20% wychodzi zawsze', () => {
+    expect(wyroki(0.2, 0.06)).toEqual(new Map([['wolniejszy', 2000]]));
+  });
+
+  it('gdy szum jest większy od różnicy, wynikiem jest szum, a nie zgoda', () => {
+    expect(wyroki(0.1, 0.3).get('za duży szum')).toBeGreaterThan(1900);
+  });
+});
+
+describe('pomiar na przemian, z podstawionym zegarem', () => {
+  it.each([
+    ['ciężkie zadanie, jedno na porcję', 3],
+    ['lekkie zadanie, pięć na porcję, czyli tyle co przypadków', 0.4],
+  ])('%s: pierwsze spotkanie przypadku się nie liczy, a każdy przypadek ma swój czas', (_, zwyklyMs) => {
+    const { spowolnienie, najkrotszeKandydata } = zmierzPrace(zwyklyMs, 5);
+
+    expect(spowolnienie).toBeCloseTo(0, 9);
+    expect(najkrotszeKandydata.map(([przypadek]) => przypadek).toSorted()).toEqual([0, 1, 2, 3, 4]);
+
+    for (const [, ms] of najkrotszeKandydata) {
+      expect(ms).toBeCloseTo(zwyklyMs, 9);
+    }
+  });
+
+  it('obie wersje dostają te same numery, a kolejność to main, kandydat, kandydat, main', () => {
+    const { slad } = zmierzPrace(3, 5);
+
+    const numery = (nazwa: string) => slad.flatMap((wpis) => (wpis.startsWith(`${nazwa} `) ? [wpis.slice(nazwa.length + 1)] : []));
+
+    expect(slad.slice(-4).map((wpis) => wpis.split(' ')[0])).toEqual(['main', 'kandydat', 'kandydat', 'main']);
+    expect(numery('main')).toEqual(numery('kandydat'));
+  });
+
+  it.each([true, false])('sztuczne spowolnienie o połowę to dokładnie połowa, kandydat pierwszy: %s', (kandydatPierwszy) => {
+    const zegar = podstawionyZegar();
+
+    const praca = {
+      praca: () => {
+        zegar.zajmij(2);
+      },
+    };
+
+    const { spowolnienie } = zmierzNaPrzemian({ praca, sztucznieWolniejszaOCzesc: 0 }, { praca, sztucznieWolniejszaOCzesc: 0.5 }, 1, kandydatPierwszy, zegar);
+
+    expect(spowolnienie).toBeCloseTo(0.5, 9);
+  });
+});
+
+describe('pomiary pakietów', async () => {
+  const pomiary = (
+    await Promise.all(
+      globSync('pakiety/*/testy/pomiary.ts', { cwd: KORZEN }).map(async (plik) => {
+        const { POMIARY }: { readonly POMIARY: readonly Pomiar[] } = await import(join(KORZEN, plik));
+
+        return POMIARY;
+      }),
+    )
+  ).flat();
+
+  it('nie importują Vitesta, bo druga jego kopia obok kodu z main wywraca wczytanie', () => {
+    const BEZ_VITESTA = `
+      import { registerHooks } from 'node:module';
+      registerHooks({ resolve: (nazwa, kontekst, dalej) => {
+        if (nazwa === 'vitest' || nazwa.startsWith('vitest/')) throw new Error('Vitest w pomiarach: ' + kontekst.parentURL);
+        return dalej(nazwa, kontekst);
+      } });`;
+
+    for (const plik of globSync('pakiety/*/testy/pomiary.ts', { cwd: KORZEN })) {
+      const { status, stderr } = spawnSync(process.execPath, ['--import', `data:text/javascript,${encodeURIComponent(BEZ_VITESTA)}`, join(KORZEN, plik)], { encoding: 'utf8' });
+
+      expect(stderr, plik).not.toContain('Vitest w pomiarach');
+      expect(status, plik).toBe(0);
+    }
+  });
+
+  it('mają różne nazwy, bo po nazwie szuka się ich na main', () => {
+    expect(new Set(pomiary.map(({ nazwa }) => nazwa)).size).toBe(pomiary.length);
+    expect(pomiary.length).toBeGreaterThanOrEqual(26);
+  });
+
+  it.each(pomiary)('$nazwa: liczy się bez błędu w każdym przypadku', ({ przygotuj, przypadki = 1, grupy = 1 }) => {
+    for (let grupa = 0; grupa < grupy; grupa++) {
+      const { przed, praca } = przygotuj(grupa);
+
+      for (let nr = 0; nr <= przypadki; nr++) {
+        przed?.(nr);
+        praca(nr);
+      }
+    }
+  });
+});

@@ -6,6 +6,7 @@ import { dlugoscCiagu, ktoryKierunek, maKierunek, wartoscObciazenia } from '../.
 import { KIERUNEK_SLOWEM } from '../../uklad/Nakladka.tsx';
 import { bezZer, jednostkaObciazenia } from '../../uklad/rozmieszczenie.ts';
 import { schematy } from '../../uklad/schematy.ts';
+import { slowemWartosc } from '../../uklad/slowem.ts';
 import type { Obliczona } from '../../uklad/wynik.ts';
 
 type NaPretach = Extract<ObciazenieUkladu, { prety: string[] }>;
@@ -19,7 +20,7 @@ function wartosc(o: NaPretach): string {
 
   if (o.rodzaj === 'liniowe' && Math.abs(o.q1 - o.q2) > 1e-9) return `${bezZer(o.q1)} do ${bezZer(o.q2)}\u202f${j}`;
 
-  return j ? `${bezZer(Math.abs(wartoscObciazenia(o)))}\u202f${j}` : '';
+  return maKierunek(o) || o.rodzaj === 'moment' ? `${bezZer(Math.abs(wartoscObciazenia(o)))}\u202f${j}` : slowemWartosc(o);
 }
 
 function gdzie(u: Uklad, o: NaPretach): string {

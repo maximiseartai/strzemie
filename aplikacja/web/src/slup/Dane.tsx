@@ -1,6 +1,6 @@
 /** Dane słupa w pięciu wierszach, w tej samej kolejności i pod tymi samymi literami co w belce. W ramie podparcie i siły należą do rysunku. */
 import { useState, type ReactNode } from 'react';
-import { ArrowDownToLine, Plus, RulerDimensionLine, Trash2 } from 'lucide-react';
+import { ArrowDownToLine, ChevronRight, Plus, RulerDimensionLine, Trash2 } from 'lucide-react';
 import type { PretySlupa } from '@strzemie/silnik';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { OPCJE_BETONU, OPCJE_CEMENTU, OPCJE_EKSPOZYCJI, OPCJE_STALI } from '../dane/opisy.ts';
@@ -22,7 +22,7 @@ import { useKierunek } from './Nosnosc.tsx';
 import { nazwaSlupa } from './Odpowiedz.tsx';
 import { RysunekPrzekroju } from './Przekroj.tsx';
 import { SchematPodparcia } from './Schemat.tsx';
-import { useRozmiar } from './rozmiar.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import { skrotZestawu } from './slowa.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
@@ -48,7 +48,7 @@ export function Dane({ w, ...reszta }: Omit<Props, 'w'> & { w: WynikEkranu }) {
   if (p.telefon && otwarte === 'warunki') return null;
   return (
     <section className={css.pasek} aria-label="Dane słupa">
-      <div className={css.dane}>
+      <div>
         {wiersz('wysokosc', ZNAK_GRUPY.belka, 'Wysokość i podpory', 'D', zJednostka(wysokoscSlupa(u, e), 'polozenie'), () => <Wysokosc {...p} />)}
         {wiersz('ksztalt', ZNAK_GRUPY.przekroj, 'Kształt', 'K', s.ksztalt === 'kolo' ? `średnica ${zJednostka(s.srednica, 'wymiar')}` : `${liczba(s.b, 'wymiar')} × ${zJednostka(s.h, 'wymiar')}`, () => <Ksztalt {...p} />)}
         {wiersz('materialy', ZNAK_GRUPY.materialy, 'Materiały', 'M', `${betonSlupa(u, p.idPreta).beton}, ${e.stalPodluzna}`, () => <Materialy {...p} />)}
@@ -67,6 +67,7 @@ function NaStope({ w, idPreta }: Props) {
   if (zeStropu ? !zeStropu.naStope : !otworz || !otworzWRamie || wezel === null) return null;
   // Strop i rama z obwiednią mają stopy u siebie, więc nie powstaje osobny dokument z przepisanymi siłami.
   const naNowa = () => { const sily = silyNaStope(w, nazwaSlupa(w.u, idPreta), migawka()); if (sily) otworz?.(sily); };
+
   return <div className={css.pod}><Przycisk znak={ArrowDownToLine} onClick={zeStropu?.naStope ?? (w.u.obwiednia ? () => otworzWRamie?.(wezel!) : naNowa)}>Policz stopę</Przycisk></div>;
 }
 
@@ -138,7 +139,7 @@ function Materialy({ w: { u, e }, idPreta }: Props) {
       <PoleWyboruUkladu nazwa="Stal prętów" wartosc={e.stalPodluzna} opcje={OPCJE_STALI} onZmiana={(stalPodluzna) => element({ stalPodluzna })} />
       <PoleWyboruUkladu nazwa="Stal strzemion" wartosc={e.stalStrzemion} opcje={OPCJE_STALI} onZmiana={(stalStrzemion) => element({ stalStrzemion })} />
       <PoleWyboruUkladu nazwa="Ekspozycja" wartosc={e.srodowisko.ekspozycja} opcje={OPCJE_EKSPOZYCJI} onZmiana={(ekspozycja) => element({ srodowisko: { ...e.srodowisko, ekspozycja } })} />
-      <Wiecej pola={[]}>
+      <Wiecej nazwa="Wilgotność i skład betonu" pola={[]}>
         <PoleUkladu nazwa="Wilgotność" jednostka="%" krok={5} miejsca={0} min={20} max={100} wartosc={e.srodowisko.wilgotnosc} zmien={(q, wilgotnosc) => zmienElement(q, idPreta, (x) => ({ ...x, srodowisko: { ...x.srodowisko, wilgotnosc } }))} />
         <PoleUkladu nazwa="Wiek przy obciążeniu" jednostka="dni" krok={1} miejsca={0} min={1} max={36500} wartosc={m.wiek ?? 28} zmien={(q, wiek) => zmienBeton(q, idPreta, { wiek })} />
         <PoleWyboruUkladu nazwa="Cement" wartosc={m.cement ?? 'N'} opcje={OPCJE_CEMENTU} onZmiana={(cement) => zmienUklad((q) => zmienBeton(q, idPreta, { cement }))} />
@@ -155,7 +156,7 @@ const fi = (lista: readonly number[], teraz: number) => [...new Set([...lista, t
 function Zbrojenie({ w, idPreta, nr, telefon }: Props) {
   const { prety, strzemiona: s, otulina } = w.e.zbrojenie;
   const { przekroj } = w.s.dane;
-  const [ref, { szer }] = useRozmiar<HTMLDivElement>();
+  const [ref, { szer }] = useRozmiar();
   const kierunek = useKierunek(w, nr);
   const zPret = (u: Parameters<typeof zmienZbrojenie>[0], nowe: PretySlupa) => zmienZbrojenie(u, idPreta, (z) => zPretami(przekroj, z, nowe));
   const strzemiona = (z: Partial<typeof s>) => (u: Parameters<typeof zmienZbrojenie>[0]) => zmienZbrojenie(u, idPreta, (q) => ({ ...q, strzemiona: { ...q.strzemiona, ...z } }));
@@ -228,7 +229,7 @@ function Sily(p: Props) {
               <span>{skrotZestawu(z.nazwa) ?? 'Pośredni'}{i === miarodajny && zestawy.length > 1 ? <small> decyduje</small> : null}</span>
               <span>{liczba(z.N, 'sila')} kN</span>
               <b data-zle={wyniki[i]!.wytezenie > 1 || undefined}>{wykorzystanie(wyniki[i]!.wytezenie)}</b>
-            </button>
+            <ChevronRight size={16} aria-hidden /></button>
           </li>
         ))}
       </ul>

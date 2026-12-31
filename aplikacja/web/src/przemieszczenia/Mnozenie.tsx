@@ -292,7 +292,7 @@ function TabelaFigur({ iloczyn, EI, litery, nazwy, czynna, onWskaz, prety, zakry
           const [wys, rz] = [Math.abs(f.wysokosc), Math.abs(f.rzedna)];
           return (
             <tr key={i} data-czynna={i === czynna || undefined} onPointerEnter={() => onWskaz(i)} onPointerLeave={() => onWskaz(null)}>
-              <th scope="row"><button type="button" onFocus={() => onWskaz(i)} onBlur={() => onWskaz(null)} onClick={() => onWskaz(i)}><i className="tylko-czytnik">Figura </i><span>{i + 1}</span>{NAZWA_FIGURY[f.rodzaj]} <small><i className="tylko-czytnik">pręt </i>{prety(o)}</small></button></th>
+              <th scope="row"><button type="button" onFocus={() => onWskaz(i)} onBlur={() => onWskaz(null)} onClick={() => onWskaz(i)}><i className="tylko-czytnik">Figura </i><span>{i + 1}</span><b>{NAZWA_FIGURY[f.rodzaj]}</b> <small><i className="tylko-czytnik">pręt </i>{prety(o)}</small></button></th>
               <td>{ulamek(f)}{W4(wys)} · {W4(f.podstawa)}</td><td>{W4(rz)}</td>
               {krotnosci ? <td>{Math.abs(o.sztywnosc / EI - 1) < 1e-6 ? litery : `${W4(o.sztywnosc / EI)} ${litery}`}</td> : null}
               <td><b>{W4(f.wklad * EI)}</b></td>

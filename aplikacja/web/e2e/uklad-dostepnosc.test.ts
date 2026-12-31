@@ -1,8 +1,8 @@
 /** Te same zasady dostępności co na ekranach belki, na każdym ekranie konstrukcji. */
 import type { Page } from '@playwright/test';
 import { bezUwag } from './axe.ts';
-import { rysunek } from './rysownik.ts';
-import { expect, menuBelki, odpowiedz, test } from './zaplecze.ts';
+import { naEkranie, rysunek } from './rysownik.ts';
+import { expect, menuBelki, odpowiedz, test, ustoi } from './zaplecze.ts';
 
 test.use({ pierwszyRaz: true });
 
@@ -20,20 +20,60 @@ test('ekran startowy', async ({ page }) => {
   await bezUwag(page);
 });
 
-test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page }) => {
+test('pusta kartka i wybór płaszczyzny z ukosa', async ({ page, isMobile }) => {
   await otworz(page, 'Narysuj sam');
   await bezUwag(page);
-  await page.getByRole('button', { name: 'Z ukosa' }).click();
+
+  if (isMobile) {
+    await page.getByRole('button', { name: 'Skąd patrzysz' }).tap();
+    await bezUwag(page);
+    await page.getByRole('menuitem', { name: 'Z ukosa' }).tap();
+  } else await page.getByRole('button', { name: 'Z ukosa' }).click();
+
   await bezUwag(page);
 });
+
+for (const okno of [null, { width: 820, height: 1000 }]) {
+  test(`pióro w przestrzeni, okno ${okno?.width ?? 'zwykłe'}: osie, stal, następny krok i zaznaczony pręt`, async ({ page, isMobile }) => {
+    test.skip(isMobile && okno !== null, 'Telefon ma jedną szerokość.');
+
+    if (okno) await page.setViewportSize(okno);
+
+    await otworz(page, 'Narysuj sam');
+    await page.getByText('W przestrzeni', { exact: true }).click();
+
+    if (isMobile) await page.getByRole('button', { name: 'Więcej o pręcie' }).click();
+
+    await page.getByRole('button', { name: 'Osie konstrukcyjne' }).click();
+    await page.getByText('Stal', { exact: true }).click();
+    await bezUwag(page, 'osie i stal');
+
+    for (const q of [{ x: 0, y: 0, z: 0 }, { x: 5, y: 0, z: 0 }]) {
+      await ustoi(page, () => rysunek(page).getAttribute('data-kamera'));
+
+      const [x, y] = await naEkranie(page, q);
+
+      await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+    }
+
+    await expect(page.getByRole('button', { name: /^Postaw na słupach/ })).toBeVisible();
+    await bezUwag(page, 'następny krok');
+    await page.getByRole('button', { name: /^Postaw na słupach/ }).click();
+    await page.getByRole('button', { name: /^Pręty/ }).click();
+    await page.getByRole('button', { name: /^Rygiel AB/ }).click();
+    await bezUwag(page, 'zaznaczony pręt stalowy');
+  });
+}
 
 test('gotowa rama, otwarte wiersze i zaznaczony pręt, węzeł i obciążenie', async ({ page }) => {
   await otworz(page, 'Rama');
   await bezUwag(page);
+
   for (const wiersz of ['Kształt', 'Pręty', 'Obciążenia']) {
     await page.getByRole('button', { name: new RegExp(`^${wiersz}.*\\d`) }).click();
     await bezUwag(page);
   }
+
   await page.getByRole('button', { name: /^Obciążenie, rygiel/ }).click();
   await bezUwag(page);
   await page.keyboard.press('Escape');
@@ -50,6 +90,10 @@ test('wykresy, prawy pasek i rygiel otwarty jak belka', async ({ page }) => {
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: 'Wykresy' }).click();
   await expect(page.getByRole('img', { name: /^Moment zginający/ })).toBeVisible();
   await bezUwag(page);
+  await page.getByRole('button', { name: 'Tabela', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Tabele wyników' })).toBeVisible();
+  await bezUwag(page);
+  await page.getByRole('button', { name: 'Wykresy', exact: true }).last().click();
   await page.getByRole('navigation', { name: 'Widok' }).getByRole('button', { name: '3D' }).click();
   await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
   await bezUwag(page);

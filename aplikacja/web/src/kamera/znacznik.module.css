@@ -1,0 +1,111 @@
+.miejsce {
+  position: absolute;
+  z-index: 1;
+  padding: var(--odstep-kontrolki);
+  transition:
+    left var(--czas-okno) var(--ease-drawer),
+    bottom var(--czas-okno) var(--ease-drawer);
+}
+.znacznik {
+  position: relative;
+  width: 6.5rem;
+  height: 6.5rem;
+  border-radius: var(--r-chwyt);
+  cursor: grab;
+}
+.znacznik:active {
+  cursor: grabbing;
+}
+.tarcza {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.os {
+  stroke: var(--tekst-2);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+}
+.sciana {
+  fill: color-mix(in oklab, var(--tekst) 5%, transparent);
+  stroke: color-mix(in oklab, var(--tekst) 15%, transparent);
+  stroke-linejoin: round;
+  cursor: pointer;
+}
+.sciana[data-rysowana] {
+  fill: color-mix(in oklab, var(--chwyt) 15%, transparent);
+  stroke: var(--chwyt);
+}
+.kolo,
+.zUkosa {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-chwyt);
+  background: color-mix(in oklab, var(--tekst) 5%, var(--tlo));
+  color: var(--tekst);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.kolo {
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: translate(-50%, -50%);
+}
+.kolo[aria-pressed='true'],
+.zUkosa[aria-pressed='true'] {
+  background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+}
+.zUkosa {
+  right: calc(-1 * var(--odstep-grupy));
+  bottom: calc(-1 * var(--odstep-rzeczy));
+  width: var(--cel);
+  height: var(--cel);
+  border-radius: var(--r);
+}
+.zUkosa svg {
+  width: var(--znak);
+  height: var(--znak);
+}
+.przycisk {
+  position: relative;
+  display: block;
+  width: 4rem;
+  height: 4rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r);
+  background: none;
+}
+.litera {
+  position: absolute;
+  padding: 0 var(--odstep-rzeczy);
+  border-radius: var(--r);
+  background: var(--tlo);
+  color: var(--tekst-2);
+  font-family: var(--kroj-waski);
+  font-size: var(--t-1);
+  font-weight: 600;
+  transform: translate(-50%, -50%);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .kolo:hover,
+  .zUkosa:hover {
+    background: color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  }
+  .sciana:hover {
+    fill: color-mix(in oklab, var(--tekst) 15%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .miejsce {
+    transition: none;
+  }
+}

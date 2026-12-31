@@ -1,4 +1,4 @@
-import { TABELA_ODDZIALYWAN, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
+import { DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, TABELA_ODDZIALYWAN, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, zapasSlupa, type IdOddzialywania, type NieObejmuje, type Plyta, type Projekt, type Sprawdzenie, type Uwaga, type WynikAnalizy } from '@strzemie/silnik';
 import {
   ileSztuk, nazwaElementu, PODSTAWA, policzSily, pozycjeStropu, silySztuki, sprawdzElement, stanElementu, zbierzObciazenia,
   type Element, type PozycjaStropu, type Sily, type SilySztuki, type StanElementu, type Teczka, type WynikElementu, type ZebraneObciazenia, type ZPozycji,
@@ -6,7 +6,8 @@ import {
 import type { StopaUkladu, WynikSlupaUkladu } from '@strzemie/uklady';
 import { wykorzystanie } from '../format.ts';
 import { wniosek } from '../notka/tresc.ts';
-import { odpowiedz, oPrecie, zapasSlowami } from '../powloka/werdykt.ts';
+import { odpowiedz, oPrecie } from '../powloka/werdykt.ts';
+import { zapasSilSlowami } from '../slup/slowa.ts';
 import { dokladnyZapas } from '../stan/analiza.ts';
 import { odpowiedz as odpowiedzStopy } from '../stopa/slowa.ts';
 import { pasmoPlyty } from '../teczka/elementy.ts';
@@ -50,6 +51,7 @@ export function opisStropu(t: Teczka): OpisStropu {
 
 function zloz(t: Teczka): OpisStropu {
   const sily = policzSily(t);
+
   const wyniki = new Map(t.elementy.flatMap((e) => { const w = sprawdzElement(t, sily, e.id);
 
  return w ? [[e.id, w] as const] : []; }));
@@ -108,7 +110,13 @@ export function nieObejmuje(r: Rachunek): readonly NieObejmuje[] {
   }
 }
 
-export const zakresSlowami = (r: Rachunek): string[] => nieObejmuje(r).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
+function bezPolaczenia(r: Rachunek): readonly NieObejmuje[] {
+  return nieObejmuje(r).flatMap((q) => (q.id === ZAKOTWIENIE_W_STOPIE.id ? [] : [q.id === POLACZENIE_ZE_SLUPEM.id ? DOCISK_SLUPA : q]));
+}
+
+export const zdanieZPretamiWStopie = (zdanie: string): string => zdanie.replace(POLACZENIE_ZE_SLUPEM.dopelniacz, DOCISK_SLUPA.dopelniacz);
+
+export const zakresSlowami = (r: Rachunek, zPretamiWStopie = false): string[] => (zPretamiWStopie ? bezPolaczenia(r) : nieObejmuje(r)).map(({ tresc, punkt }) => (punkt ? `${tresc} ${punkt}.` : tresc));
 
 export function uwagiRachunku(r: Rachunek): readonly Uwaga[] {
   const { wynik } = r;
@@ -134,7 +142,7 @@ export function zdaniePozycji(nazwa: string, r: Rachunek): { zdanie: string; zle
 
     if (przekroczony) return { zdanie: `${oPrecie(zdanie, nazwa)}. ${przekroczony.opis}`, zle: true };
 
-    return { zdanie: `${nazwa} spełnia wszystkie sprawdzane warunki${Number.isFinite(mnoznik) ? `, ${zapasSlowami(mnoznik)}` : ''}.`, zle: false };
+    return { zdanie: [`${nazwa} spełnia wszystkie sprawdzane warunki.`, zapasSilSlowami(mnoznik)].filter(Boolean).join(' '), zle: false };
   }
 
   const { sprawdzenia } = r.wynik.analiza;

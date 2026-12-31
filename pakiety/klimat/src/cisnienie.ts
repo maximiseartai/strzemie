@@ -1,5 +1,5 @@
 /** Ciśnienie szczytowe wiatru wg PN-EN 1991-1-4 z załącznikiem krajowym NA. */
-import type { Krok } from '@strzemie/silnik';
+import type { KrokRachunku } from '@strzemie/silnik';
 import type { TerenWiatru } from '@strzemie/uklady';
 import type { DaneHali } from './dane.ts';
 import { OPIS_TERENU_WIATRU } from './tereny.ts';
@@ -42,7 +42,7 @@ export function predkoscPodstawowa(strefa: Wiatr['strefa'], A: number): { vb0: n
 }
 
 /** q_p na wysokości `ze`, kN/m². */
-export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kierunkowy = 1, wlasneQp }: Wiatr, A: number, ze: number, slad?: Krok[]): number {
+export function cisnienieSzczytowe({ strefa, teren, cisnienie = 'tablica', kierunkowy = 1, wlasneQp }: Wiatr, A: number, ze: number, slad?: KrokRachunku[]): number {
   if (wlasneQp !== undefined) {
     slad?.push({ symbol: 'q_p(z_e)', nazwa: 'Szczytowe ciśnienie prędkości', opis: 'Wartość własna, wpisana zamiast rachunku z załącznika.', wzor: 'q_p', podstawienie: tex(wlasneQp, 3), wynik: wlasneQp, jednostka: 'kN/m²', punkt: `${NORMA}, 4.5(1)` });
 

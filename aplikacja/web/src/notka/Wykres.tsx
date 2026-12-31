@@ -3,7 +3,7 @@ import type { IdStanu, Podpora, Tablica } from '@strzemie/silnik';
 import { liczba, zJednostka } from '../format.ts';
 import type { OsX } from '../os-x.ts';
 import { Symbol } from '../obliczenia/Tekst.tsx';
-import { PISMO, szerokoscTekstu } from '../ui/etykiety.ts';
+import { PISMO, rozsun, szerokoscTekstu } from '../ui/etykiety.ts';
 import { linia, pole, przekroczenia, sciezkaPrzekroczenia, staleOdcinki, type Skala } from '../wykresy/sciezki.ts';
 import { ekstremum, NAZWA_SKUTKU, type DaneWykresu, type Ekstremum } from '../wykresy/serie.ts';
 import { ladnyZakres, podzialki } from '../wykresy/skala.ts';
@@ -43,6 +43,20 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
   const [lewy, prawy] = [os.doPx(0), os.doPx(os.L)];
   const poza = uzyte.filter((s) => s.max > 0 && !s.naWykresie && s.granica);
 
+  const szczyty = uzyte.map((s) => {
+    const [x, y] = [os.doPx(s.szczyt.x), py(s.szczyt.wartosc)];
+    const yGranicy = s.naWykresie ? py(s.granica![s.szczyt.i]! * s.znak) : Number.NaN;
+    const ciasnoPrzyGranicy = Math.abs(yGranicy - y) < 16;
+    const nadPunktem = ciasnoPrzyGranicy !== py(s.znak) < py(0);
+    const tekst = `${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`;
+
+    return { x, y, tekst, yPodpisu: y + (nadPunktem ? -7 : 15), rozmiar: szerokoscTekstu(tekst, PISMO) + 8 };
+  });
+
+  const wJednymWierszu = szczyty.length === 2 && Math.abs(szczyty[0]!.yPodpisu - szczyty[1]!.yPodpisu) < PISMO + 4;
+  const wZakresie = (grupa: typeof szczyty): number[] => rozsun(grupa.map((q) => ({ srodek: q.x, rozmiar: q.rozmiar })), lewy, prawy, 0);
+  const xPodpisu = wJednymWierszu ? wZakresie(szczyty) : szczyty.flatMap((q) => wZakresie([q]));
+
   return (
     <figure className={css.wykres}>
       <figcaption>
@@ -68,15 +82,9 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
           <path className={css.skutek} d={linia(dane.x, dane.max, os.doPx, py)} />
           {dane.obwiednia ? <path className={css.skutek} d={linia(dane.x, dane.min, os.doPx, py)} /> : null}
         </g>
-        {uzyte.map((s) => {
+        {uzyte.map((s, nr) => {
           const kierunek = Math.sign(py(s.znak) - py(0));
-          const x = os.doPx(s.szczyt.x);
-          const y = py(s.szczyt.wartosc);
-          const tekst = `${zJednostka(s.szczyt.wartosc, opis.format)} w ${zJednostka(s.szczyt.x, 'polozenie')}`;
-          const pol = szerokoscTekstu(tekst, PISMO) / 2 + 4;
-          const yGranicy = s.naWykresie ? py(s.granica![s.szczyt.i]! * s.znak) : Number.NaN;
-          // Między szczytem a bliską linią nośności nie ma miejsca na liczbę, więc staje po stronie zera.
-          const naZewnatrz = !(Math.abs(yGranicy - y) < 16);
+          const { x, y, tekst } = szczyty[nr]!;
           const odcinki = s.naWykresie ? staleOdcinki(dane.x, s.granica!) : [];
           return (
             <g key={s.znak}>
@@ -87,7 +95,7 @@ export function Wykres({ dane, stan, os, wysokosc, podpory }: { dane: DaneWykres
                 );
               })}
               <circle className={css.szczyt} cx={x} cy={y} r={3.5} />
-              <text className={css.podpisSzczytu} x={Math.min(Math.max(x, lewy + pol), prawy - pol)} y={y + (naZewnatrz === kierunek < 0 ? -7 : 15)}>{tekst}</text>
+              <text className={css.podpisSzczytu} x={xPodpisu[nr]} y={szczyty[nr]!.yPodpisu}>{tekst}</text>
             </g>
           );
         })}

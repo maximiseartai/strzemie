@@ -2,14 +2,15 @@
 import type { ReactNode } from 'react';
 import { ListChecks, RotateCcw } from 'lucide-react';
 import { PARAMETRY_PL, type Parametry } from '@strzemie/silnik';
-import { parametryWRamie, type ElementSlup, type Uklad } from '@strzemie/uklady';
+import { parametryWRamie, pekaniePreta, type ElementSlup, type Uklad } from '@strzemie/uklady';
 import { ZPowrotem } from '../dane/pola.tsx';
 import { zapis } from '../format.ts';
 import { jestSamymSlupem, useSlupNaEkranie, useUklad, zmienUklad } from '../stan/uklad.ts';
 import { pokazObliczenia } from '../stan/widok.ts';
-import { zParametrami } from '../uklad/model.ts';
+import { rola, zParametrami } from '../uklad/model.ts';
 import { PoleUkladu, PoleWyboruUkladu, ZaznacznikUkladu } from '../uklad/Pola.tsx';
 import { Przycisk } from '../ui/index.tsx';
+import { WierszPrzejscia } from '../ui/przejscia.tsx';
 import { zmienElement } from './model.ts';
 import { wynikSlupa } from './wynik.ts';
 import css from '../powloka/norma.module.css';
@@ -28,6 +29,8 @@ export function Norma() {
   if (!w.ok) return null;
   const { e } = w;
   const sam = jestSamymSlupem(uklad);
+  const peknieJakisRygiel = uklad.prety.some((p) => rola(uklad, p) === 'rygiel' && pekaniePreta(uklad, p) !== 'niePeka');
+
   // W ramie z obwiednią współczynniki kombinacji ma rama, więc ich zmiana dotyczy wszystkich elementów.
   const parametry = parametryWRamie(uklad, e.parametry);
   const zmienParametry = (u: Uklad, po: Parametry): Uklad => zParametrami(zmienElement(u, id, (x) => ({ ...x, parametry: po })), parametry, po);
@@ -39,7 +42,12 @@ export function Norma() {
   const zle = warunki.filter((s) => s.status === 'przekroczone');
   return (
     <div className={css.norma}>
-      <div className={css.wiersz}><span>Warunki konstrukcyjne</span><Przycisk znak={ListChecks} onClick={() => pokazObliczenia((zle[0] ?? warunki[0]!).id)}>{zle.length === 0 ? 'Spełnione' : `Przekroczone: ${zle.length}`}</Przycisk></div>
+      <div className={css.przejscie}>
+        <WierszPrzejscia
+          znak={ListChecks} nazwa="Warunki konstrukcyjne" stan={zle.length === 0 ? 'spełnione' : `przekroczone: ${zle.length}`}
+          onClick={() => pokazObliczenia((zle[0] ?? warunki[0]!).id)}
+        />
+      </div>
       <h3>Drugi rząd</h3>
       <PoleWyboruUkladu nazwa="Metoda" wartosc={e.metoda ?? 'krzywizna'} opcje={[{ wartosc: 'krzywizna', etykieta: 'Krzywizna', opis: 'nominalna, 5.8.8' }, { wartosc: 'sztywnosc', etykieta: 'Sztywność', opis: 'nominalna, 5.8.7' }]} onZmiana={(metoda) => zmien({ metoda })} />
       <PoleWyboruUkladu
@@ -47,7 +55,7 @@ export function Norma() {
         opcje={[{ wartosc: 'mimosrod', etykieta: 'Ze wzoru', opis: 'mimośród, 5.2(7)' }, { wartosc: 'uproszczona', etykieta: 'l₀/400', opis: 'uproszczona, 5.2(9)' }, ...(sam ? [] : [{ wartosc: 'przechyl' as const, etykieta: 'Przechył', opis: 'całej ramy, 5.2(8)' }])]}
       />
       <ZaznacznikUkladu nazwa="A = 0,7 i B = 1,1 w smukłości granicznej" wartosc={e.przyblizoneAB ?? false} onZmiana={(przyblizoneAB) => zmien({ przyblizoneAB })} />
-      {sam ? null : <PoleUkladu nazwa="Sztywność rygli" jednostka="" krok={0.05} miejsca={2} min={0.05} max={1} wartosc={e.sztywnoscRygli ?? 0.5} zmien={(u, sztywnoscRygli) => zmienElement(u, id, (x) => ({ ...x, sztywnoscRygli }))} />}
+      {sam || !peknieJakisRygiel ? null : <PoleUkladu nazwa="Sztywność rygli" jednostka="" krok={0.05} miejsca={2} min={0.05} max={1} wartosc={e.sztywnoscRygli ?? 0.5} zmien={(u, sztywnoscRygli) => zmienElement(u, id, (x) => ({ ...x, sztywnoscRygli }))} />}
       <h3>Współczynniki</h3>
       {WSPOLCZYNNIKI.filter((q) => !sam || !q.tylkoRama).map(({ klucz, nazwa, min, max }) => parametr(klucz, <PoleUkladu nazwa={nazwa} jednostka="" krok={0.05} miejsca={2} min={min} max={max} wartosc={parametry[klucz]} zmien={(u, v) => zmienParametry(u, { ...parametry, [klucz]: v })} />))}
       {WSPOLCZYNNIKI.some(({ klucz }) => parametry[klucz] !== PARAMETRY_PL[klucz]) ? <Przycisk znak={RotateCcw} onClick={() => zmienUklad((u) => zmienParametry(u, PARAMETRY_PL))}>Przywróć domyślne</Przycisk> : null}

@@ -5,11 +5,13 @@ import { scaleLog } from 'd3-scale';
 import { FolderOpen } from 'lucide-react';
 import { zapis } from '../format.ts';
 import { NAKLADKA, Przycisk } from '../ui/index.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import { Odnosnik } from './Czesci.tsx';
 import { otworzBelke } from './otworz.ts';
 import { projektBelki } from './projekt.ts';
 import type { BelkaZbadana, DaneSprawdzenia } from './typy.ts';
 import { jednostka, para, podpis, roznicaBadania } from './zapis.ts';
+import { useRozmiar } from '../ui/rozmiar.ts';
 import css from './sprawdzenie.module.css';
 
 type Dane = DaneSprawdzenia['laboratoria'];
@@ -23,20 +25,6 @@ const ZASIEG = 24;
 interface Punkt { b: BelkaZbadana; x: number; y: number; wybor: boolean }
 interface Wskazany { punkt: Punkt; przypiety: boolean }
 
-function useRozmiar() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [rozmiar, ustaw] = useState({ szer: 0, wys: 0 });
-  useEffect(() => {
-    const obserwator = new ResizeObserver(([wpis]) => {
-      const { width, height } = wpis!.contentRect;
-      ustaw({ szer: Math.round(width), wys: Math.round(height) });
-    });
-    obserwator.observe(ref.current!);
-    return () => obserwator.disconnect();
-  }, []);
-  return [ref, rozmiar] as const;
-}
-
 interface Props {
   dane: Dane;
   belki: readonly BelkaZbadana[];
@@ -45,7 +33,8 @@ interface Props {
 }
 
 export function Wykres({ dane, belki, osie, blad }: Props) {
-  const [ref, { szer, wys }] = useRozmiar();
+  const [podlacz, { szer, wys }, ref] = useRozmiar();
+  useEffect(() => gestWBok(ref.current), [ref]);
   const [wskazany, wskaz] = useState<Wskazany | null>(null);
   const kotwica = useRef<HTMLSpanElement>(null);
   const karta = useRef<HTMLDivElement>(null);
@@ -103,7 +92,7 @@ export function Wykres({ dane, belki, osie, blad }: Props) {
       <li><span className={css.znakPasma} />Różnica do {zapis(blad * 100, 0)}%</li>
     </ul>
     <div
-      ref={ref} className={css.wykres} role="group" tabIndex={0}
+      ref={podlacz} className={css.wykres} role="group" tabIndex={0}
       aria-label={`${belki.length} belek. W pionie: ${osie.pekla}. W poziomie: ${osie.przewidziana}. Strzałki przechodzą po belkach, Enter otwiera szczegóły.`}
       onPointerMove={(e) => {
         if (e.pointerType !== 'mouse' || wskazany?.przypiety) return;

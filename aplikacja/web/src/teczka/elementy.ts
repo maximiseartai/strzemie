@@ -4,7 +4,7 @@
  */
 import { analizujPlyte, obieMetody, poleKola, projektPlyty, type GrupaPretow, type ObieMetody, type Plyta, type Projekt, type RodzajObciazenia } from '@strzemie/silnik';
 import {
-  bezPretowPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
+  bezPretowPlyty, dlugoscPlyty, ileSztuk, maPierwszeZbrojenie, nazwaElementu, plytaZOdpornoscia, policzSily, projektZSilami, rzutTeczki, silySztuki, ustawGrubosc, zeStropu, type Element, type Sily, type SkrotWyniku, type Teczka,
 } from '@strzemie/strop';
 import { liczba, zJednostka } from '../format.ts';
 import { useTeczka, zakonczPraceWElemencie, zmienTeczke } from '../stan/teczka.ts';
@@ -115,6 +115,14 @@ export const ktoraSztuka = (e: Element, ktora: 'najgorsza' | 'wskazana'): string
 /** To, co w otwartej belce należy do stropu, więc po każdej zmianie wraca z niego. */
 const zeStropuWBelce = ({ obciazenia, belka, ciezarWlasny, zbrojenie: { polki }, pozar }: Projekt) => [obciazenia, belka, ciezarWlasny, polki?.zginaniePlyty, pozar?.wymagana];
 
+function szerokoscPasma(id: string, nr: number): number {
+  const t = useTeczka.getState().teczka!;
+  const sily = policzSily(t);
+  const sztuka = silySztuki(sily, id, nr);
+
+  return sztuka && sily.ok ? dlugoscPlyty(sztuka, sily) : 1;
+}
+
 /** @param ktora która sztuka z kilku: ta, która dostaje najwięcej, albo ta, którą ktoś wskazał */
 export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgorsza' | 'wskazana'): OtwartyPret | null {
   const e0 = t0.elementy.find((e) => e.id === id);
@@ -141,6 +149,7 @@ export function otwartyElement(t0: Teczka, id: string, nr: number, ktora: 'najgo
     przyklad: (p) => !plyta && maPierwszeZbrojenie(p),
     zPretamiPlyty: e0.rodzaj === 'belka' && poczatek.zbrojenie.polki?.zginaniePlyty !== e0.projekt.zbrojenie.polki?.zginaniePlyty,
     uwaga: [ktoraSztuka(e0, ktora), skad].filter(Boolean).join(' '),
+    ...(plyta && { szerokoscPlyty: () => szerokoscPasma(id, nr) }),
   };
 }
 

@@ -77,7 +77,7 @@ function NazwaStrony() {
 
 function Srodek({ dokument, children }: { dokument: boolean; children: ReactNode }) {
   const { zaslonieteLewo: left, zaslonietePrawo: right, zaslonietyDol: bottom } = useZasloniete();
-  return <div className={css.srodek} style={dokument ? { left, right, bottom } : undefined}>{children}</div>;
+  return <div className={css.srodek} data-dokument={dokument || undefined} style={dokument ? { left, right, bottom } : undefined}>{children}</div>;
 }
 
 const ZAKLADKI: readonly ZakladkaPaska[] = [

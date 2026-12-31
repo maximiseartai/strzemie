@@ -1,6 +1,5 @@
 /** Wszystkie sprawdzenia, które dotyczą tej belki, każde z pełnym tokiem obliczeń. */
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Accordion } from '@base-ui/react/accordion';
 import { BookOpen, ChartSpline, ChevronDown, GraduationCap, ListChecks, PencilRuler, Scale } from 'lucide-react';
 import { czyPozar, geometriaPrzekroju, sladPrzekroju, type Analiza, type Projekt, type Przekroj, type Sprawdzenie } from '@strzemie/silnik';
 import { pokazPole } from '../dane/cel.ts';
@@ -28,6 +27,7 @@ import { bezZapasu, relacja, zapiszPare } from './zapis.ts';
 import css from './obliczenia.module.css';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
 import { ZnakKsztaltu, ZnakPrzedzialow, ZnakPrzekroju, ZnakRdzenia, ZnakRys, ZnakStrzemienia } from '../ui/znaki.tsx';
+import { ListaZwijanych } from '../ui/Zwijane.tsx';
 
 /** Silnik liczy pożar do nośności, a na liście to osobne pytanie z własną normą. */
 type Grupa = Sprawdzenie['grupa'] | 'pozar';
@@ -51,7 +51,7 @@ export default function Obliczenia() {
   return (
     <div className={css.arkusz} ref={lista}>
       <h2 className="tylko-czytnik">Obliczenia</h2>
-      <Accordion.Root multiple value={otwarte} onValueChange={zmienOtwarte}>
+      <ListaZwijanych.Calosc multiple value={otwarte} onValueChange={zmienOtwarte}>
         {GRUPY.map((g) => {
           const wGrupie = dotycza.filter((s) => grupaSprawdzenia(s) === g);
           if (wGrupie.length === 0) return null;
@@ -63,7 +63,7 @@ export default function Obliczenia() {
           }
           return <section key={g} className={css.grupa}><h3 className={css.tytulGrupy}>{NAZWA_GRUPY[g]}</h3>{pozycje}</section>;
         })}
-      </Accordion.Root>
+      </ListaZwijanych.Calosc>
       <section className={css.grupa}>
         <div className={css.zapis}><h3 className={css.tytulGrupy}>Jak na studiach</h3><Oznaczenia /></div>
         <Zwiniete nazwa="Układ i reakcje" znak={Scale}><Rozpietosc projekt={projekt} /><Uklad wynik={wynik} nauka={nauka} onNauka={ustawNauke} /></Zwiniete>
@@ -116,9 +116,9 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
   const [wCzasie, pokazWCzasie] = useState(false);
   const ugiecie = /^sgu-ugiecie-(\d+)$/.exec(s.id);
   return (
-    <Accordion.Item value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
-      <Accordion.Header render={<h4 />}>
-        <Accordion.Trigger className={css.naglowek}>
+    <ListaZwijanych.Pozycja value={s.id} className={css.pozycja} data-status={s.status} data-sprawdzenie={s.id}>
+      <ListaZwijanych.Tytul render={<h4 />}>
+        <ListaZwijanych.Naglowek className={css.naglowek}>
           <span className={css.nazwa}>{nazwaWarunku(s)}</span>
           {naWierzchu ? <span className={css.opis}><Tekst>{s.opis}</Tekst> <span className={css.punkt}>{s.punkt}</span></span> : null}
           <span className={css.porownanie}>{para.wartosc} <i>{relacja(s.wartosc, s.granica, s.warunek)}</i> {para.granica}</span>
@@ -128,15 +128,15 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
             <span className={css.miernik}><span style={{ transform: `scaleX(${Number.isFinite(s.wytezenie) ? Math.min(Math.max(s.wytezenie, 0), 1) : 0})` }} /></span>
           </span>
           <ChevronDown size={16} className={css.strzalka} aria-hidden />
-        </Accordion.Trigger>
-      </Accordion.Header>
+        </ListaZwijanych.Naglowek>
+      </ListaZwijanych.Tytul>
       {zmiana ? (
         <div className={css.zmiana}>
           {zdecydowalo ? <p>{zdecydowalo.tekst}</p> : null}
           <Przycisk znak={ZNAK_GRUPY[zmiana.grupa]} onClick={() => pokazPole(zmiana)}>{zmiana.etykieta}</Przycisk>
         </div>
       ) : null}
-      <Accordion.Panel className={css.rozwiniecie}>
+      <ListaZwijanych.Tresc className={css.rozwiniecie}>
         <div className={css.tresc}>
           {naWierzchu ? null : <p className={css.podstawa}><Tekst>{bezZapasu(s.opis)}</Tekst> <span className={css.punkt}>{s.punkt}</span></p>}
           {przyjete(s, projekt).filter((q) => q.pole !== zdecydowalo?.pole).map((q) => (
@@ -150,8 +150,8 @@ function Pozycja({ s, projekt, analiza, nauka, onNauka }: PropsPozycji) {
           {ugiecie && wCzasie ? <WCzasie numer={Number(ugiecie[1])} /> : null}
           <Slad id={s.id} nauka={nauka} />
         </div>
-      </Accordion.Panel>
-    </Accordion.Item>
+      </ListaZwijanych.Tresc>
+    </ListaZwijanych.Pozycja>
   );
 }
 

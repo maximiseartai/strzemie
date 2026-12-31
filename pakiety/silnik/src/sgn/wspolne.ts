@@ -131,6 +131,12 @@ export function skladPretow(model: Model, sekcja: Sekcja, polozenie: GrupaPretow
   return [...ile].map(([srednica, liczba]) => ({ liczba, srednica })).sort((a, b) => b.srednica - a.srednica);
 }
 
+export function najwiecejPretow(model: Model, strona: Strona): Sklad {
+  const najpelniejsza = model.sekcje.reduce((a, b) => (polePretow(model, b, strona) > polePretow(model, a, strona) ? b : a));
+
+  return skladPretow(model, najpelniejsza, strona);
+}
+
 /**
  * Wysokość użyteczna: od krawędzi ściskanej do środka ciężkości głównych prętów strony rozciąganej, mm.
  * Pręty boczne pracują przy zginaniu, ale nie są pasem kratownicy, więc tu ich nie wliczamy. Bez prętów po tej stronie 0.

@@ -1,5 +1,6 @@
 /** To, co oddaje się na zajęciach: reakcje z równowagi, wzory w przedziałach i wymiarowanie. Oczekiwane liczby są policzone tutaj, na kartce. */
 import type { Page } from '@playwright/test';
+import { jestObok, teksty } from './lista.ts';
 import { dane, expect, otworzGrupe, otworzWidok, test, wpisz, zamknijGrupe } from './zaplecze.ts';
 
 /** Belka startowa: 6 m, ciężar własny 0,3·0,5·25, warstwy 8, użytkowe 10 kN/m i 30 kN w x = 2 m. */
@@ -100,7 +101,7 @@ test('zapis z ćwiczeń zmienia litery, zostawia liczby i jest pamiętany przez 
   await page.goto('/');
   await rozwin(page, 'Wymiarowanie na zginanie');
   const wybor = page.getByRole('group', { name: 'Oznaczenia w obliczeniach' });
-  const wyniki = async () => (await page.getByRole('listitem').getByRole('strong').allTextContents()).sort();
+  const wyniki = async () => (await teksty(page.getByRole('listitem').getByRole('strong'))).sort();
   const przed = await wyniki();
   await wybor.getByRole('button').last().click();
   await expect(krok(page, 'A zero, względny moment').getByRole('math').first()).toContainText('A0');
@@ -108,7 +109,7 @@ test('zapis z ćwiczeń zmienia litery, zostawia liczby i jest pamiętany przez 
   expect(await wyniki()).toEqual(przed);
   // Na telefonie cofanie jest w menu, więc tam wystarcza to, że liczby zostały.
   const cofnij = page.getByRole('button', { name: 'Cofnij' });
-  if (await cofnij.count() > 0) await expect(cofnij).toBeDisabled();
+  if (await jestObok(page.getByRole('banner'), cofnij)) await expect(cofnij).toBeDisabled();
   await page.reload();
   await rozwin(page, 'Wymiarowanie na zginanie');
   await expect(krok(page, 'A zero, względny moment')).toBeVisible();

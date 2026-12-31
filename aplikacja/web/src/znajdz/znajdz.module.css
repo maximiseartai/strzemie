@@ -3,40 +3,28 @@
 .pytanie,
 .narzucone {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   padding: 0 var(--brzeg);
 }
 .pytanie > p {
-  padding: var(--o-1) 0;
+  padding: var(--odstep-rzeczy) 0;
 }
 .narzucone {
-  padding-top: var(--o-4);
+  padding-top: var(--odstep-czesci);
 }
 .pola {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .dodatkowe {
-  padding-top: var(--o-2);
+  padding-top: var(--odstep-kontrolki);
 }
 .pola {
   justify-items: stretch;
-  padding-top: var(--o-3);
+  padding-top: var(--odstep-grupy);
 }
 .pola > button {
   justify-self: start;
-}
-.panel {
-  height: var(--collapsible-panel-height);
-  overflow: clip;
-  transition:
-    height 220ms var(--ease-out),
-    opacity 220ms var(--ease-out);
-}
-.panel[data-starting-style],
-.panel[data-ending-style] {
-  height: 0;
-  opacity: 0;
 }
 
 .suwak {
@@ -50,7 +38,6 @@
   background: transparent;
   cursor: grab;
   appearance: none;
-  touch-action: none;
 }
 .suwak input:active {
   cursor: grabbing;
@@ -85,7 +72,7 @@
 }
 
 .odpowiedz {
-  padding: var(--o-4) var(--brzeg);
+  padding: var(--odstep-czesci) var(--brzeg);
 }
 .zdanie {
   font-size: var(--t-3);
@@ -103,11 +90,11 @@
 .powod {
   display: grid;
   justify-items: start;
-  gap: var(--o-2);
-  margin-top: var(--o-2);
+  gap: var(--odstep-kontrolki);
+  margin-top: var(--odstep-kontrolki);
 }
 .powod > button {
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
 }
 .koszt {
   font-weight: 600;
@@ -115,7 +102,7 @@
 }
 .potwierdza {
   display: flex;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .potwierdza svg {
   flex-shrink: 0;
@@ -126,17 +113,17 @@
 .srodek {
   display: grid;
   grid-template-rows: auto minmax(16rem, 1fr) auto;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
   overflow-y: auto;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
   scrollbar-width: thin;
 }
 .gora {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 /* Pierwszy przegląd zwykle kończy się, zanim ten napis się pokaże. */
 .szukam {
@@ -156,16 +143,8 @@
 .licznik {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
   font-variant-numeric: tabular-nums;
-}
-.licznik button {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  text-decoration: underline;
-  text-decoration-color: color-mix(in oklab, var(--tekst) 50%, var(--tlo));
-  text-underline-offset: 0.25em;
 }
 
 /* Na telefonie pytanie i odpowiedź stoją nad chmurą, a ograniczenia pod nią. Wysokość przycina się palcem na samej chmurze. */
@@ -176,20 +155,15 @@
   /* Miejsce na odpowiedź jest stałe, więc chmura pod nią nie skacze, gdy zmieniają się pręty. */
   .odpowiedz {
     min-height: 17rem;
-    padding-block: var(--o-3);
+    padding-block: var(--odstep-grupy);
   }
   .srodek {
     grid-template-rows: auto 20rem auto;
     height: auto;
-    padding: 0 var(--brzeg) var(--o-3);
+    padding: 0 var(--brzeg) var(--odstep-grupy);
     overflow: visible;
   }
   .narzucone {
-    padding-block: 0 var(--o-4);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .panel {
-    transition: opacity 200ms ease;
+    padding-block: 0 var(--odstep-czesci);
   }
 }

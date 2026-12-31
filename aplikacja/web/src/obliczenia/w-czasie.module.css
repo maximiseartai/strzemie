@@ -3,7 +3,7 @@
   grid-template-columns: minmax(0, 1fr);
   justify-items: start;
   align-content: start;
-  margin-bottom: var(--o-3);
+  margin-bottom: var(--odstep-grupy);
 }
 .wCzasie > div,
 .wykres {
@@ -57,12 +57,12 @@
 }
 .dopisek {
   max-width: 60ch;
-  margin-top: var(--o-2);
+  margin-top: var(--odstep-kontrolki);
   color: var(--tekst-2);
 }
 .zalozenia {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   max-width: 60ch;
   margin: 0;
   padding: 0;

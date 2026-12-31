@@ -2,8 +2,17 @@
  * Oddziaływania i ich współczynniki wg PN-EN 1990 z załącznikiem krajowym PL.
  * Kombinacje biorą gamma z `projekt.parametry`, bo użytkownik może je zmienić. Tu są wartości normowe.
  */
-import { PARAMETRY_PL } from '../domyslne.ts';
-import type { IdOddzialywania } from '../schemat.ts';
+import type { IdOddzialywania, Parametry } from '../schemat.ts';
+
+export const ID_CIEZARU_WLASNEGO = 'ciezar-wlasny';
+
+export const ID_OSIADANIA = 'osiadanie';
+
+export const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
+
+export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>;
+
+export const KOMBINACJA_PL: ParametryKombinacji = { kombinacja: '6.10ab', gammaGsup: 1.35, gammaGinf: 1, gammaQ: 1.5, ksi: 0.85, szachownica: true };
 
 export interface Psi {
   /** Wartość kombinacyjna. */
@@ -26,7 +35,7 @@ export type Oddzialywanie =
   | (Wspolne & { grupa: GrupaZmienna; psi: Psi })
   | (Wspolne & { grupa: 'stale' | 'wyjatkowe'; psi: null });
 
-const Q = { niekorzystne: PARAMETRY_PL.gammaQ, korzystne: 0 };
+const Q = { niekorzystne: KOMBINACJA_PL.gammaQ, korzystne: 0 };
 
 const zmienne = (grupa: GrupaZmienna, nazwa: string, psi0: number, psi1: number, psi2: number): Oddzialywanie =>
   ({ nazwa, grupa, gamma: Q, psi: { psi0, psi1, psi2 } });
@@ -36,7 +45,7 @@ const zmienne = (grupa: GrupaZmienna, nazwa: string, psi0: number, psi1: number,
  * razem są jednym oddziaływaniem, gdy działają ze śniegiem lub wiatrem.
  */
 export const TABELA_ODDZIALYWAN: Record<IdOddzialywania, Oddzialywanie> = {
-  G: { nazwa: 'Stałe', grupa: 'stale', gamma: { niekorzystne: PARAMETRY_PL.gammaGsup, korzystne: PARAMETRY_PL.gammaGinf }, psi: null },
+  G: { nazwa: 'Stałe', grupa: 'stale', gamma: { niekorzystne: KOMBINACJA_PL.gammaGsup, korzystne: KOMBINACJA_PL.gammaGinf }, psi: null },
   A: zmienne('uzytkowe', 'Użytkowe A: mieszkania', 0.7, 0.5, 0.3),
   B: zmienne('uzytkowe', 'Użytkowe B: biura', 0.7, 0.5, 0.3),
   C: zmienne('uzytkowe', 'Użytkowe C: miejsca zebrań', 0.7, 0.7, 0.6),

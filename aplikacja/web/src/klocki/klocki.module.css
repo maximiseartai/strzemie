@@ -6,8 +6,8 @@
 .panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-3);
-  padding: var(--o-3) var(--brzeg) 0;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--brzeg) 0;
 }
 .panel > * {
   min-width: 0;
@@ -23,13 +23,13 @@
 .grupa {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   min-width: 0;
   padding: 0;
   border: 0;
 }
 .grupa legend {
-  padding: 0 0 var(--o-1);
+  padding: 0 0 var(--odstep-rzeczy);
   font-weight: 600;
 }
 .grupa > p:empty {
@@ -54,7 +54,7 @@
 .zBelki span {
   display: inline-flex;
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 /* Reguły kafelków kształtu malują każdą ścieżkę, a ten znak jest tylko kreską. */
 .kafelek span svg path,
@@ -66,7 +66,7 @@
 .punkty {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -74,7 +74,7 @@
 .wiersz {
   display: flex;
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   width: 100%;
   min-height: var(--cel);
   padding: 0;
@@ -110,8 +110,8 @@
   scroll-margin: 1rem 0;
 }
 .element[data-zaznaczony] {
-  margin: 0 calc(-1 * var(--o-2));
-  padding: var(--o-1) var(--o-2) var(--o-2);
+  margin: 0 calc(-1 * var(--odstep-kontrolki));
+  padding: var(--odstep-rzeczy) var(--odstep-kontrolki) var(--odstep-kontrolki);
   border-radius: var(--r);
   background: color-mix(in oklab, var(--chwyt) 5%, var(--tlo));
 }
@@ -121,16 +121,16 @@
 .pola {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .element .pola > :last-child {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
 }
 .punkty li {
   display: grid;
   grid-template-columns: var(--znak) minmax(0, 1fr) minmax(0, 1fr) var(--cel);
   align-items: center;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 
 /* ---- Środek ---- */
@@ -141,17 +141,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   height: 100%;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--o-3) var(--brzeg) var(--o-5);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
   scrollbar-width: thin;
 }
 .gora {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 19rem;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
 }
 .gora:not(:has(> .kolumna)) {
   grid-template-columns: minmax(0, 1fr);
@@ -172,21 +172,21 @@
 .liczby {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-4);
-  padding: var(--o-4) var(--brzeg) var(--o-5);
+  gap: var(--odstep-czesci);
+  padding: var(--odstep-grupy) var(--brzeg) var(--odstep-konca);
 }
 .obok {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
 }
 .uwagi {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .wklad {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   max-width: 72rem;
 }
 /* Szeroka tabela przewija się w swoim miejscu, a nie razem ze stroną. */
@@ -220,7 +220,7 @@
 .sposob {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .sposob > :first-child {
   flex: 0 1 22rem;
@@ -250,13 +250,13 @@
   display: grid;
   grid-template-columns: minmax(0, 22rem) minmax(0, 26rem);
   align-items: start;
-  gap: var(--o-3) var(--o-4);
+  gap: var(--odstep-grupy) var(--odstep-czesci);
 }
 .cienkie {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
-  padding-top: var(--o-3);
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-grupy);
   overflow-x: auto;
 }
 .cienkie h3 {
@@ -265,9 +265,9 @@
 .odwrotnie {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--o-2);
-  padding-top: var(--o-3);
-  border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  gap: var(--odstep-kontrolki);
+  padding-top: var(--odstep-grupy);
+  border-top: var(--linia);
 }
 .odwrotnie > .grupa {
   max-width: 24rem;
@@ -276,7 +276,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 13rem);
   align-items: center;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .podparcie > span {
   color: var(--tekst-2);
@@ -331,9 +331,9 @@
 .zBliska {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
 }
-.waska {
+table.waska {
   width: 12rem;
   height: max-content;
 }
@@ -343,7 +343,7 @@
 
 /* ---- Plansza ---- */
 
-.plansza {
+svg.plansza {
   overflow: hidden;
 }
 .klocek {
@@ -460,7 +460,7 @@
   .dokument {
     height: auto;
     overflow: visible;
-    padding: var(--o-3) var(--brzeg) 0;
+    padding: var(--odstep-grupy) var(--brzeg) 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {

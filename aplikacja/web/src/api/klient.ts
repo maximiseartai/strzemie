@@ -120,5 +120,5 @@ export function trescZTekstu(tekst: string): SprawdzonaTresc {
 }
 
 /** Nazwa pliku bez znaków, których nie przyjmie Windows. */
-export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'pdf'): string =>
+export const nazwaPliku = (nazwa: string, rozszerzenie: 'json' | 'csv' | 'dxf' | 'pdf' | 'str' | 'xlsx'): string =>
   `${nazwa.replace(/[\\/:*?"<>|\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').replace(/[. ]+$/, '').trim() || 'belka'}.${rozszerzenie}`;

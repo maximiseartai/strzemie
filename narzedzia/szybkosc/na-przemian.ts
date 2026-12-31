@@ -1,0 +1,118 @@
+import type { PracaDoZmierzenia } from '../../pakiety/silnik/testy/szybkosc.ts';
+import { mediana } from './rozstrzygnij.ts';
+
+const PORCJA_MS = 2;
+
+const ROZGRZEWKA = { ile: 20, ms: 200, najwyzejMs: 500 };
+
+const POMIAR = { ile: 8, ms: 300, najwyzejMs: 800 };
+
+const NAJMNIEJ_POWTORZEN = 3;
+
+function potrzebaWiecej(zrobione: number, zuzyteMs: number, najmniej: number, { ile, ms, najwyzejMs }: { readonly ile: number; readonly ms: number; readonly najwyzejMs: number }): boolean {
+  return zrobione < najmniej || (zuzyteMs < najwyzejMs && (zrobione < ile || zuzyteMs < ms));
+}
+
+export interface Wersja {
+  readonly praca: PracaDoZmierzenia;
+  readonly sztucznieWolniejszaOCzesc: number;
+}
+
+export interface Zegar {
+  readonly teraz: () => number;
+  readonly zajmij: (ms: number) => void;
+}
+
+export interface WynikNaPrzemian {
+  readonly spowolnienie: number;
+  readonly najkrotszeKandydata: readonly (readonly [przypadek: number, ms: number])[];
+}
+
+function procesorMs(): number {
+  const { user, system } = process.threadCpuUsage();
+
+  return (user + system) / 1000;
+}
+
+const ZEGAR_PROCESORA: Zegar = {
+  teraz: procesorMs,
+  zajmij: (ms) => {
+    const koniec = procesorMs() + ms;
+
+    while (procesorMs() < koniec) {
+      Math.cbrt(koniec);
+    }
+  },
+};
+
+function zmierz({ praca, sztucznieWolniejszaOCzesc }: Wersja, nr: number, { teraz, zajmij }: Zegar): number {
+  praca.przed?.(nr);
+
+  const start = teraz();
+
+  praca.praca(nr);
+
+  if (sztucznieWolniejszaOCzesc > 0) {
+    zajmij(sztucznieWolniejszaOCzesc * (teraz() - start));
+  }
+
+  return teraz() - start;
+}
+
+function rozgrzej(wersja: Wersja, przypadki: number, zegar: Zegar): number {
+  let zuzyte = 0;
+
+  let najkrotszy = Number.POSITIVE_INFINITY;
+
+  for (let nr = 0; potrzebaWiecej(nr, zuzyte, Math.max(NAJMNIEJ_POWTORZEN, 2 * przypadki), ROZGRZEWKA); nr++) {
+    const ms = zmierz(wersja, nr, zegar);
+
+    zuzyte += ms;
+    najkrotszy = Math.min(najkrotszy, ms);
+  }
+
+  return najkrotszy;
+}
+
+export function zmierzNaPrzemian(dawna: Wersja, kandydat: Wersja, przypadki: number, kandydatPierwszy: boolean, zegar = ZEGAR_PROCESORA): WynikNaPrzemian {
+  const [pierwsza, druga] = kandydatPierwszy ? [kandydat, dawna] : [dawna, kandydat];
+
+  const ile = Math.max(1, Math.round(PORCJA_MS / Math.min(rozgrzej(pierwsza, przypadki, zegar), rozgrzej(druga, przypadki, zegar))));
+
+  const najmniejCzworek = Math.max(NAJMNIEJ_POWTORZEN, przypadki);
+
+  const stosunki: number[] = [];
+
+  const najkrotsze = new Map<number, number>();
+
+  let zmierzoneMs = 0;
+
+  for (let nr = 0; potrzebaWiecej(stosunki.length, zmierzoneMs, najmniejCzworek, POMIAR); nr += 2 * ile) {
+    let dawnaMs = 0;
+
+    let kandydatMs = 0;
+
+    for (const [wersja, numer] of [
+      [pierwsza, nr],
+      [druga, nr],
+      [druga, nr + ile],
+      [pierwsza, nr + ile],
+    ] as const) {
+      for (let i = numer; i < numer + ile; i++) {
+        const ms = zmierz(wersja, i, zegar);
+
+        if (wersja === kandydat) {
+          kandydatMs += ms;
+          najkrotsze.set(i % przypadki, Math.min(najkrotsze.get(i % przypadki) ?? Number.POSITIVE_INFINITY, ms));
+        } else {
+          dawnaMs += ms;
+        }
+      }
+    }
+
+    zmierzoneMs += dawnaMs + kandydatMs;
+    stosunki.push(kandydatMs / dawnaMs);
+  }
+
+  return { spowolnienie: mediana(stosunki) - 1, najkrotszeKandydata: [...najkrotsze] };
+}

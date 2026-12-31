@@ -4,8 +4,10 @@
  * Siły w stacjach podwojonych: pierwszy element to wartość z lewej, drugi z prawej. Na końcach belki wartości są
  * wewnętrzne, więc V przy podporze skrajnej to reakcja, a nie zero.
  */
+import { ID_CIEZARU_WLASNEGO, ID_OSIADANIA } from '../dane/oddzialywania.ts';
 import { zaokraglijX, type Model } from '../model.ts';
-import { obrotBelki, sinCos, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
+import { sinCos } from '../przekroj/kat.ts';
+import { obrotBelki, skladowe, type Plaszczyzna } from '../przekroj/kierunek.ts';
 import type { IdOddzialywania, Obciazenie } from '../schemat.ts';
 import type { Reakcja, RuchPodpor, SilyWewnetrzne, Tablica } from '../wyniki.ts';
 import { dodajLiniowe, dodajMoment, dodajMomentRozlozony, dodajSile, domknij, nowePole, pulaTablic, type Pole } from './pole.ts';
@@ -17,9 +19,6 @@ import { silaPodluzna } from './wzdluz.ts';
 import { przygotujZgodnosc, uzgodnij, type Zgodnosc } from './zgodnosc.ts';
 
 export type { BladStatyki, WynikStatyki } from './uklad.ts';
-
-export const ID_CIEZARU_WLASNEGO = 'ciezar-wlasny';
-export const ID_OSIADANIA = 'osiadanie';
 
 /** Współczynnik rozszerzalności cieplnej betonu wg 3.1.3(5), 1/°C. */
 const ALFA_T = 10e-6;
@@ -47,6 +46,7 @@ export interface Przypadek extends StanSprezysty {
   /** Id obciążenia z projektu albo `ID_CIEZARU_WLASNEGO` lub `ID_OSIADANIA`. */
   idObciazenia: string;
   dzialanie: IdOddzialywania;
+  osiadanie?: true;
   /** Numer części belki między podporami, od lewej, licząc wsporniki. null = działa na całą belkę naraz. */
   przeslo: number | null;
   /**
@@ -94,11 +94,13 @@ export function przypadkiPodstawowe(model: Model): WynikStatyki<Przypadek[]> {
   });
   return {
     ok: true,
-    wartosc: definicje.map(({ idObciazenia, dzialanie, przeslo, polozenie, zwrot, lustro }, k) => {
+    wartosc: definicje.map(({ idObciazenia, dzialanie, przeslo, polozenie, zwrot, lustro, osiadanie }, k) => {
       const { sily, ugiecie, ugiecieBok, reakcje } = stany[k]!;
       const p: Przypadek = { idObciazenia, dzialanie, przeslo, polozenie, sily, ugiecie, reakcje };
       if (ugiecieBok !== undefined) p.ugiecieBok = ugiecieBok;
       if (zwrot) p.zwrot = zwrot;
+
+      if (osiadanie) p.osiadanie = osiadanie;
       if (lustro) p.lustro = lustro;
       return p;
     }),
@@ -179,7 +181,7 @@ export function przypadkiRownowagi(model: Model, przypadki: readonly Przypadek[]
   const EI = model.beton.Ecm * model.geometria.I * 1e-9;
   const rozwiaz = solver(model, uklad.wartosc, new Float64Array(model.x.length).fill(1 / EI));
   return definicje.flatMap((d, k): Przypadek[] => {
-    if (d.dzialanie !== 'G' || d.idObciazenia === ID_OSIADANIA) return [przypadki[k]!];
+    if (d.dzialanie !== 'G' || d.osiadanie) return [przypadki[k]!];
     return zginanie.przesla.flatMap((_, przeslo): Przypadek[] => {
       const czesc = wPrzesle(zginanie, przeslo, d);
       if (pusta(czesc)) return [];
@@ -320,6 +322,7 @@ interface Kierunki {
 interface Definicja extends Kierunki {
   idObciazenia: string;
   dzialanie: IdOddzialywania;
+  osiadanie?: true;
   przeslo: number | null;
   polozenie: number | null;
   zwrot?: 1 | -1;
@@ -386,7 +389,7 @@ function zdefiniujPrzypadki(model: Model, podzial: Podzial): Definicja[] {
   const definicje: Definicja[] = [{ idObciazenia: ID_CIEZARU_WLASNEGO, dzialanie: 'G', przeslo: null, polozenie: null, ...ciezarWlasny(model) }];
   if (projekt.belka.podpory.some((p) => p.osiadanie !== 0)) {
     definicje.push({
-      idObciazenia: ID_OSIADANIA, dzialanie: 'G', przeslo: null, polozenie: null, skladniki: [{ typ: 'osiadanie' }],
+      idObciazenia: ID_OSIADANIA, dzialanie: 'G', osiadanie: true, przeslo: null, polozenie: null, skladniki: [{ typ: 'osiadanie' }],
       ...(wObrocie.bok !== 0 && { bok: [{ typ: 'osiadanie' }] }),
     });
   }

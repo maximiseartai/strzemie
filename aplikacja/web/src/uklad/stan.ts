@@ -3,10 +3,13 @@ import { create } from 'zustand';
 import type { StanKombinacji } from '@strzemie/silnik';
 import type { KombinacjaRamy, Uklad } from '@strzemie/uklady';
 import type { IdWidoku } from '../scena/kadr.ts';
+import type { Wzgledem } from './kierunki.ts';
 import type { IdKierunku, Os, Punkt, Skrzyzowanie } from './model.ts';
+import type { OsieKonstrukcyjne } from './osie.ts';
 import type { NowaPodpora } from './podpory.ts';
 import type { IdZaczatku } from './zaczatki.ts';
 import type { Wielkosc, Wskazane } from './obwiednia.ts';
+import { przyjmujeSily } from './wymuszenia.ts';
 
 export type Narzedzie = 'pret' | 'podpora' | 'przegub' | 'sila' | 'rozlozone' | 'moment';
 
@@ -24,10 +27,19 @@ export function coWidac(u: Pick<Uklad, 'obwiednia' | 'przypadki'>, pokaz: Pokaz 
 }
 
 /** Schemat, na który idzie nowe obciążenie: ten, na który ktoś patrzy. Rama bez obwiedni nie dzieli obciążeń na schematy ręką użytkownika. */
-export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
+export function ogladanySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki'>): string | undefined {
   const co = coWidac(u, rysowanie().pokaz);
-  if (typeof co === 'object') return co.schemat;
-  return u.obwiednia ? (u.przypadki.find((p) => p.dzialanie !== 'G') ?? u.przypadki.find((p) => !p.ciezarWlasny))?.id : undefined;
+
+  return typeof co === 'object' ? co.schemat : undefined;
+}
+
+export function naKtorySchemat(u: Pick<Uklad, 'obwiednia' | 'przypadki' | 'obciazenia'>): string | undefined {
+  const ogladany = ogladanySchemat(u);
+  const doSil = u.przypadki.filter((p) => przyjmujeSily(u, p));
+
+  if (doSil.some((p) => p.id === ogladany)) return ogladany;
+
+  return u.obwiednia ? (doSil.find((p) => p.dzialanie !== 'G') ?? doSil.find((p) => !p.ciezarWlasny))?.id : undefined;
 }
 
 /** Miejsce, w którym wyląduje koniec pręta, i to, do czego się przyciągnął. */
@@ -40,11 +52,12 @@ export interface Cel extends Punkt {
   os?: Os;
   /** Współrzędne wspólne z innym węzłem. */
   rowno?: Partial<Punkt>;
+  wzgledem?: Wzgledem;
 }
 
 /** Pole z liczbą, które stoi na rysunku. */
 export interface Wpis {
-  rodzaj: 'dlugosc' | 'wymiar' | 'wartosc';
+  rodzaj: 'dlugosc' | 'miejsce' | 'wymiar' | 'wartosc';
   /** Do którego pola prowadzi Tab. */
   klucz: string;
   x: number;
@@ -75,6 +88,9 @@ interface Rysowanie {
   poziom: Punkt;
   /** Pusta kartka nie ma prętów, po których dałoby się poznać kratownicę. */
   kratownica: boolean;
+  profil: string | null;
+  materialJakRama: boolean;
+  osie: OsieKonstrukcyjne | null;
   podpora: NowaPodpora;
   sila: { P: number; kierunek: IdKierunku };
   rozlozone: { q: number; kierunek: IdKierunku };
@@ -85,6 +101,7 @@ interface Rysowanie {
   pokaz: Pokaz | null;
   /** Z których kombinacji jest obwiednia. */
   stanObwiedni: StanKombinacji;
+  tabela: boolean;
   /** Miejsce na wykresie obwiedni pod kursorem albo palcem. null = największa wartość w ramie. */
   wskazane: Wskazane | null;
   /** Kombinacja komórki zestawienia, na której stoi kursor albo fokus. */
@@ -100,14 +117,15 @@ interface Rysowanie {
   ciagnie: 'wezel' | 'pret' | null;
   /** Gotowa konstrukcja z polami. Pola znikają przy pierwszej zmianie na rysunku. */
   zaczatek: { id: IdZaczatku; wartosci: Record<string, number | string>; uklad: Uklad } | null;
+  zapowiedz: Uklad | null;
   /** Pręt, do którego obraz właśnie podjeżdża, zanim otworzy się jak belka. */
   otwierany: string | null;
 }
 
 const NA_START: Rysowanie = {
-  narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false,
-  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', wskazane: null, zTabeli: null, widok: 'bok',
-  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null,
+  narzedzie: null, zaznaczone: null, od: null, cel: null, kursor: null, strzalka: null, ramka: null, blokada: null, plaszczyzna: null, poziom: { x: 0, y: 0, z: 0 }, kratownica: false, profil: null, materialJakRama: true, osie: null,
+  podpora: { rodzaj: 'przegubowaNieprzesuwna', kat: 0, wBok: false }, sila: { P: 10, kierunek: 'dol' }, rozlozone: { q: 10, kierunek: 'dol' }, moment: 10, kolory: 'M', wykres: null, pokaz: null, stanObwiedni: 'sgn', tabela: false, wskazane: null, zTabeli: null, widok: 'bok',
+  otwarte: null, wpis: null, ostatni: null, skala: 1, ciagnie: null, zaczatek: null, otwierany: null, zapowiedz: null,
 };
 /** Obwiednia stoi na jasnych prętach, bo kolor i krzywa mówiłyby dwa razy to samo jedno na drugim. */
 export const Z_OBWIEDNIA = { wykres: 'M', kolory: null } as const satisfies Partial<Rysowanie>;
@@ -118,6 +136,13 @@ export const ustaw = (z: Partial<Rysowanie>): void => useRysowanie.setState(z);
 export const odNowa = (z: Partial<Rysowanie> = {}): void => useRysowanie.setState(({ skala }) => ({ ...NA_START, skala, ...z }));
 
 export const zaznacz = (zaznaczone: Zaznaczenie | null): void => ustaw({ zaznaczone });
+
+export function pokazObciazenie(u: Uklad, id: string): void {
+  const { przypadek } = u.obciazenia.find((o) => o.id === id)!;
+
+  ustaw({ zaznaczone: { co: 'obciazenie', ids: [id] }, ...(u.obwiednia && { pokaz: { schemat: przypadek } }) });
+}
+
 export const jestZaznaczone = (z: Zaznaczenie | null, co: Zaznaczenie['co'], id: string): boolean => z?.co === co && (z.ids as readonly string[]).includes(id);
 /** Kończy ciąg prętów. */
 export const odlozPioro = (): void => ustaw({ od: null, cel: null, blokada: null });

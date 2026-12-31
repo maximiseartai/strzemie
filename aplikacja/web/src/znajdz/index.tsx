@@ -7,6 +7,7 @@ import { analizaProjektu } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
 import { useWidok } from '../stan/widok.ts';
 import { Pusto, Segmenty } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import Najlepsze from './Najlepsze.tsx';
 import Odpowiedz from './Odpowiedz.tsx';
 import { ocenaWariantu, odrzucona, usePrzeglad, useUstalone, type Przeglad } from './praca.ts';
@@ -64,7 +65,7 @@ function Licznik({ przeglad: { przekroje, ms }, ograniczenia }: { przeglad: Prze
   const dobre = useMemo(() => przekroje.reduce((s, p) => s + (miesciSie(p, ograniczenia) ? p.dobre : 0), 0), [przekroje, ograniczenia]);
   return (
     <p className={css.licznik}>
-      <span><button type="button" onClick={() => useWidok.setState({ strona: 'algorytm' })}>Szybki algorytm</button> {policzone > 0 ? 'policzył' : 'odrzucił'} <b>{zapis(policzone > 0 ? policzone : przejrzane, 0)}</b> belek w <b>{zapis(ms / 1000, ms < 10 ? 3 : 2)}{'\u202f'}s</b></span>
+      <span><Odnosnik onClick={() => useWidok.setState({ strona: 'algorytm' })}>Szybki algorytm</Odnosnik> {policzone > 0 ? 'policzył' : 'odrzucił'} <b>{zapis(policzone > 0 ? policzone : przejrzane, 0)}</b> belek w <b>{zapis(ms / 1000, ms < 10 ? 3 : 2)}{'\u202f'}s</b></span>
       <span>Wystarcza <b>{zapis(dobre, 0)}</b></span>
     </p>
   );

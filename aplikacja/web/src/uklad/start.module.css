@@ -2,9 +2,9 @@
   display: grid;
   align-content: center;
   justify-items: center;
-  gap: var(--o-5);
+  gap: var(--odstep-konca);
   min-height: 0;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
   overflow: auto;
 }
 .start h1 {
@@ -16,19 +16,19 @@
 .karty {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   width: 100%;
   max-width: 66rem;
 }
 .karta {
   display: grid;
   justify-items: center;
-  gap: var(--o-1);
-  padding: var(--o-3) var(--o-2);
+  gap: var(--odstep-rzeczy);
+  padding: var(--odstep-grupy) var(--odstep-kontrolki);
   border: 0;
   border-radius: var(--r);
   background: var(--tlo);
-  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tekst) 15%, var(--tlo));
+  box-shadow: var(--ramka);
   transition:
     transform var(--czas-nacisk) var(--ease-out),
     box-shadow 120ms ease;
@@ -75,21 +75,21 @@
 
 @media (hover: hover) and (pointer: fine) {
   .karta:hover {
-    box-shadow: inset 0 0 0 1px var(--tekst);
+    box-shadow: var(--ramka-wskazana);
   }
 }
 @media (max-width: 47.99em) {
   .start {
     align-content: start;
-    gap: var(--o-4);
-    padding: var(--o-3);
+    gap: var(--odstep-czesci);
+    padding: var(--odstep-grupy);
   }
   .karty {
     grid-template-columns: 1fr 1fr;
-    gap: var(--o-2);
+    gap: var(--odstep-kontrolki);
   }
   .karta {
-    padding: var(--o-2);
+    padding: var(--odstep-kontrolki);
   }
 }
 @media (prefers-reduced-motion: reduce) {

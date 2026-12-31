@@ -4,11 +4,12 @@ import { jestSamymSlupem, slupNaEkranie, useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { wrocDoRamy } from './otworz.ts';
-import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
+import { patrz } from './patrz.ts';
+import { otworzGrupe, useStanSlupa, type GrupaSlupa } from './stan.ts';
+import { wPolu } from '../ui/w-polu.ts';
 
 const GRUPA: Partial<Record<string, GrupaSlupa>> = { d: 'wysokosc', b: 'wysokosc', k: 'ksztalt', p: 'ksztalt', m: 'materialy', z: 'zbrojenie', o: 'sily' };
 const KIERUNEK: Partial<Record<string, IdWidoku>> = { Digit0: 'start', Digit1: 'bok', Digit2: 'przod', Digit3: 'gora' };
-const wPolu = (cel: EventTarget | null): boolean => cel instanceof Element && cel.closest('input:not([type="checkbox"], [type="radio"], [type="range"]), textarea, select, [role="combobox"], [role="listbox"], [role="menu"], [role="dialog"]') !== null;
 
 function klawisz(e: KeyboardEvent): void {
   const stan = useUklad.getState();
@@ -25,7 +26,7 @@ function klawisz(e: KeyboardEvent): void {
   }
   const kierunek = e.shiftKey ? undefined : KIERUNEK[e.code];
   if (kierunek && useWidok.getState().widok === '3d') {
-    ustawStan({ widok: kierunek });
+    patrz(kierunek);
     return zrobione();
   }
   const grupa = GRUPA[e.key.toLowerCase()];

@@ -1,26 +1,36 @@
 .wykresy {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   height: 100%;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 .naglowek {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--o-2) var(--o-4);
+  gap: var(--odstep-kontrolki) var(--odstep-czesci);
 }
 .naglowek p {
   max-width: 60ch;
 }
 .pole {
   display: flex;
-  gap: var(--o-4);
+  gap: var(--odstep-czesci);
   min-width: 0;
   min-height: 0;
   overflow: hidden;
+}
+@media (min-width: 48em) {
+  .wykresy[data-pietrami] {
+    grid-template-rows: auto auto;
+    overflow: auto;
+  }
+  .wykresy[data-pietrami] .pole {
+    display: grid;
+    overflow: visible;
+  }
 }
 .pole figure {
   margin: 0;

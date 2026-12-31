@@ -12,6 +12,7 @@ import { nazwaWarunku, przekroczone } from '../powloka/werdykt.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useAnaliza } from '../stan/analiza.ts';
 import { useProjekt } from '../stan/projekt.ts';
+import { useUklad } from '../stan/uklad.ts';
 import { otworzGrupe, pokazObliczenia, useWidok } from '../stan/widok.ts';
 import { Dodaj, Przycisk, Przyciski } from '../ui/index.tsx';
 import css from './prety.module.css';
@@ -52,6 +53,7 @@ export default function Prety() {
 function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<WynikAnalizy, { ok: true }>; wykaz: Wykaz }) {
   const [{ nr, grupa }, wskaz] = useState<{ nr: number | null; grupa: number | null }>({ nr: null, grupa: null });
   const [druk, ustawDruk] = useState(false);
+  const slupy = useUklad((s) => s.pret?.slupy);
   const [ref, szerokosc] = useSzerokosc(900);
   const przekroje = useMemo(() => roznePrzekroje(wynik.model), [wynik]);
   const wskazywanie = { nr, onWskaz: (nowy: number | null, indeksGrupy?: number) => wskaz({ nr: nowy, grupa: nowy === null ? null : indeksGrupy ?? null }) };
@@ -62,7 +64,7 @@ function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<W
         <h1 className={css.zdanie}>{zapis(wykaz.masa, 0)} kg stali</h1>
         <Przyciski>
           <Przycisk znak={Printer} wariant="glowny" onClick={() => ustawDruk(true)}>Drukuj rysunek</Przycisk>
-          <Przycisk znak={Download} onClick={() => pobierzPlik(rysunekDxf(projekt, wynik), 'application/dxf', nazwaPliku(projekt.nazwa, 'dxf'))}>Pobierz DXF</Przycisk>
+          <Przycisk znak={Download} onClick={() => pobierzPlik(rysunekDxf(projekt, wynik, slupy), 'application/dxf', nazwaPliku(projekt.nazwa, 'dxf'))}>Pobierz DXF</Przycisk>
         </Przyciski>
         <dl className={css.sumy}>
           {wykaz.sumy.map((s) => <div key={`${s.gatunek}/${s.srednica}`}><dt>⌀{s.srednica}{jednaStal ? '' : ` ${s.gatunek}`}</dt><dd>{zapis(s.masa, 1)} kg</dd></div>)}
@@ -79,7 +81,7 @@ function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<W
     >
       <div className={css.arkusz}>
         <div ref={ref}>
-          <Arkusz wynik={wynik} wykaz={wykaz} szerokosc={szerokosc} przekroje={przekroje} wskazywanie={wskazywanie} grupa={grupa} />
+          <Arkusz wynik={wynik} wykaz={wykaz} szerokosc={szerokosc} przekroje={przekroje} slupy={slupy} wskazywanie={wskazywanie} grupa={grupa} />
         </div>
         <div className={css.dol} data-wiele={przekroje.length > 2 || undefined}>
           <div className={css.przekroje}>
@@ -88,7 +90,7 @@ function Rysunek({ projekt, wynik, wykaz }: { projekt: Projekt; wynik: Extract<W
           <Tabela wykaz={wykaz} wskazywanie={wskazywanie} />
         </div>
       </div>
-      {druk ? <Wydruk wynik={wynik} wykaz={wykaz} przekroje={przekroje} onZamknij={() => ustawDruk(false)} /> : null}
+      {druk ? <Wydruk wynik={wynik} wykaz={wykaz} przekroje={przekroje} slupy={slupy} onZamknij={() => ustawDruk(false)} /> : null}
     </ZPaskami>
   );
 }

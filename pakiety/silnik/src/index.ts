@@ -7,6 +7,12 @@ export {
 
 export type * from './wyniki.ts';
 
+export type { Krok as KrokRachunku, Sprawdzenie as SprawdzenieRachunku } from './wyniki.ts';
+
+export {
+  NORMY, wgNormy, Z_MECHANIKI, zeZrodlem, type IdNormy, type KrokZeZrodlem as Krok, type SprawdzenieZeZrodlem as Sprawdzenie, type ZeZrodlem, type Zrodlo,
+} from './normy.ts';
+
 export * from './materialy.ts';
 
 export * from './model.ts';
@@ -76,7 +82,11 @@ export * from './statyka/belka.ts';
 
 export * from './statyka/kombinacje.ts';
 
+export { JEDNAKOWA, type GrupaTrwania, type WagaKombinacji } from './statyka/trwanie.ts';
+
 export * from './dane/oddzialywania.ts';
+
+export { NORMA_MATERIALU, type Drewno, type MaterialElementu, type RodzajMaterialu, type StalKonstrukcyjna, type Zelbet } from './dane/material.ts';
 
 export * from './dane/przyklady.ts';
 
@@ -107,11 +117,14 @@ export { oparcieWModelu, oparcieWPlycie, oparcieWProjekcie, type Oparcie } from 
 
 export { rozpietosciPrzesel, type RozpietoscPrzesla } from './statyka/rozpietosc.ts';
 
+export { silyZTablic, wspolczynnikiTablic, type SilyZTablic, type WierszTablic } from './statyka/tablice.ts';
+
+
 export { ukladKrokami, type UkladKrokami } from './statyka/reakcje-krokami.ts';
 
-export type { Sklad } from './sgn/wspolne.ts';
+export { najwiecejPretow, type Sklad } from './sgn/wspolne.ts';
 
-export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type Wymiarowanie } from './sgn/wymiarowanie.ts';
+export { bezWymiarowania, miejscaWymiarowania, wymiarujZginanie, zginaWBok, type DanaWymiarowania, type MiejsceWymiarowania, type Podejscie, type SilyWMiejscu, type Wymiarowanie } from './sgn/wymiarowanie.ts';
 
 export {
   bezProjektuStrzemion, zaprojektujStrzemiona, type MiejsceScinania, type ProjektStrzemion, type StanStrzemion, type WymiarowanieScinania,
@@ -120,6 +133,10 @@ export {
 export {
   bezWymiarowWstepnych, momentDoWymiarow, propozycjeWymiarow, PROPORCJA, RO_EKONOMICZNE, wymiaryWstepne, type WymiaryWstepne,
 } from './sgn/wymiary-wstepne.ts';
+
+export { plytaWstepna, slupWstepny, stopaWstepna, type PlytaWstepna, type WymiarWstepny } from './sgn/elementy-wstepne.ts';
+
+export { momentWstepny, zastepczeRownomierne, type MomentWstepny, type ObciazenieWstepne } from './sgn/moment-wstepny.ts';
 
 export { rozrysujPrety, type KoniecGrupy, type PoziomNosnosci, type Rozrysowanie } from './sgn/rozrysowanie.ts';
 
@@ -172,11 +189,29 @@ export type { Element } from './dobor/elementy.ts';
 
 export { miejscaStrzemion, rozstawione, type MiejscaStrzemion } from './strzemiona.ts';
 
-export { wykazStali, type Pozycja, type Wykaz } from './wykaz/pozycje.ts';
+export { wykazStali, type Wykaz } from './wykaz/pozycje.ts';
 
-export { punktyKsztaltu, type Ksztalt } from './wykaz/ksztalt.ts';
+export { dlugoscCiecia, masaMetra, masaPreta, numerSztuki, zestawienieStali, zlozSpis, type Pozycja, type SpisStali, type Sztuka, type Zestawienie } from './wykaz/spis.ts';
 
-export { odLewejNaPrzekroju, rysunekDxf } from './wykaz/rysunek.ts';
+export { poziomyKrawedzi, rysunekPozycji, type NazwaWarstwy } from './wykaz/kreski.ts';
+
+export { arkuszDxf, type CzescRysunku, type PodzialCzesci, type RodzajCzesci, type RozmiarKartki, type RysunekZbrojenia } from './wykaz/arkusz.ts';
+
+export { rysunekSlupa, wykazSlupa, type OtoczenieSlupa, type RygielPrzySlupie, type WykazSlupa } from './wykaz/slup.ts';
+
+export { rysunekStopy, wykazStopy, zakotwieniePretowSlupa, type SlupNaStopie, type WykazStopy } from './wykaz/stopa.ts';
+
+export type { ZakotwienieStartowe } from './wykaz/startowe.ts';
+
+export { rysunekPlyty, UWAGA_O_PODZIALE, type OpisPlyty, type OtworPlyty, type PasmoPretow, type WarstwaPretow } from './wykaz/rzut.ts';
+
+export { zasieg as zasiegRysunku, type ElementRysunku, type Punkt2 } from './wykaz/dxf.ts';
+
+export { prosty, punktyKsztaltu, wDol10, type Ksztalt } from './wykaz/ksztalt.ts';
+
+export { DLUGOSC_HANDLOWA_MM, zakotwieniePelne } from './wykaz/zaklad.ts';
+
+export { licaPodpor, odLewejNaPrzekroju, rysunekDxf, type SlupPrzyPodporze, type SlupyPodpor } from './wykaz/rysunek.ts';
 
 export * from './roznica/index.ts';
 
@@ -190,4 +225,4 @@ export * from './stopa/index.ts';
 
 export * from './tensor/index.ts';
 
-export { czegoNieSprawdza, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';
+export { czegoNieSprawdza, DOCISK_SLUPA, POLACZENIE_ZE_SLUPEM, ZAKOTWIENIE_W_STOPIE, ZAKRES_ELEMENTU, zakresSlupa, type CzegoNieObejmuje, type KazdyMaZakres, type NieObejmuje, type SprawdzanyElement } from './zakres.ts';

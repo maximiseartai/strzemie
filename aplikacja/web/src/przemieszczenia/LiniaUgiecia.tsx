@@ -138,7 +138,7 @@ function Odpowiedz({ rownanie, najdalsze, x }: { rownanie: RownanieClebscha; naj
 
 function RysunekUgiecia({ podstawa: { uklad }, wynik, rachunek, miejsce, najwyzej }: { podstawa: Podstawa; wynik: Policzona; rachunek: Rachunek; miejsce: MiejsceNaPrecie; najwyzej: number }) {
   return (
-    <Plotno uklad={uklad} margines={{ gora: 110, prawo: 60, dol: 128, lewo: 60 }} najwyzej={najwyzej} opis="Belka wygięta od obciążenia" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 110, prawo: 60, dol: 128, lewo: 60 }} najwyzej={najwyzej} opis="Belka wygięta od obciążenia" poczatkowa={900}>
       {(rzut) => {
         const [x, y] = punktPreta(pretNaEkranie(uklad, wynik.model.numerPreta.get(miejsce.pret)!, rzut), miejsce.x);
 

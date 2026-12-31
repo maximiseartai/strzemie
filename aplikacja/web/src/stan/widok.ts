@@ -15,9 +15,12 @@ export type Zaznaczenie =
 export type IdMapy = 'brak' | 'wytezenie' | 'ugiecie' | 'betonNaprezenia' | 'stalNaprezenia' | 'rysy' | 'temperatura';
 
 export type Strona =
-  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag';
+  | 'belka' | 'nowa' | 'klocki' | 'znajdz' | 'uniesie' | 'prety' | 'algorytm' | 'sprawdzenie' | 'zadania' | 'przemieszczenia' | 'tensor' | 'nacisk' | 'roznica' | 'robot' | 'podciag' | 'wymiana';
 /** `rzut` ma tylko strop, a `klimat` tylko rama. */
 export type WidokBelki = '3d' | 'wykresy' | 'proba' | 'obliczenia' | 'rzut' | 'klimat';
+
+export type NaWykresach = 'wykresy' | 'tabela' | 'wplyw';
+
 export type WielkoscWykresu = 'M' | 'V' | 'N' | 'T' | 'ugiecie';
 /** Wykres rysowany wprost na bryle. `auto` = moment, gdy belka zgina się też w bok, a w zwykłej belce nic. */
 export type WykresNaBelce = 'auto' | 'M' | 'V' | null;
@@ -40,6 +43,7 @@ export interface Pekniecie {
 interface StanWidoku {
   strona: Strona;
   widok: WidokBelki;
+  naWykresach: NaWykresach;
   /** Co jest rozwinięte obok bryły: lista warunków, jedna grupa danych albo pożar, który ma wiersz dopiero po włączeniu. Nigdy dwie rzeczy naraz. */
   otwarte: 'warunki' | 'pozar' | GrupaDanych | null;
   panel: Panel | null;
@@ -73,6 +77,7 @@ interface StanWidoku {
 export const useWidok = create<StanWidoku>(() => ({
   strona: 'belka',
   widok: '3d',
+  naWykresach: 'wykresy',
   otwarte: null,
   panel: null,
   lewySchowany: false,
@@ -139,6 +144,16 @@ export function zamknijPanel(): void {
 /** Coś, co widać tylko na bryle, więc razem ze zmianą wraca się do niej. */
 export function naBryle(zmiana: Partial<Pick<StanWidoku, 'mapa' | 'wykresNaBelce' | 'powiekszone' | 'patrz'>>): void {
   useWidok.setState({ strona: 'belka', widok: '3d', ...zmiana });
+}
+
+export function otworzZakladke(widok: WidokBelki): void {
+  useWidok.setState(({ strona, widok: bylo, naWykresach }) => ({
+    strona: 'belka', widok, naWykresach: strona === 'belka' && bylo === widok ? 'wykresy' : naWykresach,
+  }));
+}
+
+export function przelaczNaWykresach(co: Exclude<NaWykresach, 'wykresy'>): void {
+  useWidok.setState((s) => ({ x: null, naWykresach: s.naWykresach === co ? 'wykresy' : co }));
 }
 
 export function pokazObliczenia(sprawdzenie: string): void {

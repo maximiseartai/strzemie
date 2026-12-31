@@ -20,6 +20,7 @@ import { W4 } from '../przemieszczenia/liczby.ts';
 import { grot } from '../schemat/ksztalty.ts';
 import { naEkran, naProstych, przekrojKostki, scianyKostki, W_GORE, W_PRAWO, type PunktEkranu, type Rzut3D, type Sciana } from './rzut.ts';
 import { ustawTensor } from './stan.ts';
+import { gest } from '../ui/gest.ts';
 import css from './tensor.module.css';
 
 const POL_KRAWEDZI_PX = 68;
@@ -179,7 +180,7 @@ export function Kostka({ sigma, osie, szer, wys }: { sigma: Tensor; osie: Macier
     <svg width={szer} height={wys} role="group" aria-label={`Kostka naprężeń${wGlownych ? ' w kierunkach głównych, bez ścinania' : ''}`}>
       <OsieUkladu rzut={rzut} />
       {sciany.map((s) => (s.widoczna ? null : <path key={`${s.os}${s.strona}`} className={css.niewidoczna} d={`${linia(s.naroza.map((n) => naEkran(rzut, n)))}Z`} />))}
-      <g className={css.kostka} tabIndex={0} role="group" aria-label="Obracana kostka. Strzałki na klawiaturze obracają." data-trzymany={trzymana || undefined} onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}>
+      <g ref={gest} className={css.kostka} tabIndex={0} role="group" aria-label="Obracana kostka. Strzałki na klawiaturze obracają." data-trzymany={trzymana || undefined} onPointerDown={chwyc} onPointerMove={prowadz} onPointerUp={pusc} onPointerCancel={pusc} onKeyDown={klawisz}>
         <circle className={css.poleChwytu} cx={rzut.srodek[0]} cy={rzut.srodek[1]} r={1.9 * POL_KRAWEDZI_PX} />
         {sciany.map((s) => (s.widoczna ? <path key={`${s.os}${s.strona}`} className={css.sciana} d={`${linia(s.naroza.map((n) => naEkran(rzut, n)))}Z`} /> : null))}
       </g>

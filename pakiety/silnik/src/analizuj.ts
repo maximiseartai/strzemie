@@ -2,6 +2,7 @@
 import { TABELA_ODDZIALYWAN } from './dane/oddzialywania.ts';
 import { GAMMA_C_Z_BADAN } from './domyslne.ts';
 import { zaokraglijX, zbudujModel, type Model, type Uproszczenia } from './model.ts';
+import { wgNormy, type KrokZeZrodlem } from './normy.ts';
 import { czyPozar } from './pozar/index.ts';
 import { uwagiPozaNorma } from './poza-norma.ts';
 import { pozarBelki, sladPozaruBelki } from './pozar/w-pionie.ts';
@@ -82,7 +83,7 @@ export function analizuj(projekt: Projekt, uproszczenia?: Uproszczenia, zUkladu?
       wytezenia,
       reakcje,
       obwiednieReakcji,
-      sprawdzenia: [...nosnosc.sprawdzenia, ...nosnosc.graniczne, ...sgu.sprawdzenia, ...(pozar?.sprawdzenia ?? [])],
+      sprawdzenia: [...wgNormy('EC2-1-1:2008', [...nosnosc.sprawdzenia, ...nosnosc.graniczne, ...sgu.sprawdzenia]), ...(pozar?.sprawdzenia ?? [])],
       zapas: nosnosc.zapas,
       ...(nosnosc.sytuacjaSgn && { sytuacjaSgn: nosnosc.sytuacjaSgn }),
       uwagi: [
@@ -127,7 +128,10 @@ export function przekrojW({ model: belka, analiza }: Policzona, stan: IdStanu, x
 }
 
 /** Kroki obliczeń jednego sprawdzenia, w miejscu miarodajnym. */
-export function sladObliczen({ model, analiza, zUkladu }: Policzona, idSprawdzenia: string): Krok[] {
+export const sladObliczen = (wynik: Policzona, idSprawdzenia: string): KrokZeZrodlem[] =>
+  wgNormy(czyPozar(idSprawdzenia) ? 'EC2-1-2:2008' : 'EC2-1-1:2008', sladSprawdzeniaBelki(wynik, idSprawdzenia));
+
+function sladSprawdzeniaBelki({ model, analiza, zUkladu }: Policzona, idSprawdzenia: string): Krok[] {
   const sprawdzenie = analiza.sprawdzenia.find((s) => s.id === idSprawdzenia);
 
   if (!sprawdzenie) return [];

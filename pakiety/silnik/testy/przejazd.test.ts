@@ -1,10 +1,9 @@
 /** Przejazd ma setki ustawień. Skróty, które je przyspieszają, muszą dawać te same liczby co rozwiązanie każdego ustawienia osobno. */
 import { describe, expect, it } from 'vitest';
-import { analizuj, przypadkiPodstawowe, PRZEKROJE_DOMYSLNE, PRZYKLADY, zbudujModel, type Projekt } from '../src/index.ts';
+import { przypadkiPodstawowe, PRZEKROJE_DOMYSLNE, PRZYKLADY, zbudujModel, type Projekt } from '../src/index.ts';
 import { rozwiazZeSztywnoscia, type Przypadek } from '../src/statyka/belka.ts';
 import { najgorszyUkladStanu, obwiedniaSgn } from '../src/statyka/kombinacje.ts';
 import { belkaNaPodporach, liniowe, losowe } from './pomoc.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 
 const suwnica = PRZYKLADY.find((p) => p.id === 'B6')!.projekt;
 
@@ -59,15 +58,5 @@ describe('przejazd', () => {
         if (o.bok) expect(o.bok.Mmin[i]!).toBeCloseTo(-naj((p) => -p.sily.bok!.M[i]!), 9);
       }
     }
-  });
-
-  mierz('belka pod suwnicę liczy się w mniej niż 20 ms', { retry: 2 }, () => {
-    for (let i = 0; i < 15; i++) analizuj(suwnica);
-    const czasy = Array.from({ length: 15 }, () => {
-      const t = performance.now();
-      analizuj(suwnica);
-      return performance.now() - t;
-    });
-    expect(Math.min(...czasy)).toBeLessThan(limitCzasu(20));
   });
 });

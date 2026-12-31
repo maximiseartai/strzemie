@@ -1,4 +1,4 @@
-/** Droga od wyniku do pola, które trzeba zmienić: otwiera grupę, rozwija „Więcej” i ustawia fokus w polu. */
+/** Droga od wyniku do pola, które trzeba zmienić: otwiera grupę, rozwija zwiniętą część i ustawia fokus w polu. */
 import { create } from 'zustand';
 import type { Uwaga } from '@strzemie/silnik';
 import { useProjekt } from '../stan/projekt.ts';

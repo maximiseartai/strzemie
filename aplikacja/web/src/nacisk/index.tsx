@@ -5,7 +5,7 @@ import { Tok } from '../obliczenia/Slad.tsx';
 import { ZPaskami } from '../powloka/Paski.tsx';
 import cssMetod from '../przemieszczenia/przemieszczenia.module.css';
 import { W4 } from '../przemieszczenia/liczby.ts';
-import { chwycPalcem } from '../przemieszczenia/Plotno.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { DaneNacisku } from './Dane.tsx';
@@ -86,17 +86,17 @@ function zSzerokosci(f: FundamentZBryl): Rozwiazanie {
 }
 
 function Rysunki({ f, staly }: { f: FundamentZBryl; staly: boolean }) {
-  const [ramka, szer] = useSzerokosc(900);
+  const [podlacz, szer, ramka] = useSzerokosc(900);
   const w = useMemo(() => naciskFundamentu(f), [f]);
 
-  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useEffect(() => gestWBok(ramka.current), [ramka]);
 
   const obok = szer >= OBOK_OD;
   const szerRysunku = obok ? Math.floor((szer - 24) / 2) : szer;
   const wspolne = { f, w, szer: szerRysunku, wys: WYSOKOSC, staly };
 
   return (
-    <section className={css.ramka} aria-label="Rysunek"><div ref={ramka} className={css.rysunki} data-obok={obok || undefined}>
+    <section className={css.ramka} aria-label="Rysunek"><div ref={podlacz} className={css.rysunki} data-obok={obok || undefined}>
       <figure><ZBoku {...wspolne} /><figcaption>{w.e.B === 0 ? 'Z boku. Niebieskie pole pod spodem to nacisk na grunt.' : 'Z boku. Niebieskie pole to nacisk w połowie długości l. W narożach jest inny, co widać z góry.'}</figcaption></figure>
       <figure><ZGory {...wspolne} /><figcaption>Z góry. Romb w środku to rdzeń. Gdy N z niego wychodzi, część podstawy się odrywa.</figcaption></figure>
     </div></section>

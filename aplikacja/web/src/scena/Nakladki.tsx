@@ -4,6 +4,7 @@ import { MoveHorizontal } from 'lucide-react';
 import { Vector3 } from 'three';
 import { zJednostka } from '../format.ts';
 import { NAKLADKA } from '../ui/index.tsx';
+import { gest } from '../ui/gest.ts';
 import type { Most } from './most.ts';
 import type { Opis } from './opis.ts';
 import css from './scena.module.css';
@@ -66,7 +67,7 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
 
   const naWcisniecie = (e: ZdarzenieWskaznika<HTMLDivElement>) => {
     const obraz = ref.current?.offsetParent;
-    if (e.button !== 0 || !(obraz instanceof HTMLElement)) return;
+    if (e.button !== 0 || !(obraz instanceof HTMLElement) || most.sterowanie?.jedzie()) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     ruch.current = sledzOs(most, obraz, 0, b, { x, clientX: e.clientX, clientY: e.clientY }, L);
     // Samo kliknięcie też otwiera przekrój w tym miejscu.
@@ -87,7 +88,7 @@ export function UchwytPrzekroju({ most, cel, x, onX, onWybor, nazwa, krok: krokS
   return (
     <div ref={ref} className={css.przypiete}>
       <div
-        className={css.uchwyt} role="slider" tabIndex={0} aria-label={nazwa}
+        ref={gest} className={css.uchwyt} role="slider" tabIndex={0} aria-label={nazwa}
         aria-valuemin={0} aria-valuemax={L} aria-valuenow={x} aria-valuetext={zJednostka(x, 'polozenie')}
         onPointerDown={naWcisniecie}
         onPointerMove={(e) => ruch.current && ustaw(ruch.current(e.clientX, e.clientY))}

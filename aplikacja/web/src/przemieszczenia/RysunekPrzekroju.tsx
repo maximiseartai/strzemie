@@ -65,11 +65,11 @@ export function RysunekPrzekroju({ podstawa: { uklad, przyczyny }, rachunek, pre
 
   return (
     <Plotno
-      uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900} svg={{ className: css.glowny }}
+      uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Konstrukcja przecięta w wybranym miejscu" poczatkowa={900}
       nad={(rzut) => {
         const [px, py] = punktPreta(pretNaEkranie(uklad, wzory.nr, rzut), x);
         return (
-          <dl className={css.odczytPrzekroju} style={{ '--x': `${px}px`, '--y': `${py}px` } as React.CSSProperties} aria-label="Siły w przekroju">
+          <dl className={css.odczytPrzekroju} data-karta="" style={{ '--x': `${px}px`, '--y': `${py}px` } as React.CSSProperties} aria-label="Siły w przekroju">
             {([['N', sily.N, 'kN'], [poprzeczna, sily.T, 'kN'], ['M', sily.M, 'kNm']] as const).map(([litera, v, jednostka]) => <div key={litera}><dt>{litera}</dt><dd>{zJednostka(v, jednostka)}</dd></div>)}
           </dl>
         );
@@ -175,7 +175,7 @@ export function SilyKratownicy({ podstawa: { uklad, przyczyny }, rachunek, najwy
   const telefon = useZapytanie(TELEFON);
   const reakcje = useMemo(() => reakcjePodpor(rachunek), [rachunek]);
   return (
-    <Plotno uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Siły w prętach i reakcje" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={marginesy(uklad, telefon)} najwyzej={najwyzej} opis="Siły w prętach i reakcje" poczatkowa={900}>
       {(rzut) => (
         <>
           <SilyWPretach wynik={rachunek.wynik} stan={rachunek.stan} rzut={rzut} zapis={W4} />

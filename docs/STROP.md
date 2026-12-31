@@ -137,6 +137,13 @@ Strop oddaje się jako jeden dokument z pozycjami. Kolejność pozycji to kolejn
 - γ jest z tej samej funkcji, która szuka kombinacji belki. Przy parze (6.10a) i (6.10b) tabela pokazuje gorszą i mówi, ile dała druga,
 - temperatura, moment i obciążenie trapezowe nie dają się zsumować. Tabela je wymienia, zamiast pomijać po cichu.
 
+Oprócz sprawdzeń opis pokazuje to, co na zajęciach oddaje się przed nimi i obok nich:
+
+- **wymiary wstępne** (`opis/wstepne.ts`): płyta z l/30 do l/20, belka z 0,8 momentu belki swobodnej i 1% zbrojenia, słup i stopa z samej siły N. To szacunek, a o wymiarach decyduje sprawdzenie,
+- **siły z tablic** (`silyZTablic`) obok sił z programu, dla 2 do 5 przęseł różnych najwyżej o 20%. Współczynniki liczy równanie trzech momentów, a test porównuje je z drukowanymi. Nad podporą program daje mniejszy moment, bo odejmuje R·t/8, 5.3.2.2(4), a przy siłach skupionych każdy ciężar może mieć w nim γ = 1,00 tam, gdzie pomaga,
+- **rysy i ugięcie dwiema drogami** (`dwieDrogi`), te same liczby co na ekranie Obliczenia,
+- **zakotwienie prętów słupa w stopie** (`zakotwieniePretowSlupa`). Zakotwienie liczy beton stopy, zakład beton słupa, a zagięcie nie pomaga przy ściskaniu, 8.4.1(3). Rysunek zbrojenia bierze te same długości.
+
 ## Płyta z wyrównaniem momentów
 
 `Plyta` ma pole `metoda`: sprężysta (brak pola) albo plastyczna. Druga to wzory z zajęć ([notatki 1](https://zanotowane.pl/1034/253/), [notatki 2](http://zanotowane.pl/230/6137/)), z rozpiętości w świetle żeber:
@@ -158,7 +165,7 @@ Strop oddaje się jako jeden dokument z pozycjami. Kolejność pozycji to kolejn
 
 `wykazPlyty(wynik, szerokosc)` bierze z `wykazStali` belki kawałki prętów wzdłuż pasma: końce w podporach, zagięcia i zakłady tam, gdzie moment jest najmniejszy. Sam dokłada liczbę sztuk na szerokość płyty i pręty rozdzielcze pod każdą warstwą prętów głównych. Szerokość płyty liczy się w osiach ścian, tak jak w bilansie. Zakład prętów rozdzielczych to 15 średnic i co najmniej 200 mm, najmniejszy z 8.7.3(1), bo te pręty nie przenoszą obliczonego momentu.
 
-Rysunek i wykaz stoją w opisie obliczeń, przy przyjętym rozwiązaniu. Osobnej strony „Rozrysowanie prętów” płyta nie ma: jej pręty wpisuje się rozstawem, więc nie ma czego przeciągać.
+Przekrój wzdłuż pasma i wykaz stoją w opisie obliczeń, przy przyjętym rozwiązaniu. Rzut prętów w skali daje `Drukuj`, a potem `Rysunek zbrojenia`, z tymi samymi numerami pozycji. Osobnej strony „Rozrysowanie prętów” płyta nie ma: jej pręty wpisuje się rozstawem, więc nie ma czego przeciągać.
 
 ## Otulina i odporność ogniowa
 

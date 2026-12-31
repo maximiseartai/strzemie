@@ -2,6 +2,7 @@
  * Wymiary wstępne belki z momentu i założonego stopnia zbrojenia, zanim znane są pręty. Liczy się je od tyłu: stopień zbrojenia mówi, jak wysoka
  * będzie strefa ściskana, a z niej i z momentu wychodzi wysokość użyteczna.
  */
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import type { Model } from '../model.ts';
 import { najwiekszeStrzemie } from '../przekroj/prety.ts';
 import type { Analiza, Krok } from '../wyniki.ts';
@@ -26,7 +27,7 @@ export interface WymiaryWstepne {
   proporcjonalna: boolean;
   /** Tyle stali beton nie zrównoważy, zanim się zmiażdży. */
   zaDuzoStali: boolean;
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 /** Dlaczego wymiarów nie da się tak dobrać. null = da się. */
@@ -79,7 +80,7 @@ export function wymiaryWstepne(model: Model, MEd: number, b: number, ro: number)
   dodaj('b / h', proporcjonalna ? 'Proporcja jest dobra' : proporcja > PROPORCJA.do ? 'Belka jest za szeroka' : 'Belka jest za wąska',
     proporcjonalna ? 'Zwykle od jednej trzeciej do połowy.' : `Zwykle od jednej trzeciej do połowy. Weź ${proporcja > PROPORCJA.do ? 'mniejszą' : 'większą'} szerokość i policz jeszcze raz.`, proporcja, '',
     String.raw`\frac{1}{3} \le \frac{b}{h} \le \frac{1}{2}`, String.raw`\frac{${t(b)}}{${t(h)}}`, '');
-  return { b, h, d, proporcja, proporcjonalna, zaDuzoStali: xi > xiLim, kroki };
+  return { b, h, d, proporcja, proporcjonalna, zaDuzoStali: xi > xiLim, kroki: wgNormy('EC2-1-1:2008', kroki) };
 }
 
 /** Wymiary dla każdej szerokości z listy, przy której proporcja jest dobra albo bliska dobrej, i propozycja: ta najbliżej środka zakresu. */

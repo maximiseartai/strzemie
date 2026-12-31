@@ -1,7 +1,7 @@
 .macierz {
   display: grid;
-  gap: var(--o-2);
-  padding: var(--o-3) var(--brzeg);
+  gap: var(--odstep-kontrolki);
+  padding: var(--odstep-grupy) var(--brzeg);
   border-top: 1px solid color-mix(in oklab, var(--tekst) 15%, var(--tlo));
 }
 .macierz p {
@@ -12,7 +12,7 @@
 .trzy {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .pole {
   min-width: 0;
@@ -21,7 +21,7 @@
   display: grid;
   grid-template-columns: 2.75rem minmax(0, 1fr);
   align-items: center;
-  gap: 0 var(--o-1);
+  gap: 0 var(--odstep-rzeczy);
   font-family: var(--kroj-waski);
 }
 .wzor input {
@@ -34,15 +34,15 @@
 }
 .rysunki {
   display: grid;
-  gap: var(--o-3);
-  padding: var(--o-3) var(--o-4) 0;
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-grupy) var(--odstep-czesci) 0;
 }
 .rysunki > :first-child {
   justify-self: start;
 }
 .dwa {
   display: grid;
-  gap: var(--o-3) var(--o-4);
+  gap: var(--odstep-grupy) var(--odstep-czesci);
   min-width: 0;
 }
 .dwa[data-obok] {
@@ -51,7 +51,7 @@
 .dwa figure {
   display: grid;
   align-content: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   min-width: 0;
 }
@@ -61,7 +61,7 @@
 }
 .dwa figcaption {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
 }
 .dwa figcaption p {
   max-width: 60ch;
@@ -69,7 +69,7 @@
 }
 .suwak {
   display: grid;
-  gap: var(--o-1);
+  gap: var(--odstep-rzeczy);
 }
 .suwak input {
   width: min(100%, 24rem);
@@ -79,7 +79,6 @@
 .kostka {
   outline: 0;
   cursor: grab;
-  touch-action: none;
 }
 .kostka[data-trzymany] {
   cursor: grabbing;

@@ -1,6 +1,5 @@
 /** Cegiełki panelu danych: grupa, wiersz elementu, pola i uwagi. */
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { Field } from '@base-ui/react/field';
 import { NumberField } from '@base-ui/react/number-field';
 import { ChevronRight, CircleAlert, Ellipsis, Info, RotateCcw, Trash2, TriangleAlert } from 'lucide-react';
@@ -9,15 +8,16 @@ import { Tekst } from '../obliczenia/Tekst.tsx';
 import { useAnaliza } from '../stan/analiza.ts';
 import { zakonczGest } from '../stan/projekt.ts';
 import { useWidok, zaznacz, type GrupaDanych, type Zaznaczenie } from '../stan/widok.ts';
-import { Dymek, KRESKA, type OpcjaWyboru, POLE, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
+import { type OpcjaWyboru, POLE, PoleLiczbowe, Przycisk, Przyciski, Wybor } from '../ui/index.tsx';
 import { useCel } from './cel.ts';
 import { usun, zmienRaz } from './edycja.ts';
 import { ZNAK_GRUPY } from './ikony.tsx';
 import { KLAWISZE_GRUPY } from './klawiatura.ts';
 import { doSkrocenia, Skrot } from './skrot.tsx';
 import { grupaPola, rozdzielUwagi } from './uwagi.ts';
+import { WierszDanych } from './WierszDanych.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import css from './dane.module.css';
-import type { Znak } from '../ui/znaki.tsx';
 import { przewinPoRozwinieciu } from '../ui/przewin.ts';
 import { zaznaczPoKliku } from '../ui/zaznacz.ts';
 
@@ -36,7 +36,7 @@ export function DostawcaUwag({ children }: { children: ReactNode }) {
 
 const IKONA_UWAGI = { blad: CircleAlert, ostrzezenie: TriangleAlert, informacja: Info } as const;
 
-/** `tylko` rozdziela uwagi, które wymagają działania, od informacji, które mogą poczekać pod „Więcej”. */
+/** `tylko` rozdziela uwagi, które wymagają działania, od informacji, które mogą poczekać w zwiniętej części. */
 export function Uwagi({ miejsce, tylko }: { miejsce: string; tylko?: 'pilne' | 'informacja' }) {
   const uwagi = useContext(UwagiKontekst).get(miejsce)?.filter((u) => !tylko || (u.poziom === 'informacja') === (tylko === 'informacja'));
   return uwagi?.length ? <ul className={css.uwagi}>{uwagi.map((u) => <TrescUwagi key={u.pole + u.tresc} u={u} />)}</ul> : null;
@@ -65,34 +65,10 @@ export function Grupa({ id, nazwa, streszczenie, otwarta, onZmiana, children }: 
   const ukryte = otwarta ? 0 : [...uwagi.values()].flat()
     .filter((u) => u.poziom !== 'informacja' && grupaPola(u.pole) === id).length;
   return (
-    <Collapsible.Root render={<section data-grupa={id} />} open={otwarta} onOpenChange={onZmiana}>
-      <h2 className={css.naglowekGrupy}>
-        <Dymek tresc={`Klawisz ${KLAWISZE_GRUPY[id][0]}`}>
-          <Collapsible.Trigger className={css.przelacznikGrupy} aria-keyshortcuts={KLAWISZE_GRUPY[id].join(' ')}>
-            <NaglowekGrupy znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} />
-          </Collapsible.Trigger>
-        </Dymek>
-      </h2>
-      <Collapsible.Panel className={css.panelGrupy}>
-        <div className={css.trescGrupy} data-tresc="">
-          <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
-          {children}
-        </div>
-      </Collapsible.Panel>
-    </Collapsible.Root>
-  );
-}
-
-/** Wiersz danych: znak, nazwa i bieżąca wartość, a przy otwartej grupie sama nazwa. Tak samo wygląda pożar, który dochodzi dopiero po włączeniu. */
-export function NaglowekGrupy({ znak: Znak, nazwa, streszczenie, uwag }: { znak: Znak; nazwa: string; streszczenie: string; uwag: number }) {
-  return (
-    <>
-      <Znak className={css.znakGrupy} strokeWidth={KRESKA} />
-      <span className={css.nazwaGrupy}>{nazwa}</span>
-      {uwag > 0 ? <TriangleAlert size={16} aria-label={`uwagi: ${uwag}`} className={css.znakUwagi} /> : null}
-      <span className={css.streszczenie}>{streszczenie}</span>
-      <ChevronRight size={16} className={css.strzalka} />
-    </>
+    <WierszDanych idGrupy={id} znak={ZNAK_GRUPY[id]} nazwa={nazwa} streszczenie={streszczenie} uwag={ukryte} otwarty={otwarta} onZmiana={onZmiana} klawisze={KLAWISZE_GRUPY[id]}>
+      <Uwagi miejsce={`grupa:${id}`} {...(id === 'przekroj' || (id === 'obciazenia' && przestrzenna) ? { tylko: 'pilne' } : {})} />
+      {children}
+    </WierszDanych>
   );
 }
 
@@ -109,18 +85,19 @@ export function JakLiczymy({ miejsce }: { miejsce: string }) {
   );
 }
 
-/** Rzadziej zmieniane pola. `nazwa` mówi, czego dotyczą, gdy na ekranie mogą stać dwa takie przyciski. `obok` to przyciski, które stoją z „Więcej” w jednym rzędzie. `zmienione` = któreś ma inną wartość niż zwykle, więc widać je od razu. Otwiera się samo, gdy któreś z nich ma uwagę albo gdy prowadzi do niego wynik, bo nie mogą zniknąć pod przyciskiem. */
-export function Wiecej({ nazwa = 'Więcej', pola, obok, zmienione = false, children }: { nazwa?: string; pola: readonly string[]; obok?: ReactNode; zmienione?: boolean; children: ReactNode }) {
+type MowiCzego<T extends string> = T extends 'Więcej' ? never : T;
+
+export function Wiecej<const T extends string>({ nazwa, pola, obok, zmienione = false, children }: { nazwa: MowiCzego<T>; pola: readonly string[]; obok?: ReactNode; zmienione?: boolean; children: ReactNode }) {
   const uwagi = useContext(UwagiKontekst);
   const [chce, ustaw] = useState(zmienione);
   const cel = useCel((s) => s.pole !== null && pola.includes(s.pole));
   useEffect(() => { if (cel) ustaw(true); }, [cel]);
   const otwarte = chce || pola.some((p) => uwagi.has(p));
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={ustaw}>
-      <Przyciski>{obok}<Collapsible.Trigger render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
-      <Collapsible.Panel className={css.panelGrupy}><div className={css.wiecejPol}>{children}</div></Collapsible.Panel>
-    </Collapsible.Root>
+    <Zwijane.Calosc open={otwarte} onOpenChange={ustaw}>
+      <Przyciski>{obok}<Zwijane.Naglowek render={<Przycisk znak={Ellipsis}>{nazwa}</Przycisk>} /></Przyciski>
+      <Zwijane.Tresc><div className={css.wiecejPol}>{children}</div></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 
@@ -220,7 +197,7 @@ export interface PropsLiczby {
  * Pole liczbowe z podpisem i uwagami, które go dotyczą. `uwagi` to ścieżka pola: po niej trafiają tu uwagi i przyciski przy wyniku.
  * `blad` to komunikat o wartości, której nie da się przyjąć, zanim jeszcze powstanie wynik.
  */
-export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string; blad?: string | undefined }) {
+export function Pole({ nazwa, uwagi, blad, onKoniec = zakonczGest, ...reszta }: Omit<PropsLiczby, 'nazwa'> & { nazwa: ReactNode; uwagi?: string; blad?: string | undefined; onKoniec?: () => void }) {
   const bledy = useContext(UwagiKontekst).get(uwagi ?? '\0')?.filter((u) => u.poziom === 'blad');
   const ref = usePoleCelu<HTMLDivElement>(uwagi);
   // Podpis z symbolem i indeksem nie jest zwykłym napisem, więc z polem wiąże go Field.Label.
@@ -231,7 +208,7 @@ export function Pole({ nazwa, uwagi, blad, ...reszta }: Omit<PropsLiczby, 'nazwa
   );
   return (
     <Field.Root ref={ref}>
-      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={zakonczGest} blad={[...(blad ? [blad] : []), ...(bledy ?? []).map((u) => u.tresc)].join(' ') || undefined} />
+      <PoleLiczbowe etykieta={podpis} {...reszta} stale={reszta.jednostka === 'm'} onKoniec={onKoniec} blad={[...(blad ? [blad] : []), ...(bledy ?? []).map((u) => u.tresc)].join(' ') || undefined} />
       {blad ? <ul className={css.uwagi}><TrescUwagi u={{ poziom: 'blad', tresc: blad }} /></ul> : null}
       {uwagi ? <Uwagi miejsce={uwagi} /> : null}
     </Field.Root>

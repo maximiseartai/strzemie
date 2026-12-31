@@ -1,13 +1,13 @@
 /** Jedno zdanie, czy słup wytrzyma, a pod nim dobór prętów. Po kliknięciu w zdanie lista warunków, tak jak w belce. */
 import { useEffect, useState } from 'react';
-import { Collapsible } from '@base-ui/react/collapsible';
 import { ArrowLeft, ChevronDown, Lightbulb } from 'lucide-react';
 import { czegoNieSprawdza, zakresSlupa, type PropozycjaSlupa, type Sprawdzenie } from '@strzemie/silnik';
 import { dobierzZbrojenieSlupa } from '@strzemie/uklady';
 import { ZNAK_GRUPY } from '../dane/ikony.tsx';
-import { liczba, stanWykorzystania, wykorzystanie } from '../format.ts';
+import { zapasSilSlowami } from './slowa.ts';
+import { liczba, stanWykorzystania } from '../format.ts';
 import { Tekst } from '../obliczenia/Tekst.tsx';
-import { krotko, nazwaOceny, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
+import { krotko, odpowiedz, oPrecie, warunkiBelki, wymagaZdania } from '../powloka/werdykt.ts';
 import { useKrotka } from '../stan/krotka.ts';
 import { PowrotDoKonstrukcji } from '../powloka/Odpowiedz.tsx';
 import { PanelElementu } from '../powloka/Ostrzezenia.tsx';
@@ -15,10 +15,12 @@ import { jestSamymSlupem, useUklad, useZeStropu, zmienUklad } from '../stan/ukla
 import { pokazObliczenia } from '../stan/widok.ts';
 import { nazwaPreta, pret } from '../uklad/model.ts';
 import { Przycisk, Przyciski } from '../ui/index.tsx';
+import { Zwijane } from '../ui/Zwijane.tsx';
 import { opisPretow, zmienZbrojenie } from './model.ts';
 import { usePowrot, wrocDoRamy } from './otworz.ts';
 import { otworzGrupe, ustawStan, useStanSlupa, type GrupaSlupa } from './stan.ts';
 import type { PoliczonySlup, WynikEkranu } from './wynik.ts';
+import { WierszWarunku } from '../powloka/WierszWarunku.tsx';
 import css from '../powloka/odpowiedz.module.css';
 import cssSlupa from './odpowiedz.module.css';
 
@@ -66,10 +68,10 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
   useEffect(() => () => useKrotka.setState({ tekst: null }), []);
   const inna = przekroczony ? DO_ZMIANY.find(([id]) => id.test(przekroczony.id)) : undefined;
   return (
-    <Collapsible.Root open={otwarte} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
-      <h1 className={css.zdanie} data-zle={zle || undefined}><Collapsible.Trigger>{bezLamania(tresc)}<ChevronDown size={20} aria-label="Pokaż warunki" /></Collapsible.Trigger></h1>
+    <Zwijane.Calosc open={otwarte} onOpenChange={(o) => otworzGrupe(o ? 'warunki' : null)}>
+      <h1 className={css.zdanie} data-zle={zle || undefined}><Zwijane.Naglowek>{bezLamania(tresc)}<ChevronDown size={20} aria-label="Pokaż warunki" /></Zwijane.Naglowek></h1>
       <p role="status" className="tylko-czytnik">{ogloszone}</p>
-      <div className={css.krok} data-krok="">
+      <div className={css.krok} data-krok="" data-miejsce="slup">
         {przekroczony ? <p><Tekst>{powod(przekroczony)}</Tekst></p> : null}
         <Przyciski>
           {inna ? <Przycisk znak={ZNAK_GRUPY[inna[1] === 'ksztalt' ? 'przekroj' : 'zbrojenie']} wariant="glowny" onClick={() => otworzGrupe(inna[1])}>{inna[2]}</Przycisk> : null}
@@ -78,8 +80,8 @@ function Wynik({ w, idPreta }: { w: PoliczonySlup; idPreta: string }) {
         <Dobor idPreta={idPreta} />
       </div>
       <p className={css.zRamy} data-krok="">{uwaga ? `${uwaga} ` : ''}{w.przyklad ? 'Pręty są przykładowe. ' : ''}{czegoNieSprawdza(zakresSlupa(w.e.odpornosc !== undefined))}</p>
-      <Collapsible.Panel className={css.warunki}><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Collapsible.Panel>
-    </Collapsible.Root>
+      <Zwijane.Tresc><Warunki sprawdzenia={sprawdzenia} zapas={w.zapas.mnoznik} /></Zwijane.Tresc>
+    </Zwijane.Calosc>
   );
 }
 /** „15-krotny” nie dzieli się na dwa wiersze. */
@@ -114,17 +116,15 @@ function Dobor({ idPreta }: { idPreta: string }) {
 const opis = (p: PropozycjaSlupa): string => opisPretow(p.zbrojenie.prety);
 
 function Warunki({ sprawdzenia, zapas }: { sprawdzenia: readonly Sprawdzenie[]; zapas: number }) {
+  const oZapasie = zapasSilSlowami(zapas);
+
   return (
     <>
-      {zapas >= 1 && Number.isFinite(zapas) ? <p className={css.zapas}>Wszystkie siły mogą naraz wzrosnąć o {wykorzystanie(zapas - 1)}. Imperfekcja i drugi rząd rosną wtedy razem z nimi.</p> : null}
+      {oZapasie ? <p className={css.zapas}>{oZapasie}</p> : null}
       <ul className={css.lista}>
         {warunkiBelki(sprawdzenia).map((s) => (
           <li key={s.id}>
-            <button type="button" data-stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => pokazObliczenia(s.id)}>
-              <span>{s.nazwa}</span>
-              <span className={css.procent}>{wykorzystanie(s.wytezenie)}<span className="tylko-czytnik">, {nazwaOceny(s)}</span></span>
-              <span className={css.miara}><span style={{ transform: `scaleX(${Math.min(Math.max(s.wytezenie, 0), 1)})` }} /></span>
-            </button>
+            <WierszWarunku s={s} stan={s.status === 'przekroczone' ? 'zle' : stanWykorzystania(s.wytezenie)} onClick={() => pokazObliczenia(s.id)} />
             {wymagaZdania(s) && s.status !== 'przekroczone' ? <div className={css.szczegoly}><p><Tekst>{s.opis}</Tekst></p></div> : null}
           </li>
         ))}

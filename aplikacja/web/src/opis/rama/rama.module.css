@@ -1,4 +1,4 @@
-.rysunek {
+svg.rysunek {
   --chwyt: var(--tekst);
   position: static;
   display: block;
@@ -23,7 +23,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: end;
-  gap: 0 var(--o-3);
+  gap: 0 var(--odstep-grupy);
 }
 .schemat h3 {
   grid-column: 1 / -1;

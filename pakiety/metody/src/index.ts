@@ -1,6 +1,7 @@
 export * from './figury.ts';
 
 export * from './linijka.ts';
+export { niezmiennosc, silyWPrzegubach, type KrokTarcz, type Niezmiennosc, type SilaWPrzegubie, type Tarcza } from './tarcze.ts';
 
 export * from './praca.ts';
 export * from './zadanie.ts';

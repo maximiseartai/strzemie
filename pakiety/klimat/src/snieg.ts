@@ -1,5 +1,5 @@
 /** Śnieg na dachu wg PN-EN 1991-1-3 z załącznikiem krajowym NB. */
-import type { Krok } from '@strzemie/silnik';
+import { wgNormy, type KrokRachunku } from '@strzemie/silnik';
 import type { TerenSniegu } from '@strzemie/uklady';
 import { bryla, type DaneHali } from './dane.ts';
 import { OPIS_TERENU_SNIEGU } from './tereny.ts';
@@ -29,7 +29,7 @@ const CIEZAR_SNIEGU = 2;
 const PRAWIE_POZIOMY = 5;
 
 /** s_k, kN/m². */
-export function obciazenieGruntu(strefa: StrefaSniegu, A: number, slad?: Krok[]): number {
+export function obciazenieGruntu(strefa: StrefaSniegu, A: number, slad?: KrokRachunku[]): number {
   const { sk, wzor, liczby, min } = GRUNT[strefa];
   const wynik = Math.max(sk(A), min);
   const stala = strefa === 2 || strefa === 4;
@@ -42,13 +42,13 @@ export function obciazenieGruntu(strefa: StrefaSniegu, A: number, slad?: Krok[])
   return wynik;
 }
 
-function wlasnyGrunt(sk: number, slad: Krok[]): number {
+function wlasnyGrunt(sk: number, slad: KrokRachunku[]): number {
   slad.push({ symbol: 's_k', nazwa: 'Śnieg na gruncie', opis: 'Wartość własna, wpisana zamiast tablicy NB.1.', wzor: 's_k', podstawienie: tex(sk, 3), wynik: sk, jednostka: 'kN/m²', punkt: `${NORMA}, 4.1` });
   return sk;
 }
 
 /** C_t, wzór (NB.1). Dach ocieplony ma 1. */
-export function wspolczynnikTermiczny(sk: number, cieplo?: Cieplo, slad?: Krok[]): number {
+export function wspolczynnikTermiczny(sk: number, cieplo?: Cieplo, slad?: KrokRachunku[]): number {
   const punkt = `${NORMA}, 5.2(8), NB1.8`;
   const bezZmniejszenia = !cieplo ? 'Dach zatrzymuje ciepło, więc śnieg się na nim nie topi.'
     : cieplo.U <= 1 ? 'Przez dach o U do 1 W/(m²K) ucieka za mało ciepła, żeby topiło śnieg.'
@@ -71,7 +71,7 @@ export function wspolczynnikTermiczny(sk: number, cieplo?: Cieplo, slad?: Krok[]
 }
 
 /** μ₁ z tablicy 5.2. @param przeszkoda attyka albo bariera, która nie pozwala śniegowi się zsunąć */
-export function ksztaltDachu(spadek: number, przeszkoda: boolean, slad?: Krok[]): number {
+export function ksztaltDachu(spadek: number, przeszkoda: boolean, slad?: KrokRachunku[]): number {
   const zTablicy = spadek <= 30 ? 0.8 : spadek < 60 ? (0.8 * (60 - spadek)) / 30 : 0;
   const wynik = przeszkoda ? Math.max(zTablicy, 0.8) : zTablicy;
   const stromy = spadek > 30;
@@ -86,7 +86,7 @@ export function ksztaltDachu(spadek: number, przeszkoda: boolean, slad?: Krok[])
 }
 
 /** Zaspa przy attyce: największy współczynnik i długość, 6.2(2). null = zaspa nie jest większa od równego śniegu. */
-export function zaspa(attyka: number, sk: number, mi1: number, slad?: Krok[]): { mi2: number; ls: number } | null {
+export function zaspa(attyka: number, sk: number, mi1: number, slad?: KrokRachunku[]): { mi2: number; ls: number } | null {
   const mi2 = Math.min(2, Math.max(0.8, (CIEZAR_SNIEGU * attyka) / sk));
   if (mi2 <= mi1) return null;
   const ls = Math.min(15, Math.max(5, 2 * attyka));
@@ -116,7 +116,7 @@ export function policzSnieg(dane: DaneHali): Czesc {
   const { snieg, hala, wysokoscNpm: A } = dane;
   const b = bryla(dane);
   const d = b.rozpietosc;
-  const kroki: Krok[] = [];
+  const kroki: KrokRachunku[] = [];
   const uwagi: string[] = [];
 
   const sk = snieg.wlasneSk === undefined ? obciazenieGruntu(snieg.strefa, A, kroki) : wlasnyGrunt(snieg.wlasneSk, kroki);
@@ -136,13 +136,13 @@ export function policzSnieg(dane: DaneHali): Czesc {
   const schematy: Schemat[] = [];
   const dzialanie = A > 1000 ? 'sniegGory' : 'snieg';
   const metr = (mi: number) => mi * naDachu * b.a;
-  const krok = (opis: string, symbol: string, mi: number, coMi: string, liczbaMi = tex(mi, 3)): Krok => ({
+  const krok = (opis: string, symbol: string, mi: number, coMi: string, liczbaMi = tex(mi, 3)): KrokRachunku => ({
     symbol, opis, wynik: metr(mi), jednostka: 'kN/m', punkt: `${NORMA}, 5.2(3) (5.1)`,
     wzor: String.raw`${symbol} = ${coMi} \cdot C_e \cdot C_t \cdot s_k \cdot a`, podstawienie: String.raw`${liczbaMi} \cdot ${tex(Ce)} \cdot ${tex(Ct, 3)} \cdot ${tex(sk, 3)} \cdot ${tex(b.a)}`,
   });
-  const dodaj = (nazwa: string, pasma: Omit<Pasmo, 'powierzchnia'>[], ...swoje: Krok[]) => {
+  const dodaj = (nazwa: string, pasma: Omit<Pasmo, 'powierzchnia'>[], ...swoje: KrokRachunku[]) => {
     const id = `SN${schematy.length + 1}`;
-    schematy.push({ id, nazwa, grupa: 'snieg', dzialanie, pasma: pasma.map((p) => ({ powierzchnia: 'dach', ...p })), kroki: swoje });
+    schematy.push({ id, nazwa, grupa: 'snieg', dzialanie, pasma: pasma.map((p) => ({ powierzchnia: 'dach', ...p })), kroki: wgNormy(null, swoje) });
   };
   const rowne = (od: number, dokad: number, pole: string, mi: number) => ({ pole, od, do: dokad, q1: metr(mi), q2: metr(mi) });
 
@@ -150,7 +150,7 @@ export function policzSnieg(dane: DaneHali): Czesc {
     const pelny = krok('Pełny śnieg.', 'q', mi1, String.raw`\mu_1`);
     if (hala.dach.rodzaj === 'dwuspadowy') {
       const pol = krok('Połowa śniegu na jednej połaci, bo drugą część wiatr zwiał albo przeniósł.', String.raw`q_{0{,}5}`, mi1 / 2, String.raw`0{,}5 \cdot \mu_1`, String.raw`0{,}5 \cdot ${tex(mi1, 3)}`);
-      const uklad = (nazwa: string, lewa: number, prawa: number, ...swoje: Krok[]) =>
+      const uklad = (nazwa: string, lewa: number, prawa: number, ...swoje: KrokRachunku[]) =>
         dodaj(nazwa, [rowne(0, d / 2, lewa === 1 ? 'μ₁' : '0,5 μ₁', lewa * mi1), rowne(d / 2, d, prawa === 1 ? 'μ₁' : '0,5 μ₁', prawa * mi1)], ...swoje);
       uklad('Śnieg równy', 1, 1, pelny);
       uklad('Śnieg, z lewej połowa', 0.5, 1, pelny, pol);
@@ -186,5 +186,5 @@ export function policzSnieg(dane: DaneHali): Czesc {
     }
   }
   if (snieg.strefa === 4 || A > 300) uwagi.push('Nawisu śniegu za krawędzią dachu nie policzono (6.3). Załącznik każe go sprawdzać w strefie 4 i powyżej 300 m n.p.m., gdy dach wystaje poza ściany.');
-  return { ok: true, schematy, rozdzialy: [{ tytul: 'Śnieg na dachu', kroki }], uwagi };
+  return { ok: true, schematy, rozdzialy: [{ tytul: 'Śnieg na dachu', kroki: wgNormy(null, kroki) }], uwagi };
 }

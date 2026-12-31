@@ -1,4 +1,5 @@
 /** Zbrojenie płyty w każdym przęśle i nad każdą podporą, od momentu do „⌀8 co 190”. Wzory są te same co w belce (`sgn/wymiarowanie.ts`), a wynik to rozstaw zamiast sztuk. */
+import { wgNormy, type KrokZeZrodlem } from '../normy.ts';
 import { minimumPodluzne } from '../sgn/konstrukcja.ts';
 import { fcd, fyd, pl, polePretow, tex, type Strona } from '../sgn/wspolne.ts';
 import { miejscaWymiarowania, type Wymiarowanie } from '../sgn/wymiarowanie.ts';
@@ -29,7 +30,7 @@ export interface WierszPlyty extends Pick<Wymiarowanie, 'MEd' | 'x' | 'muEff' | 
   zaCienka: boolean;
   /** Najrzadszy dozwolony rozstaw każdej średnicy, która się nadaje. Pierwsza ma średnicę prętów płyty. Za cienka płyta nie ma żadnej. */
   propozycje: RozstawPretow[];
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 /** Rozstaw zaokrąglony w dół do 10 mm. null = pręty musiałyby stać za gęsto. */
@@ -110,5 +111,5 @@ function wierszPlyty({ model, plyta }: Policzona, { nazwa, rodzaj, strona, i, ME
       String.raw`s = \min(\frac{\pi \cdot \phi^2}{4 \cdot A_s} \cdot 1000; 2 \cdot h; 250)`,
       String.raw`\min(\frac{\pi \cdot ${tex(p.srednica, 0)}^2}{4 \cdot ${tex(As)}} \cdot 1000; 2 \cdot ${tex(plyta.grubosc, 0)}; 250)`, '9.3.1.1(3)');
   }
-  return { nazwa, rodzaj, strona, MEd, x: model.x[i]!, muEff, xiEff, zetaEff, As1, AsMin, AsWBelce: polePretow(model, sekcja, strona), zaCienka, propozycje, kroki };
+  return { nazwa, rodzaj, strona, MEd, x: model.x[i]!, muEff, xiEff, zetaEff, As1, AsMin, AsWBelce: polePretow(model, sekcja, strona), zaCienka, propozycje, kroki: wgNormy('EC2-1-1:2008', kroki) };
 }

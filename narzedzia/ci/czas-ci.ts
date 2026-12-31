@@ -33,7 +33,7 @@ function najdluzszyKrok({ steps }: Zadanie): string {
 export function ocenCzas(ten: Przebieg, zadania: readonly Zadanie[], ostatnie: readonly Przebieg[]): OcenaCzasu {
   const calosc = trwaS(ten.run_started_at, ten.updated_at);
 
-  const pozostale = ostatnie.filter(({ id, conclusion }) => id !== ten.id && (conclusion === 'success' || conclusion === 'failure'));
+  const pozostale = ostatnie.filter(({ id, conclusion, head_branch: galaz }) => id !== ten.id && galaz !== 'main' && !galaz.startsWith('proba/') && (conclusion === 'success' || conclusion === 'failure'));
 
   const typowy = p90([calosc, ...pozostale.slice(0, ILE_OSTATNICH - 1).map((przebieg) => trwaS(przebieg.run_started_at, przebieg.updated_at))]);
 
@@ -67,7 +67,7 @@ export async function zmierzCzas(github: GitHub, ten: Przebieg): Promise<OcenaCz
 }
 
 if (import.meta.main) {
-  const ostatni = (await GITHUB.przebiegi('status=completed')).find(({ conclusion }) => conclusion === 'success' || conclusion === 'failure');
+  const ostatni = (await GITHUB.przebiegi('status=completed')).find(({ conclusion, head_branch: galaz }) => galaz !== 'main' && !galaz.startsWith('proba/') && (conclusion === 'success' || conclusion === 'failure'));
 
   if (ostatni === undefined) {
     throw new Error('Nie ma jeszcze zakończonych przebiegów.');

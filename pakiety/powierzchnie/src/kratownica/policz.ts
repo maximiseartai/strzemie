@@ -5,7 +5,7 @@
  * Gdy równowagi brakuje, wynik mówi, w którym węźle i jakiej siły. Przy kilku kombinacjach każdy pręt dostaje największą siłę ze wszystkich,
  * w których kratownica stoi, a o pierwszej, w której nie stoi, wynik mówi osobno.
  */
-import type { Krok, Uwaga } from '@strzemie/silnik';
+import { wgNormy, type Krok, type KrokRachunku, type Uwaga } from '@strzemie/silnik';
 import { rozwiazPelny } from '../mes/rownania.ts';
 import { glowne, type PoleNaprezen } from '../pole.ts';
 import { CIEZAR, odlegloscOdcinkow, type Kratownica, type ObciazenieTarczy, type Punkt, type Tarcza, type WezelKratownicy } from '../schemat.ts';
@@ -437,7 +437,7 @@ const tex = (v: number, miejsca = 0): string => texWspolny(v, miejsca);
 /** Trzy sprawdzenia, które decydują: najmocniejszy ściąg, najbardziej wytężony węzeł i najbardziej wytężony krzyżulec. */
 function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: readonly WezelPoliczony[]): Krok[] {
   const { fcd, fyd, beton: { fck } } = wytrzymalosci(p);
-  const kroki: Krok[] = [];
+  const kroki: KrokRachunku[] = [];
   const sciag = prety.reduce<PretKratownicy | null>((naj, r) => (r.sciag && r.sciag.As > (naj?.sciag?.As ?? 0) ? r : naj), null);
   if (sciag?.sciag) kroki.push({
     symbol: 'A_s', nazwa: `Ściąg ${sciag.od}–${sciag.do}`, opis: 'Całą siłę ściągu przejmują pręty. Muszą być zakotwione w węzłach na obu końcach.', punkt: '6.5.3(1)', jednostka: 'mm²',
@@ -457,5 +457,5 @@ function krokiKratownicy(p: Tarcza, prety: readonly PretKratownicy[], wezly: rea
     symbol: String.raw`\sigma_{c}`, nazwa: `Krzyżulec ${krzyzulec.od}–${krzyzulec.do}`, opis: 'Naprężenie w najwęższym miejscu, czyli przy węźle. Dalej krzyżulec ma miejsce, żeby się rozłożyć.', punkt: '6.5.2, rys. 6.27', jednostka: 'MPa',
     wzor: String.raw`\sigma_c = \frac{F_{cd}}{a_2 \cdot t}`, podstawienie: String.raw`\frac{${tex(krzyzulec.krzyzulec.sila)} \cdot 10^3}{${tex(krzyzulec.krzyzulec.szerokosc)} \cdot ${tex(p.grubosc)}}`, wynik: krzyzulec.krzyzulec.sigma,
   });
-  return kroki;
+  return wgNormy('EC2-1-1:2008', kroki);
 }

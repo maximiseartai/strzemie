@@ -68,7 +68,7 @@ export const SCIANKI = [
   { q: 1.2, doCiezaru: 3 },
 ] as const;
 
-export const GOTOWE_STROPY = ['mieszkanie', 'biuro', 'garaz'] as const;
+export const GOTOWE_STROPY = ['mieszkanie', 'biuro', 'garaz', 'dach'] as const;
 export type GotowyStrop = (typeof GOTOWE_STROPY)[number];
 
 const warstwa = (nazwa: (typeof MATERIALY_WARSTW)[number]['nazwa'], grubosc: number): Warstwa => ({ ...MATERIALY_WARSTW.find((m) => m.nazwa === nazwa)!, grubosc });
@@ -80,4 +80,5 @@ export const ZAWARTOSC_STROPU: Record<GotowyStrop, Pick<Strop, 'warstwy' | 'uzyt
   mieszkanie: { warstwy: podloga(180), uzytkowanie: 'A-stropy', q: OPIS_UZYTKOWANIA['A-stropy'].q, scianki: 0.8 },
   biuro: { warstwy: podloga(200), uzytkowanie: 'B', q: OPIS_UZYTKOWANIA.B.q, scianki: 0.8 },
   garaz: { warstwy: [warstwa('Jastrych', 25), warstwa('Żelbet', 200)], uzytkowanie: 'F', q: OPIS_UZYTKOWANIA.F.q, scianki: 0 },
+  dach: { warstwy: [warstwa('Papa', 10), warstwa('Styropian', 250), warstwa('Jastrych', 40), warstwa('Żelbet', 180), warstwa('Tynk', 15)], uzytkowanie: 'H', q: OPIS_UZYTKOWANIA.H.q, scianki: 0 },
 };

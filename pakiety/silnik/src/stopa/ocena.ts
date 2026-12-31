@@ -8,10 +8,16 @@ import { ciezarStopy, kombinacjeStopy, type CiezarStopy, type KombinacjaStopy } 
 import { przebicieStopy, type PrzebicieStopy } from './przebicie.ts';
 import { uwagiPrzemarzania } from './przemarzanie.ts';
 import { cm2, KIERUNKI_PRACY, podparcia, pretyStopy, type PretyKierunku } from './przekroje.ts';
-import { maSlabsza, nosnoscSlabszej, type NosnoscSlabszej } from './slabsza.ts';
+import { numerWarstwyPod, podlozeStopy } from './podloze.ts';
+import { NAJCIENSZA_PODSTAWA } from './kroki-danych.ts';
+import { GRUNTY, type WarstwaGruntu } from './profil.ts';
+import { maTablice, parametryZTablic, zTablic } from './z-tablic.ts';
+import { nazwaWarstwy, nosnoscNajgorsza, warstwyGlebiej, type NosnoscWarstwy } from './slabsza.ts';
+import { osiadanieStopy, type OsiadanieStopy } from './osiadanie.ts';
+import { wyparcieDna, type WyparcieDna } from './wyparcie.ts';
 import { zakotwienieStopy, type ZakotwienieStopy } from './zakotwienie.ts';
 import { kierunkiPretow, rozstawPretow, scinanieStopy, zginanieStopy, type ScinanieStopy, type ZginanieStopy } from './zginanie.ts';
-import { ocenyStopy, zakresStopy, type SprawdzenieStopy } from './zakres.ts';
+import { bezCuPodStopa, ocenyStopy, zakresStopy, znaGlebiej, type SprawdzenieStopy } from './zakres.ts';
 
 /** Wynik warunku w kombinacji, w której jest najgorzej. `kombinacja` to numer w `WynikStopy.kombinacje`. */
 export type Najgorszy<T> = T & { kombinacja: number };
@@ -21,7 +27,11 @@ export interface WynikGruntu {
   opor: Najgorszy<PodanyOpor> | null;
   zOdplywem: Najgorszy<NosnoscGruntu> | null;
   bezOdplywu: Najgorszy<NosnoscGruntu> | null;
-  slabsza: Najgorszy<NosnoscSlabszej> | null;
+  warstwy: readonly Najgorszy<NosnoscWarstwy>[];
+  slabsza: Najgorszy<NosnoscWarstwy> | null;
+  wyparcie: WyparcieDna | null;
+  osiadanie: OsiadanieStopy | null;
+  warstwaBezModulu: string | null;
   /** Najgorszy z warunków z odpływem i bez. null = nie ma siły poziomej albo nie podano tarcia. */
   przesuw: Najgorszy<Przesuw> | null;
   obrot: Najgorszy<Obrot>;
@@ -36,6 +46,7 @@ export interface WynikStopy {
   kombinacje: KombinacjaStopy[];
   prety: Record<KierunekStopy, PretyKierunku>;
   grunt: WynikGruntu;
+  osiadanie: OsiadanieStopy | null;
   /** null w kierunku, w którym nic nie wystaje, albo gdy stopa się przewraca. W ławie liczy się tylko B. */
   zginanie: Record<KierunekStopy, Najgorszy<ZginanieStopy> | null>;
   zakotwienie: Record<KierunekStopy, Najgorszy<ZakotwienieStopy> | null>;
@@ -67,19 +78,24 @@ const mimosrod = (dane: DaneStopy, k: KombinacjaStopy): [number, number] => {
 };
 
 /** Same warunki gruntu: wymiary podstawy, bez zbrojenia. Dobór woła to tysiące razy. */
-export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[]): WynikGruntu {
+export function ocenGrunt(dane: DaneStopy, kombinacje: readonly KombinacjaStopy[], zGlebszymi = true): WynikGruntu {
   const { grunt: g } = dane;
-  const parametry = g.rodzaj === 'parametry' ? g : null;
+  const podloze = podlozeStopy(dane);
+  const podSpodem = podloze?.warstwy[numerWarstwyPod(podloze, dane.stopa.glebokosc)];
+  const warstwy = podloze === null || !zGlebszymi ? [] : warstwyGlebiej(dane, podloze).sprawdzane.map((nr) => najgorszy(kombinacje, (k) => nosnoscNajgorsza(dane, podloze, nr, k), wytezenie)!);
+  const osiadanie = podloze === null || !zGlebszymi ? null : osiadanieStopy(dane, podloze, kombinacje);
+
   const tylkoStale = kombinacje.some((k) => k.mnozniki?.Q === 0) ? (k: KombinacjaStopy) => k.mnozniki?.Q === 0 : () => true;
+
   return {
     opor: g.rodzaj === 'opor' ? najgorszy(kombinacje, (k) => podanyOpor(dane, g, k), wytezenie) : null,
-    zOdplywem: parametry && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'zOdplywem'), wytezenie),
-    bezOdplywu: parametry?.cu === undefined ? null : najgorszy(kombinacje, (k) => nosnoscGruntu(dane, parametry, k, 'bezOdplywu'), wytezenie),
-    slabsza: maSlabsza(g) ? najgorszy(kombinacje, (k) => {
-      const [zOdplywem, bezOdplywu] = [nosnoscSlabszej(dane, g, k, 'zOdplywem'), g.slabsza.cu === undefined ? null : nosnoscSlabszej(dane, g, k, 'bezOdplywu')];
-
-      return bezOdplywu !== null && bezOdplywu.wytezenie > zOdplywem.wytezenie ? bezOdplywu : zOdplywem;
-    }, wytezenie) : null,
+    zOdplywem: podloze && najgorszy(kombinacje, (k) => nosnoscGruntu(dane, podloze, k, 'zOdplywem'), wytezenie),
+    bezOdplywu: podloze === null || podSpodem?.cu === undefined ? null : najgorszy(kombinacje, (k) => nosnoscGruntu(dane, podloze, k, 'bezOdplywu'), wytezenie),
+    warstwy,
+    slabsza: warstwy.toSorted((a, b) => b.wytezenie - a.wytezenie)[0] ?? null,
+    wyparcie: podloze && wyparcieDna(dane, podloze),
+    osiadanie: osiadanie === null || 'bezModulu' in osiadanie ? null : osiadanie,
+    warstwaBezModulu: osiadanie !== null && 'bezModulu' in osiadanie ? osiadanie.bezModulu : null,
     przesuw: najgorszy(kombinacje, (k) => {
       if (k.obliczeniowe.H === 0) return null;
       const [a, b] = [przesuw(dane, k, 'zOdplywem'), przesuw(dane, k, 'bezOdplywu')];
@@ -112,10 +128,10 @@ export function policzStope(dane: DaneStopy): WynikStopy {
       }, wytezenie);
     }).reduce((a, b) => (!a || (b && b.wytezenie > a.wytezenie) ? b : a), null);
   const wynik = {
-    ciezar, kombinacje, prety: pretyStopy(dane), grunt, zginanie, zakotwienie, scinanie, przebicie,
+    ciezar, kombinacje, prety: pretyStopy(dane), grunt, osiadanie: grunt.osiadanie, zginanie, zakotwienie, scinanie, przebicie,
     miarodajna: [grunt.opor, grunt.zOdplywem, grunt.bezOdplywu].filter((w) => w !== null).reduce((a, b) => (b.wytezenie > a.wytezenie ? b : a)).kombinacja,
   };
-  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane), uwagi: uwagiStopy(dane, wynik) };
+  return { ...wynik, sprawdzenia: sprawdzenia(dane, wynik), nieObejmuje: zakresStopy(dane, grunt.osiadanie !== null), uwagi: uwagiStopy(dane, wynik) };
 }
 
 const wyjatkowa = ({ sytuacja }: KombinacjaStopy): { sytuacja?: 'wyjatkowa' } => (sytuacja === 'wyjatkowa' ? { sytuacja } : {});
@@ -125,11 +141,11 @@ const NA_ZAJECIACH = 1 / 6;
 
 const NAZWY_KIERUNKOW: Record<KierunekStopy, string> = { L: 'wzdłuż L', B: 'wzdłuż B' };
 
-export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, slabsza, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
+export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu, warstwy, wyparcie, osiadanie, przesuw: p, obrot: o, rdzenOdStalych, odrywanie, rdzenZeZmiennymi }: WynikGruntu, kombinacje: readonly KombinacjaStopy[]): SprawdzenieStopy[] {
 
   const { sprawdzenie, nieDotyczy } = ocenyStopy(dane);
 
-  const { opcje, grunt: g } = dane;
+  const { opcje } = dane;
   const wspolne = (k: number) => ({ grupa: 'nosnosc', warunek: 'max', x: null, ...wyjatkowa(kombinacje[k]!) }) as const;
   const nosnosc = (id: 'nosnoscZOdplywem' | 'nosnoscBezOdplywu', nazwa: string, punkt: string, w: Najgorszy<NosnoscGruntu>) => sprawdzenie({
     id, nazwa, punkt, jednostka: 'kN', wartosc: w.Vd, granica: w.Rd, wytezenie: w.wytezenie, ...wspolne(w.kombinacja),
@@ -144,16 +160,20 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
     })] : []),
     ...(zOdplywem ? [nosnosc('nosnoscZOdplywem', 'Nośność gruntu z odpływem', 'EC7, 6.5.2, zał. D.4', zOdplywem)] : []),
     ...(bezOdplywu ? [nosnosc('nosnoscBezOdplywu', 'Nośność gruntu bez odpływu', 'EC7, 6.5.2, zał. D.3', bezOdplywu)] : []),
-    ...(slabsza ? [sprawdzenie({
-      id: 'nosnoscSlabszej', nazwa: 'Nośność słabszej warstwy', punkt: `EC7, 6.5.2.2(5), zał. ${slabsza.warunki === 'zOdplywem' ? 'D.4' : 'D.3'}`, jednostka: 'kN', wartosc: slabsza.Vd, granica: slabsza.Rd, wytezenie: slabsza.wytezenie, ...wspolne(slabsza.kombinacja),
-      opis: { dobrze: 'Słabsza warstwa głębiej też wytrzyma.', zle: 'Stopa przebije mocniejszy grunt i wciśnie się w słabszą warstwę. Powiększ ją albo posadów płycej, dalej od tej warstwy.' },
+    ...warstwy.map((n) => sprawdzenie({
+      id: `nosnoscWarstwy-${n.warstwa}`, nazwa: nazwaWarstwy(n), punkt: `EC7, 6.5.2.2(5), zał. ${n.warunki === 'zOdplywem' ? 'D.4' : 'D.3'}`, jednostka: 'kN', wartosc: n.Vd, granica: n.Rd, wytezenie: n.wytezenie, ...wspolne(n.kombinacja),
+      opis: { dobrze: 'Ta warstwa głębiej też wytrzyma.', zle: 'Stopa przebije mocniejszy grunt i wciśnie się w słabszą warstwę. Powiększ ją albo posadów płycej, dalej od tej warstwy.' },
+    })),
+    ...(wyparcie ? [sprawdzenie({
+      id: 'wyparcieDna', nazwa: 'Wyparcie dna wykopu', punkt: 'EC7, 10.2', jednostka: 'kPa', wartosc: wyparcie.cisnienie, granica: wyparcie.ciezar, wytezenie: wyparcie.wytezenie, grupa: 'nosnosc', warunek: 'max', x: null,
+      opis: { dobrze: 'Grunt pod wykopem utrzyma wodę pod ciśnieniem.', zle: 'Woda pod ciśnieniem wypchnie dno wykopu. Posadów stopę płycej albo obniż wodę na czas budowy.' },
     })] : []),
     p ? sprawdzenie({
       id: 'przesuwStopy', nazwa: 'Przesuw', punkt: 'EC7, 6.5.3', jednostka: 'kN', wartosc: p.Hd, granica: p.Rd, wytezenie: p.wytezenie, ...wspolne(p.kombinacja),
       opis: { dobrze: 'Tarcie pod stopą trzyma ją w miejscu.', zle: 'Siła pozioma przesunie stopę. Dociąż ją, powiększ albo przejmij siłę ściągiem.' },
     }) : nieDotyczy({
       id: 'przesuwStopy', nazwa: 'Przesuw', punkt: 'EC7, 6.5.3', jednostka: 'kN', grupa: 'nosnosc', warunek: 'max',
-      opis: kombinacje.some((k) => k.obliczeniowe.H > 0) && katTarcia(g) === null ? 'Jest siła pozioma, ale nie podano kąta tarcia pod stopą, więc przesuw nie jest sprawdzony.' : 'Nie ma siły poziomej.',
+      opis: kombinacje.some((k) => k.obliczeniowe.H > 0) && katTarcia(dane) === null ? 'Jest siła pozioma, ale nie podano kąta tarcia pod stopą, więc przesuw nie jest sprawdzony.' : 'Nie ma siły poziomej.',
     }),
     sprawdzenie({
       id: 'obrotStopy', nazwa: 'Obrót przez krawędź', punkt: 'EC7, 2.4.7.2', jednostka: 'kNm', wartosc: dst, granica: stb, wytezenie: o.wytezenie, ...wspolne(o.kombinacja),
@@ -163,6 +183,10 @@ export function sprawdzeniaGruntu(dane: DaneStopy, { opor, zOdplywem, bezOdplywu
       id: 'odrywanieStopy', nazwa: 'Odrywanie od wszystkich obciążeń', punkt: 'EC7, 6.5.4', jednostka: '', wartosc: odrywanie.wartosc, granica: 1 / 3, ...wspolne(odrywanie.kombinacja),
       opis: { dobrze: 'Co najmniej połowa podstawy dociska grunt.', zle: 'Siła jest dalej niż 1/3 szerokości od środka i stopa odrywa się za bardzo. Powiększ ją albo przesuń pod siłę.' },
     }),
+    ...(osiadanie ? [sprawdzenie({
+      id: 'osiadanieStopy', nazwa: 'Osiadanie', punkt: 'EC7, 6.6.2, zał. H(4)', jednostka: 'mm', wartosc: osiadanie.s, granica: osiadanie.granica, ...wspolne(osiadanie.kombinacja), grupa: 'uzytkowalnosc',
+      opis: { dobrze: 'Stopa osiądzie mniej, niż zniesie zwykła konstrukcja.', zle: 'Stopa osiądzie za bardzo. Powiększ ją albo posadów w sztywniejszym gruncie.' },
+    })] : []),
     ...(opcje.rdzenOdStalych ? [sprawdzenie({
       id: 'rdzenStopy', nazwa: 'Rdzeń od obciążeń stałych', punkt: 'zasada z zajęć', jednostka: '', wartosc: rdzenOdStalych.wartosc, granica: 1 / 6, ...wspolne(rdzenOdStalych.kombinacja), grupa: 'uzytkowalnosc',
       opis: { dobrze: 'Od obciążeń stałych cała podstawa dociska grunt.', zle: 'Już obciążenia stałe odrywają część podstawy, więc stopa będzie się powoli przechylać. Przesuń ją pod siłę albo powiększ.' },
@@ -243,14 +267,15 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   const uwagi: Uwaga[] = [];
   const dodaj = (poziom: Uwaga['poziom'], pole: string, tresc: string) => uwagi.push({ poziom, pole, tresc });
   if (w.kombinacje.some((k) => !k.obliczeniowe.efektywne.odpor)) dodaj('blad', 'stopa.stopnie', 'Siła wypada poza podstawę, więc stopa się przewraca i zbrojenia nie da się policzyć. Powiększ ją albo przesuń pod siłę.');
-  if (grunt.rodzaj === 'parametry' && grunt.cu === undefined && grunt.c > 0) dodaj('ostrzezenie', 'grunt.cu', 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.');
+  if (bezCuPodStopa(dane)) dodaj('ostrzezenie', 'grunt.cu', 'Nie podano wytrzymałości bez odpływu, więc nośność spoistego gruntu zaraz po obciążeniu nie jest sprawdzona.');
   if (grunt.rodzaj === 'opor' && grunt.tarcie === undefined && w.kombinacje.some((k) => k.obliczeniowe.H > 0)) dodaj('ostrzezenie', 'grunt.tarcie', 'Podaj kąt tarcia pod stopą, żeby program sprawdził przesuw.');
 
   const gora = Math.max(w.zginanie.L?.MGora ?? 0, w.zginanie.B?.MGora ?? 0);
 
   if (gora > 0) dodaj('informacja', 'stopa.zbrojenie', `Część stopy odrywa się od gruntu i wisi na słupie. Górę rozciąga moment ${pl(gora, 1)} kNm, a górnych prętów program nie dobiera.`);
-  if (!maSlabsza(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
-  uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie), ...uwagiObciazeniaTerenu(dane, w));
+  if (!znaGlebiej(grunt)) dodaj('informacja', 'grunt.slabsza', SLABSZA_WARSTWA.tresc);
+  if (grunt.rodzaj === 'profil' && w.grunt.warstwaBezModulu !== null) dodaj('informacja', 'grunt.M0', `Osiadania nie policzono, bo ${w.grunt.warstwaBezModulu.toLocaleLowerCase('pl')} nie ma modułu M₀.`);
+  uwagi.push(...uwagiPrzemarzania(stopa.glebokosc, stopa.przemarzanie, jestWysadzinowy(dane)), ...uwagiProfilu(dane), ...uwagiObciazeniaTerenu(dane, w));
 
   const { wartosc } = w.grunt.rdzenZeZmiennymi;
 
@@ -259,19 +284,53 @@ function uwagiStopy(dane: DaneStopy, w: BezListy): Uwaga[] {
   const h = wysokosc(stopa);
   if (stopa.rodzaj === 'stopa' && Math.max(L, B) > 2.5 * Math.min(L, B)) dodaj('informacja', 'stopa.stopnie', 'Stopa jest bardzo wydłużona i pracuje prawie jak belka. Odpór gruntu może się różnić od liniowego.');
   const wysieg = Math.max(0, ...(['L', 'B'] as const).map((q) => w.zginanie[q]?.wspornik.dlugosc ?? 0));
+
+  if (h < NAJCIENSZA_PODSTAWA * (stopa.rodzaj === 'lawa' ? B : Math.max(L, B)) && wysieg <= 2.5 * h) dodaj('informacja', 'stopa.wysokosc', 'Stopa ma mniej niż 1/7 swojego boku wysokości. Na zajęciach uznaje się ją wtedy za podatną, a nacisk pod nią za nieliniowy.');
   if (wysieg > 2.5 * h) dodaj('ostrzezenie', 'stopa.stopnie', `Stopa jest cienka: wspornik ma ${pl(wysieg / h, 1)} jej wysokości. Ugnie się i nacisk nie będzie liniowy. Podwyższ ją.`);
   return uwagi;
 }
+
+const podStopa = ({ grunt, stopa }: DaneStopy): WarstwaGruntu | null => (grunt.rodzaj === 'profil' ? grunt.warstwy[numerWarstwyPod({ warstwy: grunt.warstwy }, stopa.glebokosc)]! : null);
+
+function jestWysadzinowy(dane: DaneStopy): boolean {
+  const warstwa = podStopa(dane);
+
+  return warstwa === null || GRUNTY[warstwa.rodzaj].spoisty || warstwa.rodzaj === 'piasekPylasty' || warstwa.rodzaj === 'nasyp';
+}
+
+function uwagiProfilu(dane: DaneStopy): Uwaga[] {
+  const { grunt, stopa } = dane;
+  const warstwa = podStopa(dane);
+  const uwagi: Uwaga[] = [];
+
+  if (grunt.rodzaj !== 'opor' && grunt.woda !== undefined && grunt.woda < stopa.glebokosc) uwagi.push({ poziom: 'informacja', pole: 'stopa.glebokosc', tresc: 'Spód leży poniżej wody, więc wykop trzeba odwodnić.' });
+
+  if (grunt.rodzaj !== 'profil' || warstwa === null) return uwagi;
+
+  if (!NOSNE.has(GRUNTY[warstwa.rodzaj].grupa)) uwagi.push({ poziom: 'ostrzezenie', pole: 'grunt.warstwy', tresc: `Pod stopą leży ${GRUNTY[warstwa.rodzaj].nazwa.toLocaleLowerCase('pl')}. Takiego gruntu nie obciąża się bez wymiany albo wzmocnienia. Posadów stopę głębiej.` });
+
+  const pozaWykresem = grunt.warstwy.filter(({ rodzaj, stan }) => stan !== undefined && maTablice(rodzaj) && parametryZTablic({ rodzaj, stan }) === null);
+
+  for (const { rodzaj } of pozaWykresem) uwagi.push({ poziom: 'ostrzezenie', pole: 'grunt.stan', tresc: `${GRUNTY[rodzaj].nazwa} jest w stanie, którego nie ma na wykresach PN-81. Takie parametry trzeba zbadać.` });
+
+  if (grunt.warstwy.some((w) => zTablic(w) !== null)) uwagi.push({ poziom: 'informacja', pole: 'grunt.stan', tresc: 'Parametry są z wykresów PN-81, a nie z badań. Norma podaje tam φ i c dla naprężeń całkowitych, a na zajęciach przyjmuje się je jako φ′ i c′. Prawdziwy projekt wymaga badań gruntu.' });
+
+  return uwagi;
+}
+
+const NOSNE: ReadonlySet<string> = new Set(['zwirowy', 'piaszczysty', 'pylasty', 'gliniasty', 'ilasty']);
 
 function uwagiObciazeniaTerenu(dane: DaneStopy, { grunt, kombinacje }: BezListy): Uwaga[] {
   const { naziom = 0 } = dane.stopa;
   const { zOdplywem } = grunt;
 
-  if (naziom === 0 || staleZObuStron(dane.stopa) > 0 || dane.grunt.rodzaj !== 'parametry' || !zOdplywem) {
+  if (naziom === 0 || staleZObuStron(dane.stopa) > 0 || !zOdplywem) {
     return [];
   }
 
-  const zObuStron = nosnoscGruntu({ ...dane, stopa: { ...dane.stopa, naziomZObuStron: true } }, dane.grunt, kombinacje[zOdplywem.kombinacja]!, 'zOdplywem');
+  const podloze = podlozeStopy(dane)!;
+
+  const zObuStron = nosnoscGruntu({ ...dane, stopa: { ...dane.stopa, naziomZObuStron: true } }, podloze, kombinacje[zOdplywem.kombinacja]!, 'zOdplywem');
 
   return [{
     poziom: 'informacja', pole: 'stopa.naziom',

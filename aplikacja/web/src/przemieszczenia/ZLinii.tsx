@@ -148,7 +148,7 @@ export function ZLinii({ gora }: { gora: ReactNode }) {
         </div>
       </div>
       <section className={css.dane} aria-label="Dana linia ugięcia">
-        <div className={css.trescGrupy}>
+        <div className={css.podanaLinia}>
           <label className={css.poleWzoru}>
             <span>{sztywnosc}·w(x), kNm³</span>
             <span className={POLE.ramka} data-blad={powod === null ? undefined : ''}>

@@ -1,5 +1,5 @@
 import { ArrowDown, Box, Plus, Ruler, Trash2 } from 'lucide-react';
-import { Grupa } from '../przemieszczenia/Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { dana } from '../przemieszczenia/liczby.ts';
 import { PoleLiczbowe, Przycisk, Przyciski } from '../ui/index.tsx';
 import { dodajBryle, dodajSile, useNacisk, ustawNacisk, usunBryle, usunSile, zmienBryle, zmienFundament, zmienSile } from './stan.ts';
@@ -15,7 +15,7 @@ function Podstawa({ zPlyta, bezSzerokosci = false }: { zPlyta: boolean; bezSzero
   const streszczenie = [...(bezSzerokosci ? [] : [podstawa.L]), podstawa.B, ...(zPlyta ? [grubosc] : [])].map((v) => dana(v)).join(' × ');
 
   return (
-    <Grupa znak={Ruler} nazwa="Podstawa" streszczenie={`${streszczenie} m`}>
+    <WierszDanych znak={Ruler} nazwa="Podstawa" streszczenie={`${streszczenie} m`}>
       {bezSzerokosci ? null : <PoleLiczbowe etykieta="Szerokość b" {...METRY} min={0.05} wartosc={podstawa.L} onZmiana={(L) => zmienFundament({ podstawa: { ...podstawa, L } })} />}
       <PoleLiczbowe etykieta="Długość l" {...METRY} min={0.05} wartosc={podstawa.B} onZmiana={(B) => zmienFundament({ podstawa: { ...podstawa, B } })} />
       {zPlyta ? (
@@ -24,7 +24,7 @@ function Podstawa({ zPlyta, bezSzerokosci = false }: { zPlyta: boolean; bezSzero
           <PoleLiczbowe etykieta="Ciężar γ" jednostka="kN/m³" krok={1} min={0} miejsca={2} wartosc={ciezarKNm3} onZmiana={(v) => zmienFundament({ ciezarKNm3: v })} />
         </>
       ) : null}
-    </Grupa>
+    </WierszDanych>
   );
 }
 
@@ -32,7 +32,7 @@ function Bryly() {
   const { bryly, podstawa } = useNacisk((s) => s.fundament);
 
   return (
-    <Grupa znak={Box} nazwa="Bryły na płycie" streszczenie={bryly.length === 0 ? 'żadnej' : bryly.map((b) => `${dana(b.szerokosc)} × ${dana(b.wysokosc)}`).join(', ')}>
+    <WierszDanych znak={Box} nazwa="Bryły na płycie" streszczenie={bryly.length === 0 ? 'żadnej' : bryly.map((b) => `${dana(b.szerokosc)} × ${dana(b.wysokosc)}`).join(', ')}>
       {bryly.map((b, i) => (
         <fieldset key={b.id}>
           <legend>Bryła {i + 1}</legend>
@@ -45,7 +45,7 @@ function Bryly() {
         </fieldset>
       ))}
       <Przyciski><Przycisk znak={Plus} onClick={dodajBryle}>Dodaj bryłę</Przycisk></Przyciski>
-    </Grupa>
+    </WierszDanych>
   );
 }
 
@@ -53,7 +53,7 @@ function Sily() {
   const { sily } = useNacisk((s) => s.fundament);
 
   return (
-    <Grupa znak={ArrowDown} nazwa="Siły" streszczenie={sily.length === 0 ? 'sam ciężar' : `${sily.length}`}>
+    <WierszDanych znak={ArrowDown} nazwa="Siły" streszczenie={sily.length === 0 ? 'sam ciężar' : `${sily.length}`}>
       {sily.map((s, i) => (
         <fieldset key={s.id}>
           <legend>Siła {i + 1}</legend>
@@ -67,7 +67,7 @@ function Sily() {
         </fieldset>
       ))}
       <Przyciski><Przycisk znak={Plus} onClick={dodajSile}>Dodaj siłę</Przycisk></Przyciski>
-    </Grupa>
+    </WierszDanych>
   );
 }
 
@@ -75,11 +75,11 @@ function Naciski() {
   const { leweKPa, praweKPa } = useNacisk((s) => s.naciski);
 
   return (
-    <Grupa znak={ArrowDown} nazwa="Nacisk na krawędziach" streszczenie={`${dana(leweKPa)} i ${dana(praweKPa)} kPa`} otwarta>
+    <WierszDanych znak={ArrowDown} nazwa="Nacisk na krawędziach" streszczenie={`${dana(leweKPa)} i ${dana(praweKPa)} kPa`} otwarty>
       <PoleLiczbowe etykieta="Z lewej" {...NACISK} wartosc={leweKPa} onZmiana={(v) => ustawNacisk({ naciski: { leweKPa: v, praweKPa } })} />
       <PoleLiczbowe etykieta="Z prawej" {...NACISK} wartosc={praweKPa} onZmiana={(v) => ustawNacisk({ naciski: { leweKPa, praweKPa: v } })} />
       <p>Bez znaku. Na zajęciach ściskanie ma minus.</p>
-    </Grupa>
+    </WierszDanych>
   );
 }
 

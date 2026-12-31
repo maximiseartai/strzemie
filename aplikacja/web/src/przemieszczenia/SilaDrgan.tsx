@@ -3,7 +3,7 @@ import { naRadianyNaSekunde, RAD_NA_S, type Drgania, type GdzieSila, type Jednos
 import { PoleLiczbowe, Segmenty, Wybor } from '../ui/index.tsx';
 import type { Policzona } from './Arkusz.tsx';
 import { KROK_CZESTOSCI, MIEJSCA_PO_PRZECINKU, wZaokragleniu, zapisCzestosci } from './czestosc.ts';
-import { Grupa } from './Dane.tsx';
+import { WierszDanych } from '../dane/WierszDanych.tsx';
 import { W4 } from './liczby.ts';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
 
@@ -41,7 +41,7 @@ export function DaneSily({ d, w }: { d: Drgania | null; w: Wymuszenie }) {
   ];
 
   return (
-    <Grupa znak={Zap} nazwa="Siła wymuszająca" streszczenie={`${W4(w.P)} kN, ${zapisCzestosci(w.p, jednostka)}`}>
+    <WierszDanych znak={Zap} nazwa="Siła wymuszająca" streszczenie={`${W4(w.P)} kN, ${zapisCzestosci(w.p, jednostka)}`}>
       {d ? <Wybor nazwa="Gdzie działa siła" wartosc={klucz(w.masa, w.kierunek)} opcje={gdzie} onZmiana={ustawGdzie} /> : null}
       <PoleLiczbowe etykieta="Amplituda" jednostka="kN" wartosc={w.P} krok={0.5} min={0.01} miejsca={3} onZmiana={(P) => zmienSile({ P })} />
       <Segmenty nazwa="Jednostka częstości" wartosc={jednostka} opcje={JEDNOSTKI} onZmiana={(nowa) => zmienSile({ czestosc: wZaokragleniu(naRadianyNaSekunde({ wartosc, jednostka }), nowa) })} />
@@ -57,6 +57,6 @@ export function DaneSily({ d, w }: { d: Drgania | null; w: Wymuszenie }) {
           ustaw({ postac: null });
         }}
       />
-    </Grupa>
+    </WierszDanych>
   );
 }

@@ -8,6 +8,7 @@ import type { UchwytDymkow } from '../przekroj/Dymki.tsx';
 import { RysunekRdzenia, type KsztaltRysunku } from '../przekroj/Rdzen.tsx';
 import { mimosrodNaStart, opisMimosrodu, opisNaprezen, prostaWPolu, punktSilyNaPrzekroju, silaNaStart, type PoleRysunku } from '../przekroj/rdzen.ts';
 import { PoleLiczbowe, Przycisk, Segmenty } from '../ui/index.tsx';
+import { Odnosnik } from '../ui/przejscia.tsx';
 import { cm } from './liczby.ts';
 import { rzut, sciezka } from './rzut.ts';
 import { useKlocki, zakonczGest, zmien } from './stan.ts';
@@ -176,7 +177,7 @@ export function DrogaRdzenia({ p, krok, onSposob, onKrok }: { p: PrzekrojKlockow
               const [pierwsza, ...reszta] = wiersz(k);
               return (
                 <tr key={i} className={tabele.wiersz} data-wskazany={i === ile - 1 || undefined} onClick={() => onKrok(i + 1)}>
-                  <th scope="row"><button type="button" className={tabele.wybierz} aria-pressed={i === ile - 1}>{i + 1}. {pierwsza}</button></th>
+                  <th scope="row"><Odnosnik aria-pressed={i === ile - 1}>{i + 1}. {pierwsza}</Odnosnik></th>
                   {reszta.map((t, j) => <td key={j}>{t}</td>)}
                 </tr>
               );

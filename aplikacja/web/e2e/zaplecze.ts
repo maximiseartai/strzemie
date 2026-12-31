@@ -6,7 +6,9 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { expect, test as podstawa, type BrowserContext, type Locator, type Page } from '@playwright/test';
 import type { Projekt } from '@strzemie/silnik';
+import { jestObok } from './lista.ts';
 import { wytrzyma, zSila } from './silnik.ts';
+import { sluchajZdarzen } from './zdarzenia.ts';
 
 const KATALOG = resolve(import.meta.dirname, '../../..');
 
@@ -24,11 +26,14 @@ export class Serwer {
       cwd: KATALOG, stdio: ['ignore', 'pipe', 'inherit'],
       env: { ...process.env, STRZEMIE_BAZA: this.baza, STRZEMIE_PORT: this.adres ? new URL(this.adres).port : '0' },
     });
+
     this.proces = proces;
+
     const [linia] = await Promise.race([
       once(proces.stdout, 'data') as Promise<[Buffer]>,
       once(proces, 'exit').then(([kod]) => { throw new Error(`Serwer nie wstał, kod ${String(kod)}.`); }),
     ]);
+
     this.adres = /http:\/\/localhost:\d+/.exec(String(linia))![0];
   }
 
@@ -49,6 +54,7 @@ export class Serwer {
   async projekt(): Promise<Projekt> {
     const [ostatni] = await this.lista();
     const odp = await fetch(`${this.adres}/api/projekty/${ostatni!.id}`);
+
     return ((await odp.json()) as { projekt: Projekt }).projekt;
   }
 }
@@ -58,6 +64,7 @@ function pilnujSzerokosci(): void {
   let zgloszone = false;
   setInterval(() => {
     const strona = document.scrollingElement;
+
     if (zgloszone || !strona || strona.scrollWidth <= strona.clientWidth) return;
     zgloszone = true;
     const winny = [...document.body.querySelectorAll('*')].findLast((e) => e.getBoundingClientRect().right > strona.clientWidth + 0.5);
@@ -82,21 +89,18 @@ interface Zaplecze {
   drugieOkno: Page;
 }
 
-const POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI = 'ResizeObserver loop completed with undelivered notifications.';
-
 /** Pilnuje konsoli i szerokości od otwarcia do końca testu. Zwraca sprawdzenie na koniec. */
 async function pilnuj(okno: BrowserContext, spodziewane: RegExp | null, pierwszyRaz = false): Promise<() => void> {
   const bledy: string[] = [];
   okno.on('console', (m) => { if (m.type() === 'error') bledy.push(m.text()); });
   okno.on('weberror', (e) => {
     const { message, stack } = e.error();
-
-    if (message !== POMIAR_ODLOZONY_DO_NASTEPNEJ_KLATKI) {
-      bledy.push(stack || message);
-    }
+    bledy.push(stack || message);
   });
   await okno.addInitScript(pilnujSzerokosci);
+
   if (!pierwszyRaz) await okno.addInitScript(bylTuJuz);
+
   return () => expect(bledy.filter((b) => !spodziewane?.test(b)), 'błędy w konsoli i przewijanie strony w bok').toEqual([]);
 }
 
@@ -113,9 +117,12 @@ export const test = podstawa.extend<Zaplecze>({
     await rm(katalog, { recursive: true, force: true });
   },
   baseURL: async ({ serwer }, use) => use(serwer.adres),
-  context: async ({ context, spodziewane, pierwszyRaz }, use) => {
+  context: async ({ context, spodziewane, pierwszyRaz }, use, info) => {
+    const dolaczZdarzenia = process.env['ZDARZENIA'] ? await sluchajZdarzen(context) : null;
+
     const bezBledow = await pilnuj(context, spodziewane, pierwszyRaz);
     await use(context);
+    await dolaczZdarzenia?.(info);
     bezBledow();
   },
   drugieOkno: async ({ browser, baseURL, spodziewane }, use) => {
@@ -132,7 +139,9 @@ export { expect };
 // ---------------------------------------------------------------- droga po ekranach
 
 export const odpowiedz = (page: Page): Locator => page.getByRole('region', { name: 'Odpowiedź' }).getByRole('heading', { level: 1 });
+
 export const dane = (page: Page): Locator => page.getByRole('region', { name: 'Dane belki' });
+
 export const wykres = (page: Page, nazwa: string): Locator => page.getByRole('img', { name: new RegExp(`^${nazwa}`) });
 
 export async function otworzWidok(page: Page, nazwa: '3D' | 'Wykresy' | 'Próba' | 'Obliczenia'): Promise<void> {
@@ -154,15 +163,16 @@ export async function zmienNazwe(page: Page, nazwa: string): Promise<void> {
 }
 
 /** Na telefonie wydruki są w menu belki. */
-export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów'): Promise<void> {
+export async function doDruku(page: Page, nazwa: 'Notka z obliczeniami' | 'Rozrysowanie prętów' | 'Opis obliczeń' | 'Rysunek zbrojenia'): Promise<void> {
   const drukuj = page.getByRole('banner').getByRole('button', { name: 'Drukuj' });
-  await ((await drukuj.count()) > 0 ? drukuj : menuBelki(page)).click();
+  await ((await jestObok(menuBelki(page), drukuj)) ? drukuj : menuBelki(page)).click();
   await page.getByRole('menuitem', { name: nazwa, exact: true }).click();
 }
 
 /** Następny krok pod odpowiedzią przy belce, która wytrzyma. */
 export async function ileUniesie(page: Page): Promise<void> {
   const krok = page.getByRole('button', { name: 'Ile jeszcze uniesie' });
+
   // Na telefonie otwarta grupa zajmuje jego miejsce.
   if (!(await krok.isVisible())) await zamknijGrupe(page);
   await krok.click();
@@ -171,6 +181,7 @@ export async function ileUniesie(page: Page): Promise<void> {
 /** Zakładka prawego paska. */
 export async function otworzSzczegoly(page: Page, nazwa: 'Widok' | 'Przekrój' | 'Norma'): Promise<void> {
   const pasek = page.getByRole('complementary', { name: 'Szczegóły' });
+
   if (!(await pasek.isVisible())) await page.getByRole('banner').getByRole('button', { name: 'Widok', exact: true }).click();
   await pasek.getByRole('tab', { name: nazwa }).click();
 }
@@ -183,6 +194,7 @@ export async function pokazWPrzekroju(page: Page, co: 'Naprężenia' | 'Napręż
 
 export async function otworzGrupe(page: Page, nazwa: 'Długość i podpory' | 'Kształt' | 'Materiały' | 'Zbrojenie' | 'Obciążenia'): Promise<void> {
   const naglowek = dane(page).getByRole('button', { name: new RegExp(`^${nazwa}( |$)`) }).and(page.locator('[aria-keyshortcuts]'));
+
   if ((await naglowek.getAttribute('aria-expanded')) !== 'true') await naglowek.click();
   await expect(naglowek).toHaveAttribute('aria-expanded', 'true');
 }
@@ -211,6 +223,7 @@ export async function ustawSile(page: Page, P: number): Promise<void> {
 export async function zapisana(page: Page, serwer: Serwer): Promise<Projekt> {
   // W węższym oknie napisu nie widać, ale zapis dzieje się tak samo.
   await expect(page.getByText('Zapisano', { exact: true })).toBeAttached();
+
   return serwer.projekt();
 }
 
@@ -224,15 +237,27 @@ export async function ustoi<T>(page: Page, odczyt: () => Promise<T>, takiSam: (a
     await page.evaluate(() => new Promise<void>((gotowe) => {
       let klatek = 0;
       const nastepna = () => { if (++klatek === 5) gotowe(); else requestAnimationFrame(nastepna); };
+
       requestAnimationFrame(nastepna);
     }));
+
+    const bryla = await brylaMaKadrSwojegoMiejsca(page);
     const teraz = await odczyt();
-    const stoi = takiSam(teraz, poprzedni);
+    const stoi = bryla && takiSam(teraz, poprzedni);
     poprzedni = teraz;
+
     return stoi;
   }).toBe(true);
+
   return poprzedni;
 }
+
+const brylaMaKadrSwojegoMiejsca = (page: Page): Promise<boolean> => page.locator('canvas[data-kadr]').evaluateAll((obrazy) => obrazy.every((o) => {
+  const [szer, wys] = o.dataset.kadr!.split(' ').map(Number);
+  const { clientWidth, clientHeight } = o.parentElement!;
+
+  return clientWidth === 0 || (Math.abs(szer! - clientWidth) < 1 && Math.abs(wys! - clientHeight) < 1);
+}));
 
 /** Miejsce rzeczy, gdy już stoi. Uchwyt na bryle ustawia się dopiero w narysowanej klatce. */
 export const poRuchu = (page: Page, co: Locator) => ustoi(page, async () => (await co.boundingBox())!, (a, b) => Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5);
@@ -242,17 +267,22 @@ export async function przeciagnij(page: Page, od: Locator, dx: number, dy: numbe
   const r = await poRuchu(page, od);
   const [x, y] = [r.x + r.width / 2, r.y + r.height / 2];
   const kroki = Array.from({ length: 8 }, (_, i) => ({ x: x + (dx * (i + 1)) / 8, y: y + (dy * (i + 1)) / 8 }));
+
   if (await page.evaluate(() => matchMedia('(pointer: coarse)').matches)) {
     const cdp = await page.context().newCDPSession(page);
     const dotyk = (type: 'touchStart' | 'touchMove' | 'touchEnd', touchPoints: { x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints });
     await dotyk('touchStart', [{ x, y }]);
+
     for (const k of kroki) await dotyk('touchMove', [k]);
     await dotyk('touchEnd', []);
     await cdp.detach();
+
     return;
   }
+
   await page.mouse.move(x, y);
   await page.mouse.down();
+
   for (const k of kroki) await page.mouse.move(k.x, k.y);
   await page.mouse.up();
 }

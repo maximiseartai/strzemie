@@ -16,7 +16,8 @@ import type { BetonZBadan, GatunekStali, IdOddzialywania, Obciazenie, Projekt } 
 import { pl, wGore } from './sgn/wspolne.ts';
 import { dlugoscZaLicem } from './sgn/zakotwienie-podpory.ts';
 import { przypadkiPodstawowe, type Przypadek } from './statyka/belka.ts';
-import type { RuchPodpor, Sprawdzenie, Tablica } from './wyniki.ts';
+import type { SprawdzenieZeZrodlem as Sprawdzenie } from './normy.ts';
+import type { RuchPodpor, Tablica } from './wyniki.ts';
 
 // --- Pytanie ---
 

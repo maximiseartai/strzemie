@@ -2,13 +2,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   KLASY_BETONU, nowyProjekt, poleKola, zbudujModel,
-  type GrupaPretow, type Model, type Obciazenie, type Obwiednia, type Projekt, type Przekroj, type Sprawdzenie,
+  type GrupaPretow, type Model, type Obciazenie, type Obwiednia, type Projekt, type Przekroj, type SprawdzenieRachunku,
 } from '../src/index.ts';
 import {
   dlugoscZakotwienia, nosnosciWzdluz, nosnoscScinania, nosnoscSkrecania, nosnoscZginania, podzialPretow, sladSprawdzenia,
   type IdSprawdzeniaSgn, type Strona,
 } from '../src/sgn/index.ts';
-import { limitCzasu, mierz } from './szybkosc.ts';
 
 // --- Narzędzia ---
 
@@ -55,7 +54,7 @@ function stale(model: Model, { M = 0, V = 0, T = 0 }): Obwiednia {
   return { Mmin: t(Math.min(0, M)), Mmax: t(Math.max(0, M)), Vmin: t(0), Vmax: t(V), Tmin: t(0), Tmax: t(T) };
 }
 
-const wynikDla = (p: Projekt, sily: (m: Model) => Obwiednia, id: string): Sprawdzenie => {
+const wynikDla = (p: Projekt, sily: (m: Model) => Obwiednia, id: string): SprawdzenieRachunku => {
   const m = zbudujModel(p);
   return nosnosciWzdluz(m, sily(m)).sprawdzenia.find((c) => c.id === id)!;
 };
@@ -431,17 +430,6 @@ describe('nośność wzdłuż belki', () => {
     expect(uwagi(700, false)).toContain('85%');
     expect(uwagi(700, true)).toBe('');
     expect(uwagi(600, false)).toBe('');
-  });
-
-  mierz('liczy domyślną belkę 6 m w mniej niż 2 ms', { retry: 2 }, () => {
-    const m = zbudujModel(nowyProjekt());
-    const o = swobodna(m, 33);
-    const czasy = Array.from({ length: 400 }, () => {
-      const start = performance.now();
-      nosnosciWzdluz(m, o);
-      return performance.now() - start;
-    }).slice(200).sort((a, b) => a - b);
-    expect(czasy[100]).toBeLessThan(limitCzasu(2));
   });
 });
 

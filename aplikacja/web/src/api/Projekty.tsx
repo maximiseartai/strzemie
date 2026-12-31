@@ -1,7 +1,7 @@
 /** Okno projektów: lista, zapis i pliki. */
 import { useRef, useState, type FormEvent } from 'react';
 import { Dialog } from '@base-ui/react/dialog';
-import { Copy, Download, FolderInput, RotateCw, Trash2, X } from 'lucide-react';
+import { ArrowRight, Copy, Download, FolderInput, RotateCw, Trash2, X } from 'lucide-react';
 import { Galeria } from '../przyklady/index.tsx';
 import { dokument, useDokument } from '../stan/dokument.ts';
 import { useProjekt } from '../stan/projekt.ts';
@@ -97,6 +97,7 @@ function Wiersz({ w, otwarty }: { w: WpisListy; otwarty: boolean }) {
       <button type="button" className={css.projekt} title={w.nazwa} aria-current={otwarty || undefined} onClick={() => (otwarty ? zamknijOkno() : void otworzZapisany(w.id))}>
         <span className={css.nazwa}>{w.nazwa}</span>
         <span className={css.data}>{otwarty ? 'otwarty' : kiedy(w.zmieniono)}</span>
+        <ArrowRight size={16} aria-hidden />
       </button>
       <Przycisk znak={Trash2} ikona={`Usuń „${w.nazwa}”`} onClick={() => void usunZListy(w)} />
     </li>

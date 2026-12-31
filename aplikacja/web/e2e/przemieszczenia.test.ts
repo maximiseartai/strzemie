@@ -4,6 +4,7 @@ import { czteryCyfry, metodaSil, odPrzyczyn, przygotujPrzemieszczenie, rownania,
 import { policzUklad, type Uklad } from '@strzemie/uklady';
 import { koduj } from '../src/api/kod.ts';
 import { PRZYKLADY } from '../src/przemieszczenia/zadania.ts';
+import { ile } from './lista.ts';
 import { expect, przeciagnij, test, zMenu } from './zaplecze.ts';
 
 const tekst = (v: number) => czteryCyfry(v);
@@ -63,9 +64,9 @@ test('rama: tabela z formularza, podział na figury bez zmiany sumy i wskazana f
   const suma = krok(page, 'mnozenie').locator('tfoot b');
   const przed = await suma.textContent();
   const wiersze = krok(page, 'mnozenie').locator('tbody tr');
-  const ile = await wiersze.count();
+  const ileWierszy = await ile(wiersze);
   await page.getByRole('button', { name: 'Podziel inaczej' }).click();
-  await expect(wiersze).not.toHaveCount(ile);
+  await expect(wiersze).not.toHaveCount(ileWierszy);
   const podzial = page.getByRole('slider', { name: 'Miejsce podziału na figury' });
   const pole = await wiersze.first().textContent();
   for (let i = 0; i < 3; i++) await podzial.press('ArrowRight');
@@ -112,6 +113,7 @@ test('własna konstrukcja z temperaturą: panel pokazuje to samo, co jest w wyni
   await otworzKrok(page, 'wynik');
   await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toBeVisible();
   await dane.getByRole('button', { name: 'Bez temperatury' }).click();
+  await dane.getByRole('button', { name: 'Temperatura', exact: true }).click();
   await expect(dane.getByRole('button', { name: 'Temperatura brak' })).toBeVisible();
   await expect(krok(page, 'wynik').getByRole('row', { name: /^Temperatura/ })).toHaveCount(0);
 });
@@ -185,7 +187,7 @@ test('krok po kroku: następny krok jest zakryty, a własny wynik dostaje ocenę
   await expect(krok(page, 'stopien').getByRole('status')).toHaveText(/^Zgadza się/);
   await page.getByRole('button', { name: 'Odsłoń' }).click();
   await expect(krok(page, 'stopien')).toContainText('utwierdzenia');
-  await expect(krok(page, 'podstawowy').getByRole('button', { name: 'Odsłoń' })).toBeVisible();
+  await expect(krok(page, 'niezmiennosc').getByRole('button', { name: 'Odsłoń' })).toBeVisible();
 });
 
 test('kratownica: siły w prętach, tabela prętów i dobór rury', async ({ page }) => {
@@ -209,6 +211,19 @@ test('δ w jednym wierszu trafia do schowka, a stan ma ten sam kolor na wykresie
   await wiersz.getByRole('button', { name: 'Kopiuj' }).click();
   await expect(wiersz.getByRole('button', { name: 'Skopiowane' })).toBeVisible();
   if (browserName === 'chromium') expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^δ11 = \(.+\) \/ EI = .+ \/ EI$/);
+});
+
+test('rama z przegubem: tarcze, dowód niezmienności i siły, które przegub oddaje obu tarczom', async ({ page }) => {
+  await otworz(page, 'Rama z przegubem');
+  await wybierz(page, 'Metoda', 'Reakcje i siły wewnętrzne');
+  await otworzKrok(page, 'niezmiennosc');
+  await expect(krok(page, 'niezmiennosc').getByLabel(/^Tarcze: I z prętów .+; II z prętów/)).toBeVisible();
+  await expect(krok(page, 'niezmiennosc')).toContainText('Przeguby A, E i G nie leżą na jednej prostej');
+  await otworzKrok(page, 'wPrzegubach');
+  const wiersze = krok(page, 'wPrzegubach').getByRole('row', { name: /^G/ });
+  await expect(wiersze).toHaveCount(2);
+  await expect(wiersze.first()).toContainText('−4,875\u202fkN');
+  await expect(wiersze.last()).toContainText('4,875\u202fkN');
 });
 
 test('metoda Rittera: przekrój wybranego pręta daje tę samą siłę co metoda węzłów', async ({ page }) => {

@@ -3,7 +3,7 @@ import { useEffect } from 'react';
 import type { IdWidoku } from '../scena/kadr.ts';
 import { useUklad } from '../stan/uklad.ts';
 import { useWidok } from '../stan/widok.ts';
-import { wPolu } from '../uklad/klawisze.ts';
+import { wPolu } from '../ui/w-polu.ts';
 import { patrz } from './kadr.ts';
 import { wroc } from './otworz.ts';
 import { stanStopy, ustaw, type Grupa } from './stan.ts';

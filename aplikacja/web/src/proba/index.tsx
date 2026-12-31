@@ -42,26 +42,34 @@ export default function WidokProby() {
     let aktualne = true;
     zbadaj('widokProby', projekt, materialy, 'zawsze', ({ proba, ruch, powod }) => {
       if (!aktualne) return;
+
       if (!proba || powod) ustawBrak({ powod: powod ?? 'Tej belki nie da się zbadać.', grupa: 'obciazenia', przycisk: 'Zmień obciążenia' });
       else if (ruch === 'przerwany') ustawBrak({ powod: 'Belka jest za cienka, żeby policzyć, jak pęka.', grupa: 'przekroj', przycisk: 'Zmień przekrój' });
+
       if (!proba || powod || !ruch || ruch === 'przerwany') return;
       ustawBrak(null);
       ustawZbadana((poprzednia) => {
         const przystanki = przystankiProby(proba);
         const pokaz = utworzPokaz({ proba, ...ruch }, { ...CALE_DOJSCIE, przystanki: [1, ...przystanki.map((p) => p.mnoznik)].map((m) => m / proba.mnoznikGraniczny) });
+
         // Po zmianie belki obciążenie zostaje takie, jakie było. Belka, która już pękła, zaczyna od nowa.
         if (poprzednia && poprzednia.pokaz.t < 0) pokaz.ustaw(pokaz.chwilaObciazenia(Math.min(poprzednia.pokaz.mnoznik / proba.mnoznikGraniczny, 0.98)));
+
         return { projekt, model: zbudujModel(projekt), pokaz, przystanki };
       });
     });
+
     return () => { aktualne = false; };
   }, [projekt, materialy]);
 
   const wynik = useAnaliza();
 
   if (!wynik.ok) return <Pusto>Najpierw popraw belkę.</Pusto>;
+
   if (!daSieZbadac(projekt)) return <Brak powod="Próbę robi się na długiej belce, która wygina się tylko w dół. Tej nie da się tak zbadać." grupa="belka" przycisk="Zmień belkę" />;
+
   if (brak) return <Brak {...brak} />;
+
   return zbadana ? <Stanowisko {...zbadana} materialy={materialy} onMaterialy={ustawMaterialy} /> : null;
 }
 
@@ -74,6 +82,7 @@ interface PropsBraku {
 const Brak = ({ powod, grupa, przycisk }: PropsBraku) => <Pusto przyciski={<Przycisk znak={ZNAK_GRUPY[grupa]} wariant="glowny" onClick={() => otworzGrupe(grupa)}>{przycisk}</Przycisk>}>{powod}</Pusto>;
 
 const WYSOKOSC_UGIECIA = 128;
+
 /** Obok drogi obciążenia z ugięciem wykres przekroju kończy się na tej samej wysokości. */
 const WYSOKOSC_PRZEKROJU = 204;
 
@@ -90,8 +99,9 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
   const mnoznik = () => (pokaz.t < 0 ? pokaz.mnoznik : 0);
   const szer = szerokoscWykresu(szerokosc, wiecej);
   const opis = () => (pokaz.t < 0 ? [...obciazenieTeraz(pokaz.mnoznik, suma), opisPrzed(proba, pokaz.mnoznik)].filter(Boolean).join(', ') : wytrzymala(proba.mnoznikGraniczny, suma));
+
   return (
-    <div className={css.proba} data-wiecej={wiecej || undefined}>
+    <div className={css.proba} data-wiecej={wiecej || undefined} data-waska={!mieszczaSieObok(szerokosc) || undefined}>
       <div className={css.bryla}>
         <Bryla
           model={model} pola={proba.kroki[0]!.pola} mapa="brak" skalaUgiecia={1} rysy={rysy} pelny pokaz={pokaz} podloga={podloga} rosnace zaslonieta={Z_PASKIEM}
@@ -122,41 +132,52 @@ function Stanowisko({ projekt, model, pokaz, przystanki, materialy, onMaterialy 
 
 const WYTRZYMALOSCI = [{ wartosc: 'srednie', etykieta: 'Prawdziwe' }, { wartosc: 'obliczeniowe', etykieta: 'Z zapasem normy' }] as const satisfies readonly { wartosc: Materialy; etykieta: string }[];
 
-/** Dwa wykresy obok siebie dzieli 24 px, a na telefonie stoją jeden pod drugim. */
+const mieszczaSieObok = (calosc: number): boolean => calosc >= 700;
+
 const szerokoscWykresu = (calosc: number, dwa: boolean): number => {
-  const bezMarginesow = calosc - (calosc < 700 ? 32 : 48);
-  return dwa && calosc >= 700 ? (bezMarginesow - 24) / 2 : bezMarginesow;
+  const bezMarginesow = calosc - (mieszczaSieObok(calosc) ? 48 : 32);
+
+  return dwa && mieszczaSieObok(calosc) ? (bezMarginesow - 24) / 2 : bezMarginesow;
 };
 
 /** Jak zgina się sam przekrój, od którego zależy koniec: moment, przy którym pęka beton, płyną pręty i wyczerpuje się nośność. */
 function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { model: Model; pokaz: Pokaz; materialy: Materialy; mnoznik: () => number; szerokosc: number }) {
   const { proba } = pokaz;
+
   const { x, krzywa } = useMemo(() => {
     const miejsce = miejsceZginania(proba);
     const M = wPunkcie(proba.x, proba.kroki.at(-1)!.pola.sily.M, miejsce);
     const sekcja = model.sekcje.find((s) => miejsce <= s.doX) ?? model.sekcje.at(-1)!;
+
     return { x: miejsce, krzywa: krzywaMK(model, sekcja, M < 0 ? 'gora' : 'dol', materialy) };
   }, [model, proba, materialy]);
+
   // Za szczytem moment już tylko opada, a próba kończy się na szczycie.
   const szczyt = krzywa.punkty.findIndex((p) => p.M >= krzywa.Mu * (1 - 1e-6));
   const punkty = krzywa.punkty.slice(0, szczyt < 0 ? undefined : szczyt + 1).map((p) => ({ x: p.krzywizna * 1000, y: p.M }));
   const przy = (M: number) => punkty.find((p) => p.y >= M * (1 - 1e-9))?.x ?? punkty.at(-1)!.x;
+
   const znaki: Znak[] = [
     { x: przy(krzywa.Mcr), y: krzywa.Mcr, nazwa: 'Beton pęka' },
     ...(krzywa.My === null || krzywa.krzywiznaY === null ? [] : [{ x: krzywa.krzywiznaY * 1000, y: krzywa.My, nazwa: 'Pręty płyną' }]),
     { x: punkty.at(-1)!.x, y: krzywa.Mu, nazwa: krzywa.postac === 'zmiazdzenie' ? 'Beton się kruszy' : 'Pręt się zrywa' },
   ];
+
   /** Średnia krzywizna z próby, a moment z krzywej, więc kropka stoi zawsze na linii. */
   const biezacy = () => {
     const w = (t: 'M' | 'krzywizna') => Math.abs(przyMnozniku(proba, mnoznik(), ({ pola }) => wPunkcie(proba.x, t === 'M' ? pola.sily.M : pola.krzywizna, x)));
+
     if (pokaz.t >= 0) return { x: punkty.at(-1)!.x, y: 0 };
     const M = Math.min(w('M'), krzywa.Mu);
+
     if (krzywa.My === null || M < krzywa.My) return { x: przy(M), y: M };
     const kappa = Math.min(w('krzywizna') * 1000, punkty.at(-1)!.x);
     const b = Math.max(punkty.findIndex((p) => p.x >= kappa), 1);
     const [p, q] = [punkty[b - 1]!, punkty[b]!];
+
     return { x: kappa, y: p.y + ((q.y - p.y) * (kappa - p.x)) / Math.max(q.x - p.x, 1e-12) };
   };
+
   return (
     <Krzywa
       tytul={`Moment i krzywizna w x = ${zJednostka(x, 'polozenie')}`} szerokosc={szerokosc} wysokosc={WYSOKOSC_PRZEKROJU} punkty={punkty} znaki={znaki}
@@ -169,7 +190,9 @@ function PrzekrojWProbie({ model, pokaz, materialy, mnoznik, szerokosc }: { mode
 /** Przy ścinaniu i skręcaniu przekrój z największym momentem, bo w miejscu pęknięcia zginanie nic nie mówi. */
 function miejsceZginania(proba: Proba): number {
   const { zniszczenie: z } = proba;
+
   if (z.rodzaj !== 'rysaUkosna' && z.rodzaj !== 'rysaSpiralna') return z.x;
   const { M } = proba.kroki.at(-1)!.pola.sily;
+
   return proba.x[M.reduce((n, v, i) => (Math.abs(v) > Math.abs(M[n]!) ? i : n), 0)]!;
 }

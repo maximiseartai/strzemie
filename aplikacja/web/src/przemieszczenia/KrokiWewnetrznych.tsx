@@ -15,6 +15,7 @@ import { Reakcje } from './Reakcje.tsx';
 import { Ritter } from './Ritter.tsx';
 import { odPoczatku, type Ciecie } from './SilyWewnetrzne.tsx';
 import { ustaw, usePrzemieszczenia } from './stan.ts';
+import { krokNiezmiennosci, krokSilWPrzegubach } from './Tarcze.tsx';
 import { wykresKoncowy, Wykresy } from './Wykresy.tsx';
 import css from './przemieszczenia.module.css';
 
@@ -30,7 +31,9 @@ export function KrokiWewnetrznych({ podstawa, rachunek: r, prety, ciecie }: { po
 
   const kroki: KrokMetody[] = [
     krokStopnia(r.wynik, o),
+    ...krokNiezmiennosci(r.wynik, o),
     { id: 'reakcje', tytul: 'Reakcje', pytanie: naj ? { co: naj.symbol, wartosc: naj.wartosc, jednostka: naj.jednostka } : undefined, tresc: <Reakcje rachunek={r} /> },
+    ...krokSilWPrzegubach(r, kratownica),
     ...(metodaWezlow ? [{ id: 'metodaWezlow', tytul: metodaWezlow.tytul, tresc: metodaWezlow.uwaga ? <p>{metodaWezlow.uwaga}</p> : <Wycinki rozdzial={metodaWezlow} /> }] : [{ id: 'przedzialy', tytul: 'Siły w przedziałach', tresc: <Przedzialy prety={prety} ciecie={ciecie} oznaczenia={o} /> }]),
     ...(kratownica ? [{ id: 'ritter', tytul: 'Metoda Rittera', tresc: <Ritter uklad={uklad} rachunek={r} /> }] : []),
     { id: 'wykresy', tytul: kratownica ? 'Siły w prętach' : `Wykresy M, ${o.poprzeczna} i N`, tresc: <Wykresy uklad={uklad} stany={wykresy} /> },

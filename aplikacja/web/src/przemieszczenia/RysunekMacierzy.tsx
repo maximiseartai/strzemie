@@ -46,7 +46,7 @@ function Konstrukcja({ podstawa: { uklad, przyczyny }, m, najwyzej }: { podstawa
   const czynny = m.elementy.find((e) => e.nr === element) ?? null;
   const zapalone = new Set(pole ?? czynny?.numery ?? []);
   return (
-    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z numerami przemieszczeń" poczatkowa={620} nad={(rzut) => (widoczny && !jednostkowy ? <Powiekszenie razy={razy(rzut)} /> : null)} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={margines} najwyzej={najwyzej} opis="Konstrukcja z numerami przemieszczeń" poczatkowa={620} nad={(rzut) => (widoczny && !jednostkowy ? <Powiekszenie razy={razy(rzut)} /> : null)}>
       {(rzut) => {
         const k = razy(rzut);
         return (

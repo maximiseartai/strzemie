@@ -6,7 +6,7 @@
  * dla każdego z osobna najgorszy układ wybiera się wprost z listy skutków przypadków. Regułę zna `kombinacje.ts` silnika.
  */
 import {
-  najgorszyUkladStanu, nowyProjekt, PARAMETRY_PL, zbudujModel as zbudujModelBelki, type Model as ModelBelki, type Parametry, type Przypadek, type StanKombinacji, type Uwaga,
+  KOMBINACYJNE, najgorszyUkladStanu, PARAMETRY_PL, type Parametry, type ParametryKombinacji, type Przypadek, type StanKombinacji, type Sytuacja, type Uwaga, type WarunkiKombinacji,
 } from '@strzemie/silnik';
 import { ciagPreta } from './ciagi.ts';
 import { przechylRamy, stanyPrzechylu, type Przechyl } from './imperfekcje.ts';
@@ -40,6 +40,7 @@ export interface OpisPrzypadku {
   przeslo: number | null;
   prety: readonly string[] | null;
   zwrot: 1 | -1 | null;
+  osiadanie: boolean;
 }
 
 export interface RamaWKombinacjach {
@@ -50,8 +51,7 @@ export interface RamaWKombinacjach {
   wersje: readonly WersjaRamy[];
   przechyl: Przechyl | null;
   parametry: ParametryKombinacji;
-  /** To, o co pytają kombinacje silnika: współczynniki i rodzaj każdego przypadku, bez sił. */
-  model: ModelBelki;
+  /** Rodzaj każdego przypadku, bez sił. */
   przypadki: readonly Przypadek[];
   uwagi: Uwaga[];
 }
@@ -64,10 +64,6 @@ export interface KombinacjaRamy {
   /** Po jednym na `opis`, razem ze zwrotem, więc ujemny znaczy przeciwną stronę. */
   mnozniki: number[];
 }
-
-const KOMBINACYJNE = ['kombinacja', 'gammaGsup', 'gammaGinf', 'gammaQ', 'ksi', 'szachownica'] as const satisfies readonly (keyof Parametry)[];
-
-export type ParametryKombinacji = Pick<Parametry, (typeof KOMBINACYJNE)[number]>;
 
 const tylkoKombinacyjne = (p: Partial<Parametry>): ParametryKombinacji => Object.fromEntries(KOMBINACYJNE.map((k) => [k, p[k] ?? PARAMETRY_PL[k]])) as ParametryKombinacji;
 
@@ -105,8 +101,7 @@ function policzRame(uklad: Uklad, parametry: ParametryKombinacji, przechyl: Prze
 
   return {
     ok: true, rama, uwagi: ostrzezenia(rama), opis, przechyl: jaki, wersje: wersjeRamy(rama, jaki), parametry,
-    model: zbudujModelBelki({ ...nowyProjekt(), parametry: { ...PARAMETRY_PL, ...parametry } }),
-    przypadki: opis.map(({ zrodlo, przeslo, zwrot }): Przypadek => ({ ...tozsamosc(zrodlo, przeslo, zwrot), ...BEZ_SIL })),
+    przypadki: opis.map((o): Przypadek => ({ ...tozsamosc(o, o.przeslo), ...BEZ_SIL })),
   };
 }
 
@@ -115,8 +110,9 @@ const PUSTA = new Float64Array(0);
 const BEZ_SIL = { sily: { M: PUSTA, V: PUSTA, T: PUSTA }, ugiecie: PUSTA, reakcje: [] };
 
 /** Pola, po których kombinacja poznaje, co z czym może działać. */
-export const tozsamosc = (zrodlo: PrzypadekUkladu, przeslo: number | null, zwrot: 1 | -1 | null) =>
-  ({ idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }) });
+export const tozsamosc = ({ zrodlo, zwrot, osiadanie }: Pick<OpisPrzypadku, 'zrodlo' | 'zwrot' | 'osiadanie'>, przeslo: number | null) => ({
+  idObciazenia: zrodlo.id, dzialanie: zrodlo.dzialanie, przeslo, polozenie: null, ...(zwrot && { zwrot }), ...(zrodlo.grupa !== undefined && { grupa: zrodlo.grupa }), ...(osiadanie && { osiadanie }),
+});
 
 const STRONY = { x: ['prawo', 'lewo'], z: ['przod', 'tyl'] } as const;
 
@@ -141,9 +137,11 @@ export function skutki({ rama: { stany }, opis }: Pick<RamaWKombinacjach, 'rama'
   return Float64Array.from(opis, ({ zwrot }, k) => (zwrot ?? 1) * (f(stany[k]!) + (dodatek ? znak * f(dodatek[k]!) : 0)));
 }
 
+export const warunkiRamy = ({ parametry }: Pick<RamaWKombinacjach, 'parametry'>, sytuacja?: Sytuacja): WarunkiKombinacji => ({ projekt: { parametry }, ...(sytuacja && { sytuacja }) });
+
 /** Układ jednej wersji, w którym podany skutek jest największy. @param dzialajace z `skutki` */
-export function najgorszaWWersji(r: RamaWKombinacjach, { strona }: WersjaRamy, stan: StanKombinacji, dzialajace: Float64Array, sytuacja?: 'trwala' | 'wyjatkowa'): KombinacjaRamy & { skutek: number } {
-  const { mnozniki, skutek } = najgorszyUkladStanu(sytuacja ? { ...r.model, sytuacja } : r.model, r.przypadki, stan, dzialajace);
+export function najgorszaWWersji(r: RamaWKombinacjach, { strona }: WersjaRamy, stan: StanKombinacji, dzialajace: Float64Array, sytuacja?: Sytuacja): KombinacjaRamy & { skutek: number } {
+  const { mnozniki, skutek } = najgorszyUkladStanu(warunkiRamy(r, sytuacja), r.przypadki, stan, dzialajace);
 
   return { strona, skutek, mnozniki: Array.from(mnozniki, (c, k) => c * (r.opis[k]!.zwrot ?? 1)) };
 }
@@ -213,13 +211,13 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
   const przypadki: Uklad['przypadki'] = [];
   const obciazenia: ObciazenieUkladu[] = [];
 
-  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[]) => {
+  const dodaj = (zrodlo: OpisPrzypadku['zrodlo'], prety: readonly string[] | null, lista: readonly ObciazenieUkladu[], osiadanie = false) => {
     const przeslo = prety && numer.get(prety[0]!)!;
 
     for (const zwrot of zrodlo.obustronny ? ([1, -1] as const) : [null]) {
       const id = `c${przypadki.length}`;
-      opis.push({ zrodlo, przeslo, prety, zwrot });
-      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
+      opis.push({ zrodlo, przeslo, prety, zwrot, osiadanie });
+      przypadki.push(zRelacja({ id, nazwa: '', ...(zrodlo.ciezarWlasny && !osiadanie && { ciezarWlasny: true }) }, zrodlo.dzialanie, { dowolnie: true }));
       obciazenia.push(...lista.map((o) => ({ ...o, id: `${id}-${o.id}`, przypadek: id })));
     }
   };
@@ -228,8 +226,14 @@ export function rozdziel(uklad: Uklad): { rozdzielony: Uklad; opis: OpisPrzypadk
     const swoje = uklad.obciazenia.filter((o) => o.przypadek === c.id);
     // Wiatr z grupy to jeden schemat dla całej ramy: parcie na słup nie występuje bez ssania na dachu.
     const calosc = c.dzialanie === 'G' || c.ciezarWlasny || c.grupa !== undefined || swoje.some((o) => o.rodzaj === 'pojazd' || o.rodzaj === 'temperatura');
+    const osiadania = c.dzialanie === 'G' ? swoje.filter((o) => o.rodzaj === 'osiadanie') : [];
+    const samoOsiadanie = osiadania.length > 0 && osiadania.length === swoje.length && !c.ciezarWlasny;
 
-    if (calosc) { dodaj(c, null, swoje); continue; }
+    if (osiadania.length > 0) dodaj(c, null, osiadania, true);
+
+    if (samoOsiadanie) continue;
+
+    if (calosc) { dodaj(c, null, osiadania.length > 0 ? swoje.filter((o) => o.rodzaj !== 'osiadanie') : swoje); continue; }
 
     const wezlowe = swoje.filter((o) => !('prety' in o));
 

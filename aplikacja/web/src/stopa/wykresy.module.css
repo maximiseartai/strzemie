@@ -2,9 +2,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-rows: minmax(0, 3fr) minmax(0, 2fr);
-  gap: var(--o-3) var(--o-5);
+  gap: var(--odstep-grupy) var(--odstep-konca);
   height: 100%;
-  padding: var(--o-3) var(--brzeg);
+  padding: var(--odstep-grupy) var(--brzeg);
 }
 /* Rzut dostaje całą wysokość, bo to jego się chwyta najczęściej. */
 .wykresy > :first-child {
@@ -13,10 +13,16 @@
 .wykresy[data-lawa] {
   grid-template-rows: minmax(0, 1fr);
 }
+.wykresy[data-grunt] {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 4fr) minmax(0, 5fr);
+}
+.wykresy[data-grunt] > [aria-label='Grunt'] {
+  grid-area: 1 / 3 / -1 / 4;
+}
 .wykres {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   min-width: 0;
   min-height: 0;
 }
@@ -24,7 +30,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-1) var(--o-3);
+  gap: var(--odstep-rzeczy) var(--odstep-grupy);
   min-height: var(--cel);
 }
 .wykres h2 {
@@ -48,19 +54,25 @@
 /* Obok paska zostaje wąska kolumna, więc rysunki stoją jeden pod drugim. */
 @media (max-width: 68.74em) {
   .wykresy,
-  .wykresy[data-lawa] {
+  .wykresy[data-lawa],
+  .wykresy[data-grunt] {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: none;
     grid-auto-rows: 24rem;
     height: auto;
   }
-  .wykresy > :first-child {
-    grid-row: auto;
+  .wykresy > :first-child,
+  .wykresy[data-grunt] > [aria-label='Grunt'] {
+    grid-area: auto;
+  }
+  .wykresy[data-przy-gruncie] > [aria-label='Grunt'] {
+    order: -1;
   }
 }
 @media (max-width: 47.99em) {
   .wykresy,
-  .wykresy[data-lawa] {
+  .wykresy[data-lawa],
+  .wykresy[data-grunt] {
     grid-auto-rows: 22rem;
   }
 }

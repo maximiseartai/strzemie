@@ -1,7 +1,7 @@
 /** Rysunek prętów na ekranie i kartce: prawdziwa skala, pełny wykaz i nic poza kartką. */
 import { describe, expect, it } from 'vitest';
 import { analizuj, nowyProjekt, PRZEKROJE_DOMYSLNE, PRZYKLADY, rysunekDxf, wykazStali, type Projekt } from '@strzemie/silnik';
-import { MM, ODSTEP, wnetrze, WYS_POZYCJI, WYS_WIERSZA, zlozArkusze, type Czesc, type Format } from '../src/prety/arkusz.ts';
+import { MM, ODSTEP, wnetrze, wysokoscRzedu, wysokoscWykazu, zlozArkusze, type Czesc, type Format } from '../src/prety/arkusz.ts';
 import { magnesyPretow } from '../src/prety/magnesy.ts';
 import { OPISY_PRZEKROJU, roznePrzekroje, ulozPrzekroj, ulozWidok } from '../src/prety/uklad.ts';
 import { PRZYKLADY_ZE_STUDIOW } from '../src/przyklady/ze-studiow.ts';
@@ -28,19 +28,20 @@ describe('kartki do druku', () => {
     for (const format of ['A4', 'A3'] as Format[]) {
       const { szerokosc: W, wysokosc: H } = wnetrze(format);
       const a = zlozArkusze(model, wykaz, przekroje, format);
-      const przekroj = ulozPrzekroj(model, MM / a.skalaPrzekrojow);
       const wysokosc = (c: Czesc): number => {
         if (c.rodzaj === 'widok') return a.widok.wysokosc;
-        if (c.rodzaj === 'przekroje') return przekroj.wysokosc;
-        return Math.max(c.obok.length > 0 ? przekroj.wysokosc : 0, WYS_WIERSZA + (c.do - c.od) * WYS_POZYCJI + (c.zSumami ? (wykaz.sumy.length + 1) * WYS_WIERSZA : 0));
+        if (c.rodzaj === 'przekroje') return wysokoscRzedu(c.rzad);
+        return Math.max(wysokoscRzedu(c.obok), wysokoscWykazu(c.do - c.od, c.zSumami));
       };
       for (const k of a.kartki) expect(k.reduce((s, c) => s + wysokosc(c), (k.length - 1) * ODSTEP), format).toBeLessThanOrEqual(H);
       expect(a.widok.szerokosc).toBeLessThanOrEqual(W + 1);
       const wiersze = a.kartki.flat().filter((c) => c.rodzaj === 'wykaz');
       expect(wiersze.flatMap((c) => wykaz.pozycje.slice(c.od, c.do))).toEqual(wykaz.pozycje);
       expect(wiersze.map((c) => c.zSumami)).toEqual(wiersze.map((_, i) => i === wiersze.length - 1));
-      const narysowane = a.kartki.flat().flatMap((c) => (c.rodzaj === 'przekroje' ? c.przekroje : c.rodzaj === 'wykaz' ? c.obok : []));
-      expect(narysowane.map((p) => p.nazwa)).toEqual(przekroje.map((p) => p.nazwa));
+      const narysowane = a.kartki.flat().flatMap((c) => (c.rodzaj === 'przekroje' ? c.rzad : c.rodzaj === 'wykaz' ? c.obok : []));
+      expect(narysowane.map((r) => (r.rodzaj === 'przekroj' ? r.przekroj.nazwa : r.pozycja.nr))).toEqual([...przekroje.map((p) => p.nazwa), ...wykaz.pozycje.filter((p) => p.rodzaj !== 'pret').map((p) => p.nr)]);
+
+      for (const c of a.kartki.flat()) if (c.rodzaj === 'przekroje') expect(c.rzad.reduce((s, r) => s + r.szerokosc, (c.rzad.length - 1) * ODSTEP), format).toBeLessThanOrEqual(W);
     }
   });
 

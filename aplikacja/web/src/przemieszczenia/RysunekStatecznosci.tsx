@@ -6,9 +6,10 @@ import { useSzerokosc } from '../przekroj/szerokosc.ts';
 import { useKolysanie } from '../stan/kolysanie.ts';
 import { dana, W4 } from './liczby.ts';
 import type { Podstawa } from './obliczenia.ts';
-import { chwycPalcem, jestBelka, Plotno } from './Plotno.tsx';
+import { jestBelka, Plotno } from './Plotno.tsx';
 import { lamana, Nazwy, Obciazenia, Podpory, pretNaEkranie, Przeguby, punktPreta, Schemat, Wymiary, wysokoscPieter, type Rzut } from './rysunek/index.ts';
 import { ustaw, useSymbole } from './stan.ts';
+import { gestWBok } from '../ui/gest.ts';
 import css from './przemieszczenia.module.css';
 
 const BEZ_SCISKANIA_PX = 6;
@@ -83,7 +84,7 @@ export function RysunekStatecznosci({ podstawa: { uklad }, s, udzial, najwyzej }
   const wychyleniePx = wychylenieNaEkranie(razyWiekszeWychylenie(s, udzial * s.mnoznikKrytyczny));
 
   return (
-    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900} svg={{ className: css.glowny }}>
+    <Plotno uklad={uklad} margines={{ gora: 84 + wysokoscPieter(uklad), prawo: boki, dol: 78, lewo: boki }} najwyzej={najwyzej} opis="Rama wychylona w postaci wyboczenia" poczatkowa={900}>
       {(rzut) => (
         <>
           <Schemat uklad={uklad} rzut={rzut} cien />
@@ -108,11 +109,11 @@ const NAJWIEKSZE_NA_WYKRESIE = 10;
 const KONIEC_OSI = 1.15;
 
 export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number }) {
-  const [ramka, szer] = useSzerokosc(900);
+  const [podlacz, szer, ramka] = useSzerokosc(900);
   const [trzymany, ustawTrzymany] = useState(false);
   const okno = useId();
 
-  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useEffect(() => gestWBok(ramka.current), [ramka]);
 
   const prawy = szer - PRAWY_MARGINES;
   const x = (u: number) => LEWY_MARGINES + ((prawy - LEWY_MARGINES) * u) / KONIEC_OSI;
@@ -149,7 +150,7 @@ export function KrzywaWychylenia({ s, udzial }: { s: Statecznosc; udzial: number
   return (
     <figure className={css.rezonans}>
       <figcaption><b>Ile razy większe wychylenie</b> <span>od tej samej małej siły z boku</span></figcaption>
-      <div ref={ramka}>
+      <div ref={podlacz}>
         <svg width={szer} height={WYSOKOSC} role="group" aria-label="Wychylenie zależnie od obciążenia">
           <rect className={css.strefa} pointerEvents="none" x={x(1)} width={x(KONIEC_OSI) - x(1)} y={GORA} height={WYSOKOSC - DOL - GORA} />
           <path className={css.graniczna} pointerEvents="none" d={lamana([[x(1), GORA], [x(1), WYSOKOSC - DOL]])} />

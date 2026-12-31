@@ -9,8 +9,9 @@
 import { z } from 'zod';
 import type { Beton, Stal } from '../materialy.ts';
 import type { Parametry } from '../schemat.ts';
-import type { Krok } from '../wyniki.ts';
+import type { KrokZeZrodlem } from '../normy.ts';
 
+import { zProfilGruntu } from './profil.ts';
 import { zPrzemarzanie } from './przemarzanie.ts';
 
 const dodatnia = z.number().positive();
@@ -118,6 +119,7 @@ export const zGrunt = z.discriminatedUnion('rodzaj', [
     woda: nieujemna.optional(),
     slabsza: zSlabszaWarstwa.optional(),
   }),
+  zProfilGruntu,
 ]);
 export type Grunt = z.infer<typeof zGrunt>;
 
@@ -178,11 +180,13 @@ export const zOpcjeStopy = z.object({
   /** Czy od samych obciążeń stałych cała podstawa ma dociskać grunt. */
   rdzenOdStalych: z.boolean(),
   rdzenZeZmiennymi: z.boolean(),
+  odprezenie: z.enum(['sztywne', 'wiotkie', 'pominiete']),
+  najwiekszeOsiadanie: dodatnia,
   /** Ramię sił w przekroju jako część d. Gdy z równowagi wychodzi mniejsze, liczy się mniejsze. */
   ramie: dodatnia.max(1),
 });
 export type OpcjeStopy = z.infer<typeof zOpcjeStopy>;
-export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, rdzenZeZmiennymi: false, ramie: 0.9 };
+export const OPCJE_STOPY: OpcjeStopy = { przekroj: 'wGlebi', wsporniki: 'prostokatne', rozklad: 'liniowy', rdzenOdStalych: true, rdzenZeZmiennymi: false, odprezenie: 'sztywne', najwiekszeOsiadanie: 50, ramie: 0.9 };
 
 export interface DaneStopy {
   stopa: Stopa;
@@ -202,11 +206,11 @@ export interface DaneStopy {
 /** Kroki dotyczące jednej rzeczy, którą ekran podświetla. */
 export interface CzescStopy {
   nazwa: string;
-  kroki: Krok[];
+  kroki: KrokZeZrodlem[];
 }
 
 export interface RozdzialStopy {
-  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie';
+  id: 'dane' | 'obciazenia' | 'naprezenia' | 'grunt' | 'warstwy' | 'osiadanie' | 'przesuw' | 'zginanie' | 'zakotwienie' | 'przebicie' | 'scinanie';
   tytul: string;
   /** Dlaczego rozdział jest pusty albo niepełny. null = nic nie brakuje. */
   uwaga: string | null;

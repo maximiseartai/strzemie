@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RuchKamery, type Katy, type Ogladane, type Okno, type P3 } from '../src/kamera/prawo.ts';
+import { kadrCalosci, RuchKamery, type Katy, type Ogladane, type Okno, type P3 } from '../src/kamera/prawo.ts';
 import { kameraKadru, type OgladaneRownolegle } from '../src/kamera/rownolegla.ts';
 import { KIERUNKI_KAMERY, katyKamery, rzut } from '../src/kamera/rzut.ts';
 
@@ -80,9 +80,11 @@ export function naStart(rzecz: Ogladane, okno: Okno): RuchKamery {
   return r;
 }
 
-export const obrazPo = (r: RuchKamery) => { const { az, el, ...k } = kameraKadru(r.katy, r.kadr());
+export const obrazPo = (r: RuchKamery) => {
+  const { az, el, ...k } = kameraKadru(r.katy, r.kadr());
 
- return [k.s, k.cx, k.cy, Math.cos(az), Math.sin(az), el]; };
+  return [k.s, k.cx, k.cy, Math.cos(az), Math.sin(az), el];
+};
 
 type Los = (a: number, b: number) => number;
 
@@ -220,6 +222,37 @@ export function sprawdzWlasnosci(konstrukcje: Konstrukcje): void {
         obrazPo(r).forEach((v, i) => expect(v, `${slad.join(', ')}: liczba ${i}`).toBeCloseTo(wzor[i]!, 6));
       }
     });
+  });
+
+  it.each([['ogląda', null], ['rysuje', 0.75]] as const)('0, dwuklik i przycisk kończą dokładnie w kadrze całości, cokolwiek było wcześniej, gdy ktoś %s', (_, zapas) => {
+    for (const { utworz, zmieniona } of Object.values(konstrukcje)) for (const okno of OKNA) for (const ziarno of ZIARNA) {
+      const [rzecz, inna] = [utworz(okno.szer < 600), zmieniona?.(okno.szer < 600)];
+      const los = ziarnem(ziarno * 77 + okno.szer);
+      const miedzy: Los = (a, b) => a + (b - a) * los();
+      const r = naStart(rzecz, okno);
+      const slad: string[] = [];
+
+      r.rysuj(zapas);
+
+      for (const wroc of [() => r.pokaz(START), () => r.wroc(), () => r.pokaz(r.katy)]) {
+        for (let i = 0; i < 4; i++) {
+          const nazwa = NAZWY_GESTOW[Math.floor(miedzy(0, NAZWY_GESTOW.length))]!;
+
+          slad.push(nazwa);
+          GESTY[nazwa](r, miedzy, () => undefined);
+
+          if (inna && los() < 0.3) r.ustaw(r.okno, r.obiekt === inna ? rzecz : inna, { obrazStoi: true });
+        }
+
+        wroc();
+        uspokoj(r);
+
+        const [jest, ma] = [r.kadr(), kadrCalosci(r.obiekt, r.okno, r.katy, r.obiekt.podpisy?.(r.okno, r.katy) ?? null)];
+        const roznice = [jest.skala / (ma.skala * (zapas ?? 1)) - 1, jest.srodek.x - ma.srodek.x, jest.srodek.y - ma.srodek.y, jest.px.x - ma.px.x, jest.px.y - ma.px.y];
+
+        expect(Math.max(...roznice.map(Math.abs)), `okno ${okno.szer}, ziarno ${ziarno}: ${slad.join(', ')}`).toBeLessThan(1e-9);
+      }
+    }
   });
 
   it('po oddaleniu do oporu konstrukcja jest cała i nigdy nie jest malutka', () => {

@@ -3,7 +3,7 @@
  * Wykres liczy się tablicami, a podpis i zestawienie dokładnie, w miejscu, w którym wielomian ma ekstremum. Oba pytają tę samą funkcję.
  */
 import { wyszukiwarka, type StanKombinacji, type Zakres } from '@strzemie/silnik';
-import { najgorszaKombinacja, wersjeStanu, wKombinacji, type KombinacjaRamy, type RamaWKombinacjach, type Strona } from './rama.ts';
+import { najgorszaKombinacja, warunkiRamy, wersjeStanu, wKombinacji, type KombinacjaRamy, type RamaWKombinacjach, type Strona } from './rama.ts';
 import { NA_PRZEDZIAL, WIELKOSCI, WSPOLCZYNNIKI } from './statyka/pret.ts';
 import type { Stan } from './statyka/rozwiaz.ts';
 import { miejscaZerowe, pochodna, wartosc } from './wyniki.ts';
@@ -77,7 +77,7 @@ function zakresW(r: RamaWKombinacjach, stan: StanKombinacji, sila: SilaPreta, pr
     }
     return v;
   };
-  const szukaj = wyszukiwarka(r.model, r.przypadki, stan);
+  const szukaj = wyszukiwarka(warunkiRamy(r), r.przypadki, stan);
   const podstawa = stany.map(kolumna);
   const dodatki = new Map<readonly Stan[], Float64Array[]>();
   return wersjeStanu(r, stan).filter((w) => !strony || strony.includes(w.strona)).map(({ dodatek, znak }): Zakres => {

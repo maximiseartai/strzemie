@@ -1,22 +1,19 @@
 .obszar {
   position: fixed;
   z-index: 70;
-  right: var(--o-4);
-  /* Nad legendą mapy, która stoi w tym samym rogu. */
-  bottom: calc(var(--o-5) + var(--o-3) + env(safe-area-inset-bottom));
-  width: min(24rem, calc(100vw - 2 * var(--o-3)));
 }
 .powiadomienie {
   position: absolute;
-  right: 0;
   bottom: 0;
-  width: 100%;
+  left: 0;
+  width: max-content;
+  max-width: min(24rem, calc(100vw - 2 * var(--odstep-grupy)));
   border-radius: var(--r);
   background: var(--tekst);
   color: var(--tlo);
   transform: translate(
     var(--toast-swipe-movement-x),
-    calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--o-2))
+    calc(var(--toast-swipe-movement-y) - var(--toast-offset-y) - var(--toast-index) * var(--odstep-kontrolki))
   );
   transition:
     transform var(--czas-okno) ease,
@@ -37,8 +34,8 @@
 .tresc {
   display: flex;
   align-items: center;
-  gap: var(--o-3);
-  padding: var(--o-2) var(--o-2) var(--o-2) var(--o-3);
+  gap: var(--odstep-grupy);
+  padding: var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-kontrolki) var(--odstep-grupy);
 }
 .teksty {
   flex: 1;
@@ -54,7 +51,7 @@
   font-weight: 400;
 }
 .opis {
-  margin-top: var(--o-1);
+  margin-top: var(--odstep-rzeczy);
   font-size: var(--t-1);
 }
 .akcja,
@@ -68,6 +65,7 @@
   color: inherit;
 }
 .akcja {
+  padding-inline: var(--odstep-kontrolki);
   text-decoration: underline;
   text-underline-offset: 0.25em;
 }
@@ -83,12 +81,6 @@
 @media (hover: hover) and (pointer: fine) {
   .zamknij:hover {
     background: color-mix(in oklab, var(--tlo) 15%, var(--tekst));
-  }
-}
-@media (max-width: 47.99em) {
-  .obszar {
-    right: var(--o-3);
-    bottom: calc(3.5rem + var(--o-3) + env(safe-area-inset-bottom));
   }
 }
 @media (prefers-reduced-motion: reduce) {

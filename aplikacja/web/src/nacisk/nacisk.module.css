@@ -1,9 +1,9 @@
 .ramka {
-  padding: var(--o-3) var(--o-4) 0;
+  padding: var(--odstep-grupy) var(--odstep-czesci) 0;
 }
 .rysunki {
   display: grid;
-  gap: var(--o-3) var(--o-4);
+  gap: var(--odstep-grupy) var(--odstep-czesci);
   min-width: 0;
 }
 .rysunki[data-obok] {
@@ -12,7 +12,7 @@
 .rysunki figure {
   display: grid;
   align-content: start;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
   min-width: 0;
 }
@@ -26,29 +26,29 @@
 }
 .kroki {
   display: grid;
-  gap: var(--o-3);
+  gap: var(--odstep-grupy);
   max-width: 60rem;
-  padding: var(--o-4);
+  padding: var(--odstep-czesci);
 }
 .kroki header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--o-2) var(--o-3);
+  gap: var(--odstep-kontrolki) var(--odstep-grupy);
 }
 .kroki h2 {
   font-size: var(--t-2);
 }
 .dane fieldset {
   display: grid;
-  gap: var(--o-2);
+  gap: var(--odstep-kontrolki);
   margin: 0;
-  padding: 0 0 var(--o-2);
+  padding: 0 0 var(--odstep-kontrolki);
   border: 0;
   min-width: 0;
 }
 .dane legend {
-  padding: 0 0 var(--o-1);
+  padding: 0 0 var(--odstep-rzeczy);
   font-weight: 600;
 }
 .ziemia {
@@ -126,7 +126,6 @@
 .chwytany {
   outline: 0;
   cursor: grab;
-  touch-action: none;
 }
 .chwytany[data-trzymany] {
   cursor: grabbing;

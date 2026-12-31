@@ -12,6 +12,7 @@ import { useWysokieOkno } from '../ui/kursor.tsx';
 import Wykresy from '../wykresy/index.tsx';
 import { useWidacWplyw } from '../wykresy/wplyw.ts';
 import { REM } from '../ui/rem.ts';
+import { mierzTerazIPoZmianie } from '../ui/rozmiar.ts';
 import css from './uklad.module.css';
 
 const RZUTY = (Object.keys(NAZWA_RZUTU) as Rzut[]).map((wartosc) => ({ wartosc, etykieta: NAZWA_RZUTU[wartosc] }));
@@ -45,12 +46,8 @@ export default function WidokWykresow() {
     const el = kolumna.current!;
     const okno = el.parentElement!;
     const zmierz = () => ustaw((m) => (m.szerokosc === el.clientWidth && m.wysokosc === okno.clientHeight ? m : { szerokosc: el.clientWidth, wysokosc: okno.clientHeight }));
-    zmierz();
-    const obserwator = new ResizeObserver(zmierz);
-    obserwator.observe(el);
-    obserwator.observe(okno);
 
-    return () => obserwator.disconnect();
+    return mierzTerazIPoZmianie([el, okno], zmierz);
   }, []);
   const os = useMemo(() => utworzOsX(L, szerokosc), [L, szerokosc]);
   const uklad = useUkladPozaRuchem(os);

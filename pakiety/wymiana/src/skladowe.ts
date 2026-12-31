@@ -5,6 +5,7 @@
 import type { Uwaga } from '@strzemie/silnik';
 import { katyKierunku, osiePodpory, osiePreta, ostrzezenia, policzUklad, RUCHY, wiersz as os, zbudujModel, type ObciazenieUkladu, type PodporaWezla, type Policzony, type Pret, type Uklad, type Wektor, type Wezel } from '@strzemie/uklady';
 import { dlugosc, naZwPionie, plus, razy } from './osie.ts';
+import { zProstymiPodporami } from './podpory-prosto.ts';
 
 const SKLADOWE = 6;
 /** Wzdłuż, w dół przekroju, w bok, skręcanie, moment w bok i moment w pionie, jak w `statyka/obciazenia.ts`. */
@@ -77,7 +78,7 @@ export function doZapisu(uklad: Uklad): Uklad {
     }
     return o.rodzaj === 'osiadanie' ? osiadanieBezSprezyn(uklad, o) : [o];
   });
-  return { ...uklad, obciazenia };
+  return zProstymiPodporami({ ...uklad, obciazenia });
 }
 
 function osiadanieBezSprezyn(uklad: Uklad, o: Extract<ObciazenieUkladu, { rodzaj: 'osiadanie' }>): ObciazenieUkladu[] {
