@@ -1,0 +1,257 @@
+{
+  "obietnice": {
+    "NiePeknieTylkoNiosaca": "Gdy program skończył liczyć, „choć by nie pękła” stoi tylko przy belce, która naprawdę niesie.",
+    "PekaTylkoPekajaca": "Gdy program skończył liczyć, „Belka pęka” i „Gdzie pęknie?” stoją tylko przy belce, która naprawdę pęka.",
+    "WRuchuCala": "Dopóki ktoś ciągnie obciążenie albo wpisuje liczbę, belka jest cała: bez pytania, filmu i zdania o pękaniu.",
+    "PytanieGdyWidacBelke": "Pytanie „gdzie pęknie?” stoi tylko wtedy, gdy widać całą belkę, a nie obok wykresów, które zdradzają odpowiedź.",
+    "NieZapewniaZaWczesnie": "Po zmianie belki program nie mówi „choć by nie pękła”, dopóki nie zbada tej nowej.",
+    "NowaBelkaCala": "Nowo otwarta belka nie leży pęknięta, zanim program ją zbada.",
+    "FilmTejBelki": "Gdy program skończył liczyć, kawałki i film na bryle pochodzą z belki, która jest na ekranie.",
+    "WyborTejBelki": "„Twój wybór: 2,00 m” stoi tylko przy belce, przy której ktoś naprawdę wybierał.",
+    "PytanieBezPodpowiedzi": "Obok pytania „gdzie pęknie?” nie leżą kawałki, bo zdradzają odpowiedź.",
+    "PytaTylkoOPekajaca": "Program pyta „gdzie pęknie?” tylko o belkę, która pęknie.",
+    "PekajacaMaZdanie": "Belka, o której program wie, że pęka, dostaje pytanie albo zdanie, także wtedy, gdy filmu nie udało się policzyć.",
+    "WynikTejBelki": "Gdy program skończył liczyć, zna wynik belki z ekranu, a nie poprzedniej."
+  },
+  "kod": {
+    "aplikacja/web/src/stan/zniszczenie.ts": [
+      "mozePytac",
+      "grupaZaslania",
+      "zapytaj",
+      "odpowiedzNaPytanie",
+      "zgadnij",
+      "pokazPekniecie",
+      "przyjmijRuch",
+      "odtworz",
+      "przywrocCala",
+      "ustal"
+    ],
+    "aplikacja/web/src/stan/liczydlo.ts": [
+      "NAJDLUZEJ_MS",
+      "odbierz",
+      "przerwij",
+      "uruchom",
+      "wezNastepne",
+      "zlec",
+      "zapytajONosnosc",
+      "PAMIETANE",
+      "zbadaj"
+    ],
+    "aplikacja/web/src/stan/zniszczenie.worker.ts": [
+      "wyslij"
+    ],
+    "aplikacja/web/src/stan/pokaz.ts": [
+      "utworzPokaz"
+    ],
+    "aplikacja/web/src/stan/projekt.ts": [
+      "zmienProjekt",
+      "zakonczGest",
+      "cofnij",
+      "ponow",
+      "otworzProjekt"
+    ],
+    "aplikacja/web/src/stan/dokument.ts": [
+      "migawka"
+    ],
+    "aplikacja/web/src/scena/Odtwarzacz.tsx": [
+      "Odtwarzacz"
+    ]
+  },
+  "mutacje": [
+    {
+      "nazwa": "wynik innej belki przyjęty jak własny",
+      "gdzie": "zniszczenie.ts ustal, biezacy !== projekt",
+      "zamien": [
+        "s.belka # z.belka \\/ s.gest",
+        "s.gest"
+      ],
+      "lamie": "NiePeknieTylkoNiosaca"
+    },
+    {
+      "nazwa": "wynik przyjęty w trakcie ciągnięcia",
+      "gdzie": "zniszczenie.ts ustal, gest !== null",
+      "zamien": [
+        "s.belka # z.belka \\/ s.gest",
+        "s.belka # z.belka"
+      ],
+      "lamie": "WRuchuCala"
+    },
+    {
+      "nazwa": "odejście od belki nie kończy pytania",
+      "gdzie": "zniszczenie.ts useWidok.subscribe",
+      "zamien": [
+        "IF pytanie /\\ ~MozePytac(s) THEN",
+        "IF FALSE THEN"
+      ],
+      "lamie": "PytanieGdyWidacBelke"
+    },
+    {
+      "nazwa": "pytanie pada także na wykresach",
+      "gdzie": "zniszczenie.ts ustal, mozePytac",
+      "zamien": [
+        "/\\ ~s.bezPytan /\\ MozePytac(s) THEN",
+        "/\\ ~s.bezPytan THEN"
+      ],
+      "lamie": "PytanieGdyWidacBelke"
+    },
+    {
+      "nazwa": "stary wynik zostaje po zmianie belki",
+      "gdzie": "zniszczenie.ts ustal, mnoznik",
+      "zamien": [
+        "Naprawione(\"wynikPoZmianie\")",
+        "FALSE"
+      ],
+      "lamie": "NieZapewniaZaWczesnie",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "otwarcie innej belki zostawia kawałki poprzedniej",
+      "gdzie": "zniszczenie.ts useProjekt.subscribe",
+      "zamien": [
+        "Naprawione(\"otwarcie\")",
+        "FALSE"
+      ],
+      "lamie": "NowaBelkaCala",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "po 5 s bez filmu zostają kawałki poprzedniej",
+      "gdzie": "zniszczenie.ts przyjmijRuch, przerwany",
+      "zamien": [
+        "Naprawione(\"kawalkiPo5s\")",
+        "FALSE"
+      ],
+      "lamie": "FilmTejBelki",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "wybór przechodzi na następną belkę",
+      "gdzie": "zniszczenie.ts przywrocCala, wybor",
+      "zamien": [
+        "Naprawione(\"wyborPoZmianie\")",
+        "FALSE"
+      ],
+      "lamie": "WyborTejBelki",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "dwa odbiory tej samej belki",
+      "gdzie": "zniszczenie.ts ustal, odbiór z poprzedniego ustalenia",
+      "zamien": [
+        "~Naprawione(\"staryOdbior\")",
+        "TRUE"
+      ],
+      "lamie": "PytanieBezPodpowiedzi",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "„Zgadnij” działa, gdy belka jeszcze się liczy",
+      "gdzie": "zniszczenie.ts zgadnij",
+      "zamien": [
+        "Naprawione(\"zgadnij\")",
+        "FALSE"
+      ],
+      "lamie": "PytaTylkoOPekajaca",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "odpowiedź na pytanie o belkę, która się liczy",
+      "gdzie": "zniszczenie.ts zgadnij",
+      "zamien": [
+        "IF Naprawione(\"zgadnij\") THEN",
+        "IF FALSE THEN"
+      ],
+      "lamie": "PekaTylkoPekajaca",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "awaria filmu udaje brak próby",
+      "gdzie": "liczydlo.ts uruchom, onerror",
+      "zamien": [
+        "Naprawione(\"awariaRuchu\")",
+        "FALSE"
+      ],
+      "lamie": "PekajacaMaZdanie",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    },
+    {
+      "nazwa": "po puszczeniu obciążenia nikt nie bada belki",
+      "gdzie": "zniszczenie.ts useProjekt.subscribe, koniec gestu",
+      "zamien": [
+        "Potem(Ustal(KoniecPoprzedniej([Teraz EXCEPT !.gest = FALSE]), FALSE))",
+        "Potem(KoniecPoprzedniej([Teraz EXCEPT !.gest = FALSE]))"
+      ],
+      "lamie": "WynikTejBelki",
+      "konfiguracja": "Pekanie-naprawione.cfg"
+    }
+  ],
+  "znane": {
+    "NieZapewniaZaWczesnie": {
+      "konfiguracja": "Pekanie.cfg",
+      "co": "Zmieniasz belkę, która niosła, na taką, która pęka: do przyjścia wyniku stoi „nie spełnia normy, choć by nie pękła”."
+    },
+    "NowaBelkaCala": {
+      "konfiguracja": "Pekanie-druga.cfg",
+      "co": "Belka leży pęknięta, otwierasz inną: do przyjścia wyniku na ekranie leżą kawałki i stoi zdanie poprzedniej."
+    },
+    "FilmTejBelki": {
+      "konfiguracja": "Pekanie-druga.cfg",
+      "co": "Belka leży pęknięta, zmieniasz ją jednym kliknięciem na bardzo cienką: po 5 s kawałki poprzedniej zostają na stałe."
+    },
+    "WyborTejBelki": {
+      "konfiguracja": "Pekanie-druga.cfg",
+      "co": "Zgadujesz przy jednej belce, otwierasz inną pękającą: pod nią stoi „Twój wybór”, choć nikt o nią nie pytał."
+    },
+    "PytanieBezPodpowiedzi": {
+      "konfiguracja": "Pekanie-druga.cfg",
+      "co": "Zmieniasz pękniętą belkę i klikasz „Zgadnij, gdzie”, zanim przyjdzie wynik: kawałki pojawiają się obok pytania."
+    },
+    "PekajacaMaZdanie": {
+      "konfiguracja": "Pekanie-druga.cfg",
+      "co": "Obliczenie filmu się wykłada: pytanie znika po odpowiedzi i nie ma ani filmu, ani zdania dlaczego."
+    },
+    "PytaTylkoOPekajaca": {
+      "konfiguracja": "Pekanie-awarie.cfg",
+      "co": "Poprawiasz pękniętą belkę i klikasz „Zgadnij, gdzie”, zanim przyjdzie wynik: program pyta, gdzie pęknie belka, która niesie."
+    },
+    "PekaTylkoPekajaca": {
+      "konfiguracja": "Pekanie-awarie.cfg",
+      "co": "Wracasz do belki, która niesie i jeszcze się liczy, klikasz „Zgadnij, gdzie” i odpowiadasz: program pokazuje, jak pęka, i zostaje przy tym."
+    },
+    "WynikTejBelki": {
+      "konfiguracja": "Pekanie-awarie.cfg",
+      "co": "Wracasz do belki, która się jeszcze liczy, klikasz „Zgadnij, gdzie” i odpowiadasz: program do następnej zmiany pamięta wynik poprzedniej."
+    }
+  },
+  "potwierdzono": "040ea1f177e3",
+  "skroty": {
+    "aplikacja/web/src/stan/zniszczenie.ts#mozePytac": "ced235c577d47b47",
+    "aplikacja/web/src/stan/zniszczenie.ts#grupaZaslania": "a271e6afc68cadac",
+    "aplikacja/web/src/stan/zniszczenie.ts#zapytaj": "ecbfba5af1e9c26e",
+    "aplikacja/web/src/stan/zniszczenie.ts#odpowiedzNaPytanie": "4d0c49ce88169d2c",
+    "aplikacja/web/src/stan/zniszczenie.ts#zgadnij": "166959bb46912296",
+    "aplikacja/web/src/stan/zniszczenie.ts#pokazPekniecie": "f71330102a34c64a",
+    "aplikacja/web/src/stan/zniszczenie.ts#przyjmijRuch": "521956c65c0f89c9",
+    "aplikacja/web/src/stan/zniszczenie.ts#odtworz": "78c93a174fc84841",
+    "aplikacja/web/src/stan/zniszczenie.ts#przywrocCala": "1ab777ee89341f69",
+    "aplikacja/web/src/stan/zniszczenie.ts#ustal": "6e528d16cdf1858e",
+    "aplikacja/web/src/stan/liczydlo.ts#NAJDLUZEJ_MS": "0c316f2b567688cc",
+    "aplikacja/web/src/stan/liczydlo.ts#odbierz": "b6da99bb4ec7e3f8",
+    "aplikacja/web/src/stan/liczydlo.ts#przerwij": "a2d6e14a4121bc88",
+    "aplikacja/web/src/stan/liczydlo.ts#uruchom": "cf6003f96ef00673",
+    "aplikacja/web/src/stan/liczydlo.ts#wezNastepne": "5a20f3a0920a4590",
+    "aplikacja/web/src/stan/liczydlo.ts#zlec": "66ad6aac943918f7",
+    "aplikacja/web/src/stan/liczydlo.ts#zapytajONosnosc": "4b4a7a2f62867220",
+    "aplikacja/web/src/stan/liczydlo.ts#PAMIETANE": "a457dc548946553a",
+    "aplikacja/web/src/stan/liczydlo.ts#zbadaj": "1b6a11ace4ebdd99",
+    "aplikacja/web/src/stan/zniszczenie.worker.ts#wyslij": "0d5fc2b108d9b943",
+    "aplikacja/web/src/stan/pokaz.ts#utworzPokaz": "383199158c9ab21b",
+    "aplikacja/web/src/stan/projekt.ts#zmienProjekt": "128f2a77a8e175d1",
+    "aplikacja/web/src/stan/projekt.ts#zakonczGest": "cc18394aaa378365",
+    "aplikacja/web/src/stan/projekt.ts#cofnij": "cc20f2738dcbc875",
+    "aplikacja/web/src/stan/projekt.ts#ponow": "de6aea03fb7b2720",
+    "aplikacja/web/src/stan/projekt.ts#otworzProjekt": "fe29cfa73b9d89a5",
+    "aplikacja/web/src/stan/dokument.ts#migawka": "f5c4d10fe6b7999b",
+    "aplikacja/web/src/scena/Odtwarzacz.tsx#Odtwarzacz": "5be90701638422cf"
+  }
+}
