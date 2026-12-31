@@ -96,4 +96,4 @@ Zmiana zamierzona zaczyna się od zdania w tabeli obietnic, potem model, potem k
 - Poleceń `ekran`, `pobierz` i `notka`, bo nie zmieniają dokumentu.
 - Przerwania przez agenta i limitu 90 s na jedno narzędzie w wątku serwera.
 - Awarii samego serwera, gdy okno żyje. Awaria w modelu zabiera program razem z oknem.
-- Tego, jak często dana kolejność się zdarza. Losowe światy z zegarem i siecią sprawdza `agent-symulacja.test.ts`.
+- Tego, jak często dana kolejność się zdarza. Losowe światy z zegarem i siecią sprawdza `agent-symulacja-*.test.ts`.
