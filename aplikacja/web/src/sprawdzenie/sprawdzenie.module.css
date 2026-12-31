@@ -76,7 +76,6 @@
   min-height: 20rem;
   max-width: 60rem;
   border-radius: var(--r);
-  touch-action: pan-y;
 }
 .wykres svg {
   position: absolute;

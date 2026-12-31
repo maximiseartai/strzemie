@@ -2,6 +2,7 @@
 import { useEffect, useMemo, type ReactNode, type Ref } from 'react';
 import type { Uklad } from '@strzemie/uklady';
 import { useSzerokosc } from '../przekroj/szerokosc.ts';
+import { gestWBok } from '../ui/gest.ts';
 import { dopasuj, type Margines, type Rzut } from './rysunek/index.ts';
 import css from './przemieszczenia.module.css';
 
@@ -12,13 +13,6 @@ export function wysokoscRysunku(uklad: Uklad, szer: number, m: Margines, najwyze
   const [xs, ys] = [uklad.wezly.map((w) => w.x), uklad.wezly.map((w) => w.y)];
   const [dx, dy] = [Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)];
   return Math.min(najwyzej, m.gora + m.dol + (dy * Math.max(szer - m.lewo - m.prawo, 1)) / Math.max(dx, 0.1), m.gora + m.dol + dy * 150);
-}
-
-/** Chrome nie bierze `touch-action` z kształtów w SVG i po kilku pikselach zamieniłby ciągnięcie w przewijanie strony. @returns sprzątanie */
-export function chwycPalcem(el: HTMLElement): () => void {
-  const chwycone = (e: TouchEvent) => { if (e.target instanceof Element && e.target.closest('[role="slider"], [data-chwyt]')) e.preventDefault(); };
-  el.addEventListener('touchstart', chwycone, { passive: false });
-  return () => el.removeEventListener('touchstart', chwycone);
 }
 
 interface Props {
@@ -38,7 +32,7 @@ interface Props {
 export function Plotno({ uklad, margines, najwyzej, opis, children, nad, svg, ref, poczatkowa = 640 }: Props) {
   const [ramka, szer] = useSzerokosc(poczatkowa);
   const { gora, prawo, dol, lewo } = margines;
-  useEffect(() => chwycPalcem(ramka.current!), [ramka]);
+  useEffect(() => gestWBok(ramka.current), [ramka]);
   const wys = wysokoscRysunku(uklad, szer, margines, najwyzej);
   const rzut = useMemo(() => dopasuj(uklad.wezly, { szer, wys, margines: { gora, prawo, dol, lewo } }), [uklad.wezly, szer, wys, gora, prawo, dol, lewo]);
   return (

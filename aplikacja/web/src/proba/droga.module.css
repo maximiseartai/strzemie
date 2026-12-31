@@ -90,7 +90,6 @@
   background: transparent;
   cursor: grab;
   appearance: none;
-  touch-action: none;
 }
 .tor input:active {
   cursor: grabbing;

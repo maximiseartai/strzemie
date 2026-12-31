@@ -37,6 +37,8 @@ export const NIEZNANY = 'repo/nieznany-plik';
 
 export const WIEDZA = 'repo/wiedza-poza-repo';
 
+export const GEST_POZA_WSPOLNYM = 'repo/jeden-gest-palca';
+
 const DYREKTYWA_LINTU = /\b(?:oxlint|eslint)-(?:disable|enable)/u;
 
 const CSS: Skladnia = {
@@ -122,6 +124,12 @@ function wiersze(wzor: RegExp, regula: string, powod: string): Sprawdzenie {
 }
 
 const kodJs = wiersze(DYREKTYWA_LINTU, DYREKTYWA, 'Usuń dyrektywę lintu. Popraw kod albo zmień regułę w .oxlintrc.json, żeby było widać to w przeglądzie.');
+
+const komentarzeCss = komentarzeSkladni(CSS, 'Usuń komentarz CSS.');
+
+const gestWCss = wiersze(/\btouch-action\s*:\s*(?:none|pan-)/u, GEST_POZA_WSPOLNYM, 'Usuń touch-action i podłącz element przez gest albo gestWBok z ui/gest.ts. Samo touch-action zostawia w Chrome rozpęd, który połyka następne stuknięcie.');
+
+const css: Sprawdzenie = (tresc) => [...komentarzeCss(tresc), ...gestWCss(tresc)];
 
 function blokiSkryptow(tresc: string): (readonly [number, number])[] {
   const bloki: (readonly [number, number])[] = [];
@@ -209,6 +217,7 @@ const SPRAWDZENIA_NAZW = new Map<string, Sprawdzenie>([
   ['.gitattributes', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitattributes.')],
   ['.gitignore', wiersze(/^\s*#/u, KOMENTARZ, 'Usuń komentarz z .gitignore.')],
   ['LICENSE', bezSprawdzania],
+  ['gest-palca.css', komentarzeCss],
   ['pre-commit', wiersze(/^\s*#(?!!)/u, KOMENTARZ, 'Usuń komentarz z hooka.')],
 ]);
 
@@ -218,7 +227,7 @@ const SPRAWDZENIA_ROZSZERZEN = new Map<string, Sprawdzenie>([
   ['.yml', yaml],
   ['.yaml', yaml],
   ['.json', json],
-  ['.css', komentarzeSkladni(CSS, 'Usuń komentarz CSS.')],
+  ['.css', css],
   ['.toml', komentarzeSkladni(TOML, 'Usuń komentarz TOML.')],
   ['.strings', komentarzeSkladni(STRINGS, 'Usuń komentarz z pliku .strings.')],
   ['.nsh', wiersze(/^\s*[;#]/u, KOMENTARZ, 'Usuń komentarz ze skryptu instalatora.')],

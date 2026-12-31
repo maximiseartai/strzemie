@@ -21,6 +21,7 @@ import { rozdzielWysokosc, WYS_OSI } from './wysokosci.ts';
 import css from './wykresy.module.css';
 import { REM } from '../ui/rem.ts';
 import { ZnakPretow, ZnakWplywu, ZnakWykresow } from '../ui/znaki.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import { przelaczWplyw, useMaLinieWplywu, useWidacWplyw } from './wplyw.ts';
 import { Wplyw } from './Wplyw.tsx';
 
@@ -156,6 +157,7 @@ interface PropsPola {
 function PoleKursora({ dane, miejsca, maksimum, children }: PropsPola) {
   const os = useOsX();
   const obszar = useRef<HTMLDivElement>(null);
+  useEffect(() => gestWBok(obszar.current), []);
   const znacznik = useRef<HTMLDivElement>(null);
   const wskazywanie = useWskazywanie(os, obszar, miejsca, znacznik);
 

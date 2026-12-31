@@ -60,7 +60,6 @@
   background: transparent;
   cursor: grab;
   appearance: none;
-  touch-action: none;
 }
 .suwak:active {
   cursor: grabbing;

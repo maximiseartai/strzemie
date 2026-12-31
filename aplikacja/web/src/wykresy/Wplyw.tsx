@@ -17,6 +17,7 @@ import { PISMO, PLYTKA, szerokoscTekstu } from '../ui/etykiety.ts';
 import { Przycisk, Wybor } from '../ui/index.tsx';
 import { Kursor, miejsceKursora } from '../ui/kursor.tsx';
 import { ZnakObciazenia } from '../ui/znaki.tsx';
+import { gestWBok } from '../ui/gest.ts';
 import { Os } from './Os.tsx';
 import { podzialki, utrzymajZakres, type Zakres } from './skala.ts';
 import { gdzieRozlozone, gdzieSila, miejscaRzednej, opisyWplywu, policzLinie, punktyLinii, useWplyw, zapiszWynikSily, type OpisWplywu } from './wplyw.ts';
@@ -60,6 +61,7 @@ export function Wplyw({ projekt, model, miejsce, powrot }: { projekt: Projekt; m
   const dol = PAS.wysokosc + wysokosc;
 
   const pole = useRef<HTMLDivElement>(null);
+  useEffect(() => gestWBok(pole.current), []);
   const uchwyt = useRef<SVGGElement>(null);
   const znacznik = useRef<HTMLDivElement>(null);
   const [trzymana, ustawTrzymana] = useState<'sila' | 'przekroj' | null>(null);
