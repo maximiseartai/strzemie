@@ -19,7 +19,9 @@ const ZNAK_PODPORY = { bok: 20, wys: 26 } as const;
 
 const NAJWIECEJ_WEZLOW = 80;
 
-const STRONY = [[1, -1], [-1, -1], [1, 1], [-1, 1]] as const;
+const NAD_WEZLEM = 15;
+
+const STRONY = [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]] as const;
 
 function przecina([ax, ay]: Px, [bx, by]: Px, { x0, y0, x1, y1 }: PoleTekstu): boolean {
   let [od, dokad] = [0, 1];
@@ -42,8 +44,9 @@ const wokol = ([x, y]: Px, bok: number, gora = bok, dol = bok): PoleTekstu => ({
 
 function przyWezle([x, y]: Px, [wPrawo, wDol]: (typeof STRONY)[number], ileLiter: number): PoleTekstu {
   const szer = LITERA.szer * ileLiter;
-  const x0 = wPrawo > 0 ? x + OD_WEZLA.x : x - OD_WEZLA.x - szer;
-  const y0 = wDol > 0 ? y + OD_WEZLA.y : y - OD_WEZLA.y - LITERA.wys;
+  const x0 = wPrawo === 0 ? x - szer / 2 : wPrawo > 0 ? x + OD_WEZLA.x : x - OD_WEZLA.x - szer;
+  const pionowo = wPrawo === 0 ? NAD_WEZLEM : OD_WEZLA.y;
+  const y0 = wDol > 0 ? y + pionowo : y - pionowo - LITERA.wys;
 
   return { x0, x1: x0 + szer, y0, y1: y0 + LITERA.wys };
 }

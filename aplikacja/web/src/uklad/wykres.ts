@@ -1,8 +1,8 @@
 /** Wykres sił narysowany na pręcie. Moment leży po stronie rozciąganej, tak jak na zajęciach. */
 import { ciagPreta, osiePreta, przedzialyPreta, skrajne, wartosc, wiersz, type Policzony, type Stan, type Uklad } from '@strzemie/uklady';
-import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu } from '../ui/etykiety.ts';
+import { PISMO, rozstawPodpisy, szerokoscTekstu, type PodpisWMiejscu, poleNachodzi, poleTekstu, type PoleTekstu } from '../ui/etykiety.ts';
 import { rzut, rzutKierunku, type Kamera, type Px } from '../kamera/rzut.ts';
-import { konce, miedzy } from './model.ts';
+import { jestKratownica, konce, miedzy } from './model.ts';
 import type { Obwiednie } from './obwiednia.ts';
 import { bezZer } from './rozmieszczenie.ts';
 import type { Najwieksza, Obliczona, Wielkosc } from './wynik.ts';
@@ -57,9 +57,16 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
     const [poczatek, koniec] = [punkt(0, 0)[0], punkt(L, 0)[0]];
     const d = `M${[poczatek, ...linia, koniec].map(([x, y]) => `${f(x)} ${f(y)}`).join('L')}Z`;
     const dlugosc = Math.hypot(koniec[0] - poczatek[0], koniec[1] - poczatek[1]);
-    if (dlugosc < NAJKROTSZY_Z_PODPISAMI_PX) return { pret: p.id, d, podpisy: [], wagi: [] };
     const { min, max } = skrajne(w.policzony, w.teraz, nr, skladowa);
     const naj1 = Math.abs(min.wartosc) > Math.abs(max.wartosc) ? min : max;
+
+    if (p.praca === 'osiowa' && co === 'N' && Math.abs(naj1.wartosc) >= NIEWIDOCZNE * naj) {
+      const [x, y] = E(miedzy(A, B, 0.5));
+
+      return { pret: p.id, d, podpisy: [{ x, y: y + 4, tekst: bezZer(naj1.wartosc, 1), kotwica: 'middle' }], wagi: [Math.abs(naj1.wartosc)] };
+    }
+
+    if (dlugosc < NAJKROTSZY_Z_PODPISAMI_PX) return { pret: p.id, d, podpisy: [], wagi: [] };
     const [q0, qn] = [odcinki[0]!, odcinki.at(-1)!];
     // Stała wartość ma jeden podpis, w połowie pręta.
     const stala = max.wartosc - min.wartosc < 0.01 * naj;
@@ -83,8 +90,30 @@ export function wykresPretow(u: Uklad, w: Obliczona, k: Kamera, co: Wielkosc, wy
       });
     return { pret: p.id, d, podpisy: gotowe.map((g) => g.podpis), wagi: gotowe.map((g) => g.waga) };
   });
-  return rozstaw(wykresy);
+  return jestKratownica(u) && co === 'N' ? najwiekszeNaPretach(wykresy) : rozstaw(wykresy);
 }
+
+const ODSTEP_W_KRATOWNICY_PX = 3;
+
+function najwiekszeNaPretach(wykresy: readonly (WykresNaPrecie & { wagi: number[] })[]): WykresNaPrecie[] {
+  const zajete: PoleTekstu[] = [];
+  const zostaja = new Set<string>();
+
+  for (const { pret, podpisy: [podpis] } of wykresy.toSorted((a, b) => (b.wagi[0] ?? 0) - (a.wagi[0] ?? 0))) {
+    if (!podpis) continue;
+
+    const { x0, x1, y0, y1 } = poleTekstu(podpis);
+    const pole = { x0: x0 - ODSTEP_W_KRATOWNICY_PX, x1: x1 + ODSTEP_W_KRATOWNICY_PX, y0, y1 };
+
+    if (zajete.some((q) => poleNachodzi(q, pole))) continue;
+
+    zajete.push(pole);
+    zostaja.add(pret);
+  }
+
+  return wykresy.map(({ pret, d, podpisy }) => ({ pret, d, podpisy: zostaja.has(pret) ? podpisy : [] }));
+}
+
 const NAJKROTSZY_Z_PODPISAMI_PX = 40;
 const NAJBLIZEJ_WEZLA_PX = 14;
 const odstepOdWezla = (tekst: string, poziomo: number): number => Math.max(NAJBLIZEJ_WEZLA_PX, Math.abs(poziomo) * (szerokoscTekstu(tekst, PISMO) / 2 + 6));

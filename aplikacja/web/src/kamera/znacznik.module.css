@@ -86,6 +86,9 @@
 }
 .litera {
   position: absolute;
+  padding: 0 var(--o-1);
+  border-radius: var(--r);
+  background: var(--tlo);
   color: var(--tekst-2);
   font-family: var(--kroj-waski);
   font-size: var(--t-1);
